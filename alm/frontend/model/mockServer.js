@@ -36,23 +36,30 @@ sap.ui.define([], function () {
             return null;
         }
         if (segments[0] === "iam") {
-            if (segments[1] === "roles") return { resources: [{ name: "Viewer", scopes: ["Display"] }, { name: "Planner", scopes: ["Display", "Edit"] }, { name: "Approver", scopes: ["Display", "Approve"] }, { name: "Administrator", scopes: ["Display", "Edit", "Approve", "Admin"] }] };
+            if (segments[1] === "roles") return { resources: [{ name: "Viewer", scopes: ["Display"] }, { name: "Contributor", scopes: ["Display", "Edit"] }, { name: "ReleaseManager", scopes: ["Display", "Edit", "Approve"] }, { name: "Administrator", scopes: ["Display", "Edit", "Approve", "Admin"] }] };
             if (segments[1] === "users") return { count: 1, resources: [Object.assign({ active: true, locked: false, language: "en" }, user)] };
             return { count: 0, resources: [] };
         }
         if (segments[1] === "$metadata") {
             return (await fetch(root + "metadata.json")).json();
         }
-        if (segments[1] === "overview") {
+        if (segments[1] === "overview" || segments[1] === "summary") {
             const meta = await (await fetch(root + "metadata.json")).json();
             const tiles = [];
-            for (const s of meta.entitySets) {
-                const items = await load(s.entitySet);
+            for (const m of meta.entitySets) {
+                const items = await load(m.entitySet);
                 const byStatus = {};
                 items.forEach((i) => { byStatus[i.status] = (byStatus[i.status] || 0) + 1; });
-                tiles.push({ entitySet: s.entitySet, icon: s.icon, total: items.length, byStatus: byStatus });
+                tiles.push({ entitySet: m.entitySet, icon: m.icon, total: items.length, byStatus: byStatus });
             }
-            return { tiles: tiles, alerts: { criticalReadiness: 1, overdueMaintenance: 1, syncConflicts: 1 } };
+            // attention items, quality and release readiness: snapshot of the demo data
+            const snapshot = await (await fetch(root + "mockdata/overview.json")).json();
+            return Object.assign({ tiles: tiles, generatedAt: new Date().toISOString() }, snapshot);
+        }
+        if (segments[1] === "releases" && segments[3] === "readiness") {
+            const snapshot = await (await fetch(root + "mockdata/overview.json")).json();
+            const release = snapshot.releases.find((r) => r.id === segments[2]);
+            return release ? release.readiness : { testCases: 0, passed: 0, failed: 0, notExecuted: 0, blockingDefects: 0, passRate: 0, ready: false, blockers: ["gate.noTests"] };
         }
         const set = segments[1];
         const id = segments[2];
@@ -60,7 +67,11 @@ sap.ui.define([], function () {
         if (method === "GET" && !id) {
             const search = (params.get("search") || "").toLowerCase();
             const status = params.get("status") || "";
-            const result = items.filter((i) => (!search || JSON.stringify(i).toLowerCase().indexOf(search) >= 0) && (!status || i.status === status));
+            const reserved = ["search", "status", "orderby", "$top", "$skip"];
+            const fieldFilters = [...params.keys()].filter((k) => reserved.indexOf(k) < 0);
+            const result = items.filter((i) => (!search || JSON.stringify(i).toLowerCase().indexOf(search) >= 0)
+                && (!status || i.status === status)
+                && fieldFilters.every((k) => String(i[k]) === params.get(k)));
             return { count: result.length, total: result.length, resources: result };
         }
         const index = items.findIndex((i) => i.id === id);

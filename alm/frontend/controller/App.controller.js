@@ -48,9 +48,12 @@ sap.ui.define([
             const source = event.getParameter("button");
             const alerts = this.getModel("overview").getProperty("/alerts") || {};
             const items = [
-                { key: "criticalReadiness", set: "readiness", icon: "sap-icon://status-critical" },
-                { key: "overdueMaintenance", set: "maintenance-tasks", icon: "sap-icon://wrench" },
-                { key: "syncConflicts", set: "offline-sync-records", icon: "sap-icon://synchronize" }
+                { key: "criticalAlerts", set: "alerts", status: "open", icon: "sap-icon://alert" },
+                { key: "blockingDefects", set: "defects", icon: "sap-icon://quality-issue" },
+                { key: "failedDeployments", set: "deployments", status: "failed", icon: "sap-icon://upload-to-cloud" },
+                { key: "environmentsDown", set: "environments", icon: "sap-icon://it-system" },
+                { key: "blockedTasks", set: "tasks", status: "blocked", icon: "sap-icon://locked" },
+                { key: "overdueTasks", set: "tasks", icon: "sap-icon://date-time" }
             ].filter((a) => alerts[a.key] > 0);
 
             const list = new List({ noDataText: this.text("alerts.none") });
@@ -58,8 +61,11 @@ sap.ui.define([
                 title: this.text("alerts." + a.key, [alerts[a.key]]),
                 icon: a.icon,
                 type: "Navigation",
-                highlight: "Error",
-                press: () => { popover.close(); this.getRouter().navTo("list", { set: a.set }); }
+                highlight: a.status === "blocked" || a.key === "overdueTasks" || a.key === "environmentsDown" ? "Warning" : "Error",
+                press: () => {
+                    popover.close();
+                    this.getRouter().navTo("list", a.status ? { set: a.set, "?query": { status: a.status } } : { set: a.set });
+                }
             })));
             const popover = new ResponsivePopover({
                 title: this.text("alerts.title"),

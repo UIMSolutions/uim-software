@@ -1,0 +1,72 @@
+{
+  "resources": [
+    {
+      "deliveryLead": "Clara Weber",
+      "solutionId": "SOL-0001",
+      "id": "PRJ-0001",
+      "budget": 1850000,
+      "plannedEnd": "2027-03-31",
+      "modifiedBy": "seed",
+      "currency": "EUR",
+      "modifiedAt": "2026-12-03T07:38:28Z",
+      "createdBy": "seed",
+      "createdAt": "2026-12-03T07:38:28Z",
+      "name": "Finance Wave 1 - General Ledger",
+      "description": "Chart of accounts, ledger migration and closing cockpit.",
+      "tenantId": "default",
+      "status": "active",
+      "plannedStart": "2026-06-01"
+    },
+    {
+      "deliveryLead": "Jonas Becker",
+      "solutionId": "SOL-0002",
+      "id": "PRJ-0002",
+      "budget": 640000,
+      "plannedEnd": "2026-12-20",
+      "modifiedBy": "seed",
+      "currency": "EUR",
+      "modifiedAt": "2026-12-03T07:38:28Z",
+      "createdBy": "seed",
+      "createdAt": "2026-12-03T07:38:28Z",
+      "name": "Portal MVP",
+      "description": "Order status, invoice download and service tickets.",
+      "tenantId": "default",
+      "status": "active",
+      "plannedStart": "2026-07-15"
+    },
+    {
+      "deliveryLead": "Mia Schulz",
+      "solutionId": "SOL-0003",
+      "id": "PRJ-0003",
+      "budget": 2100000,
+      "plannedEnd": "2026-05-31",
+      "modifiedBy": "seed",
+      "currency": "EUR",
+      "modifiedAt": "2026-12-03T07:38:28Z",
+      "createdBy": "seed",
+      "createdAt": "2026-12-03T07:38:28Z",
+      "name": "EWM Go-Live Distribution Centre",
+      "description": "",
+      "tenantId": "default",
+      "status": "completed",
+      "plannedStart": "2025-09-01"
+    },
+    {
+      "deliveryLead": "Lukas Hoffmann",
+      "solutionId": "SOL-0004",
+      "id": "PRJ-0004",
+      "budget": 150000,
+      "plannedEnd": "2027-04-30",
+      "modifiedBy": "seed",
+      "currency": "EUR",
+      "modifiedAt": "2026-12-03T07:38:28Z",
+      "createdBy": "seed",
+      "createdAt": "2026-12-03T07:38:28Z",
+      "name": "Analytics Discovery",
+      "description": "Fit-to-standard workshops and proof of concept.",
+      "tenantId": "default",
+      "status": "planned",
+      "plannedStart": "2027-01-11"
+    }
+  ]
+}

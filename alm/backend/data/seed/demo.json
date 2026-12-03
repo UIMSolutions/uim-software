@@ -1,0 +1,66 @@
+{
+  "solutions": [
+    {"id": "SOL-0001", "code": "S4-FIN", "name": "Finance Transformation", "description": "Move general ledger, accounts payable and receivable to SAP S/4HANA Cloud with a central finance hub.", "owner": "Clara Weber", "businessCapability": "Record to Report", "status": "build", "riskLevel": "high", "portfolioTag": "Core ERP"},
+    {"id": "SOL-0002", "code": "CX-PORTAL", "name": "Customer Self-Service Portal", "description": "Customer portal for orders, invoices and service requests on SAP BTP.", "owner": "Jonas Becker", "businessCapability": "Lead to Cash", "status": "test", "riskLevel": "moderate", "portfolioTag": "Customer Experience"},
+    {"id": "SOL-0003", "code": "EWM-LOG", "name": "Warehouse Logistics", "description": "Extended warehouse management for the central distribution centre.", "owner": "Mia Schulz", "businessCapability": "Plan to Fulfil", "status": "run", "riskLevel": "moderate", "portfolioTag": "Supply Chain"},
+    {"id": "SOL-0004", "code": "DATA-HUB", "name": "Data & Analytics Platform", "description": "Unified analytics on SAP Datasphere with self-service dashboards.", "owner": "Lukas Hoffmann", "businessCapability": "Analytics", "status": "explore", "riskLevel": "low", "portfolioTag": "Data"}
+  ],
+  "projects": [
+    {"id": "PRJ-0001", "name": "Finance Wave 1 - General Ledger", "solutionId": "SOL-0001", "description": "Chart of accounts, ledger migration and closing cockpit.", "status": "active", "deliveryLead": "Clara Weber", "plannedStart": "2026-06-01", "plannedEnd": "2027-03-31", "budget": 1850000, "currency": "EUR"},
+    {"id": "PRJ-0002", "name": "Portal MVP", "solutionId": "SOL-0002", "description": "Order status, invoice download and service tickets.", "status": "active", "deliveryLead": "Jonas Becker", "plannedStart": "2026-07-15", "plannedEnd": "2026-12-20", "budget": 640000, "currency": "EUR"},
+    {"id": "PRJ-0003", "name": "EWM Go-Live Distribution Centre", "solutionId": "SOL-0003", "status": "completed", "deliveryLead": "Mia Schulz", "plannedStart": "2025-09-01", "plannedEnd": "2026-05-31", "budget": 2100000, "currency": "EUR"},
+    {"id": "PRJ-0004", "name": "Analytics Discovery", "solutionId": "SOL-0004", "description": "Fit-to-standard workshops and proof of concept.", "status": "planned", "deliveryLead": "Lukas Hoffmann", "plannedStart": "2027-01-11", "plannedEnd": "2027-04-30", "budget": 150000, "currency": "EUR"}
+  ],
+  "tasks": [
+    {"id": "TSK-0001", "title": "Migrate opening balances", "projectId": "PRJ-0001", "solutionId": "SOL-0001", "status": "inProgress", "priority": "high", "assignee": "Clara Weber", "dueDate": "2027-01-20", "estimateHours": 80},
+    {"id": "TSK-0002", "title": "Configure intercompany reconciliation", "projectId": "PRJ-0001", "solutionId": "SOL-0001", "status": "blocked", "priority": "urgent", "assignee": "Tom Richter", "dueDate": "2026-11-28", "estimateHours": 40, "description": "Waiting for the trading partner master data from the subsidiaries."},
+    {"id": "TSK-0003", "title": "Invoice download via Document Management", "projectId": "PRJ-0002", "solutionId": "SOL-0002", "status": "done", "priority": "medium", "assignee": "Jonas Becker", "dueDate": "2026-11-15", "estimateHours": 24},
+    {"id": "TSK-0004", "title": "Fix session timeout on mobile", "projectId": "PRJ-0002", "solutionId": "SOL-0002", "status": "inProgress", "priority": "high", "assignee": "Anna Klein", "dueDate": "2026-12-08", "estimateHours": 16, "dependencyTaskId": "TSK-0003"},
+    {"id": "TSK-0005", "title": "Hypercare handover to operations", "projectId": "PRJ-0003", "solutionId": "SOL-0003", "status": "done", "priority": "medium", "assignee": "Mia Schulz", "dueDate": "2026-06-30", "estimateHours": 12},
+    {"id": "TSK-0006", "title": "Prepare fit-to-standard workshop", "projectId": "PRJ-0004", "solutionId": "SOL-0004", "status": "backlog", "priority": "low", "assignee": "Lukas Hoffmann", "dueDate": "2027-01-15", "estimateHours": 8}
+  ],
+  "environments": [
+    {"id": "ENV-0001", "name": "CX-DEV", "solutionId": "SOL-0002", "environmentType": "dev", "status": "available", "region": "eu10", "url": "https://cx-dev.example.com", "purpose": "Development subaccount"},
+    {"id": "ENV-0002", "name": "CX-QA", "solutionId": "SOL-0002", "environmentType": "qa", "status": "available", "region": "eu10", "url": "https://cx-qa.example.com", "purpose": "Integration and user acceptance tests"},
+    {"id": "ENV-0003", "name": "CX-PROD", "solutionId": "SOL-0002", "environmentType": "prod", "status": "available", "region": "eu10", "url": "https://portal.example.com", "purpose": "Production"},
+    {"id": "ENV-0004", "name": "EWM-PROD", "solutionId": "SOL-0003", "environmentType": "prod", "status": "degraded", "region": "eu20", "purpose": "Production warehouse system"},
+    {"id": "ENV-0005", "name": "FIN-SANDBOX", "solutionId": "SOL-0001", "environmentType": "dev", "status": "maintenance", "region": "eu10", "purpose": "Finance sandbox and prototyping"}
+  ],
+  "releases": [
+    {"id": "REL-0001", "releaseVersion": "2026.12", "name": "Portal MVP", "solutionId": "SOL-0002", "releaseScope": "Order status, invoice download, service tickets.", "status": "inTest", "plannedGoLive": "2026-12-15"},
+    {"id": "REL-0002", "releaseVersion": "3.4", "name": "EWM wave picking", "solutionId": "SOL-0003", "status": "deployed", "plannedGoLive": "2026-10-05", "actualGoLive": "2026-10-05", "approvedBy": "releasemanager"},
+    {"id": "REL-0003", "releaseVersion": "W1", "name": "Finance Wave 1", "solutionId": "SOL-0001", "status": "planned", "plannedGoLive": "2027-04-01"},
+    {"id": "REL-0004", "releaseVersion": "3.5", "name": "EWM yard management", "solutionId": "SOL-0003", "status": "approved", "plannedGoLive": "2026-12-10", "approvedBy": "releasemanager"}
+  ],
+  "test-plans": [
+    {"id": "TPL-0001", "name": "Portal MVP acceptance", "solutionId": "SOL-0002", "releaseId": "REL-0001", "objective": "End-to-end acceptance of the customer portal processes.", "status": "executing", "owner": "Anna Klein", "plannedStart": "2026-11-20", "plannedEnd": "2026-12-12"},
+    {"id": "TPL-0002", "name": "Yard management regression", "solutionId": "SOL-0003", "releaseId": "REL-0004", "status": "completed", "owner": "Mia Schulz", "plannedStart": "2026-11-10", "plannedEnd": "2026-11-28"},
+    {"id": "TPL-0003", "name": "Finance Wave 1 integration test", "solutionId": "SOL-0001", "releaseId": "REL-0003", "status": "draft", "owner": "Tom Richter", "plannedStart": "2027-02-01", "plannedEnd": "2027-03-15"}
+  ],
+  "test-cases": [
+    {"id": "TCS-0001", "name": "Customer signs in with company account", "planId": "TPL-0001", "status": "passed", "priority": "high", "automated": true, "requirementRef": "REQ-CX-01", "executedBy": "anna.klein", "executedAt": "2026-11-25"},
+    {"id": "TCS-0002", "name": "Customer downloads an invoice", "planId": "TPL-0001", "status": "passed", "priority": "medium", "automated": true, "requirementRef": "REQ-CX-04", "executedBy": "anna.klein", "executedAt": "2026-11-26"},
+    {"id": "TCS-0003", "name": "Customer opens a service ticket on mobile", "planId": "TPL-0001", "status": "failed", "priority": "high", "automated": false, "requirementRef": "REQ-CX-07", "steps": "1. Sign in on a phone\n2. Open Service\n3. Create ticket with attachment", "expectedResult": "Ticket is created and confirmed.", "executedBy": "anna.klein", "executedAt": "2026-11-27"},
+    {"id": "TCS-0004", "name": "Order status shows carrier tracking", "planId": "TPL-0001", "status": "executing", "priority": "medium", "automated": false, "requirementRef": "REQ-CX-02"},
+    {"id": "TCS-0005", "name": "Yard slot booking", "planId": "TPL-0002", "status": "passed", "priority": "high", "automated": true, "executedBy": "mia.schulz", "executedAt": "2026-11-24"},
+    {"id": "TCS-0006", "name": "Gate check-in with license plate", "planId": "TPL-0002", "status": "passed", "priority": "medium", "automated": true, "executedBy": "mia.schulz", "executedAt": "2026-11-24"},
+    {"id": "TCS-0007", "name": "Yard monitor refresh", "planId": "TPL-0002", "status": "passed", "priority": "low", "automated": true, "executedBy": "mia.schulz", "executedAt": "2026-11-25"},
+    {"id": "TCS-0008", "name": "Post intercompany invoice", "planId": "TPL-0003", "status": "draft", "priority": "high", "automated": false}
+  ],
+  "defects": [
+    {"id": "DEF-0001", "title": "Session expires during ticket upload on mobile", "solutionId": "SOL-0002", "testCaseId": "TCS-0003", "environmentId": "ENV-0002", "description": "Uploading attachments larger than 5 MB on mobile ends the session.", "severity": "high", "status": "inProgress", "assignedTo": "Anna Klein"},
+    {"id": "DEF-0002", "title": "Yard monitor shows truck plate in lower case", "solutionId": "SOL-0003", "testCaseId": "TCS-0007", "severity": "low", "status": "fixed", "assignedTo": "Mia Schulz", "rootCause": "Formatting in the custom tile."},
+    {"id": "DEF-0003", "title": "Ledger interface rejects documents without profit centre", "solutionId": "SOL-0001", "environmentId": "ENV-0005", "severity": "critical", "status": "triaged", "assignedTo": "Tom Richter"}
+  ],
+  "deployments": [
+    {"id": "DEP-0001", "releaseId": "REL-0001", "environmentId": "ENV-0002", "status": "succeeded", "startedAt": "2026-11-19T08:00:00Z", "finishedAt": "2026-11-19T08:24:00Z", "executedBy": "contributor", "logUrl": "https://ci.example.com/runs/4711"},
+    {"id": "DEP-0002", "releaseId": "REL-0002", "environmentId": "ENV-0004", "status": "succeeded", "startedAt": "2026-10-05T04:00:00Z", "finishedAt": "2026-10-05T05:10:00Z", "executedBy": "releasemanager"},
+    {"id": "DEP-0003", "releaseId": "REL-0004", "environmentId": "ENV-0004", "status": "scheduled", "notes": "Maintenance window Sunday 04:00-06:00 UTC."},
+    {"id": "DEP-0004", "releaseId": "REL-0001", "environmentId": "ENV-0001", "status": "failed", "startedAt": "2026-12-01T13:00:00Z", "finishedAt": "2026-12-01T13:06:00Z", "executedBy": "contributor", "notes": "Destination certificate expired."}
+  ],
+  "alerts": [
+    {"id": "ALR-0001", "summary": "Outbound delivery queue backlog above threshold", "solutionId": "SOL-0003", "environmentId": "ENV-0004", "source": "Integration monitoring", "severity": "critical", "status": "open", "raisedAt": "2026-12-03T05:42:00Z", "details": "4,820 messages waiting in the qRFC queue for more than 30 minutes."},
+    {"id": "ALR-0002", "summary": "Elevated response time of the portal API", "solutionId": "SOL-0002", "environmentId": "ENV-0003", "source": "Real user monitoring", "severity": "medium", "status": "acknowledged", "raisedAt": "2026-12-02T16:10:00Z", "acknowledgedBy": "contributor"},
+    {"id": "ALR-0003", "summary": "Certificate expires in 14 days", "solutionId": "SOL-0002", "environmentId": "ENV-0001", "source": "Health monitoring", "severity": "low", "status": "resolved", "raisedAt": "2026-11-20T09:00:00Z", "resolvedAt": "2026-11-21T11:30:00Z"}
+  ]
+}

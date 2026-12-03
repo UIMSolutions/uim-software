@@ -217,7 +217,7 @@ private string[] list(string v) {
 
 unittest {
     auto c = loadConfig(["ALM_CONFIG": "does-not-exist.json", "PORT": "9000", "ALM_STORAGE": "FILE", "ALM_MIN_PASS_RATE": "90",
-        "VCAP_SERVICES": `{"xsuaa":[{"credentials":{"xsappname":"alm!t1","verificationkey":"KEY","clientid":"sb-defense"}}],
+        "VCAP_SERVICES": `{"xsuaa":[{"credentials":{"xsappname":"alm!t1","verificationkey":"KEY","clientid":"sb-alm"}}],
                            "postgresql-db":[{"credentials":{"uri":"postgres://u:p@h:5432/d"}}]}`]);
     assert(c.server.port == 9000);
     assert(c.quality.minPassRate == 90);

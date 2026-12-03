@@ -1,0 +1,52 @@
+{
+  "resources": [
+    {
+      "plannedStart": "2026-11-20",
+      "solutionId": "SOL-0002",
+      "id": "TPL-0001",
+      "plannedEnd": "2026-12-12",
+      "owner": "Anna Klein",
+      "modifiedBy": "seed",
+      "modifiedAt": "2026-12-03T07:38:28Z",
+      "createdBy": "seed",
+      "createdAt": "2026-12-03T07:38:28Z",
+      "name": "Portal MVP acceptance",
+      "releaseId": "REL-0001",
+      "tenantId": "default",
+      "objective": "End-to-end acceptance of the customer portal processes.",
+      "status": "executing"
+    },
+    {
+      "plannedStart": "2026-11-10",
+      "solutionId": "SOL-0003",
+      "id": "TPL-0002",
+      "plannedEnd": "2026-11-28",
+      "owner": "Mia Schulz",
+      "modifiedBy": "seed",
+      "modifiedAt": "2026-12-03T07:38:28Z",
+      "createdBy": "seed",
+      "createdAt": "2026-12-03T07:38:28Z",
+      "name": "Yard management regression",
+      "releaseId": "REL-0004",
+      "tenantId": "default",
+      "objective": "",
+      "status": "completed"
+    },
+    {
+      "plannedStart": "2027-02-01",
+      "solutionId": "SOL-0001",
+      "id": "TPL-0003",
+      "plannedEnd": "2027-03-15",
+      "owner": "Tom Richter",
+      "modifiedBy": "seed",
+      "modifiedAt": "2026-12-03T07:38:28Z",
+      "createdBy": "seed",
+      "createdAt": "2026-12-03T07:38:28Z",
+      "name": "Finance Wave 1 integration test",
+      "releaseId": "REL-0003",
+      "tenantId": "default",
+      "objective": "",
+      "status": "draft"
+    }
+  ]
+}

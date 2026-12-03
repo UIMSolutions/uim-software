@@ -8,7 +8,7 @@
         <FlexBox height="100%" alignItems="Center" justifyContent="Center" direction="Column">
             <VBox class="almLoginCard sapUiContentPadding" width="24rem">
                 <HBox alignItems="Center" class="sapUiSmallMarginBottom">
-                    <core:Icon src="sap-icon://shield" size="2.5rem" color="#0a6ed1" class="sapUiSmallMarginEnd"/>
+                    <core:Icon src="sap-icon://process" size="2.5rem" color="#0a6ed1" class="sapUiSmallMarginEnd"/>
                     <VBox>
                         <Title text="{i18n>appTitle}" level="H1" titleStyle="H3"/>
                         <Text text="{i18n>login.subtitle}"/>

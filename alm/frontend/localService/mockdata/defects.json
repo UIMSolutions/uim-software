@@ -1,0 +1,55 @@
+{
+  "resources": [
+    {
+      "solutionId": "SOL-0002",
+      "id": "DEF-0001",
+      "modifiedBy": "seed",
+      "severity": "high",
+      "modifiedAt": "2026-12-03T07:38:28Z",
+      "assignedTo": "Anna Klein",
+      "title": "Session expires during ticket upload on mobile",
+      "createdBy": "seed",
+      "createdAt": "2026-12-03T07:38:28Z",
+      "testCaseId": "TCS-0003",
+      "environmentId": "ENV-0002",
+      "description": "Uploading attachments larger than 5 MB on mobile ends the session.",
+      "rootCause": "",
+      "tenantId": "default",
+      "status": "inProgress"
+    },
+    {
+      "solutionId": "SOL-0003",
+      "id": "DEF-0002",
+      "modifiedBy": "seed",
+      "severity": "low",
+      "modifiedAt": "2026-12-03T07:38:28Z",
+      "assignedTo": "Mia Schulz",
+      "title": "Yard monitor shows truck plate in lower case",
+      "createdBy": "seed",
+      "createdAt": "2026-12-03T07:38:28Z",
+      "testCaseId": "TCS-0007",
+      "environmentId": "",
+      "description": "",
+      "rootCause": "Formatting in the custom tile.",
+      "tenantId": "default",
+      "status": "fixed"
+    },
+    {
+      "solutionId": "SOL-0001",
+      "id": "DEF-0003",
+      "modifiedBy": "seed",
+      "severity": "critical",
+      "modifiedAt": "2026-12-03T07:38:28Z",
+      "assignedTo": "Tom Richter",
+      "title": "Ledger interface rejects documents without profit centre",
+      "createdBy": "seed",
+      "createdAt": "2026-12-03T07:38:28Z",
+      "testCaseId": "",
+      "environmentId": "ENV-0005",
+      "description": "",
+      "rootCause": "",
+      "tenantId": "default",
+      "status": "triaged"
+    }
+  ]
+}

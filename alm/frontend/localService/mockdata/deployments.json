@@ -1,0 +1,68 @@
+{
+  "resources": [
+    {
+      "finishedAt": "2026-11-19T08:24:00Z",
+      "notes": "",
+      "id": "DEP-0001",
+      "modifiedBy": "seed",
+      "executedBy": "contributor",
+      "modifiedAt": "2026-12-03T07:38:28Z",
+      "createdBy": "seed",
+      "createdAt": "2026-12-03T07:38:28Z",
+      "startedAt": "2026-11-19T08:00:00Z",
+      "releaseId": "REL-0001",
+      "environmentId": "ENV-0002",
+      "logUrl": "https://ci.example.com/runs/4711",
+      "tenantId": "default",
+      "status": "succeeded"
+    },
+    {
+      "finishedAt": "2026-10-05T05:10:00Z",
+      "notes": "",
+      "id": "DEP-0002",
+      "modifiedBy": "seed",
+      "executedBy": "releasemanager",
+      "modifiedAt": "2026-12-03T07:38:28Z",
+      "createdBy": "seed",
+      "createdAt": "2026-12-03T07:38:28Z",
+      "startedAt": "2026-10-05T04:00:00Z",
+      "releaseId": "REL-0002",
+      "environmentId": "ENV-0004",
+      "logUrl": "",
+      "tenantId": "default",
+      "status": "succeeded"
+    },
+    {
+      "finishedAt": "",
+      "notes": "Maintenance window Sunday 04:00-06:00 UTC.",
+      "id": "DEP-0003",
+      "modifiedBy": "seed",
+      "executedBy": "",
+      "modifiedAt": "2026-12-03T07:38:28Z",
+      "createdBy": "seed",
+      "createdAt": "2026-12-03T07:38:28Z",
+      "startedAt": "",
+      "releaseId": "REL-0004",
+      "environmentId": "ENV-0004",
+      "logUrl": "",
+      "tenantId": "default",
+      "status": "scheduled"
+    },
+    {
+      "finishedAt": "2026-12-01T13:06:00Z",
+      "notes": "Destination certificate expired.",
+      "id": "DEP-0004",
+      "modifiedBy": "seed",
+      "executedBy": "contributor",
+      "modifiedAt": "2026-12-03T07:38:28Z",
+      "createdBy": "seed",
+      "createdAt": "2026-12-03T07:38:28Z",
+      "startedAt": "2026-12-01T13:00:00Z",
+      "releaseId": "REL-0001",
+      "environmentId": "ENV-0001",
+      "logUrl": "",
+      "tenantId": "default",
+      "status": "failed"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "xsappname": "alm",
+  "tenant-mode": "dedicated",
+  "description": "Application Lifecycle Management - authorization model",
+  "scopes": [
+    { "name": "$XSAPPNAME.Display", "description": "Read lifecycle data" },
+    { "name": "$XSAPPNAME.Edit", "description": "Create, change and delete lifecycle data" },
+    { "name": "$XSAPPNAME.Approve", "description": "Release quality gate: approve and roll back releases, revert deployments" },
+    { "name": "$XSAPPNAME.Admin", "description": "Identity and access management, metrics" }
+  ],
+  "role-templates": [
+    { "name": "Viewer", "description": "Reads all lifecycle data", "scope-references": ["$XSAPPNAME.Display"] },
+    { "name": "Contributor", "description": "Plans and executes solutions, projects, tests, defects and deployments", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit"] },
+    { "name": "ReleaseManager", "description": "Contributor plus release approval", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit", "$XSAPPNAME.Approve"] },
+    { "name": "Administrator", "description": "Full access", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit", "$XSAPPNAME.Approve", "$XSAPPNAME.Admin"] }
+  ],
+  "role-collections": [
+    { "name": "ALM_Viewer", "role-template-references": ["$XSAPPNAME.Viewer"] },
+    { "name": "ALM_Contributor", "role-template-references": ["$XSAPPNAME.Contributor"] },
+    { "name": "ALM_ReleaseManager", "role-template-references": ["$XSAPPNAME.ReleaseManager"] },
+    { "name": "ALM_Administrator", "role-template-references": ["$XSAPPNAME.Administrator"] }
+  ],
+  "oauth2-configuration": {
+    "token-validity": 3600,
+    "redirect-uris": ["https://*.hana.ondemand.com/**", "http://localhost:5000/**"]
+  }
+}

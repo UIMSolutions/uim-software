@@ -2,8 +2,9 @@
     controllerName="uim.alm.controller.Launchpad"
     xmlns:mvc="sap.ui.core.mvc"
     xmlns="sap.m"
-    xmlns:core="sap.ui.core">
-    <Page id="launchpadPage" title="{i18n>launchpad.title}" class="almLaunchpad sapUiContentPadding">
+    xmlns:l="sap.ui.layout">
+    <!-- Fiori launchpad-style home page: attention items, KPIs, upcoming releases, tile groups -->
+    <Page id="launchpadPage" title="{i18n>launchpad.title}" class="almLaunchpad sapUiContentPadding" busyIndicatorDelay="0">
         <headerContent>
             <Button icon="sap-icon://refresh" tooltip="{i18n>common.refresh}" press=".onRefresh"/>
             <Button icon="sap-icon://sys-help" tooltip="{i18n>shell.help}" press=".onHelp"/>
@@ -11,25 +12,49 @@
         <content>
             <Title text="{parts: ['i18n>launchpad.welcome', 'session>/user/displayName'], formatter: '.formatWelcome'}" level="H2" titleStyle="H4" class="sapUiSmallMarginBottom"/>
 
-            <!-- Alerts -->
-            <MessageStrip visible="{= ${overview>/alerts/criticalReadiness} > 0 }" type="Error" showIcon="true" class="sapUiTinyMarginBottom"
-                text="{parts: ['overview>/alerts/criticalReadiness'], formatter: '.alertCritical'}">
-                <link><Link text="{i18n>common.show}" press=".onOpenSet"><customData><core:CustomData key="set" value="readiness"/></customData></Link></link>
-            </MessageStrip>
-            <MessageStrip visible="{= ${overview>/alerts/overdueMaintenance} > 0 }" type="Warning" showIcon="true" class="sapUiTinyMarginBottom"
-                text="{parts: ['overview>/alerts/overdueMaintenance'], formatter: '.alertOverdue'}">
-                <link><Link text="{i18n>common.show}" press=".onOpenSet"><customData><core:CustomData key="set" value="maintenance-tasks"/></customData></Link></link>
-            </MessageStrip>
-            <MessageStrip visible="{= ${overview>/alerts/syncConflicts} > 0 }" type="Warning" showIcon="true" class="sapUiSmallMarginBottom"
-                text="{parts: ['overview>/alerts/syncConflicts'], formatter: '.alertSync'}">
-                <link><Link text="{i18n>common.show}" press=".onOpenSet"><customData><core:CustomData key="set" value="offline-sync-records"/></customData></Link></link>
-            </MessageStrip>
+            <!-- Needs attention (rendered by the controller, most severe first) -->
+            <VBox id="attention" renderType="Bare" class="sapUiSmallMarginBottom"/>
 
-            <Title text="{i18n>launchpad.group.operations}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
-            <FlexBox id="operationsTiles" wrap="Wrap" renderType="Bare" class="almTiles"/>
+            <l:Grid defaultSpan="XL6 L6 M12 S12" vSpacing="0" hSpacing="1" class="sapUiNoContentPadding">
+                <!-- Upcoming releases with quality gate -->
+                <List headerText="{i18n>launchpad.releases}" items="{overview>/releases}" noDataText="{i18n>launchpad.releases.none}"
+                    class="almReleases sapUiSmallMarginBottom">
+                    <ObjectListItem type="Navigation" press=".onReleasePress"
+                        title="{overview>name}"
+                        number="{path: 'overview>readiness/passRate', formatter: '.formatter.percent'}"
+                        numberUnit="{i18n>gate.passRateLabel}"
+                        numberState="{path: 'overview>readiness/passRate', formatter: '.formatter.passRateState'}"
+                        highlight="{= ${overview>readiness/ready} ? 'Success' : 'Error' }">
+                        <firstStatus>
+                            <ObjectStatus text="{path: 'overview>readiness/ready', formatter: '.formatGateText'}"
+                                state="{= ${overview>readiness/ready} ? 'Success' : 'Error' }"
+                                icon="{= ${overview>readiness/ready} ? 'sap-icon://sys-enter-2' : 'sap-icon://error' }"/>
+                        </firstStatus>
+                        <secondStatus>
+                            <ObjectStatus text="{path: 'overview>status', formatter: '.formatReleaseStatus'}"/>
+                        </secondStatus>
+                        <ObjectAttribute text="{parts: ['overview>releaseVersion', 'overview>plannedGoLive'], formatter: '.formatGoLive'}"/>
+                    </ObjectListItem>
+                </List>
+                <!-- Test quality KPI -->
+                <GenericTile header="{i18n>launchpad.quality}" subheader="{i18n>entity.test-cases.title}" press=".onOpenTestCases"
+                    frameType="TwoByOne" class="sapUiSmallMarginBottom">
+                    <TileContent footer="{parts: ['overview>/quality/passed', 'overview>/quality/testCases', 'overview>/quality/failed'], formatter: '.formatQualityDetail'}">
+                        <NumericContent value="{= Math.round(${overview>/quality/passRate} || 0) }" scale="%"
+                            valueColor="{path: 'overview>/quality/passRate', formatter: '.formatter.passRateState'}"
+                            icon="sap-icon://inspection" withMargin="false"/>
+                    </TileContent>
+                </GenericTile>
+            </l:Grid>
 
-            <Title text="{i18n>launchpad.group.logistics}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
-            <FlexBox id="logisticsTiles" wrap="Wrap" renderType="Bare" class="almTiles"/>
+            <Title text="{i18n>launchpad.group.plan}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="planTiles" wrap="Wrap" renderType="Bare" class="almTiles"/>
+
+            <Title text="{i18n>launchpad.group.test}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="testTiles" wrap="Wrap" renderType="Bare" class="almTiles"/>
+
+            <Title text="{i18n>launchpad.group.run}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="runTiles" wrap="Wrap" renderType="Bare" class="almTiles"/>
 
             <Title text="{i18n>launchpad.group.admin}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
             <FlexBox wrap="Wrap" renderType="Bare" class="almTiles">

@@ -1,0 +1,79 @@
+{
+  "resources": [
+    {
+      "purpose": "Development subaccount",
+      "environmentType": "dev",
+      "solutionId": "SOL-0002",
+      "id": "ENV-0001",
+      "modifiedBy": "seed",
+      "modifiedAt": "2026-12-03T07:38:28Z",
+      "createdBy": "seed",
+      "region": "eu10",
+      "name": "CX-DEV",
+      "url": "https://cx-dev.example.com",
+      "createdAt": "2026-12-03T07:38:28Z",
+      "tenantId": "default",
+      "status": "available"
+    },
+    {
+      "purpose": "Integration and user acceptance tests",
+      "environmentType": "qa",
+      "solutionId": "SOL-0002",
+      "id": "ENV-0002",
+      "modifiedBy": "seed",
+      "modifiedAt": "2026-12-03T07:38:28Z",
+      "createdBy": "seed",
+      "region": "eu10",
+      "name": "CX-QA",
+      "url": "https://cx-qa.example.com",
+      "createdAt": "2026-12-03T07:38:28Z",
+      "tenantId": "default",
+      "status": "available"
+    },
+    {
+      "purpose": "Production",
+      "environmentType": "prod",
+      "solutionId": "SOL-0002",
+      "id": "ENV-0003",
+      "modifiedBy": "seed",
+      "modifiedAt": "2026-12-03T07:38:28Z",
+      "createdBy": "seed",
+      "region": "eu10",
+      "name": "CX-PROD",
+      "url": "https://portal.example.com",
+      "createdAt": "2026-12-03T07:38:28Z",
+      "tenantId": "default",
+      "status": "available"
+    },
+    {
+      "purpose": "Production warehouse system",
+      "environmentType": "prod",
+      "solutionId": "SOL-0003",
+      "id": "ENV-0004",
+      "modifiedBy": "seed",
+      "modifiedAt": "2026-12-03T07:38:28Z",
+      "createdBy": "seed",
+      "region": "eu20",
+      "name": "EWM-PROD",
+      "url": "",
+      "createdAt": "2026-12-03T07:38:28Z",
+      "tenantId": "default",
+      "status": "degraded"
+    },
+    {
+      "purpose": "Finance sandbox and prototyping",
+      "environmentType": "dev",
+      "solutionId": "SOL-0001",
+      "id": "ENV-0005",
+      "modifiedBy": "seed",
+      "modifiedAt": "2026-12-03T07:38:28Z",
+      "createdBy": "seed",
+      "region": "eu10",
+      "name": "FIN-SANDBOX",
+      "url": "",
+      "createdAt": "2026-12-03T07:38:28Z",
+      "tenantId": "default",
+      "status": "maintenance"
+    }
+  ]
+}

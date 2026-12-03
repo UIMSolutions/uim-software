@@ -1,0 +1,68 @@
+{
+  "resources": [
+    {
+      "plannedGoLive": "2026-12-15",
+      "releaseVersion": "2026.12",
+      "solutionId": "SOL-0002",
+      "id": "REL-0001",
+      "modifiedBy": "seed",
+      "modifiedAt": "2026-12-03T07:38:28Z",
+      "createdBy": "seed",
+      "createdAt": "2026-12-03T07:38:28Z",
+      "name": "Portal MVP",
+      "actualGoLive": "",
+      "releaseScope": "Order status, invoice download, service tickets.",
+      "tenantId": "default",
+      "status": "inTest",
+      "approvedBy": ""
+    },
+    {
+      "plannedGoLive": "2026-10-05",
+      "releaseVersion": "3.4",
+      "solutionId": "SOL-0003",
+      "id": "REL-0002",
+      "modifiedBy": "seed",
+      "modifiedAt": "2026-12-03T07:38:28Z",
+      "createdBy": "seed",
+      "createdAt": "2026-12-03T07:38:28Z",
+      "name": "EWM wave picking",
+      "actualGoLive": "2026-10-05",
+      "releaseScope": "",
+      "tenantId": "default",
+      "status": "deployed",
+      "approvedBy": "releasemanager"
+    },
+    {
+      "plannedGoLive": "2027-04-01",
+      "releaseVersion": "W1",
+      "solutionId": "SOL-0001",
+      "id": "REL-0003",
+      "modifiedBy": "seed",
+      "modifiedAt": "2026-12-03T07:38:28Z",
+      "createdBy": "seed",
+      "createdAt": "2026-12-03T07:38:28Z",
+      "name": "Finance Wave 1",
+      "actualGoLive": "",
+      "releaseScope": "",
+      "tenantId": "default",
+      "status": "planned",
+      "approvedBy": ""
+    },
+    {
+      "plannedGoLive": "2026-12-10",
+      "releaseVersion": "3.5",
+      "solutionId": "SOL-0003",
+      "id": "REL-0004",
+      "modifiedBy": "seed",
+      "modifiedAt": "2026-12-03T07:38:28Z",
+      "createdBy": "seed",
+      "createdAt": "2026-12-03T07:38:28Z",
+      "name": "EWM yard management",
+      "actualGoLive": "",
+      "releaseScope": "",
+      "tenantId": "default",
+      "status": "approved",
+      "approvedBy": "releasemanager"
+    }
+  ]
+}

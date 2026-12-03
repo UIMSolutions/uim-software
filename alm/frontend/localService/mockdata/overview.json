@@ -1,0 +1,77 @@
+{
+  "quality": {
+    "testCases": 8,
+    "failed": 1,
+    "passRate": 62.5,
+    "executed": 6,
+    "passed": 5
+  },
+  "releases": [
+    {
+      "plannedGoLive": "2026-12-10",
+      "releaseVersion": "3.5",
+      "readiness": {
+        "blockers": [],
+        "testCases": 3,
+        "failed": 0,
+        "notExecuted": 0,
+        "blockingDefects": 0,
+        "passed": 3,
+        "passRate": 100,
+        "ready": true
+      },
+      "id": "REL-0004",
+      "status": "approved",
+      "name": "EWM yard management"
+    },
+    {
+      "plannedGoLive": "2026-12-15",
+      "releaseVersion": "2026.12",
+      "readiness": {
+        "blockers": [
+          "gate.failedTests",
+          "gate.passRate",
+          "gate.blockingDefects"
+        ],
+        "testCases": 4,
+        "failed": 1,
+        "notExecuted": 1,
+        "blockingDefects": 1,
+        "passed": 2,
+        "passRate": 50,
+        "ready": false
+      },
+      "id": "REL-0001",
+      "status": "inTest",
+      "name": "Portal MVP"
+    },
+    {
+      "plannedGoLive": "2027-04-01",
+      "releaseVersion": "W1",
+      "readiness": {
+        "blockers": [
+          "gate.passRate",
+          "gate.blockingDefects"
+        ],
+        "testCases": 1,
+        "failed": 0,
+        "notExecuted": 1,
+        "blockingDefects": 1,
+        "passed": 0,
+        "passRate": 0,
+        "ready": false
+      },
+      "id": "REL-0003",
+      "status": "planned",
+      "name": "Finance Wave 1"
+    }
+  ],
+  "alerts": {
+    "criticalAlerts": 1,
+    "blockingDefects": 2,
+    "environmentsDown": 1,
+    "blockedTasks": 1,
+    "overdueTasks": 1,
+    "failedDeployments": 1
+  }
+}

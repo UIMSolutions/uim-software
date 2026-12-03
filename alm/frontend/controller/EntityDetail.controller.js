@@ -17,20 +17,66 @@ sap.ui.define([
     "sap/m/ObjectStatus",
     "sap/m/Link",
     "sap/m/MessagePopover",
-    "sap/m/MessageItem"
+    "sap/m/MessageItem",
+    "sap/m/Button",
+    "sap/m/Panel",
+    "sap/m/Table",
+    "sap/m/Column",
+    "sap/m/ColumnListItem",
+    "sap/m/ObjectIdentifier"
 ], function (BaseController, JSONModel, SimpleForm, Title, Item, ListItem, Label, Text, Input, TextArea, StepInput,
-    Switch, DatePicker, Select, ComboBox, ObjectStatus, Link, MessagePopover, MessageItem) {
+    Switch, DatePicker, Select, ComboBox, ObjectStatus, Link, MessagePopover, MessageItem, Button, Panel, Table,
+    Column, ColumnListItem, ObjectIdentifier) {
     "use strict";
 
-    const TITLE_FIELDS = ["name", "reference", "code", "taskType", "recordType", "equipmentId", "id"];
-    const DISPLAY_FIELDS = ["reference", "code", "name", "taskType"];
+    const TITLE_FIELDS = ["name", "title", "summary", "releaseVersion", "id"];
+    const DISPLAY_FIELDS = ["code", "releaseVersion", "name"];
+    const LABEL_FIELDS = ["code", "releaseVersion", "name", "title", "summary"];
+
+    /**
+     * Lifecycle quick actions per entity set: shown in the header when the object is in one of the `from`
+     * states and the user holds the scope. The backend enforces the same rules (status policy, quality gate,
+     * deployment gate), so the buttons are a convenience, not the security boundary.
+     */
+    const ACTIONS = {
+        solutions: [{ key: "advance", next: true, from: ["explore", "design", "build", "test", "deploy"], scope: "edit", icon: "sap-icon://process" }],
+        tasks: [
+            { key: "start", to: "inProgress", from: ["backlog", "ready", "blocked"], scope: "edit", icon: "sap-icon://media-play" },
+            { key: "complete", to: "done", from: ["inProgress"], scope: "edit", type: "Accept", icon: "sap-icon://complete" }
+        ],
+        "test-cases": [
+            { key: "pass", to: "passed", from: ["draft", "ready", "executing", "failed"], scope: "edit", type: "Accept", icon: "sap-icon://accept" },
+            { key: "failTest", to: "failed", from: ["draft", "ready", "executing", "passed"], scope: "edit", type: "Reject", icon: "sap-icon://decline" }
+        ],
+        defects: [
+            { key: "fix", to: "fixed", from: ["new_", "triaged", "inProgress"], scope: "edit", type: "Accept", icon: "sap-icon://wrench" },
+            { key: "close", to: "closed", from: ["fixed", "deferred"], scope: "edit", icon: "sap-icon://complete" }
+        ],
+        releases: [
+            { key: "startTest", to: "inTest", from: ["planned", "rolledBack"], scope: "edit", icon: "sap-icon://inspection" },
+            { key: "approve", to: "approved", from: ["inTest"], scope: "approve", type: "Accept", icon: "sap-icon://accept" },
+            { key: "reject", to: "planned", from: ["inTest"], scope: "approve", type: "Reject", icon: "sap-icon://decline" },
+            { key: "rollback", to: "rolledBack", from: ["deployed"], scope: "approve", type: "Reject", icon: "sap-icon://undo" }
+        ],
+        deployments: [
+            { key: "start", to: "running", from: ["scheduled"], scope: "edit", icon: "sap-icon://media-play" },
+            { key: "succeed", to: "succeeded", from: ["running"], scope: "edit", type: "Accept", icon: "sap-icon://accept" },
+            { key: "fail", to: "failed", from: ["running"], scope: "edit", type: "Reject", icon: "sap-icon://decline" },
+            { key: "retry", to: "scheduled", from: ["failed"], scope: "edit", icon: "sap-icon://refresh" },
+            { key: "revert", to: "reverted", from: ["succeeded", "failed"], scope: "approve", icon: "sap-icon://undo" }
+        ],
+        alerts: [
+            { key: "acknowledge", to: "acknowledged", from: ["open"], scope: "edit", icon: "sap-icon://employee-approvals" },
+            { key: "resolve", to: "resolved", from: ["open", "acknowledged"], scope: "edit", type: "Accept", icon: "sap-icon://accept" }
+        ]
+    };
 
     return BaseController.extend("uim.alm.controller.EntityDetail", {
         helpTopic: "objectPage",
 
         onInit: function () {
             this.setModel(new JSONModel({}), "edit");
-            this.setModel(new JSONModel({ editMode: false, isNew: false, errors: [], actions: {} }), "detail");
+            this.setModel(new JSONModel({ editMode: false, isNew: false, errors: [], readiness: null }), "detail");
             this._refCache = {};
             this.getRouter().getRoute("detail").attachPatternMatched(this._onMatched, this);
         },
@@ -47,7 +93,7 @@ sap.ui.define([
             this.helpTopic = "entity_" + this._set;
             const isNew = this._id === "new";
             const detail = this.getModel("detail");
-            detail.setData({ set: this._set, editMode: isNew, isNew: isNew, errors: [], actions: {} });
+            detail.setData({ set: this._set, editMode: isNew, isNew: isNew, errors: [], readiness: null });
 
             if (isNew) {
                 this.getModel("edit").setData(this._defaults());
@@ -63,6 +109,7 @@ sap.ui.define([
                 this.getModel("edit").setData(JSON.parse(JSON.stringify(item)));
                 this._updateHeader();
                 this._buildForms(false);
+                this._loadReadiness();
             } catch (e) {
                 this.showError(e);
                 if (e.status === 404) this.navBack();
@@ -104,13 +151,48 @@ sap.ui.define([
             } else {
                 detail.setProperty("/statusText", "");
             }
+            this._renderActions(data);
+        },
+
+        /** Lifecycle quick actions (see ACTIONS) inserted before Edit / Delete in the title bar. */
+        _renderActions: function (data) {
+            const title = this.byId("detailTitle");
+            (this._actionButtons || []).forEach((b) => { title.removeAction(b); b.destroy(); });
+            this._actionButtons = [];
+            if (this.getModel("detail").getProperty("/isNew") || this.getModel("detail").getProperty("/editMode")) {
+                return;
+            }
             const can = this.getModel("session").getProperty("/can");
-            const approvable = (this._set === "redeployment-orders" || this._set === "budget-triggers") && can.approve;
-            detail.setProperty("/actions", {
-                approve: approvable && data.status === "requested",
-                reject: approvable && data.status === "requested",
-                execute: approvable && this._set === "budget-triggers" && data.status === "approved"
+            const status = this._meta.fields.find((f) => f.name === "status");
+            (ACTIONS[this._set] || []).filter((a) => can[a.scope] && a.from.indexOf(data.status) >= 0).forEach((a, index) => {
+                const target = a.next ? status.values[status.values.indexOf(data.status) + 1] : a.to;
+                const button = new Button({
+                    text: this.text("action." + a.key),
+                    type: a.type || "Default",
+                    icon: a.icon,
+                    tooltip: this.formatter.enumText(this.getBundle(), status.enum, target),
+                    press: () => this._setStatus(target)
+                });
+                title.insertAction(button, index);
+                this._actionButtons.push(button);
             });
+        },
+
+        /** Quality gate of a release (GET releases/{id}/readiness). */
+        _loadReadiness: async function () {
+            const detail = this.getModel("detail");
+            if (this._set !== "releases") {
+                detail.setProperty("/readiness", null);
+                return;
+            }
+            try {
+                const r = await this.api.get("alm/releases/" + encodeURIComponent(this._id) + "/readiness");
+                r.blockerTexts = r.blockers.map((b) => this.text(b));
+                r.countsText = this.text("gate.counts", [r.testCases, r.passed, r.failed, r.notExecuted, r.blockingDefects]);
+                detail.setProperty("/readiness", r);
+            } catch (e) {
+                detail.setProperty("/readiness", null);
+            }
         },
 
         /** Builds the object page sections from the entity metadata (business data / administrative data). */
@@ -123,8 +205,73 @@ sap.ui.define([
 
             container.addItem(this._form("detail.section.general", business, editable));
             if (!this.getModel("detail").getProperty("/isNew")) {
+                if (!editable) {
+                    this._relatedSections().forEach((panel) => container.addItem(panel));
+                }
                 container.addItem(this._form("detail.section.admin", system, false));
             }
+        },
+
+        /**
+         * "Related Objects": one collapsible table per entity set that references this set (from the metadata),
+         * e.g. a release shows its test plans and deployments. Loaded lazily with a field filter.
+         */
+        _relatedSections: function () {
+            const bundle = this.getBundle();
+            const sets = this.getModel("meta").getProperty("/entitySets") || [];
+            const panels = [];
+            sets.forEach((meta) => {
+                meta.fields.filter((f) => f.ref === this._set && f.name !== "dependencyTaskId").forEach((refField) => {
+                    const cols = meta.fields.filter((f) => f.column && f.name !== refField.name).slice(0, 4);
+                    const title = this.setTitle(meta.entitySet);
+                    const table = new Table({
+                        noDataText: this.text("related.none"),
+                        growing: true,
+                        growingThreshold: 10,
+                        popinLayout: "GridSmall",
+                        columns: cols.map((f, i) => new Column({
+                            header: new Text({ text: this.formatter.fieldLabel(bundle, f.name, meta.entitySet) }),
+                            minScreenWidth: i < 2 ? "" : "Tablet",
+                            demandPopin: i >= 2
+                        }))
+                    });
+                    const model = new JSONModel({ items: [] });
+                    table.setModel(model, "rel");
+                    table.bindItems({
+                        path: "rel>/items",
+                        template: new ColumnListItem({
+                            type: "Navigation",
+                            highlight: meta.statusEnum ? { path: "rel>status", formatter: (v) => this.formatter.statusState(v, meta.statusEnum) } : "None",
+                            press: (e) => this.getRouter().navTo("detail", { set: meta.entitySet, id: encodeURIComponent(e.getSource().getBindingContext("rel").getProperty("id")) }),
+                            cells: cols.map((f, i) => i === 0
+                                ? new ObjectIdentifier({ title: "{rel>" + f.name + "}", text: "{rel>id}" })
+                                : (f.type === "enum"
+                                    ? new ObjectStatus({
+                                        text: { path: "rel>" + f.name, formatter: (v) => this.formatter.enumText(bundle, f.enum, v) },
+                                        state: { path: "rel>" + f.name, formatter: (v) => this.formatter.statusState(v, f.enum) }
+                                    })
+                                    : new Text({ text: { path: "rel>" + f.name, formatter: (v) => this.formatter.display(bundle, f, v) } })))
+                        }),
+                        templateShareable: false
+                    });
+                    const panel = new Panel({
+                        headerText: title,
+                        expandable: true,
+                        expanded: true,
+                        content: [table]
+                    }).addStyleClass("sapUiResponsiveMargin");
+                    const filter = {};
+                    filter[refField.name] = this._id;
+                    filter.$top = 100;
+                    this.api.get("alm/" + meta.entitySet, filter).then((r) => {
+                        model.setProperty("/items", r.resources);
+                        panel.setHeaderText(this.text("related.count", [title, r.total]));
+                        panel.setExpanded(r.total > 0);
+                    }).catch(() => panel.setVisible(false));
+                    panels.push(panel);
+                });
+            });
+            return panels;
         },
 
         _form: function (titleKey, fields, editable) {
@@ -140,7 +287,7 @@ sap.ui.define([
             });
             const bundle = this.getBundle();
             fields.forEach((f) => {
-                form.addContent(new Label({ text: this.formatter.fieldLabel(bundle, f.name), required: editable && f.required }));
+                form.addContent(new Label({ text: this.formatter.fieldLabel(bundle, f.name, this._set), required: editable && f.required }));
                 const control = editable ? this._editor(f) : this._display(f);
                 this._controls[f.name] = control;
                 form.addContent(control);
@@ -195,7 +342,7 @@ sap.ui.define([
                     return new Input({
                         value: { path: path, type: "sap.ui.model.type.Float", formatOptions: { maxFractionDigits: 2 } },
                         type: "Number",
-                        description: f.name === "amount" ? "{edit>/currency}" : ""
+                        description: f.name === "budget" ? "{edit>/currency}" : ""
                     });
                 case "date":
                     return new DatePicker({ value: "{" + path + "}", valueFormat: "yyyy-MM-dd", displayFormat: "medium", width: "100%" });
@@ -228,7 +375,7 @@ sap.ui.define([
         _loadRef: function (set) {
             if (!this._refCache[set]) {
                 this._refCache[set] = this.api.get("alm/" + set, { $top: 1000, orderby: "id" })
-                    .then((r) => r.resources.map((x) => ({ id: x.id, label: [x.reference || x.code, x.name].filter(Boolean).join(" – ") })))
+                    .then((r) => r.resources.map((x) => ({ id: x.id, label: LABEL_FIELDS.map((n) => x[n]).filter(Boolean).slice(0, 2).join(" – ") })))
                     .catch(() => []);
             }
             return this._refCache[set];
@@ -237,6 +384,7 @@ sap.ui.define([
         // --- actions -----------------------------------------------------------------------
         onEdit: function () {
             this.getModel("detail").setProperty("/editMode", true);
+            this._renderActions(this.getModel("edit").getData());
             this._buildForms(true);
         },
 
@@ -248,6 +396,7 @@ sap.ui.define([
             this.getModel("edit").setData(JSON.parse(JSON.stringify(this._original)));
             this.getModel("detail").setProperty("/editMode", false);
             this.getModel("detail").setProperty("/errors", []);
+            this._updateHeader();
             this._buildForms(false);
         },
 
@@ -274,6 +423,7 @@ sap.ui.define([
                 detail.setProperty("/errors", []);
                 this._updateHeader();
                 this._buildForms(false);
+                this._loadReadiness();
             } catch (e) {
                 this._applyErrors(e);
             } finally {
@@ -339,19 +489,23 @@ sap.ui.define([
             }
         },
 
-        onApprove: function () { this._setStatus("approved", "msg.approved"); },
-        onReject: function () { this._setStatus("cancelled", "msg.rejected"); },
-        onExecute: function () { this._setStatus("executed", "msg.executed"); },
-
-        _setStatus: async function (status, messageKey) {
+        /** Quick status change; backend errors (e.g. quality gate) are shown with their details. */
+        _setStatus: async function (status) {
+            const page = this.byId("detailPage");
+            page.setBusy(true);
             try {
                 const saved = await this.api.put("alm/" + this._set + "/" + encodeURIComponent(this._id), { status: status });
                 this._original = saved;
                 this.getModel("edit").setData(JSON.parse(JSON.stringify(saved)));
                 this._updateHeader();
-                this.toast(messageKey);
+                this._buildForms(false);
+                this._loadReadiness();
+                const statusField = this._meta.fields.find((f) => f.name === "status");
+                this.toast("msg.statusChanged", [this.formatter.enumText(this.getBundle(), statusField.enum, saved.status)]);
             } catch (e) {
                 this.showError(e);
+            } finally {
+                page.setBusy(false);
             }
         }
     });

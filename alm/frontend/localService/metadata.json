@@ -1,1067 +1,1303 @@
 {
-    "service": "defense",
-    "version": "v1",
-    "entitySets": [
+  "service": "alm",
+  "version": "v1",
+  "entitySets": [
+    {
+      "key": "id",
+      "entity": "Solution",
+      "entitySet": "solutions",
+      "statusEnum": "SolutionStage",
+      "icon": "sap-icon://product",
+      "path": "/api/v1/alm/solutions",
+      "fields": [
         {
-            "key": "id",
-            "entity": "MissionPlan",
-            "entitySet": "missions",
-            "statusEnum": "MissionStatus",
-            "icon": "sap-icon://flag",
-            "path": "/api/v1/alm/missions",
-            "fields": [
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "id"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "tenantId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "name": "reference"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "name": "name"
-                },
-                {
-                    "type": "text",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "objective"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "name": "missionType"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "name": "region"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "default": "planned",
-                    "values": [
-                        "planned",
-                        "preparing",
-                        "ready",
-                        "deploying",
-                        "inOperation",
-                        "redeploying",
-                        "disconnected",
-                        "syncing",
-                        "completed",
-                        "cancelled"
-                    ],
-                    "name": "status",
-                    "enum": "MissionStatus",
-                    "type": "enum"
-                },
-                {
-                    "type": "date",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "plannedStart"
-                },
-                {
-                    "type": "date",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "plannedEnd"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "assignedContingentIds"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "locationId"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "downstreamProcessState"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdBy"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedBy"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdAt"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedAt"
-                }
-            ]
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "id"
         },
         {
-            "key": "id",
-            "entity": "Exercise",
-            "entitySet": "exercises",
-            "statusEnum": "ExerciseStatus",
-            "icon": "sap-icon://physical-activity",
-            "path": "/api/v1/alm/exercises",
-            "fields": [
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "id"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "tenantId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "name": "reference"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "name": "name"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "name": "exerciseType"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "exerciseScope"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "default": "planned",
-                    "values": [
-                        "planned",
-                        "scheduled",
-                        "running",
-                        "completed",
-                        "cancelled"
-                    ],
-                    "name": "status",
-                    "enum": "ExerciseStatus",
-                    "type": "enum"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "ref": "missions",
-                    "name": "missionPlanId"
-                },
-                {
-                    "type": "date",
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "name": "plannedStart"
-                },
-                {
-                    "type": "date",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "plannedEnd"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "contingencyLevel"
-                },
-                {
-                    "type": "boolean",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "relocationRequired"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "locationId"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdBy"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedBy"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdAt"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedAt"
-                }
-            ]
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "tenantId"
         },
         {
-            "key": "id",
-            "entity": "Contingent",
-            "entitySet": "contingents",
-            "statusEnum": "ContingentStatus",
-            "icon": "sap-icon://group",
-            "path": "/api/v1/alm/contingents",
-            "fields": [
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "id"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "tenantId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "name": "code"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "name": "name"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "name": "unitType"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "min": 0,
-                    "max": 1000000,
-                    "name": "personnelStrength",
-                    "type": "integer"
-                },
-                {
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "min": 0,
-                    "max": 1000000,
-                    "name": "equipmentCount",
-                    "type": "integer"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "default": "available",
-                    "values": [
-                        "available",
-                        "preparing",
-                        "deployed",
-                        "redeploying",
-                        "disconnected",
-                        "maintenance"
-                    ],
-                    "name": "status",
-                    "enum": "ContingentStatus",
-                    "type": "enum"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "default": "medium",
-                    "values": [
-                        "high",
-                        "medium",
-                        "low",
-                        "critical"
-                    ],
-                    "name": "readinessStatus",
-                    "enum": "ReadinessStatus",
-                    "type": "enum"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "currentLocationId"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "destinationLocationId"
-                },
-                {
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "default": "road",
-                    "values": [
-                        "road",
-                        "rail",
-                        "air",
-                        "sea",
-                        "multimodal"
-                    ],
-                    "name": "transportMode",
-                    "enum": "TransportMode",
-                    "type": "enum"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdBy"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedBy"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdAt"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedAt"
-                }
-            ]
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": true,
+          "name": "code"
         },
         {
-            "key": "id",
-            "entity": "ReadinessProfile",
-            "entitySet": "readiness",
-            "statusEnum": "ReadinessStatus",
-            "icon": "sap-icon://status-positive",
-            "path": "/api/v1/alm/readiness",
-            "fields": [
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "id"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "tenantId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "ref": "contingents",
-                    "name": "contingentId"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "ref": "missions",
-                    "name": "missionPlanId"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "min": 0,
-                    "max": 100,
-                    "name": "personnelReadyPercent",
-                    "type": "integer"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "min": 0,
-                    "max": 100,
-                    "name": "equipmentReadyPercent",
-                    "type": "integer"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "min": 0,
-                    "max": 100,
-                    "name": "supplyReadyPercent",
-                    "type": "integer"
-                },
-                {
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "min": 0,
-                    "max": 100000,
-                    "name": "maintenanceOpenCount",
-                    "type": "integer"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "mobilityState"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "communicationState"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "default": "medium",
-                    "values": [
-                        "high",
-                        "medium",
-                        "low",
-                        "critical"
-                    ],
-                    "name": "status",
-                    "enum": "ReadinessStatus",
-                    "type": "enum"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdBy"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedBy"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdAt"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedAt"
-                }
-            ]
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": true,
+          "name": "name"
         },
         {
-            "key": "id",
-            "entity": "RedeploymentOrder",
-            "entitySet": "redeployment-orders",
-            "statusEnum": "RedeploymentStatus",
-            "icon": "sap-icon://shipping-status",
-            "path": "/api/v1/alm/redeployment-orders",
-            "fields": [
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "id"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "tenantId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "ref": "contingents",
-                    "name": "contingentId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "ref": "missions",
-                    "name": "missionPlanId"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": true,
-                    "name": "originLocationId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "name": "destinationLocationId"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "default": "road",
-                    "values": [
-                        "road",
-                        "rail",
-                        "air",
-                        "sea",
-                        "multimodal"
-                    ],
-                    "name": "transportType",
-                    "enum": "TransportMode",
-                    "type": "enum"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "default": "medium",
-                    "values": [
-                        "low",
-                        "medium",
-                        "high",
-                        "urgent"
-                    ],
-                    "name": "priority",
-                    "enum": "Priority",
-                    "type": "enum"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "executionWindow"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "default": "requested",
-                    "values": [
-                        "requested",
-                        "approved",
-                        "executing",
-                        "completed",
-                        "cancelled"
-                    ],
-                    "name": "status",
-                    "enum": "RedeploymentStatus",
-                    "type": "enum"
-                },
-                {
-                    "type": "text",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "reason"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "approvedBy"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdBy"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedBy"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdAt"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedAt"
-                }
-            ]
+          "type": "text",
+          "column": false,
+          "system": false,
+          "required": false,
+          "name": "description"
         },
         {
-            "key": "id",
-            "entity": "MaintenanceTask",
-            "entitySet": "maintenance-tasks",
-            "statusEnum": "MaintenanceTaskStatus",
-            "icon": "sap-icon://wrench",
-            "path": "/api/v1/alm/maintenance-tasks",
-            "fields": [
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "id"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "tenantId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "ref": "contingents",
-                    "name": "contingentId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "name": "equipmentId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "name": "taskType"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "default": "medium",
-                    "values": [
-                        "low",
-                        "medium",
-                        "high",
-                        "urgent"
-                    ],
-                    "name": "priority",
-                    "enum": "Priority",
-                    "type": "enum"
-                },
-                {
-                    "type": "date",
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "name": "dueAt"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "default": "planned",
-                    "values": [
-                        "planned",
-                        "scheduled",
-                        "inProgress",
-                        "completed",
-                        "cancelled"
-                    ],
-                    "name": "status",
-                    "enum": "MaintenanceTaskStatus",
-                    "type": "enum"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "locationId"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdBy"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedBy"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdAt"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedAt"
-                }
-            ]
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": false,
+          "name": "owner"
         },
         {
-            "key": "id",
-            "entity": "BudgetTrigger",
-            "entitySet": "budget-triggers",
-            "statusEnum": "BudgetTriggerStatus",
-            "icon": "sap-icon://money-bills",
-            "path": "/api/v1/alm/budget-triggers",
-            "fields": [
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "id"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "tenantId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "ref": "missions",
-                    "name": "missionPlanId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "name": "sourceProcess"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "min": 0,
-                    "max": 1000000000000,
-                    "name": "amount",
-                    "type": "number"
-                },
-                {
-                    "column": true,
-                    "length": 3,
-                    "system": false,
-                    "required": true,
-                    "default": "EUR",
-                    "name": "currency",
-                    "type": "string"
-                },
-                {
-                    "type": "text",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "triggerReason"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "default": "requested",
-                    "values": [
-                        "requested",
-                        "approved",
-                        "executed",
-                        "failed",
-                        "cancelled"
-                    ],
-                    "name": "status",
-                    "enum": "BudgetTriggerStatus",
-                    "type": "enum"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "approvedBy"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdBy"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedBy"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdAt"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedAt"
-                }
-            ]
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": false,
+          "name": "businessCapability"
         },
         {
-            "key": "id",
-            "entity": "OfflineSyncRecord",
-            "entitySet": "offline-sync-records",
-            "statusEnum": "OfflineSyncStatus",
-            "icon": "sap-icon://synchronize",
-            "path": "/api/v1/alm/offline-sync-records",
-            "fields": [
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "id"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "tenantId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "name": "recordType"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "name": "recordId"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "default": "update",
-                    "values": [
-                        "create",
-                        "update",
-                        "remove"
-                    ],
-                    "name": "action",
-                    "enum": "SyncAction",
-                    "type": "enum"
-                },
-                {
-                    "type": "json",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "payload"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "default": "pending",
-                    "values": [
-                        "pending",
-                        "synced",
-                        "conflict",
-                        "failed"
-                    ],
-                    "name": "status",
-                    "enum": "OfflineSyncStatus",
-                    "type": "enum"
-                },
-                {
-                    "type": "datetime",
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "name": "lastSyncedAt"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdBy"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedBy"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdAt"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedAt"
-                }
-            ]
+          "column": true,
+          "system": false,
+          "required": false,
+          "default": "explore",
+          "values": [
+            "explore",
+            "design",
+            "build",
+            "test",
+            "deploy",
+            "run",
+            "retire"
+          ],
+          "name": "status",
+          "enum": "SolutionStage",
+          "type": "enum"
+        },
+        {
+          "column": true,
+          "system": false,
+          "required": false,
+          "default": "moderate",
+          "values": [
+            "low",
+            "moderate",
+            "high",
+            "severe"
+          ],
+          "name": "riskLevel",
+          "enum": "RiskLevel",
+          "type": "enum"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": false,
+          "required": false,
+          "name": "portfolioTag"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "createdBy"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "modifiedBy"
+        },
+        {
+          "type": "datetime",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "createdAt"
+        },
+        {
+          "type": "datetime",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "modifiedAt"
         }
-    ]
+      ]
+    },
+    {
+      "key": "id",
+      "entity": "Project",
+      "entitySet": "projects",
+      "statusEnum": "ProjectStatus",
+      "icon": "sap-icon://capital-projects",
+      "path": "/api/v1/alm/projects",
+      "fields": [
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "id"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "tenantId"
+        },
+        {
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": true,
+          "name": "name"
+        },
+        {
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": true,
+          "ref": "solutions",
+          "name": "solutionId"
+        },
+        {
+          "type": "text",
+          "column": false,
+          "system": false,
+          "required": false,
+          "name": "description"
+        },
+        {
+          "column": true,
+          "system": false,
+          "required": false,
+          "default": "planned",
+          "values": [
+            "planned",
+            "active",
+            "blocked",
+            "completed",
+            "cancelled"
+          ],
+          "name": "status",
+          "enum": "ProjectStatus",
+          "type": "enum"
+        },
+        {
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": false,
+          "name": "deliveryLead"
+        },
+        {
+          "type": "date",
+          "column": false,
+          "system": false,
+          "required": false,
+          "name": "plannedStart"
+        },
+        {
+          "type": "date",
+          "column": true,
+          "system": false,
+          "required": false,
+          "name": "plannedEnd"
+        },
+        {
+          "column": false,
+          "system": false,
+          "required": false,
+          "min": 0,
+          "max": 1000000000000,
+          "name": "budget",
+          "type": "number"
+        },
+        {
+          "column": false,
+          "length": 3,
+          "system": false,
+          "required": false,
+          "default": "EUR",
+          "name": "currency",
+          "type": "string"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "createdBy"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "modifiedBy"
+        },
+        {
+          "type": "datetime",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "createdAt"
+        },
+        {
+          "type": "datetime",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "modifiedAt"
+        }
+      ]
+    },
+    {
+      "key": "id",
+      "entity": "Task",
+      "entitySet": "tasks",
+      "statusEnum": "TaskStatus",
+      "icon": "sap-icon://task",
+      "path": "/api/v1/alm/tasks",
+      "fields": [
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "id"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "tenantId"
+        },
+        {
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": true,
+          "name": "title"
+        },
+        {
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": true,
+          "ref": "projects",
+          "name": "projectId"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": false,
+          "required": false,
+          "ref": "solutions",
+          "name": "solutionId"
+        },
+        {
+          "type": "text",
+          "column": false,
+          "system": false,
+          "required": false,
+          "name": "description"
+        },
+        {
+          "column": true,
+          "system": false,
+          "required": false,
+          "default": "backlog",
+          "values": [
+            "backlog",
+            "ready",
+            "inProgress",
+            "blocked",
+            "done",
+            "cancelled"
+          ],
+          "name": "status",
+          "enum": "TaskStatus",
+          "type": "enum"
+        },
+        {
+          "column": true,
+          "system": false,
+          "required": false,
+          "default": "medium",
+          "values": [
+            "low",
+            "medium",
+            "high",
+            "urgent"
+          ],
+          "name": "priority",
+          "enum": "Priority",
+          "type": "enum"
+        },
+        {
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": false,
+          "name": "assignee"
+        },
+        {
+          "type": "date",
+          "column": true,
+          "system": false,
+          "required": false,
+          "name": "dueDate"
+        },
+        {
+          "column": false,
+          "system": false,
+          "required": false,
+          "min": 0,
+          "max": 10000,
+          "name": "estimateHours",
+          "type": "integer"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": false,
+          "required": false,
+          "ref": "tasks",
+          "name": "dependencyTaskId"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "createdBy"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "modifiedBy"
+        },
+        {
+          "type": "datetime",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "createdAt"
+        },
+        {
+          "type": "datetime",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "modifiedAt"
+        }
+      ]
+    },
+    {
+      "key": "id",
+      "entity": "TestPlan",
+      "entitySet": "test-plans",
+      "statusEnum": "TestPlanStatus",
+      "icon": "sap-icon://checklist-2",
+      "path": "/api/v1/alm/test-plans",
+      "fields": [
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "id"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "tenantId"
+        },
+        {
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": true,
+          "name": "name"
+        },
+        {
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": true,
+          "ref": "solutions",
+          "name": "solutionId"
+        },
+        {
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": false,
+          "ref": "releases",
+          "name": "releaseId"
+        },
+        {
+          "type": "text",
+          "column": false,
+          "system": false,
+          "required": false,
+          "name": "objective"
+        },
+        {
+          "column": true,
+          "system": false,
+          "required": false,
+          "default": "draft",
+          "values": [
+            "draft",
+            "scheduled",
+            "executing",
+            "completed",
+            "archived"
+          ],
+          "name": "status",
+          "enum": "TestPlanStatus",
+          "type": "enum"
+        },
+        {
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": false,
+          "name": "owner"
+        },
+        {
+          "type": "date",
+          "column": false,
+          "system": false,
+          "required": false,
+          "name": "plannedStart"
+        },
+        {
+          "type": "date",
+          "column": false,
+          "system": false,
+          "required": false,
+          "name": "plannedEnd"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "createdBy"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "modifiedBy"
+        },
+        {
+          "type": "datetime",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "createdAt"
+        },
+        {
+          "type": "datetime",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "modifiedAt"
+        }
+      ]
+    },
+    {
+      "key": "id",
+      "entity": "TestCase",
+      "entitySet": "test-cases",
+      "statusEnum": "TestCaseStatus",
+      "icon": "sap-icon://inspection",
+      "path": "/api/v1/alm/test-cases",
+      "fields": [
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "id"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "tenantId"
+        },
+        {
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": true,
+          "name": "name"
+        },
+        {
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": true,
+          "ref": "test-plans",
+          "name": "planId"
+        },
+        {
+          "type": "text",
+          "column": false,
+          "system": false,
+          "required": false,
+          "name": "steps"
+        },
+        {
+          "type": "text",
+          "column": false,
+          "system": false,
+          "required": false,
+          "name": "expectedResult"
+        },
+        {
+          "column": true,
+          "system": false,
+          "required": false,
+          "default": "draft",
+          "values": [
+            "draft",
+            "ready",
+            "executing",
+            "passed",
+            "failed",
+            "obsolete"
+          ],
+          "name": "status",
+          "enum": "TestCaseStatus",
+          "type": "enum"
+        },
+        {
+          "column": true,
+          "system": false,
+          "required": false,
+          "default": "medium",
+          "values": [
+            "low",
+            "medium",
+            "high",
+            "urgent"
+          ],
+          "name": "priority",
+          "enum": "Priority",
+          "type": "enum"
+        },
+        {
+          "type": "boolean",
+          "column": true,
+          "system": false,
+          "required": false,
+          "name": "automated"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": false,
+          "required": false,
+          "name": "requirementRef"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": false,
+          "required": false,
+          "name": "executedBy"
+        },
+        {
+          "type": "date",
+          "column": false,
+          "system": false,
+          "required": false,
+          "name": "executedAt"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "createdBy"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "modifiedBy"
+        },
+        {
+          "type": "datetime",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "createdAt"
+        },
+        {
+          "type": "datetime",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "modifiedAt"
+        }
+      ]
+    },
+    {
+      "key": "id",
+      "entity": "Defect",
+      "entitySet": "defects",
+      "statusEnum": "DefectStatus",
+      "icon": "sap-icon://quality-issue",
+      "path": "/api/v1/alm/defects",
+      "fields": [
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "id"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "tenantId"
+        },
+        {
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": true,
+          "name": "title"
+        },
+        {
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": true,
+          "ref": "solutions",
+          "name": "solutionId"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": false,
+          "required": false,
+          "ref": "test-cases",
+          "name": "testCaseId"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": false,
+          "required": false,
+          "ref": "environments",
+          "name": "environmentId"
+        },
+        {
+          "type": "text",
+          "column": false,
+          "system": false,
+          "required": false,
+          "name": "description"
+        },
+        {
+          "column": true,
+          "system": false,
+          "required": false,
+          "default": "medium",
+          "values": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ],
+          "name": "severity",
+          "enum": "Severity",
+          "type": "enum"
+        },
+        {
+          "column": true,
+          "system": false,
+          "required": false,
+          "default": "new_",
+          "values": [
+            "new_",
+            "triaged",
+            "inProgress",
+            "fixed",
+            "closed",
+            "deferred"
+          ],
+          "name": "status",
+          "enum": "DefectStatus",
+          "type": "enum"
+        },
+        {
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": false,
+          "name": "assignedTo"
+        },
+        {
+          "type": "text",
+          "column": false,
+          "system": false,
+          "required": false,
+          "name": "rootCause"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "createdBy"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "modifiedBy"
+        },
+        {
+          "type": "datetime",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "createdAt"
+        },
+        {
+          "type": "datetime",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "modifiedAt"
+        }
+      ]
+    },
+    {
+      "key": "id",
+      "entity": "Release",
+      "entitySet": "releases",
+      "statusEnum": "ReleaseStatus",
+      "icon": "sap-icon://shipping-status",
+      "path": "/api/v1/alm/releases",
+      "fields": [
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "id"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "tenantId"
+        },
+        {
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": true,
+          "name": "releaseVersion"
+        },
+        {
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": true,
+          "name": "name"
+        },
+        {
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": true,
+          "ref": "solutions",
+          "name": "solutionId"
+        },
+        {
+          "type": "text",
+          "column": false,
+          "system": false,
+          "required": false,
+          "name": "releaseScope"
+        },
+        {
+          "column": true,
+          "system": false,
+          "required": false,
+          "default": "draft",
+          "values": [
+            "draft",
+            "planned",
+            "inTest",
+            "approved",
+            "deployed",
+            "rolledBack",
+            "archived"
+          ],
+          "name": "status",
+          "enum": "ReleaseStatus",
+          "type": "enum"
+        },
+        {
+          "type": "date",
+          "column": true,
+          "system": false,
+          "required": false,
+          "name": "plannedGoLive"
+        },
+        {
+          "type": "date",
+          "column": false,
+          "system": false,
+          "required": false,
+          "name": "actualGoLive"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": false,
+          "required": false,
+          "name": "approvedBy"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "createdBy"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "modifiedBy"
+        },
+        {
+          "type": "datetime",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "createdAt"
+        },
+        {
+          "type": "datetime",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "modifiedAt"
+        }
+      ]
+    },
+    {
+      "key": "id",
+      "entity": "Deployment",
+      "entitySet": "deployments",
+      "statusEnum": "DeploymentStatus",
+      "icon": "sap-icon://upload-to-cloud",
+      "path": "/api/v1/alm/deployments",
+      "fields": [
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "id"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "tenantId"
+        },
+        {
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": true,
+          "ref": "releases",
+          "name": "releaseId"
+        },
+        {
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": true,
+          "ref": "environments",
+          "name": "environmentId"
+        },
+        {
+          "column": true,
+          "system": false,
+          "required": false,
+          "default": "scheduled",
+          "values": [
+            "scheduled",
+            "running",
+            "succeeded",
+            "failed",
+            "reverted"
+          ],
+          "name": "status",
+          "enum": "DeploymentStatus",
+          "type": "enum"
+        },
+        {
+          "type": "datetime",
+          "column": true,
+          "system": false,
+          "required": false,
+          "name": "startedAt"
+        },
+        {
+          "type": "datetime",
+          "column": false,
+          "system": false,
+          "required": false,
+          "name": "finishedAt"
+        },
+        {
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": false,
+          "name": "executedBy"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": false,
+          "required": false,
+          "name": "logUrl"
+        },
+        {
+          "type": "text",
+          "column": false,
+          "system": false,
+          "required": false,
+          "name": "notes"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "createdBy"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "modifiedBy"
+        },
+        {
+          "type": "datetime",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "createdAt"
+        },
+        {
+          "type": "datetime",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "modifiedAt"
+        }
+      ]
+    },
+    {
+      "key": "id",
+      "entity": "Environment",
+      "entitySet": "environments",
+      "statusEnum": "EnvironmentStatus",
+      "icon": "sap-icon://it-system",
+      "path": "/api/v1/alm/environments",
+      "fields": [
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "id"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "tenantId"
+        },
+        {
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": true,
+          "name": "name"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": false,
+          "required": false,
+          "ref": "solutions",
+          "name": "solutionId"
+        },
+        {
+          "column": true,
+          "system": false,
+          "required": false,
+          "default": "dev",
+          "values": [
+            "dev",
+            "test",
+            "qa",
+            "preprod",
+            "prod",
+            "training"
+          ],
+          "name": "environmentType",
+          "enum": "EnvironmentType",
+          "type": "enum"
+        },
+        {
+          "column": true,
+          "system": false,
+          "required": false,
+          "default": "available",
+          "values": [
+            "available",
+            "degraded",
+            "maintenance",
+            "down",
+            "decommissioned"
+          ],
+          "name": "status",
+          "enum": "EnvironmentStatus",
+          "type": "enum"
+        },
+        {
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": false,
+          "name": "region"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": false,
+          "required": false,
+          "name": "url"
+        },
+        {
+          "type": "text",
+          "column": false,
+          "system": false,
+          "required": false,
+          "name": "purpose"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "createdBy"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "modifiedBy"
+        },
+        {
+          "type": "datetime",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "createdAt"
+        },
+        {
+          "type": "datetime",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "modifiedAt"
+        }
+      ]
+    },
+    {
+      "key": "id",
+      "entity": "Alert",
+      "entitySet": "alerts",
+      "statusEnum": "AlertStatus",
+      "icon": "sap-icon://alert",
+      "path": "/api/v1/alm/alerts",
+      "fields": [
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "id"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "tenantId"
+        },
+        {
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": true,
+          "name": "summary"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": false,
+          "required": false,
+          "ref": "solutions",
+          "name": "solutionId"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": false,
+          "required": false,
+          "ref": "environments",
+          "name": "environmentId"
+        },
+        {
+          "type": "string",
+          "column": true,
+          "system": false,
+          "required": false,
+          "name": "source"
+        },
+        {
+          "column": true,
+          "system": false,
+          "required": false,
+          "default": "medium",
+          "values": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ],
+          "name": "severity",
+          "enum": "Severity",
+          "type": "enum"
+        },
+        {
+          "column": true,
+          "system": false,
+          "required": false,
+          "default": "open",
+          "values": [
+            "open",
+            "acknowledged",
+            "resolved",
+            "closed"
+          ],
+          "name": "status",
+          "enum": "AlertStatus",
+          "type": "enum"
+        },
+        {
+          "type": "text",
+          "column": false,
+          "system": false,
+          "required": false,
+          "name": "details"
+        },
+        {
+          "type": "datetime",
+          "column": true,
+          "system": false,
+          "required": false,
+          "name": "raisedAt"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": false,
+          "required": false,
+          "name": "acknowledgedBy"
+        },
+        {
+          "type": "datetime",
+          "column": false,
+          "system": false,
+          "required": false,
+          "name": "resolvedAt"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "createdBy"
+        },
+        {
+          "type": "string",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "modifiedBy"
+        },
+        {
+          "type": "datetime",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "createdAt"
+        },
+        {
+          "type": "datetime",
+          "column": false,
+          "system": true,
+          "required": false,
+          "name": "modifiedAt"
+        }
+      ]
+    }
+  ]
 }

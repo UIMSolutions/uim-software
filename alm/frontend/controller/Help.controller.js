@@ -11,20 +11,24 @@ sap.ui.define([
         ["launchpad", "sap-icon://grid"],
         ["listReport", "sap-icon://list"],
         ["objectPage", "sap-icon://detail-view"],
-        ["entity_missions", "sap-icon://flag"],
-        ["entity_exercises", "sap-icon://physical-activity"],
-        ["entity_contingents", "sap-icon://group"],
-        ["entity_readiness", "sap-icon://status-positive"],
-        ["entity_redeployment-orders", "sap-icon://shipping-status"],
-        ["entity_maintenance-tasks", "sap-icon://wrench"],
-        ["entity_budget-triggers", "sap-icon://money-bills"],
-        ["entity_offline-sync-records", "sap-icon://synchronize"],
-        ["approvals", "sap-icon://approvals"],
+        ["entity_solutions", "sap-icon://product"],
+        ["entity_projects", "sap-icon://capital-projects"],
+        ["entity_tasks", "sap-icon://task"],
+        ["entity_test-plans", "sap-icon://checklist-2"],
+        ["entity_test-cases", "sap-icon://inspection"],
+        ["entity_defects", "sap-icon://quality-issue"],
+        ["entity_releases", "sap-icon://shipping-status"],
+        ["entity_deployments", "sap-icon://upload-to-cloud"],
+        ["entity_environments", "sap-icon://it-system"],
+        ["entity_alerts", "sap-icon://alert"],
+        ["lifecycle", "sap-icon://process"],
+        ["qualityGate", "sap-icon://approvals"],
         ["iam", "sap-icon://key-user-settings"],
         ["roles", "sap-icon://role"],
         ["settings", "sap-icon://action-settings"],
         ["api", "sap-icon://source-code"]
     ];
+
 
     return BaseController.extend("uim.alm.controller.Help", {
         onInit: function () {
