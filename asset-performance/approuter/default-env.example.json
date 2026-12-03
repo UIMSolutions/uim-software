@@ -1,0 +1,25 @@
+{
+  "_comment": "Copy to default-env.json for local approuter runs (npm start). default-env.json contains secrets and is git-ignored.",
+  "PORT": 5000,
+  "destinations": [
+    { "name": "apm-backend", "url": "http://localhost:8105", "forwardAuthToken": true }
+  ],
+  "VCAP_SERVICES": {
+    "xsuaa": [
+      {
+        "label": "xsuaa",
+        "name": "uim-apm-xsuaa",
+        "tags": ["xsuaa"],
+        "credentials": {
+          "clientid": "sb-uim-apm!t00000",
+          "clientsecret": "<client-secret>",
+          "url": "https://<subdomain>.authentication.<region>.hana.ondemand.com",
+          "uaadomain": "authentication.<region>.hana.ondemand.com",
+          "verificationkey": "-----BEGIN PUBLIC KEY-----...-----END PUBLIC KEY-----",
+          "xsappname": "uim-apm!t00000",
+          "identityzone": "<subdomain>"
+        }
+      }
+    ]
+  }
+}

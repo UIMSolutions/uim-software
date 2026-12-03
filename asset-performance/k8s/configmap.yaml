@@ -7,6 +7,13 @@ metadata:
     app: asset-performance
     part-of: uim-platform
 data:
-  ASSET_PERFORMANCE_HOST: "0.0.0.0"
-  ASSET_PERFORMANCE_PORT: "8105"
-  ASSET_PERFORMANCE_SEED_ON_START: "false"
+  APM_HOST: "0.0.0.0"
+  APM_PORT: "8105"
+  APM_LOG_LEVEL: "info"
+  APM_AUTH_MODE: "local"
+  APM_DEFAULT_TENANT: "default"
+  APM_SEED_ON_START: "false"
+  # More than one replica (see hpa.yaml) needs shared storage: postgres or mongodb.
+  APM_STORAGE: "mongodb"
+  APM_MONGO_URL: "mongodb://mongodb.uim-platform.svc.cluster.local:27017"
+  APM_MONGO_DB: "uim_apm"

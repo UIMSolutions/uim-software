@@ -1,1 +1,14 @@
 .yamlink/
+# D / dub
+**/.dub/
+backend/build/
+backend/data/
+*.o
+*.a
+*-test-*
+# Node / UI5 tooling
+**/node_modules/
+frontend/dist/
+# Approuter: local secrets and generated resources
+approuter/default-env.json
+approuter/resources/

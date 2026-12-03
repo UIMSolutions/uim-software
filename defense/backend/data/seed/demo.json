@@ -1,0 +1,40 @@
+{
+  "missions": [
+    {"id": "MIS-0001", "reference": "OP-NORTHERN-SHIELD", "name": "Northern Shield", "objective": "Reinforce the northern border region with a mechanised task force and establish a forward logistics hub.", "missionType": "Deterrence", "region": "North", "status": "inOperation", "plannedStart": "2026-09-01", "plannedEnd": "2027-03-31", "assignedContingentIds": "CON-0001,CON-0002", "locationId": "FOB-NORTH", "downstreamProcessState": "Purchasing triggered"},
+    {"id": "MIS-0002", "reference": "OP-BLUE-HARBOUR", "name": "Blue Harbour", "objective": "Humanitarian assistance and disaster relief after the coastal flood.", "missionType": "Humanitarian", "region": "Coast", "status": "preparing", "plannedStart": "2027-01-10", "plannedEnd": "2027-04-30", "assignedContingentIds": "CON-0003", "locationId": "PORT-7"},
+    {"id": "MIS-0003", "reference": "OP-SILENT-VALLEY", "name": "Silent Valley", "objective": "Reconnaissance mission in a communication-challenged mountain area.", "missionType": "Reconnaissance", "region": "Mountains", "status": "disconnected", "plannedStart": "2026-11-15", "plannedEnd": "2027-02-15", "assignedContingentIds": "CON-0004", "locationId": "OP-ALPHA"},
+    {"id": "MIS-0004", "reference": "OP-SPRING-TRAINING", "name": "Spring Training Cycle", "missionType": "Training", "region": "Home base", "status": "planned", "plannedStart": "2027-04-01", "plannedEnd": "2027-06-30", "locationId": "BASE-HQ"}
+  ],
+  "exercises": [
+    {"id": "EXR-0001", "reference": "EX-IRON-WOLF", "name": "Iron Wolf", "exerciseType": "Field exercise", "exerciseScope": "Brigade", "status": "scheduled", "missionPlanId": "MIS-0004", "plannedStart": "2027-04-12", "plannedEnd": "2027-04-26", "contingencyLevel": "2", "relocationRequired": true, "locationId": "TRAINING-AREA-3"},
+    {"id": "EXR-0002", "reference": "EX-CYBER-GUARD", "name": "Cyber Guard", "exerciseType": "Command post exercise", "exerciseScope": "Staff", "status": "completed", "plannedStart": "2026-10-05", "plannedEnd": "2026-10-09", "contingencyLevel": "1", "relocationRequired": false, "locationId": "BASE-HQ"}
+  ],
+  "contingents": [
+    {"id": "CON-0001", "code": "TF-NORTH-1", "name": "Mechanised Task Force North", "unitType": "Mechanised infantry", "personnelStrength": 640, "equipmentCount": 118, "status": "deployed", "readinessStatus": "high", "currentLocationId": "FOB-NORTH", "destinationLocationId": "FOB-NORTH", "transportMode": "rail"},
+    {"id": "CON-0002", "code": "LOG-NORTH", "name": "Forward Logistics Company", "unitType": "Logistics", "personnelStrength": 180, "equipmentCount": 74, "status": "deployed", "readinessStatus": "medium", "currentLocationId": "FOB-NORTH", "transportMode": "road"},
+    {"id": "CON-0003", "code": "MED-COAST", "name": "Medical and Engineer Detachment", "unitType": "Medical / Engineer", "personnelStrength": 95, "equipmentCount": 31, "status": "preparing", "readinessStatus": "medium", "currentLocationId": "BASE-HQ", "destinationLocationId": "PORT-7", "transportMode": "sea"},
+    {"id": "CON-0004", "code": "RECON-6", "name": "Reconnaissance Platoon 6", "unitType": "Reconnaissance", "personnelStrength": 32, "equipmentCount": 12, "status": "disconnected", "readinessStatus": "low", "currentLocationId": "OP-ALPHA", "transportMode": "air"}
+  ],
+  "readiness": [
+    {"id": "RDY-0001", "contingentId": "CON-0001", "missionPlanId": "MIS-0001", "personnelReadyPercent": 94, "equipmentReadyPercent": 88, "supplyReadyPercent": 91, "maintenanceOpenCount": 3, "mobilityState": "Fully mobile", "communicationState": "Connected", "status": "high"},
+    {"id": "RDY-0002", "contingentId": "CON-0002", "missionPlanId": "MIS-0001", "personnelReadyPercent": 86, "equipmentReadyPercent": 71, "supplyReadyPercent": 78, "maintenanceOpenCount": 6, "mobilityState": "Partially mobile", "communicationState": "Connected", "status": "medium"},
+    {"id": "RDY-0003", "contingentId": "CON-0004", "missionPlanId": "MIS-0003", "personnelReadyPercent": 90, "equipmentReadyPercent": 35, "supplyReadyPercent": 52, "maintenanceOpenCount": 4, "mobilityState": "Restricted", "communicationState": "Disconnected", "status": "critical"}
+  ],
+  "redeployment-orders": [
+    {"id": "RDO-0001", "missionPlanId": "MIS-0002", "contingentId": "CON-0003", "originLocationId": "BASE-HQ", "destinationLocationId": "PORT-7", "transportType": "sea", "priority": "urgent", "executionWindow": "2027-01-05 - 2027-01-09", "status": "requested", "reason": "Deployment for humanitarian relief"},
+    {"id": "RDO-0002", "missionPlanId": "MIS-0001", "contingentId": "CON-0002", "originLocationId": "FOB-NORTH", "destinationLocationId": "DEPOT-EAST", "transportType": "road", "priority": "medium", "executionWindow": "2027-02-01 - 2027-02-03", "status": "approved", "reason": "Rotation for maintenance", "approvedBy": "approver"}
+  ],
+  "maintenance-tasks": [
+    {"id": "MNT-0001", "contingentId": "CON-0001", "equipmentId": "IFV-2207", "taskType": "Engine overhaul", "priority": "high", "dueAt": "2026-11-30", "status": "inProgress", "locationId": "FOB-NORTH"},
+    {"id": "MNT-0002", "contingentId": "CON-0004", "equipmentId": "UAV-0113", "taskType": "Sensor calibration", "priority": "urgent", "dueAt": "2026-12-10", "status": "planned", "locationId": "OP-ALPHA"},
+    {"id": "MNT-0003", "contingentId": "CON-0002", "equipmentId": "TRK-4410", "taskType": "Inspection", "priority": "low", "dueAt": "2027-01-15", "status": "scheduled", "locationId": "FOB-NORTH"}
+  ],
+  "budget-triggers": [
+    {"id": "BDT-0001", "missionPlanId": "MIS-0001", "sourceProcess": "Mission planning", "amount": 1250000, "currency": "EUR", "triggerReason": "Winter equipment and fuel for the northern task force", "status": "approved", "approvedBy": "approver"},
+    {"id": "BDT-0002", "missionPlanId": "MIS-0002", "sourceProcess": "Redeployment", "amount": 380000, "currency": "EUR", "triggerReason": "Sea transport charter", "status": "requested"}
+  ],
+  "offline-sync-records": [
+    {"id": "OSR-0001", "recordType": "readiness", "recordId": "RDY-0003", "action": "update", "payload": "{\"equipmentReadyPercent\":35}", "status": "pending"},
+    {"id": "OSR-0002", "recordType": "maintenance-tasks", "recordId": "MNT-0002", "action": "create", "payload": "{\"equipmentId\":\"UAV-0113\"}", "status": "conflict", "lastSyncedAt": "2026-12-01T06:30:00Z"}
+  ]
+}

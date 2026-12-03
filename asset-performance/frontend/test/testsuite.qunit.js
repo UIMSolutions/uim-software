@@ -7,7 +7,7 @@ sap.ui.define(function () {
             page: "ui5://test-resources/uim/apm/Test.qunit.html?testsuite={suite}&test={name}",
             qunit: { version: 2 },
             sinon: { version: 4 },
-            ui5: { theme: "sap_horizon", language: "en" },
+            ui5: { theme: "sap_horizon", language: "en", "xx-componentPreload": "off" },
             loader: { paths: { "uim/apm": "../", "test/uim/apm": "./" } }
         },
         tests: {

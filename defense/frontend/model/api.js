@@ -7,7 +7,19 @@ sap.ui.define([
     const BASE = "/api/v1/";
     const useMock = new URLSearchParams(window.location.search).get("mock") === "true";
     let token = null;
+    let csrfToken = null;
     let unauthorizedHandler = null;
+    const SAFE_METHODS = ["GET", "HEAD", "OPTIONS"];
+
+    /**
+     * Behind the SAP approuter the browser is authenticated by a session cookie, so state-changing
+     * requests need a CSRF token (fetched once with "X-CSRF-Token: Fetch"). With the local JWT login
+     * the token is sent explicitly and no cookie is involved.
+     */
+    async function fetchCsrfToken() {
+        const response = await fetch(BASE + "auth/me", { headers: { "X-CSRF-Token": "Fetch" }, credentials: "same-origin" });
+        csrfToken = response.headers.get("X-CSRF-Token");
+    }
 
     /** Error with the localized backend message and field details. */
     class ApiError extends Error {
@@ -21,9 +33,13 @@ sap.ui.define([
         }
     }
 
-    async function request(method, path, body) {
+    async function request(method, path, body, retried) {
         if (useMock) {
             return mockServer.handle(method, path, body);
+        }
+        const needsCsrf = !token && SAFE_METHODS.indexOf(method) < 0;
+        if (needsCsrf && !csrfToken) {
+            await fetchCsrfToken().catch(() => { csrfToken = null; });
         }
         const headers = {
             "Accept": "application/json",
@@ -35,6 +51,9 @@ sap.ui.define([
         if (body !== undefined) {
             headers["Content-Type"] = "application/json";
         }
+        if (needsCsrf && csrfToken) {
+            headers["X-CSRF-Token"] = csrfToken;
+        }
         let response;
         try {
             response = await fetch(BASE + path, {
@@ -45,6 +64,10 @@ sap.ui.define([
             });
         } catch (e) {
             throw new ApiError(0, { error: { code: "network", message: e.message } });
+        }
+        if (needsCsrf && !retried && response.status === 403 && (response.headers.get("X-CSRF-Token") || "").toLowerCase() === "required") {
+            csrfToken = null;
+            return request(method, path, body, true);
         }
         if (response.status === 204) {
             return null;

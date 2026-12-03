@@ -1,0 +1,13 @@
+{
+  "name": "uim-apm-approuter",
+  "version": "2.0.0",
+  "private": true,
+  "description": "SAP approuter: XSUAA logon, session handling and routing for UIM Asset Performance Management",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node node_modules/@sap/approuter/approuter.js"
+  },
+  "dependencies": {
+    "@sap/approuter": "^20"
+  }
+}

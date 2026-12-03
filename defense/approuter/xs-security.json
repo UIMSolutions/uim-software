@@ -1,0 +1,27 @@
+{
+  "xsappname": "defense",
+  "tenant-mode": "dedicated",
+  "description": "Defense & Security - authorization model",
+  "scopes": [
+    { "name": "$XSAPPNAME.Display", "description": "Read business data" },
+    { "name": "$XSAPPNAME.Edit", "description": "Create, change and delete business data" },
+    { "name": "$XSAPPNAME.Approve", "description": "Approve redeployment orders and budget triggers" },
+    { "name": "$XSAPPNAME.Admin", "description": "Identity and access management, metrics" }
+  ],
+  "role-templates": [
+    { "name": "Viewer", "description": "Reads all business data", "scope-references": ["$XSAPPNAME.Display"] },
+    { "name": "Planner", "description": "Plans missions and logistics", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit"] },
+    { "name": "Approver", "description": "Approves redeployments and budget triggers", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Approve"] },
+    { "name": "Administrator", "description": "Full access", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit", "$XSAPPNAME.Approve", "$XSAPPNAME.Admin"] }
+  ],
+  "role-collections": [
+    { "name": "Defense_Viewer", "role-template-references": ["$XSAPPNAME.Viewer"] },
+    { "name": "Defense_Planner", "role-template-references": ["$XSAPPNAME.Planner"] },
+    { "name": "Defense_Approver", "role-template-references": ["$XSAPPNAME.Approver"] },
+    { "name": "Defense_Administrator", "role-template-references": ["$XSAPPNAME.Administrator"] }
+  ],
+  "oauth2-configuration": {
+    "token-validity": 3600,
+    "redirect-uris": ["https://*.hana.ondemand.com/**", "http://localhost:5000/**"]
+  }
+}

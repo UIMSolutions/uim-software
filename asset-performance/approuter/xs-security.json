@@ -1,0 +1,29 @@
+{
+  "xsappname": "uim-apm",
+  "tenant-mode": "dedicated",
+  "description": "UIM Asset Performance Management",
+  "scopes": [
+    { "name": "$XSAPPNAME.APM.Display", "description": "Display asset performance data" },
+    { "name": "$XSAPPNAME.APM.Edit", "description": "Create, change and delete asset performance data" },
+    { "name": "$XSAPPNAME.APM.Admin", "description": "Administer users, roles and demo data" }
+  ],
+  "attributes": [],
+  "role-templates": [
+    { "name": "APMViewer", "description": "Asset performance viewer", "scope-references": ["$XSAPPNAME.APM.Display"] },
+    { "name": "APMEditor", "description": "Asset performance editor", "scope-references": ["$XSAPPNAME.APM.Display", "$XSAPPNAME.APM.Edit"] },
+    { "name": "APMAdministrator", "description": "Asset performance administrator",
+      "scope-references": ["$XSAPPNAME.APM.Display", "$XSAPPNAME.APM.Edit", "$XSAPPNAME.APM.Admin"] }
+  ],
+  "role-collections": [
+    { "name": "APM_Viewer", "description": "View asset performance data",
+      "role-template-references": ["$XSAPPNAME.APMViewer"] },
+    { "name": "APM_Editor", "description": "Maintain asset performance data",
+      "role-template-references": ["$XSAPPNAME.APMEditor"] },
+    { "name": "APM_Administrator", "description": "Administer asset performance management",
+      "role-template-references": ["$XSAPPNAME.APMAdministrator"] }
+  ],
+  "oauth2-configuration": {
+    "token-validity": 3600,
+    "redirect-uris": ["https://*.cfapps.*.hana.ondemand.com/**", "http://localhost:5000/**"]
+  }
+}

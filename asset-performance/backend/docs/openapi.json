@@ -1,0 +1,4394 @@
+{
+	"openapi": "3.0.3",
+	"info": {
+		"description": "Roles: APM.Display (read), APM.Edit (write), APM.Admin (IAM, demo data).",
+		"version": "2.0.0",
+		"title": "UIM Asset Performance Management API"
+	},
+	"components": {
+		"securitySchemes": {
+			"bearer": {
+				"type": "http",
+				"bearerFormat": "JWT",
+				"scheme": "bearer"
+			}
+		},
+		"schemas": {
+			"User": {
+				"type": "object",
+				"properties": {
+					"email": {
+						"type": "string"
+					},
+					"username": {
+						"type": "string"
+					},
+					"roles": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"id": {
+						"type": "string",
+						"readOnly": true
+					},
+					"language": {
+						"type": "string"
+					},
+					"modifiedAt": {
+						"type": "string",
+						"readOnly": true
+					},
+					"createdAt": {
+						"type": "string",
+						"readOnly": true
+					},
+					"active": {
+						"type": "boolean"
+					},
+					"lastLoginAt": {
+						"type": "string",
+						"readOnly": true
+					},
+					"displayName": {
+						"type": "string"
+					},
+					"tenantId": {
+						"type": "string",
+						"readOnly": true
+					}
+				}
+			},
+			"Location": {
+				"type": "object",
+				"properties": {
+					"latitude": {
+						"type": "string"
+					},
+					"floor": {
+						"type": "string"
+					},
+					"building": {
+						"type": "string"
+					},
+					"room": {
+						"type": "string"
+					},
+					"id": {
+						"type": "string"
+					},
+					"parentLocationId": {
+						"type": "string"
+					},
+					"modifiedBy": {
+						"type": "string",
+						"readOnly": true
+					},
+					"locationType": {
+						"type": "string",
+						"enum": [
+							"functional",
+							"spatial",
+							"processRelated",
+							"system"
+						]
+					},
+					"modifiedAt": {
+						"type": "string",
+						"readOnly": true
+					},
+					"createdBy": {
+						"type": "string",
+						"readOnly": true
+					},
+					"createdAt": {
+						"type": "string",
+						"readOnly": true
+					},
+					"name": {
+						"type": "string"
+					},
+					"address": {
+						"type": "string"
+					},
+					"longitude": {
+						"type": "string"
+					},
+					"description": {
+						"type": "string"
+					},
+					"tenantId": {
+						"type": "string",
+						"readOnly": true
+					},
+					"status": {
+						"type": "string",
+						"enum": [
+							"active",
+							"inactive",
+							"underConstruction",
+							"decommissioned"
+						]
+					}
+				}
+			},
+			"Function": {
+				"type": "object",
+				"properties": {
+					"redundancy": {
+						"type": "string"
+					},
+					"id": {
+						"type": "string"
+					},
+					"failureDefinition": {
+						"type": "string"
+					},
+					"equipmentId": {
+						"type": "string"
+					},
+					"modifiedBy": {
+						"type": "string",
+						"readOnly": true
+					},
+					"modifiedAt": {
+						"type": "string",
+						"readOnly": true
+					},
+					"locationId": {
+						"type": "string"
+					},
+					"modelId": {
+						"type": "string"
+					},
+					"createdBy": {
+						"type": "string",
+						"readOnly": true
+					},
+					"name": {
+						"type": "string"
+					},
+					"createdAt": {
+						"type": "string",
+						"readOnly": true
+					},
+					"description": {
+						"type": "string"
+					},
+					"operatingContext": {
+						"type": "string"
+					},
+					"performanceStandard": {
+						"type": "string"
+					},
+					"tenantId": {
+						"type": "string",
+						"readOnly": true
+					},
+					"status": {
+						"type": "string",
+						"enum": [
+							"operational",
+							"degraded",
+							"failed",
+							"unknown"
+						]
+					}
+				}
+			},
+			"Indicator": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"measuredAt": {
+						"type": "string"
+					},
+					"equipmentId": {
+						"type": "string"
+					},
+					"thresholdWarning": {
+						"type": "string"
+					},
+					"modifiedBy": {
+						"type": "string",
+						"readOnly": true
+					},
+					"modifiedAt": {
+						"type": "string",
+						"readOnly": true
+					},
+					"modelId": {
+						"type": "string"
+					},
+					"createdBy": {
+						"type": "string",
+						"readOnly": true
+					},
+					"name": {
+						"type": "string"
+					},
+					"createdAt": {
+						"type": "string",
+						"readOnly": true
+					},
+					"indicatorType": {
+						"type": "string",
+						"enum": [
+							"temperature",
+							"pressure",
+							"vibration",
+							"humidity",
+							"voltage",
+							"current",
+							"rpm",
+							"flowRate",
+							"oilAnalysis",
+							"corrosionRate",
+							"custom"
+						]
+					},
+					"thresholdCritical": {
+						"type": "string"
+					},
+					"description": {
+						"type": "string"
+					},
+					"value": {
+						"type": "string"
+					},
+					"unit": {
+						"type": "string"
+					},
+					"tenantId": {
+						"type": "string",
+						"readOnly": true
+					},
+					"status": {
+						"type": "string",
+						"readOnly": true,
+						"enum": [
+							"normal",
+							"warning",
+							"critical",
+							"unknown"
+						]
+					}
+				}
+			},
+			"FailureMode": {
+				"type": "object",
+				"properties": {
+					"effect": {
+						"type": "string"
+					},
+					"id": {
+						"type": "string"
+					},
+					"equipmentId": {
+						"type": "string"
+					},
+					"modifiedBy": {
+						"type": "string",
+						"readOnly": true
+					},
+					"severity": {
+						"type": "string",
+						"enum": [
+							"critical",
+							"major",
+							"moderate",
+							"minor",
+							"negligible"
+						]
+					},
+					"riskClass": {
+						"type": "string",
+						"readOnly": true,
+						"enum": [
+							"low",
+							"medium",
+							"high"
+						]
+					},
+					"modelId": {
+						"type": "string"
+					},
+					"detectability": {
+						"type": "integer"
+					},
+					"name": {
+						"type": "string"
+					},
+					"riskPriorityNumber": {
+						"type": "integer"
+					},
+					"modifiedAt": {
+						"type": "string",
+						"readOnly": true
+					},
+					"category": {
+						"type": "string",
+						"enum": [
+							"mechanical",
+							"electrical",
+							"instrumentation",
+							"processRelated",
+							"structural",
+							"corrosion",
+							"fatigue",
+							"wear",
+							"external",
+							"other"
+						]
+					},
+					"detection": {
+						"type": "string"
+					},
+					"cause": {
+						"type": "string"
+					},
+					"createdBy": {
+						"type": "string",
+						"readOnly": true
+					},
+					"description": {
+						"type": "string"
+					},
+					"mitigation": {
+						"type": "string"
+					},
+					"occurrenceProbability": {
+						"type": "integer"
+					},
+					"createdAt": {
+						"type": "string",
+						"readOnly": true
+					},
+					"tenantId": {
+						"type": "string",
+						"readOnly": true
+					}
+				}
+			},
+			"Assessment": {
+				"type": "object",
+				"properties": {
+					"nextReviewDate": {
+						"type": "string"
+					},
+					"assessmentDate": {
+						"type": "string"
+					},
+					"id": {
+						"type": "string"
+					},
+					"equipmentId": {
+						"type": "string"
+					},
+					"score": {
+						"type": "integer"
+					},
+					"modifiedBy": {
+						"type": "string",
+						"readOnly": true
+					},
+					"modifiedAt": {
+						"type": "string",
+						"readOnly": true
+					},
+					"locationId": {
+						"type": "string"
+					},
+					"modelId": {
+						"type": "string"
+					},
+					"templateId": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
+					},
+					"createdBy": {
+						"type": "string",
+						"readOnly": true
+					},
+					"assessedBy": {
+						"type": "string"
+					},
+					"riskLevel": {
+						"type": "string"
+					},
+					"createdAt": {
+						"type": "string",
+						"readOnly": true
+					},
+					"assessmentType": {
+						"type": "string",
+						"enum": [
+							"riskCriticality",
+							"fmea",
+							"rcm",
+							"checklist"
+						]
+					},
+					"likelihood": {
+						"type": "string"
+					},
+					"description": {
+						"type": "string"
+					},
+					"consequence": {
+						"type": "string"
+					},
+					"tenantId": {
+						"type": "string",
+						"readOnly": true
+					},
+					"status": {
+						"type": "string",
+						"enum": [
+							"draft",
+							"inProgress",
+							"completed",
+							"approved",
+							"rejected",
+							"archived"
+						]
+					},
+					"approvedBy": {
+						"type": "string"
+					}
+				}
+			},
+			"Equipment": {
+				"type": "object",
+				"properties": {
+					"criticality": {
+						"type": "string",
+						"enum": [
+							"low",
+							"medium",
+							"high",
+							"veryHigh"
+						]
+					},
+					"maintenanceStrategy": {
+						"type": "string"
+					},
+					"lastMaintenanceDate": {
+						"type": "string"
+					},
+					"id": {
+						"type": "string"
+					},
+					"manufacturer": {
+						"type": "string"
+					},
+					"modifiedBy": {
+						"type": "string",
+						"readOnly": true
+					},
+					"modifiedAt": {
+						"type": "string",
+						"readOnly": true
+					},
+					"locationId": {
+						"type": "string"
+					},
+					"modelId": {
+						"type": "string"
+					},
+					"createdBy": {
+						"type": "string",
+						"readOnly": true
+					},
+					"name": {
+						"type": "string"
+					},
+					"createdAt": {
+						"type": "string",
+						"readOnly": true
+					},
+					"warrantyEndDate": {
+						"type": "string"
+					},
+					"nextMaintenanceDate": {
+						"type": "string"
+					},
+					"serialNumber": {
+						"type": "string"
+					},
+					"firmwareVersion": {
+						"type": "string"
+					},
+					"description": {
+						"type": "string"
+					},
+					"operatorId": {
+						"type": "string"
+					},
+					"commissioningDate": {
+						"type": "string"
+					},
+					"tenantId": {
+						"type": "string",
+						"readOnly": true
+					},
+					"status": {
+						"type": "string",
+						"enum": [
+							"active",
+							"inactive",
+							"inMaintenance",
+							"decommissioned",
+							"underReview",
+							"reserved"
+						]
+					},
+					"installationDate": {
+						"type": "string"
+					}
+				}
+			},
+			"Instruction": {
+				"type": "object",
+				"properties": {
+					"safetyNotes": {
+						"type": "string"
+					},
+					"estimatedDuration": {
+						"type": "string"
+					},
+					"publishedBy": {
+						"type": "string"
+					},
+					"id": {
+						"type": "string"
+					},
+					"equipmentId": {
+						"type": "string"
+					},
+					"modifiedBy": {
+						"type": "string",
+						"readOnly": true
+					},
+					"modifiedAt": {
+						"type": "string",
+						"readOnly": true
+					},
+					"modelId": {
+						"type": "string"
+					},
+					"priority": {
+						"type": "string",
+						"enum": [
+							"critical",
+							"high",
+							"medium",
+							"low"
+						]
+					},
+					"name": {
+						"type": "string"
+					},
+					"createdBy": {
+						"type": "string",
+						"readOnly": true
+					},
+					"effectiveDate": {
+						"type": "string"
+					},
+					"createdAt": {
+						"type": "string",
+						"readOnly": true
+					},
+					"description": {
+						"type": "string"
+					},
+					"instructionType": {
+						"type": "string",
+						"enum": [
+							"maintenance",
+							"inspection",
+							"repair",
+							"replacement",
+							"calibration",
+							"lubrication",
+							"cleaning",
+							"testing"
+						]
+					},
+					"steps": {
+						"type": "string"
+					},
+					"version": {
+						"type": "string"
+					},
+					"tenantId": {
+						"type": "string",
+						"readOnly": true
+					},
+					"requiredTools": {
+						"type": "string"
+					}
+				}
+			},
+			"Error": {
+				"type": "object",
+				"properties": {
+					"error": {
+						"type": "object",
+						"properties": {
+							"details": {
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"target": {
+											"type": "string"
+										},
+										"code": {
+											"type": "string"
+										}
+									}
+								}
+							},
+							"code": {
+								"type": "string"
+							},
+							"message": {
+								"type": "string"
+							}
+						}
+					}
+				}
+			},
+			"Model": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"manufacturer": {
+						"type": "string"
+					},
+					"isoStandard": {
+						"type": "string"
+					},
+					"modifiedAt": {
+						"type": "string",
+						"readOnly": true
+					},
+					"modifiedBy": {
+						"type": "string",
+						"readOnly": true
+					},
+					"createdBy": {
+						"type": "string",
+						"readOnly": true
+					},
+					"templateId": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
+					},
+					"createdAt": {
+						"type": "string",
+						"readOnly": true
+					},
+					"category": {
+						"type": "string",
+						"enum": [
+							"mechanical",
+							"electrical",
+							"electronic",
+							"hydraulic",
+							"pneumatic",
+							"rotating",
+							"structural",
+							"instrumentation",
+							"custom"
+						]
+					},
+					"isPublished": {
+						"type": "boolean"
+					},
+					"description": {
+						"type": "string"
+					},
+					"supportedIndicators": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"version": {
+						"type": "string"
+					},
+					"modelNumber": {
+						"type": "string"
+					},
+					"tenantId": {
+						"type": "string",
+						"readOnly": true
+					}
+				}
+			}
+		}
+	},
+	"paths": {
+		"/api/v1/asset-performance/failure-modes": {
+			"post": {
+				"tags": [
+					"FailureMode"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/FailureMode"
+							}
+						}
+					}
+				},
+				"summary": "Create",
+				"responses": {
+					"201": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/FailureMode"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"get": {
+				"tags": [
+					"FailureMode"
+				],
+				"parameters": [
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$search"
+					},
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$top"
+					},
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$skip"
+					},
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$orderby"
+					}
+				],
+				"summary": "List failure-modes",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"resources": {
+											"type": "array",
+											"items": {
+												"$ref": "#/components/schemas/FailureMode"
+											}
+										},
+										"count": {
+											"type": "integer"
+										}
+									}
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/auth/password": {
+			"put": {
+				"tags": [
+					"Auth"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"newPassword": {
+										"type": "string"
+									},
+									"currentPassword": {
+										"type": "string"
+									}
+								}
+							}
+						}
+					}
+				},
+				"summary": "Change own password",
+				"responses": {
+					"204": {
+						"description": "Changed"
+					}
+				}
+			}
+		},
+		"/api/v1/auth/refresh": {
+			"post": {
+				"tags": [
+					"Auth"
+				],
+				"summary": "Renew the token",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/asset-performance/models/{id}": {
+			"patch": {
+				"tags": [
+					"Model"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/Model"
+							}
+						}
+					}
+				},
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Partial update",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Model"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"tags": [
+					"Model"
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Delete",
+				"responses": {
+					"204": {
+						"description": "Deleted"
+					}
+				}
+			},
+			"put": {
+				"tags": [
+					"Model"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/Model"
+							}
+						}
+					}
+				},
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Update (merge)",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Model"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"get": {
+				"tags": [
+					"Model"
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Read",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Model"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/asset-performance/functions/{id}": {
+			"patch": {
+				"tags": [
+					"Function"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/Function"
+							}
+						}
+					}
+				},
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Partial update",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Function"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"tags": [
+					"Function"
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Delete",
+				"responses": {
+					"204": {
+						"description": "Deleted"
+					}
+				}
+			},
+			"put": {
+				"tags": [
+					"Function"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/Function"
+							}
+						}
+					}
+				},
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Update (merge)",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Function"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"get": {
+				"tags": [
+					"Function"
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Read",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Function"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/health": {
+			"get": {
+				"tags": [
+					"System"
+				],
+				"security": [],
+				"summary": "Health probe",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/auth/me": {
+			"get": {
+				"tags": [
+					"Auth"
+				],
+				"summary": "Current user and permissions",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/asset-performance/assessments": {
+			"post": {
+				"tags": [
+					"Assessment"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/Assessment"
+							}
+						}
+					}
+				},
+				"summary": "Create",
+				"responses": {
+					"201": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Assessment"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"get": {
+				"tags": [
+					"Assessment"
+				],
+				"parameters": [
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$search"
+					},
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$top"
+					},
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$skip"
+					},
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$orderby"
+					}
+				],
+				"summary": "List assessments",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"resources": {
+											"type": "array",
+											"items": {
+												"$ref": "#/components/schemas/Assessment"
+											}
+										},
+										"count": {
+											"type": "integer"
+										}
+									}
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/asset-performance/instructions/{id}": {
+			"patch": {
+				"tags": [
+					"Instruction"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/Instruction"
+							}
+						}
+					}
+				},
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Partial update",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Instruction"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"tags": [
+					"Instruction"
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Delete",
+				"responses": {
+					"204": {
+						"description": "Deleted"
+					}
+				}
+			},
+			"put": {
+				"tags": [
+					"Instruction"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/Instruction"
+							}
+						}
+					}
+				},
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Update (merge)",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Instruction"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"get": {
+				"tags": [
+					"Instruction"
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Read",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Instruction"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/asset-performance/indicators": {
+			"post": {
+				"tags": [
+					"Indicator"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/Indicator"
+							}
+						}
+					}
+				},
+				"summary": "Create",
+				"responses": {
+					"201": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Indicator"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"get": {
+				"tags": [
+					"Indicator"
+				],
+				"parameters": [
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$search"
+					},
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$top"
+					},
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$skip"
+					},
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$orderby"
+					}
+				],
+				"summary": "List indicators",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"resources": {
+											"type": "array",
+											"items": {
+												"$ref": "#/components/schemas/Indicator"
+											}
+										},
+										"count": {
+											"type": "integer"
+										}
+									}
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/asset-performance/indicators/{id}": {
+			"patch": {
+				"tags": [
+					"Indicator"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/Indicator"
+							}
+						}
+					}
+				},
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Partial update",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Indicator"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"tags": [
+					"Indicator"
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Delete",
+				"responses": {
+					"204": {
+						"description": "Deleted"
+					}
+				}
+			},
+			"put": {
+				"tags": [
+					"Indicator"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/Indicator"
+							}
+						}
+					}
+				},
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Update (merge)",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Indicator"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"get": {
+				"tags": [
+					"Indicator"
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Read",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Indicator"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/asset-performance/demo/seed": {
+			"post": {
+				"tags": [
+					"Overview"
+				],
+				"summary": "Insert demo data (APM.Admin)",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/auth/config": {
+			"get": {
+				"tags": [
+					"Auth"
+				],
+				"security": [],
+				"summary": "Authentication mode",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/asset-performance/instructions": {
+			"post": {
+				"tags": [
+					"Instruction"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/Instruction"
+							}
+						}
+					}
+				},
+				"summary": "Create",
+				"responses": {
+					"201": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Instruction"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"get": {
+				"tags": [
+					"Instruction"
+				],
+				"parameters": [
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$search"
+					},
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$top"
+					},
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$skip"
+					},
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$orderby"
+					}
+				],
+				"summary": "List instructions",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"resources": {
+											"type": "array",
+											"items": {
+												"$ref": "#/components/schemas/Instruction"
+											}
+										},
+										"count": {
+											"type": "integer"
+										}
+									}
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/asset-performance/assessments/{id}": {
+			"patch": {
+				"tags": [
+					"Assessment"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/Assessment"
+							}
+						}
+					}
+				},
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Partial update",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Assessment"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"tags": [
+					"Assessment"
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Delete",
+				"responses": {
+					"204": {
+						"description": "Deleted"
+					}
+				}
+			},
+			"put": {
+				"tags": [
+					"Assessment"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/Assessment"
+							}
+						}
+					}
+				},
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Update (merge)",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Assessment"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"get": {
+				"tags": [
+					"Assessment"
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Read",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Assessment"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/iam/users": {
+			"post": {
+				"tags": [
+					"IAM"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/User"
+							}
+						}
+					}
+				},
+				"summary": "Create user (APM.Admin); body additionally takes 'password'",
+				"responses": {
+					"201": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/User"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"get": {
+				"tags": [
+					"IAM"
+				],
+				"summary": "List users (APM.Admin)",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/iam/roles": {
+			"get": {
+				"tags": [
+					"IAM"
+				],
+				"summary": "Available roles",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/asset-performance/locations/{id}": {
+			"patch": {
+				"tags": [
+					"Location"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/Location"
+							}
+						}
+					}
+				},
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Partial update",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Location"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"tags": [
+					"Location"
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Delete",
+				"responses": {
+					"204": {
+						"description": "Deleted"
+					}
+				}
+			},
+			"put": {
+				"tags": [
+					"Location"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/Location"
+							}
+						}
+					}
+				},
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Update (merge)",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Location"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"get": {
+				"tags": [
+					"Location"
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Read",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Location"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/asset-performance/functions": {
+			"post": {
+				"tags": [
+					"Function"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/Function"
+							}
+						}
+					}
+				},
+				"summary": "Create",
+				"responses": {
+					"201": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Function"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"get": {
+				"tags": [
+					"Function"
+				],
+				"parameters": [
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$search"
+					},
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$top"
+					},
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$skip"
+					},
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$orderby"
+					}
+				],
+				"summary": "List functions",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"resources": {
+											"type": "array",
+											"items": {
+												"$ref": "#/components/schemas/Function"
+											}
+										},
+										"count": {
+											"type": "integer"
+										}
+									}
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/auth/login": {
+			"post": {
+				"tags": [
+					"Auth"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"password": {
+										"type": "string",
+										"format": "password"
+									},
+									"username": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"username",
+									"password"
+								]
+							}
+						}
+					}
+				},
+				"security": [],
+				"summary": "Log on with user name and password; returns a JWT",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/asset-performance/locations": {
+			"post": {
+				"tags": [
+					"Location"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/Location"
+							}
+						}
+					}
+				},
+				"summary": "Create",
+				"responses": {
+					"201": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Location"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"get": {
+				"tags": [
+					"Location"
+				],
+				"parameters": [
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$search"
+					},
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$top"
+					},
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$skip"
+					},
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$orderby"
+					}
+				],
+				"summary": "List locations",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"resources": {
+											"type": "array",
+											"items": {
+												"$ref": "#/components/schemas/Location"
+											}
+										},
+										"count": {
+											"type": "integer"
+										}
+									}
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/asset-performance/equipment": {
+			"post": {
+				"tags": [
+					"Equipment"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/Equipment"
+							}
+						}
+					}
+				},
+				"summary": "Create",
+				"responses": {
+					"201": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Equipment"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"get": {
+				"tags": [
+					"Equipment"
+				],
+				"parameters": [
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$search"
+					},
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$top"
+					},
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$skip"
+					},
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$orderby"
+					}
+				],
+				"summary": "List equipment",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"resources": {
+											"type": "array",
+											"items": {
+												"$ref": "#/components/schemas/Equipment"
+											}
+										},
+										"count": {
+											"type": "integer"
+										}
+									}
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/asset-performance/overview": {
+			"get": {
+				"tags": [
+					"Overview"
+				],
+				"summary": "KPIs for the overview page",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/asset-performance/failure-modes/{id}": {
+			"patch": {
+				"tags": [
+					"FailureMode"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/FailureMode"
+							}
+						}
+					}
+				},
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Partial update",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/FailureMode"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"tags": [
+					"FailureMode"
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Delete",
+				"responses": {
+					"204": {
+						"description": "Deleted"
+					}
+				}
+			},
+			"put": {
+				"tags": [
+					"FailureMode"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/FailureMode"
+							}
+						}
+					}
+				},
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Update (merge)",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/FailureMode"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"get": {
+				"tags": [
+					"FailureMode"
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Read",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/FailureMode"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/asset-performance/equipment/{id}": {
+			"patch": {
+				"tags": [
+					"Equipment"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/Equipment"
+							}
+						}
+					}
+				},
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Partial update",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Equipment"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"tags": [
+					"Equipment"
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Delete",
+				"responses": {
+					"204": {
+						"description": "Deleted"
+					}
+				}
+			},
+			"put": {
+				"tags": [
+					"Equipment"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/Equipment"
+							}
+						}
+					}
+				},
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Update (merge)",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Equipment"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"get": {
+				"tags": [
+					"Equipment"
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true,
+						"name": "id"
+					}
+				],
+				"summary": "Read",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Equipment"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/iam/users/{id}": {
+			"delete": {
+				"tags": [
+					"IAM"
+				],
+				"summary": "Delete user",
+				"responses": {
+					"204": {
+						"description": "Deleted"
+					}
+				}
+			},
+			"put": {
+				"tags": [
+					"IAM"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/User"
+							}
+						}
+					}
+				},
+				"summary": "Update user",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/User"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"get": {
+				"tags": [
+					"IAM"
+				],
+				"summary": "Read user",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/User"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/asset-performance/models": {
+			"post": {
+				"tags": [
+					"Model"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/Model"
+							}
+						}
+					}
+				},
+				"summary": "Create",
+				"responses": {
+					"201": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Model"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"get": {
+				"tags": [
+					"Model"
+				],
+				"parameters": [
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$search"
+					},
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$top"
+					},
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$skip"
+					},
+					{
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false,
+						"name": "$orderby"
+					}
+				],
+				"summary": "List models",
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"resources": {
+											"type": "array",
+											"items": {
+												"$ref": "#/components/schemas/Model"
+											}
+										},
+										"count": {
+											"type": "integer"
+										}
+									}
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Missing role",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not authenticated",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid input",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	},
+	"security": [
+		{
+			"bearer": []
+		}
+	]
+}

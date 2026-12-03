@@ -1,0 +1,10 @@
+**/.dub
+backend/build
+backend/data
+approuter/node_modules
+approuter/default-env.json
+approuter/resources
+frontend/node_modules
+frontend/dist
+.yamlink
+*.md

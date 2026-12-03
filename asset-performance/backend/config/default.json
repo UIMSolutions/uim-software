@@ -1,0 +1,29 @@
+{
+  "serviceName": "uim-asset-performance",
+  "logLevel": "info",
+  "seedOnStart": false,
+  "http": {
+    "host": "0.0.0.0",
+    "port": 8105,
+    "serveFrontend": true,
+    "frontendPath": "../frontend",
+    "corsOrigins": []
+  },
+  "storage": {
+    "kind": "memory",
+    "filePath": "data/store",
+    "sqlitePath": "data/apm.sqlite",
+    "postgresUrl": "",
+    "mongoUrl": "mongodb://127.0.0.1:27017",
+    "mongoDatabase": "uim_apm"
+  },
+  "auth": {
+    "mode": "local",
+    "issuer": "uim-apm",
+    "audience": "uim-apm",
+    "tokenTtlMinutes": 60,
+    "pbkdf2Iterations": 100000,
+    "adminUser": "admin",
+    "defaultTenant": "default"
+  }
+}

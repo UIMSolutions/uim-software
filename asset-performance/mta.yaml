@@ -1,0 +1,76 @@
+_schema-version: "3.1"
+ID: uim-asset-performance
+version: 2.0.0
+description: UIM Asset Performance Management - vibe.d backend, Fiori 3 frontend, SAP approuter
+
+parameters:
+  enable-parallel-deployments: true
+
+build-parameters:
+  before-all:
+    - builder: custom
+      commands:
+        # D binary for the cflinuxfs4 stack (glibc); build on a compatible Linux host or in CI.
+        - bash -c "cd backend && dub build --compiler=ldc2 -b release"
+        # The approuter serves the Fiori app from its resources folder.
+        - bash -c "rm -rf approuter/resources && mkdir -p approuter/resources && cp -r frontend/index.html frontend/init.js frontend/Component.js frontend/manifest.json frontend/controller frontend/view frontend/model frontend/i18n frontend/css frontend/img approuter/resources/"
+
+modules:
+  - name: uim-apm-backend
+    type: custom
+    path: backend
+    build-parameters:
+      builder: custom
+      commands: []
+      ignore: ["source/", "tests/", ".dub/", "data/"]
+    parameters:
+      buildpack: binary_buildpack
+      command: ./build/uim-asset-performance-service
+      memory: 256M
+      disk-quota: 512M
+      health-check-type: http
+      health-check-http-endpoint: /health
+    properties:
+      APM_SERVE_FRONTEND: "false"
+      APM_AUTH_MODE: xsuaa
+      APM_LOG_LEVEL: info
+    requires:
+      - name: uim-apm-xsuaa
+      - name: uim-apm-db
+    provides:
+      - name: apm-backend-api
+        properties:
+          url: ${default-url}
+
+  - name: uim-apm-approuter
+    type: approuter.nodejs
+    path: approuter
+    parameters:
+      memory: 256M
+      disk-quota: 512M
+    requires:
+      - name: uim-apm-xsuaa
+      - name: apm-backend-api
+        group: destinations
+        properties:
+          name: apm-backend
+          url: ~{url}
+          forwardAuthToken: true
+
+resources:
+  - name: uim-apm-xsuaa
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: xsuaa
+      service-plan: application
+      path: approuter/xs-security.json
+      config:
+        xsappname: uim-apm-${space}
+
+  # PostgreSQL on SAP BTP (bound credentials are read from VCAP_SERVICES; storage switches to "postgres").
+  # Replace with a MongoDB user-provided service to use APM_STORAGE=mongodb instead.
+  - name: uim-apm-db
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: postgresql-db
+      service-plan: trial

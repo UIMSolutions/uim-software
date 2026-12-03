@@ -27,7 +27,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
       - name: asset-performance
-        image: uim-platform/asset-performance:latest
+        image: uim-platform/asset-performance:2.0.0
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8105
@@ -35,11 +35,16 @@ spec:
         envFrom:
         - configMapRef:
             name: asset-performance-config
+        - secretRef:
+            name: asset-performance-secrets
         securityContext:
           allowPrivilegeEscalation: false
           runAsNonRoot: true
           runAsUser: 10001
           readOnlyRootFilesystem: true
+        volumeMounts:
+        - name: data
+          mountPath: /app/backend/data
         livenessProbe:
           httpGet:
             path: /health
@@ -69,3 +74,6 @@ spec:
           limits:
             memory: "256Mi"
             cpu: "500m"
+      volumes:
+      - name: data
+        emptyDir: {}

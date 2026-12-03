@@ -1,0 +1,35 @@
+name "asset-performance"
+description "UIM Asset Performance Management (APM) - criticality analysis, RCM, FMEA, condition indicators. vibe.d backend with Fiori 3 frontend."
+authors "Ozan Nurettin Suel"
+copyright "Copyright (c) 2018-2026, Ozan Nurettin Suel"
+license "Apache-2.0"
+targetName "uim-asset-performance-service"
+targetPath "build"
+
+dependency "uim-framework" version="~>26.12.1"
+dependency "vibe-d" version="~>0.10.7"
+dependency "vibe-d:mongodb" version="~>0.10.7"
+dependency "d2sqlite3" version="~>1.0.0"
+dependency "dpq2" version="~>1.2.4"
+dependency "openssl" version="~>3.4.0"
+libs "crypto" "sqlite3"
+
+sourcePaths "source"
+importPaths "source"
+stringImportPaths "config"
+
+buildRequirements "allowWarnings" "silenceDeprecations"
+
+configuration "application" {
+    targetType "executable"
+    mainSourceFile "source/app.d"
+}
+
+configuration "unittest" {
+    targetType "executable"
+    targetName "uim-asset-performance-tests"
+    sourcePaths "tests"
+    importPaths "tests"
+    excludedSourceFiles "source/app.d"
+    mainSourceFile "tests/runner.d"
+}

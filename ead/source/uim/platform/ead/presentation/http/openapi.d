@@ -77,7 +77,9 @@ private Json buildComponents() {
     ]) {
         eadObject["properties"][fieldName] = schemaString();
     }
+    eadObject["properties"]["objectType"] = schemaObjectType();
     eadObject["properties"]["metadata"] = schemaStringMap();
+    eadObject["example"] = exampleEadObject();
     schemas["EadObject"] = eadObject;
 
     auto eadObjectCollection = Json.emptyObject;
@@ -85,6 +87,7 @@ private Json buildComponents() {
     eadObjectCollection["properties"] = Json.emptyObject;
     eadObjectCollection["properties"]["count"] = schemaInteger();
     eadObjectCollection["properties"]["resources"] = schemaArrayRef("EadObject");
+    eadObjectCollection["example"] = exampleCollection();
     schemas["EadObjectCollection"] = eadObjectCollection;
 
     auto commandResult = Json.emptyObject;
@@ -92,6 +95,7 @@ private Json buildComponents() {
     commandResult["properties"] = Json.emptyObject;
     commandResult["properties"]["id"] = schemaString();
     commandResult["properties"]["error"] = schemaString();
+    commandResult["example"] = exampleCommandResult();
     schemas["CommandResult"] = commandResult;
 
     auto diagramRequest = Json.emptyObject;
@@ -101,6 +105,7 @@ private Json buildComponents() {
     diagramRequest["properties"]["viewpoint"] = schemaString();
     diagramRequest["properties"]["language"] = schemaString();
     diagramRequest["properties"]["variables"] = schemaStringMap();
+    diagramRequest["example"] = exampleDiagramRequest();
     schemas["DiagramRenderRequest"] = diagramRequest;
 
     auto diagramResponse = Json.emptyObject;
@@ -118,6 +123,7 @@ private Json buildComponents() {
     errorResponse["properties"] = Json.emptyObject;
     errorResponse["properties"]["error"] = schemaString();
     errorResponse["properties"]["status"] = schemaInteger();
+    errorResponse["example"] = exampleError();
     schemas["ErrorResponse"] = errorResponse;
 
     components["schemas"] = schemas;
@@ -148,7 +154,7 @@ private void addRepositoryPaths(ref Json paths) {
     auto createOp = basicOperation("Create object for type", "CommandResult", true, "201");
     createOp["parameters"] = Json.emptyArray;
     createOp["parameters"] ~= pathParameter("objectType", "Architecture object type");
-    createOp["requestBody"] = jsonRequestBody("EadObject", true);
+    createOp["requestBody"] = jsonRequestBody("EadObject", true, exampleEadObject());
     objectTypePath["post"] = createOp;
     paths["/api/v1/ead/{objectType}"] = objectTypePath;
 
@@ -160,7 +166,7 @@ private void addRepositoryPaths(ref Json paths) {
 
     auto putOp = basicOperation("Update object by id", "CommandResult", true);
     putOp["parameters"] = objectTypeAndIdParameters();
-    putOp["requestBody"] = jsonRequestBody("EadObject", true);
+    putOp["requestBody"] = jsonRequestBody("EadObject", true, exampleEadObject());
     objectPath["put"] = putOp;
 
     auto delOp = basicOperation("Delete object by id", "CommandResult", true);
@@ -201,7 +207,7 @@ private void addQueryPaths(ref Json paths) {
 
     auto renderingPath = Json.emptyObject;
     auto renderingOp = basicOperation("Render architecture diagram", "DiagramRenderResponse", true);
-    renderingOp["requestBody"] = jsonRequestBody("DiagramRenderRequest", true);
+    renderingOp["requestBody"] = jsonRequestBody("DiagramRenderRequest", true, exampleDiagramRequest());
     renderingPath["post"] = renderingOp;
     paths["/api/v1/ead/diagram-renderings"] = renderingPath;
 
@@ -228,6 +234,9 @@ private Json basicOperation(string summary, string schemaName, bool secured, str
     responses["404"] = responseWithSchema("Not found", "ErrorResponse");
     operation["responses"] = responses;
 
+    operation["tags"] = Json.emptyArray;
+    operation["tags"] ~= Json(inferTag(summary));
+
     if (secured) {
         auto security = Json.emptyArray;
         auto bearer = Json.emptyObject;
@@ -239,6 +248,26 @@ private Json basicOperation(string summary, string schemaName, bool secured, str
     return operation;
 }
 
+private string inferTag(string summary) {
+    if (summary == "Service root health" || summary == "Service health" || summary == "Service health (API)") {
+        return "Health";
+    }
+    if (summary == "Get OpenAPI specification") {
+        return "OpenAPI";
+    }
+    if (summary == "Render architecture diagram") {
+        return "Visualization";
+    }
+    if (summary == "Search architecture models" ||
+        summary == "List dependencies by source" ||
+        summary == "List impacts by target" ||
+        summary == "List viewpoints by architecture layer" ||
+        summary == "List API definitions from repository") {
+        return "Query";
+    }
+    return "Repository";
+}
+
 private Json responseWithSchema(string description, string schemaName) {
     auto response = Json.emptyObject;
     response["description"] = Json(description);
@@ -248,12 +277,13 @@ private Json responseWithSchema(string description, string schemaName) {
     return response;
 }
 
-private Json jsonRequestBody(string schemaName, bool required) {
+private Json jsonRequestBody(string schemaName, bool required, Json example) {
     auto body = Json.emptyObject;
     body["required"] = Json(required);
     body["content"] = Json.emptyObject;
     body["content"]["application/json"] = Json.emptyObject;
     body["content"]["application/json"]["schema"] = schemaRef(schemaName);
+    body["content"]["application/json"]["example"] = example;
     return body;
 }
 
@@ -270,7 +300,7 @@ private Json pathParameter(string name, string description) {
     p["in"] = Json("path");
     p["required"] = Json(true);
     p["description"] = Json(description);
-    p["schema"] = schemaString();
+    p["schema"] = name == "objectType" ? schemaObjectType() : schemaString();
     return p;
 }
 
@@ -296,6 +326,12 @@ private Json schemaString() {
     return s;
 }
 
+private Json schemaObjectType() {
+    auto s = schemaString();
+    s["enum"] = objectTypesAsJsonArray();
+    return s;
+}
+
 private Json schemaInteger() {
     auto s = Json.emptyObject;
     s["type"] = Json("integer");
@@ -316,6 +352,99 @@ private Json schemaArrayRef(string schemaName) {
     return s;
 }
 
+private Json objectTypesAsJsonArray() {
+    auto arr = Json.emptyArray;
+    foreach (value; [
+        "business-capabilities",
+        "value-streams",
+        "business-processes",
+        "process-steps",
+        "business-services",
+        "organization-units",
+        "roles",
+        "information-objects",
+        "data-objects",
+        "application-components",
+        "application-services",
+        "interfaces",
+        "api-definitions",
+        "integration-flows",
+        "technology-components",
+        "technology-services",
+        "systems",
+        "landscapes",
+        "standards",
+        "principles",
+        "viewpoints",
+        "diagrams",
+        "dependencies",
+        "roadmaps",
+        "work-packages",
+        "projects",
+        "risks",
+        "controls",
+        "audit-entries"
+    ]) {
+        arr ~= Json(value);
+    }
+    return arr;
+}
+
+private Json exampleEadObject() {
+    auto j = Json.emptyObject;
+    j["id"] = Json("APP-001");
+    j["objectType"] = Json("application-components");
+    j["tenantId"] = Json("default");
+    j["technicalName"] = Json("APP_S4");
+    j["businessName"] = Json("SAP S/4HANA");
+    j["architectureLayer"] = Json("application");
+    j["lifecycleState"] = Json("active");
+    j["owner"] = Json("enterprise-architecture");
+    j["description"] = Json("Core ERP platform");
+    j["createdBy"] = Json("architect");
+    j["modifiedBy"] = Json("architect");
+    j["createdAt"] = Json("2026-08-03T00:00:00Z");
+    j["modifiedAt"] = Json("2026-08-03T00:00:00Z");
+    auto metadata = Json.emptyObject;
+    metadata["domain"] = Json("finance");
+    j["metadata"] = metadata;
+    return j;
+}
+
+private Json exampleCollection() {
+    auto j = Json.emptyObject;
+    j["count"] = Json(1);
+    auto resources = Json.emptyArray;
+    resources ~= exampleEadObject();
+    j["resources"] = resources;
+    return j;
+}
+
+private Json exampleCommandResult() {
+    auto j = Json.emptyObject;
+    j["id"] = Json("APP-001");
+    j["error"] = Json("");
+    return j;
+}
+
+private Json exampleDiagramRequest() {
+    auto j = Json.emptyObject;
+    j["diagramId"] = Json("DGM-001");
+    j["viewpoint"] = Json("landscape");
+    j["language"] = Json("EN");
+    auto vars = Json.emptyObject;
+    vars["scope"] = Json("application");
+    j["variables"] = vars;
+    return j;
+}
+
+private Json exampleError() {
+    auto j = Json.emptyObject;
+    j["error"] = Json("Object not found");
+    j["status"] = Json(404);
+    return j;
+}
+
 unittest {
     auto spec = buildOpenApiSpec();
     assert(("components" in spec) !is null);
@@ -325,4 +454,6 @@ unittest {
     auto schemas = components["schemas"].get!(Json[string]);
     assert(("EadObject" in schemas) !is null);
     assert(("ErrorResponse" in schemas) !is null);
+    auto objTypeSchema = schemas["EadObject"].get!(Json[string])["properties"].get!(Json[string])["objectType"];
+    assert(("enum" in objTypeSchema) !is null);
 }
