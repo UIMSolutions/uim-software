@@ -1,0 +1,40 @@
+/****************************************************************************************************************
+* Copyright: (c) 2018-2026 Ozan Nurettin Suel (aka UI-Manufaktur UG *R.I.P*)
+* License: Subject to the terms of the Apache 2.0 license, as written in the included LICENSE.txt file.
+* Authors: Ozan Nurettin Suel (aka UI-Manufaktur UG *R.I.P*)
+*****************************************************************************************************************/
+module uim.platform.ewm.ports.messaging;
+
+import vibe.data.json : Json;
+
+@safe:
+
+/// Domain event (e.g. "releases.updated"), published after a successful change.
+struct DomainEvent {
+    string topic;
+    string tenantId;
+    string entityId;
+    string actor;
+    string timestamp;
+    Json payload;
+    string previousStatus;   /// status before the change ("" for created / objects without status)
+
+    /// The current status of the payload.
+    string status() const @trusted {
+        auto s = "status" in payload;
+        return s !is null && s.type == Json.Type.string ? s.get!string : "";
+    }
+
+    /// True if this event moved the object into the given status (not a re-save in that status).
+    bool enteredStatus(string value) const {
+        return status == value && previousStatus != value;
+    }
+}
+
+/// Driven port: event publisher (in-process by default; a broker adapter can be plugged in).
+interface IEventPublisher {
+    void publish(DomainEvent event);
+}
+
+/// Driving port: subscriber callback.
+alias EventHandler = void delegate(DomainEvent event) @safe;
