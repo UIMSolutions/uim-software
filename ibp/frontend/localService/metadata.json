@@ -1,0 +1,1302 @@
+{
+    "service": "ibp",
+    "version": "v1",
+    "entitySets": [
+        {
+            "key": "id",
+            "entity": "PlanningArea",
+            "entitySet": "planning-areas",
+            "statusEnum": "PlanningAreaStatus",
+            "icon": "sap-icon://map-2",
+            "path": "/api/v1/ibp/planning-areas",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "code"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "draft",
+                    "values": [
+                        "draft",
+                        "active",
+                        "locked",
+                        "retired"
+                    ],
+                    "name": "status",
+                    "enum": "PlanningAreaStatus",
+                    "type": "enum"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "month",
+                    "values": [
+                        "day",
+                        "week",
+                        "month",
+                        "quarter"
+                    ],
+                    "name": "timeBucket",
+                    "enum": "TimeBucket",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "owner"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "default": "EA",
+                    "system": false,
+                    "required": true,
+                    "name": "baseUnit"
+                },
+                {
+                    "column": false,
+                    "length": 3,
+                    "system": false,
+                    "required": false,
+                    "default": "EUR",
+                    "name": "currency",
+                    "type": "string"
+                },
+                {
+                    "type": "date",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "horizonStart"
+                },
+                {
+                    "type": "date",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "horizonEnd"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "SopCycle",
+            "entitySet": "sop-cycles",
+            "statusEnum": "SopStep",
+            "icon": "sap-icon://synchronize",
+            "path": "/api/v1/ibp/sop-cycles",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "ref": "planning-areas",
+                    "name": "planningAreaId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "cyclePeriod"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "productReview",
+                    "values": [
+                        "productReview",
+                        "demandReview",
+                        "supplyReview",
+                        "reconciliation",
+                        "executiveReview",
+                        "closed"
+                    ],
+                    "name": "status",
+                    "enum": "SopStep",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "owner"
+                },
+                {
+                    "type": "date",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "executiveMeeting"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "decisions"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "signedOffBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "signedOffAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "DemandPlan",
+            "entitySet": "demand-plans",
+            "statusEnum": "PlanStatus",
+            "icon": "sap-icon://trend-up",
+            "path": "/api/v1/ibp/demand-plans",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "ref": "planning-areas",
+                    "name": "planningAreaId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "ref": "sop-cycles",
+                    "name": "sopCycleId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "productId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "location"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "customerRegion"
+                },
+                {
+                    "type": "date",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "periodStart"
+                },
+                {
+                    "type": "date",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "periodEnd"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 1000000000000,
+                    "name": "statisticalForecast",
+                    "type": "number"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 1000000000000,
+                    "name": "salesForecast",
+                    "type": "number"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 1000000000000,
+                    "name": "consensusQuantity",
+                    "type": "number"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "default": "EA",
+                    "system": false,
+                    "required": false,
+                    "name": "unit"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 100,
+                    "name": "forecastAccuracy",
+                    "type": "number"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "draft",
+                    "values": [
+                        "draft",
+                        "inReview",
+                        "approved",
+                        "released",
+                        "archived"
+                    ],
+                    "name": "status",
+                    "enum": "PlanStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "planner"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "approvedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "approvedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "SupplyPlan",
+            "entitySet": "supply-plans",
+            "statusEnum": "PlanStatus",
+            "icon": "sap-icon://supplier",
+            "path": "/api/v1/ibp/supply-plans",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": true,
+                    "ref": "planning-areas",
+                    "name": "planningAreaId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "ref": "demand-plans",
+                    "name": "demandPlanId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "productId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "location"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "production",
+                    "values": [
+                        "production",
+                        "procurement",
+                        "transfer",
+                        "subcontracting"
+                    ],
+                    "name": "supplyType",
+                    "enum": "SupplyType",
+                    "type": "enum"
+                },
+                {
+                    "type": "date",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "periodStart"
+                },
+                {
+                    "type": "date",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "periodEnd"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 1000000000000,
+                    "name": "plannedQuantity",
+                    "type": "number"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 1000000000000,
+                    "name": "availableCapacity",
+                    "type": "number"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "default": "EA",
+                    "system": false,
+                    "required": false,
+                    "name": "unit"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "draft",
+                    "values": [
+                        "draft",
+                        "inReview",
+                        "approved",
+                        "released",
+                        "archived"
+                    ],
+                    "name": "status",
+                    "enum": "PlanStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "planner"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "approvedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "approvedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "InventoryPlan",
+            "entitySet": "inventory-plans",
+            "statusEnum": "PlanStatus",
+            "icon": "sap-icon://inventory",
+            "path": "/api/v1/ibp/inventory-plans",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": true,
+                    "ref": "planning-areas",
+                    "name": "planningAreaId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "productId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "location"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 1000000000000,
+                    "name": "safetyStock",
+                    "type": "number"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 1000000000000,
+                    "name": "reorderPoint",
+                    "type": "number"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 1000000000000,
+                    "name": "targetStock",
+                    "type": "number"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "min": -1000000000000,
+                    "max": 1000000000000,
+                    "name": "projectedStock",
+                    "type": "number"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 100,
+                    "name": "serviceLevel",
+                    "type": "number"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "default": "EA",
+                    "system": false,
+                    "required": false,
+                    "name": "unit"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "draft",
+                    "values": [
+                        "draft",
+                        "inReview",
+                        "approved",
+                        "released",
+                        "archived"
+                    ],
+                    "name": "status",
+                    "enum": "PlanStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "planner"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "approvedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "approvedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "ResponsePlan",
+            "entitySet": "response-plans",
+            "statusEnum": "ResponseStatus",
+            "icon": "sap-icon://sales-order",
+            "path": "/api/v1/ibp/response-plans",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "orderNumber"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "customer"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": true,
+                    "ref": "planning-areas",
+                    "name": "planningAreaId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "supply-plans",
+                    "name": "supplyPlanId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "productId"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 1000000000000,
+                    "name": "requestedQuantity",
+                    "type": "number"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 1000000000000,
+                    "name": "confirmedQuantity",
+                    "type": "number"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "default": "EA",
+                    "system": false,
+                    "required": false,
+                    "name": "unit"
+                },
+                {
+                    "type": "date",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "requestedDate"
+                },
+                {
+                    "type": "date",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "confirmedDate"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "medium",
+                    "values": [
+                        "low",
+                        "medium",
+                        "high",
+                        "urgent"
+                    ],
+                    "name": "priority",
+                    "enum": "Priority",
+                    "type": "enum"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "open",
+                    "values": [
+                        "open",
+                        "simulated",
+                        "confirmed",
+                        "partiallyConfirmed",
+                        "rejected",
+                        "released"
+                    ],
+                    "name": "status",
+                    "enum": "ResponseStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "confirmedBy"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "notes"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "Scenario",
+            "entitySet": "scenarios",
+            "statusEnum": "ScenarioStatus",
+            "icon": "sap-icon://simulate",
+            "path": "/api/v1/ibp/scenarios",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "ref": "planning-areas",
+                    "name": "planningAreaId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "demand-plans",
+                    "name": "baseDemandPlanId"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "assumptions"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "min": -100,
+                    "max": 500,
+                    "name": "demandChangePercent",
+                    "type": "number"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": -100,
+                    "max": 500,
+                    "name": "supplyChangePercent",
+                    "type": "number"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "min": -1000000000000,
+                    "max": 1000000000000,
+                    "name": "revenueImpact",
+                    "type": "number"
+                },
+                {
+                    "column": false,
+                    "length": 3,
+                    "system": false,
+                    "required": false,
+                    "default": "EUR",
+                    "name": "currency",
+                    "type": "string"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 100,
+                    "name": "projectedServiceLevel",
+                    "type": "number"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "draft",
+                    "values": [
+                        "draft",
+                        "simulated",
+                        "underReview",
+                        "adopted",
+                        "discarded"
+                    ],
+                    "name": "status",
+                    "enum": "ScenarioStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "owner"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "simulatedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "adoptedBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "Workspace",
+            "entitySet": "workspaces",
+            "statusEnum": "WorkspaceStatus",
+            "icon": "sap-icon://collaborate",
+            "path": "/api/v1/ibp/workspaces",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "title"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": true,
+                    "ref": "planning-areas",
+                    "name": "planningAreaId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "ref": "sop-cycles",
+                    "name": "sopCycleId"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "internal",
+                    "values": [
+                        "internal",
+                        "supplier",
+                        "customer",
+                        "logistics"
+                    ],
+                    "name": "partnerType",
+                    "enum": "PartnerType",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "partner"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "participants"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "topic"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "decision"
+                },
+                {
+                    "type": "date",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "dueDate"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "open",
+                    "values": [
+                        "open",
+                        "inDiscussion",
+                        "agreed",
+                        "closed"
+                    ],
+                    "name": "status",
+                    "enum": "WorkspaceStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "resolvedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        }
+    ]
+}

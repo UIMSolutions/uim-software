@@ -1,0 +1,92 @@
+{
+  "accuracy": {
+    "consensusVolume": 73000,
+    "demandPlans": 5,
+    "forecastAccuracy": 86.7068493150685
+  },
+  "cycles": [
+    {
+      "readiness": {
+        "warnings": [],
+        "blockers": [],
+        "demandPlans": 1,
+        "capacityOverloads": 0,
+        "stockRisks": 0,
+        "supplyCoverage": 100,
+        "totalSupply": 21000,
+        "approvedDemandPlans": 1,
+        "totalDemand": 21000,
+        "minCoverage": 95,
+        "ready": true,
+        "openWorkspaces": 0
+      },
+      "status": "reconciliation",
+      "executiveMeeting": "2026-12-11",
+      "id": "SOP-0004",
+      "cyclePeriod": "2026-12",
+      "name": "December 2026 S&OP North America"
+    },
+    {
+      "readiness": {
+        "warnings": [
+          "gate.capacityOverloads",
+          "gate.stockRisks"
+        ],
+        "blockers": [
+          "gate.unapprovedDemand",
+          "gate.supplyCoverage",
+          "gate.openWorkspaces"
+        ],
+        "demandPlans": 2,
+        "capacityOverloads": 1,
+        "stockRisks": 1,
+        "supplyCoverage": 89.04761904761905,
+        "totalSupply": 18700,
+        "approvedDemandPlans": 1,
+        "totalDemand": 21000,
+        "minCoverage": 95,
+        "ready": false,
+        "openWorkspaces": 1
+      },
+      "status": "executiveReview",
+      "executiveMeeting": "2026-12-10",
+      "id": "SOP-0001",
+      "cyclePeriod": "2026-12",
+      "name": "December 2026 S&OP Europe"
+    },
+    {
+      "readiness": {
+        "warnings": [
+          "gate.stockRisks"
+        ],
+        "blockers": [
+          "gate.unapprovedDemand",
+          "gate.openWorkspaces"
+        ],
+        "demandPlans": 1,
+        "capacityOverloads": 0,
+        "stockRisks": 1,
+        "supplyCoverage": 100,
+        "totalSupply": 11000,
+        "approvedDemandPlans": 0,
+        "totalDemand": 11000,
+        "minCoverage": 95,
+        "ready": false,
+        "openWorkspaces": 1
+      },
+      "status": "demandReview",
+      "executiveMeeting": "2027-01-14",
+      "id": "SOP-0002",
+      "cyclePeriod": "2027-01",
+      "name": "January 2027 S&OP Europe"
+    }
+  ],
+  "alerts": {
+    "stockRisks": 1,
+    "overdueOrders": 1,
+    "overdueWorkspaces": 1,
+    "scenariosUnderReview": 1,
+    "demandAwaitingApproval": 1,
+    "capacityOverloads": 1
+  }
+}
