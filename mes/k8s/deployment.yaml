@@ -7,7 +7,11 @@ metadata:
     app: mes
     part-of: uim-platform
 spec:
+  # File storage keeps state in one volume: run a single replica. Use postgres or mongodb to scale out
+  # (MES_JWT_SECRET must then be identical on all replicas, which the shared secret guarantees).
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: mes
@@ -16,6 +20,9 @@ spec:
       labels:
         app: mes
     spec:
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 1000
       containers:
       - name: mes
         image: uim-platform/mes:latest
@@ -25,6 +32,11 @@ spec:
         envFrom:
         - configMapRef:
             name: mes-config
+        - secretRef:
+            name: mes-secrets
+        volumeMounts:
+        - name: store
+          mountPath: /app/backend/data/store
         livenessProbe:
           httpGet:
             path: /health
@@ -33,7 +45,7 @@ spec:
           periodSeconds: 30
         readinessProbe:
           httpGet:
-            path: /health
+            path: /api/v1/health
             port: 8132
           initialDelaySeconds: 5
           periodSeconds: 10
@@ -44,3 +56,21 @@ spec:
           limits:
             memory: "256Mi"
             cpu: "500m"
+      volumes:
+      - name: store
+        persistentVolumeClaim:
+          claimName: mes-store
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mes-store
+  namespace: uim-platform
+  labels:
+    app: mes
+    part-of: uim-platform
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi

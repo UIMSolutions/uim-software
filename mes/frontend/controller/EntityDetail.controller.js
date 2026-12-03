@@ -23,70 +23,71 @@ sap.ui.define([
     "sap/m/Table",
     "sap/m/Column",
     "sap/m/ColumnListItem",
-    "sap/m/ObjectIdentifier"
+    "sap/m/ObjectIdentifier",
+    "sap/m/DateTimePicker",
+    "sap/m/Dialog"
 ], function (BaseController, JSONModel, SimpleForm, Title, Item, ListItem, Label, Text, Input, TextArea, StepInput,
     Switch, DatePicker, Select, ComboBox, ObjectStatus, Link, MessagePopover, MessageItem, Button, Panel, Table,
-    Column, ColumnListItem, ObjectIdentifier) {
+    Column, ColumnListItem, ObjectIdentifier, DateTimePicker, Dialog) {
     "use strict";
 
-    const TITLE_FIELDS = ["name", "deliveryNumber", "binCode", "huNumber", "id"];
-    const DISPLAY_FIELDS = ["warehouseNumber", "productNumber", "customer", "supplier", "packagingMaterial", "processType", "name"];
-    const LABEL_FIELDS = ["warehouseNumber", "productNumber", "binCode", "deliveryNumber", "huNumber", "name"];
+    const TITLE_FIELDS = ["orderNumber", "batchNumber", "workCenterCode", "materialNumber", "title", "characteristic", "name", "id"];
+    const DISPLAY_FIELDS = ["name", "operationNumber", "materialId", "workCenterId", "productionOrderId", "operationId", "batchId", "reason"];
+    const LABEL_FIELDS = ["orderNumber", "batchNumber", "workCenterCode", "materialNumber", "operationNumber", "title", "characteristic", "name"];
 
     /**
      * Lifecycle quick actions per entity set: shown in the header when the object is in one of the `from`
-     * states and the user holds the scope. The backend enforces the same rules (status policy, goods issue
-     * gate, stock availability, bin blocking), so the buttons are a convenience, not the security boundary.
-     * `set: "target?=source"` copies a field into the request when the target is still empty.
+     * states and the user holds the scope. The backend enforces the same rules (status policy, completion gate,
+     * released order, active operation, work center availability), so the buttons are a convenience, not the
+     * security boundary. `prompt` asks for a reason field before the change (e.g. the hold reason).
      */
     const ACTIONS = {
-        warehouses: [
-            { key: "activate", to: "active", from: ["planned", "blocked"], scope: "edit", type: "Accept", icon: "sap-icon://activate" },
-            { key: "block", to: "blocked", from: ["active"], scope: "edit", type: "Reject", icon: "sap-icon://locked" }
+        "work-centers": [
+            { key: "activate", to: "active", from: ["maintenance", "blocked"], scope: "edit", type: "Accept", icon: "sap-icon://activate" },
+            { key: "maintenance", to: "maintenance", from: ["active"], scope: "edit", icon: "sap-icon://wrench" },
+            { key: "block", to: "blocked", from: ["active", "maintenance"], scope: "edit", type: "Reject", icon: "sap-icon://locked" }
         ],
-        "storage-bins": [
-            { key: "block", to: "blocked", from: ["available", "blockedPutaway", "blockedRemoval"], scope: "edit", type: "Reject", icon: "sap-icon://locked" },
-            { key: "unblock", to: "available", from: ["blocked", "blockedPutaway", "blockedRemoval", "inactive"], scope: "edit", type: "Accept", icon: "sap-icon://unlocked" }
-        ],
-        products: [
+        materials: [
             { key: "block", to: "blocked", from: ["active"], scope: "edit", type: "Reject", icon: "sap-icon://locked" },
             { key: "unblock", to: "active", from: ["blocked"], scope: "edit", type: "Accept", icon: "sap-icon://unlocked" }
         ],
-        "stock-items": [
-            { key: "release", to: "unrestricted", from: ["qualityInspection", "blocked"], scope: "edit", type: "Accept", icon: "sap-icon://accept" },
-            { key: "inspect", to: "qualityInspection", from: ["unrestricted"], scope: "edit", icon: "sap-icon://inspection" },
-            { key: "block", to: "blocked", from: ["unrestricted", "qualityInspection"], scope: "edit", type: "Reject", icon: "sap-icon://locked" }
+        "production-orders": [
+            { key: "release", to: "released", from: ["created", "onHold"], scope: "approve", type: "Accept", icon: "sap-icon://approvals" },
+            { key: "resume", to: "inProcess", from: ["onHold"], scope: "edit", icon: "sap-icon://media-play" },
+            { key: "hold", to: "onHold", from: ["released", "inProcess"], scope: "edit", icon: "sap-icon://media-pause", prompt: "holdReason" },
+            { key: "complete", to: "completed", from: ["inProcess"], scope: "edit", type: "Accept", icon: "sap-icon://complete" },
+            { key: "close", to: "closed", from: ["completed"], scope: "approve", icon: "sap-icon://locked" },
+            { key: "cancel", to: "cancelled", from: ["created", "released", "onHold"], scope: "edit", type: "Reject", icon: "sap-icon://decline" }
         ],
-        "handling-units": [
-            { key: "pack", to: "packed", from: ["created"], scope: "edit", type: "Accept", icon: "sap-icon://product" },
-            { key: "load", to: "loaded", from: ["packed"], scope: "edit", icon: "sap-icon://shipping-status" }
+        operations: [
+            { key: "start", to: "active", from: ["queued"], scope: "edit", type: "Accept", icon: "sap-icon://begin" },
+            { key: "resume", to: "active", from: ["onHold"], scope: "edit", icon: "sap-icon://media-play" },
+            { key: "hold", to: "onHold", from: ["active"], scope: "edit", icon: "sap-icon://media-pause", prompt: "holdReason" },
+            { key: "complete", to: "completed", from: ["active"], scope: "edit", type: "Accept", icon: "sap-icon://complete" },
+            { key: "cancel", to: "cancelled", from: ["queued", "onHold"], scope: "edit", type: "Reject", icon: "sap-icon://decline" }
         ],
-        "inbound-deliveries": [
-            { key: "arrive", to: "arrived", from: ["planned"], scope: "edit", icon: "sap-icon://flag" },
-            { key: "unload", to: "unloading", from: ["arrived"], scope: "edit", icon: "sap-icon://download" },
-            { key: "receive", to: "received", from: ["unloading"], scope: "edit", type: "Accept", icon: "sap-icon://accept", set: "receivedQuantity?=expectedQuantity" },
-            { key: "cancel", to: "cancelled", from: ["planned", "arrived"], scope: "edit", type: "Reject", icon: "sap-icon://decline" }
+        "production-confirmations": [
+            { key: "reverse", to: "reversed", from: ["posted"], scope: "approve", type: "Reject", icon: "sap-icon://undo", prompt: "reversalReason" }
         ],
-        "outbound-deliveries": [
-            { key: "startPicking", to: "picking", from: ["created"], scope: "edit", icon: "sap-icon://cart" },
-            { key: "pack", to: "packed", from: ["picked"], scope: "edit", icon: "sap-icon://product" },
-            { key: "load", to: "loaded", from: ["picked", "packed"], scope: "edit", icon: "sap-icon://shipping-status" },
-            { key: "goodsIssue", to: "goodsIssued", from: ["loaded"], scope: "approve", type: "Accept", icon: "sap-icon://approvals" },
-            { key: "cancel", to: "cancelled", from: ["created", "picking", "picked"], scope: "edit", type: "Reject", icon: "sap-icon://decline" }
+        "material-consumptions": [
+            { key: "reverse", to: "reversed", from: ["posted"], scope: "approve", type: "Reject", icon: "sap-icon://undo", prompt: "reversalReason" }
         ],
-        "warehouse-tasks": [
-            { key: "start", to: "inProcess", from: ["open"], scope: "edit", icon: "sap-icon://begin" },
-            { key: "confirm", to: "confirmed", from: ["open", "inProcess"], scope: "edit", type: "Accept", icon: "sap-icon://accept" },
-            { key: "cancel", to: "cancelled", from: ["open", "inProcess"], scope: "edit", type: "Reject", icon: "sap-icon://decline" }
+        "downtime-events": [
+            { key: "end", to: "closed", from: ["open"], scope: "edit", type: "Accept", icon: "sap-icon://stop" }
         ],
-        resources: [
-            { key: "logOn", to: "available", from: ["offline", "maintenance"], scope: "edit", type: "Accept", icon: "sap-icon://log" },
-            { key: "logOff", to: "offline", from: ["available", "busy"], scope: "edit", icon: "sap-icon://log" }
+        "quality-inspections": [
+            { key: "startInspection", to: "inInspection", from: ["planned"], scope: "edit", icon: "sap-icon://begin" },
+            { key: "record", to: "recorded", from: ["planned", "inInspection"], scope: "edit", icon: "sap-icon://edit" },
+            { key: "accept", to: "accepted", from: ["recorded"], scope: "approve", type: "Accept", icon: "sap-icon://accept" },
+            { key: "reject", to: "rejected", from: ["recorded"], scope: "approve", type: "Reject", icon: "sap-icon://decline" }
         ],
-        "physical-inventories": [
-            { key: "count", to: "counted", from: ["planned"], scope: "edit", icon: "sap-icon://edit" },
-            { key: "recount", to: "planned", from: ["counted"], scope: "edit", icon: "sap-icon://undo" },
-            { key: "post", to: "posted", from: ["counted"], scope: "approve", type: "Accept", icon: "sap-icon://approvals" }
+        nonconformances: [
+            { key: "review", to: "underReview", from: ["open"], scope: "edit", icon: "sap-icon://inspection" },
+            { key: "close", to: "closed", from: ["dispositioned"], scope: "approve", type: "Accept", icon: "sap-icon://complete" }
+        ],
+        batches: [
+            { key: "release", to: "released", from: ["qualityHold", "blocked"], scope: "approve", type: "Accept", icon: "sap-icon://approvals" },
+            { key: "block", to: "blocked", from: ["qualityHold", "released"], scope: "edit", type: "Reject", icon: "sap-icon://locked", prompt: "blockReason" }
         ]
     };
 
@@ -95,7 +96,7 @@ sap.ui.define([
 
         onInit: function () {
             this.setModel(new JSONModel({}), "edit");
-            this.setModel(new JSONModel({ editMode: false, isNew: false, errors: [], readiness: null }), "detail");
+            this.setModel(new JSONModel({ editMode: false, isNew: false, errors: [], readiness: null, genealogy: null }), "detail");
             this._refCache = {};
             this.getRouter().getRoute("detail").attachPatternMatched(this._onMatched, this);
         },
@@ -112,7 +113,7 @@ sap.ui.define([
             this.helpTopic = "entity_" + this._set;
             const isNew = this._id === "new";
             const detail = this.getModel("detail");
-            detail.setData({ set: this._set, editMode: isNew, isNew: isNew, errors: [], readiness: null });
+            detail.setData({ set: this._set, editMode: isNew, isNew: isNew, errors: [], readiness: null, genealogy: null });
 
             if (isNew) {
                 this.getModel("edit").setData(this._defaults());
@@ -191,7 +192,8 @@ sap.ui.define([
                     type: a.type || "Default",
                     icon: a.icon,
                     tooltip: this.formatter.enumText(this.getBundle(), status.enum, target),
-                    press: () => this._setStatus(target, a.set ? this._copyField(data, a.set) : null)
+                    press: () => a.prompt ? this._promptStatus(target, a)
+                        : this._setStatus(target, a.set ? this._copyField(data, a.set) : null)
                 });
                 title.insertAction(button, index);
                 this._actionButtons.push(button);
@@ -209,25 +211,66 @@ sap.ui.define([
             return payload;
         },
 
-        /** Goods issue gate of an outbound delivery (GET outbound-deliveries/{id}/readiness). */
+        /** Asks for the reason field of a status change (e.g. hold reason, reversal reason, block reason). */
+        _promptStatus: function (target, action) {
+            const area = new TextArea({ width: "100%", rows: 3, value: this.getModel("edit").getProperty("/" + action.prompt) || "" });
+            const dialog = new Dialog({
+                title: this.text("action." + action.key),
+                type: "Message",
+                content: [new Label({ text: this.formatter.fieldLabel(this.getBundle(), action.prompt, this._set), labelFor: area, required: true }), area],
+                beginButton: new Button({
+                    text: this.text("common.ok"), type: "Emphasized",
+                    press: () => {
+                        const payload = {};
+                        payload[action.prompt] = area.getValue().trim();
+                        dialog.close();
+                        this._setStatus(target, payload);
+                    }
+                }),
+                endButton: new Button({ text: this.text("common.cancel"), press: () => dialog.close() }),
+                afterClose: () => dialog.destroy()
+            });
+            this.getView().addDependent(dialog);
+            dialog.open();
+        },
+
+        /** Completion gate of a production order and genealogy of a batch (process panels of the object page). */
         _loadReadiness: async function () {
             const detail = this.getModel("detail");
-            if (this._set !== "outbound-deliveries") {
-                detail.setProperty("/readiness", null);
-                return;
-            }
+            detail.setProperty("/readiness", null);
+            detail.setProperty("/genealogy", null);
+            const id = encodeURIComponent(this._id);
             try {
-                const r = await this.api.get("mes/outbound-deliveries/" + encodeURIComponent(this._id) + "/readiness");
-                const args = [r.openTasks, this.formatter.number(r.picked), this.formatter.number(r.requested), r.unpackedHandlingUnits];
-                r.blockerTexts = r.blockers.map((b) => this.text(b, args));
-                r.warningTexts = r.warnings.map((w) => this.text(w, args));
-                r.pickedDisplay = Math.min(r.pickedPercent, 100);
-                r.countsText = this.text("gate.counts", [r.tasks - r.openTasks, r.tasks, r.handlingUnits - r.unpackedHandlingUnits,
-                    r.handlingUnits]);
-                detail.setProperty("/readiness", r);
+                if (this._set === "production-orders") {
+                    const r = await this.api.get("mes/production-orders/" + id + "/readiness");
+                    const args = r.messageArgs || [];
+                    r.blockerTexts = r.blockers.map((b) => this.text(b, args));
+                    r.warningTexts = r.warnings.map((w) => this.text(w, args));
+                    r.confirmedDisplay = Math.min(r.confirmedPercent, 100);
+                    r.countsText = this.text("gate.counts", [r.operations - r.openOperations, r.operations,
+                        r.inspections - r.openInspections, r.inspections]);
+                    detail.setProperty("/readiness", r);
+                } else if (this._set === "batches") {
+                    const g = await this.api.get("mes/batches/" + id + "/genealogy");
+                    const label = (n) => (n.batchNumber || n.batchId) + " · " + this.formatter.number(n.quantity);
+                    g.whereFrom.forEach((n) => { n.text = label(n); });
+                    g.whereUsed.forEach((n) => { n.text = label(n); });
+                    detail.setProperty("/genealogy", g);
+                }
             } catch (e) {
                 detail.setProperty("/readiness", null);
+                detail.setProperty("/genealogy", null);
             }
+        },
+
+        /** "Level {0}" with the genealogy level. */
+        formatLevel: function (pattern, level) {
+            return (pattern || "").replace("{0}", level);
+        },
+
+        onGenealogyPress: function (event) {
+            const node = event.getSource().getBindingContext("detail").getObject();
+            this.getRouter().navTo("detail", { set: "batches", id: encodeURIComponent(node.batchId) });
         },
 
         /** Builds the object page sections from the entity metadata (business data / administrative data). */
@@ -381,6 +424,9 @@ sap.ui.define([
                     });
                 case "date":
                     return new DatePicker({ value: "{" + path + "}", valueFormat: "yyyy-MM-dd", displayFormat: "medium", width: "100%" });
+                case "datetime":
+                    return new DateTimePicker({ value: "{" + path + "}", valueFormat: "yyyy-MM-dd'T'HH:mm:ss'Z'", displayFormat: "medium",
+                        width: "100%", showCurrentDateButton: true, timezone: "UTC" });
                 case "text":
                 case "json":
                     return new TextArea({ value: "{" + path + "}", rows: 4, width: "100%", growing: true, growingMaxLines: 12 });
@@ -524,7 +570,7 @@ sap.ui.define([
             }
         },
 
-        /** Quick status change; backend errors (e.g. goods issue gate) are shown with their details. */
+        /** Quick status change; backend errors (e.g. completion gate) are shown with their details. */
         _setStatus: async function (status, extra) {
             const page = this.byId("detailPage");
             page.setBusy(true);

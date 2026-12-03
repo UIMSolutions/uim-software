@@ -9,27 +9,29 @@ sap.ui.define([
 ], function (BaseController, GenericTile, TileContent, NumericContent, MessageStrip, Link, ATTENTION) {
     "use strict";
 
-    // Tile groups follow the warehouse: structure & master data → inbound / outbound processes → execution & inventory.
+    // Tile groups follow the shop floor: master data → execution → quality and traceability.
     const GROUPS = {
-        structureTiles: ["warehouses", "storage-bins", "products", "stock-items"],
-        processTiles: ["inbound-deliveries", "outbound-deliveries", "handling-units"],
-        executionTiles: ["warehouse-tasks", "resources", "physical-inventories"]
+        masterDataTiles: ["work-centers", "materials"],
+        executionTiles: ["production-orders", "operations", "production-confirmations", "downtime-events"],
+        qualityTiles: ["quality-inspections", "nonconformances", "batches", "material-consumptions"]
     };
     // Statuses that no longer count as "open" on a tile footer.
-    const DONE = ["closed", "discontinued", "shipped", "putawayCompleted", "goodsIssued", "cancelled", "confirmed", "posted"];
+    const DONE = ["completed", "closed", "cancelled", "posted", "reversed", "accepted", "rejected", "consumed", "released"];
     // Statuses that turn the tile number red.
     const CRITICAL = {
-        "warehouses": ["blocked"],
-        "storage-bins": ["blocked"],
-        "stock-items": ["blocked"],
-        "resources": ["offline", "maintenance"]
+        "work-centers": ["blocked"],
+        "production-orders": ["onHold"],
+        "nonconformances": ["open"],
+        "batches": ["blocked"],
+        "downtime-events": ["open"]
     };
-    // Master data tiles count exceptions (blocked / restricted) instead of "open" objects.
+    // Master data and postings count exceptions instead of "open" objects.
     const ISSUES = {
-        "storage-bins": ["blockedPutaway", "blockedRemoval", "blocked", "inactive"],
-        "stock-items": ["qualityInspection", "blocked"],
-        "products": ["blocked"],
-        "resources": ["offline", "maintenance"]
+        "work-centers": ["maintenance", "blocked"],
+        "materials": ["blocked"],
+        "production-confirmations": ["reversed"],
+        "material-consumptions": ["reversed"],
+        "batches": ["qualityHold", "blocked"]
     };
 
     return BaseController.extend("uim.mes.controller.Launchpad", {
@@ -44,32 +46,44 @@ sap.ui.define([
             return pattern ? pattern.replace("{0}", name || "") : "";
         },
 
-        formatDeliveryTitle: function (number, customer) {
-            return [number, customer].filter(Boolean).join(" · ");
+        formatOrderTitle: function (number, material) {
+            return [number, material].filter(Boolean).join(" · ");
         },
 
         formatDue: function (date) {
             return date ? this.text("launchpad.due", [this.formatter.date(date)]) : "";
         },
 
-        formatDeliveryStatus: function (status) {
-            return this.formatter.enumText(this.getBundle(), "OutboundStatus", status);
+        formatOrderStatus: function (status) {
+            return this.formatter.enumText(this.getBundle(), "OrderStatus", status);
         },
 
         formatGateText: function (ready) {
             return this.text(ready ? "gate.ready" : "gate.blocked");
         },
 
-        formatOccupancyDetail: function (occupied, total) {
-            return this.text("launchpad.occupancyDetail", [occupied || 0, total || 0]);
+        formatQuantity: function (confirmed, planned, unit) {
+            return this.formatter.number(confirmed || 0) + " / " + this.formatter.number(planned || 0) + " " + (unit || "");
         },
 
-        formatOpenTasks: function (open) {
-            return this.text("launchpad.openTasks", [open || 0]);
+        formatOutput: function (yieldToday, scrap) {
+            return this.text("launchpad.outputDetail", [this.formatter.number(yieldToday || 0), this.formatter.number(scrap || 0)]);
         },
 
-        formatQuants: function (quants) {
-            return this.text("launchpad.quants", [quants || 0]);
+        formatOeeDetail: function (availability, performance, quality) {
+            return this.text("launchpad.oeeDetail", [Math.round(availability || 0), Math.round(performance || 0), Math.round(quality || 0)]);
+        },
+
+        formatOrderState: function (status) {
+            return this.formatter.statusState(status, "OrderStatus");
+        },
+
+        formatCompleted: function (count) {
+            return this.text("launchpad.completedToday", [count || 0]);
+        },
+
+        formatDowntime: function (minutes) {
+            return this.text("launchpad.downtimeDetail", [this.formatter.number(Math.round(minutes || 0))]);
         },
 
         onRefresh: async function () {
@@ -79,6 +93,10 @@ sap.ui.define([
                 const overview = await this.api.get("mes/overview");
                 const alerts = overview.alerts || {};
                 overview.alertCount = ATTENTION.reduce((n, a) => n + (alerts[a.key] || 0), 0);
+                const materials = await this.api.get("mes/materials?$top=500").catch(() => ({ resources: [] }));
+                const names = {};
+                (materials.resources || []).forEach((m) => { names[m.id] = m.name; });
+                (overview.orders || []).forEach((o) => { o.materialName = names[o.materialId] || o.materialId; });
                 this.getModel("overview").setData(overview);
                 this._renderAttention(alerts);
                 this._renderTiles(overview.tiles);
@@ -144,21 +162,25 @@ sap.ui.define([
             });
         },
 
-        onDeliveryPress: function (event) {
+        onOrderPress: function (event) {
             const id = event.getSource().getBindingContext("overview").getProperty("id");
-            this.getRouter().navTo("detail", { set: "outbound-deliveries", id: encodeURIComponent(id) });
+            this.getRouter().navTo("detail", { set: "production-orders", id: encodeURIComponent(id) });
         },
 
-        onOpenBins: function () {
-            this.openList("storage-bins");
+        onOpenOrders: function () {
+            this.openList("production-orders", "inProcess");
         },
 
-        onOpenTasks: function () {
-            this.openList("warehouse-tasks");
+        onOpenConfirmations: function () {
+            this.openList("production-confirmations");
         },
 
-        onOpenStock: function () {
-            this.openList("stock-items");
+        onOpenDowntimes: function () {
+            this.openList("downtime-events");
+        },
+
+        onOpenWorkCenters: function () {
+            this.openList("work-centers");
         },
 
         onOpenUsers: function () {

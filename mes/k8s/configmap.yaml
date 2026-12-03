@@ -9,3 +9,22 @@ metadata:
 data:
   MES_HOST: "0.0.0.0"
   MES_PORT: "8132"
+  MES_LOG_LEVEL: "info"
+  # memory | file | postgres | mongodb
+  MES_STORAGE: "file"
+  MES_STORAGE_PATH: "data/store"
+  MES_STORAGE_CACHE: "true"
+  MES_AUTH_MODE: "local"
+  MES_TOKEN_TTL_MINUTES: "60"
+  MES_SEED_DEMO: "false"
+  MES_UNDERDELIVERY_TOLERANCE: "0"
+  MES_OVERCONFIRMATION_TOLERANCE: "10"
+  MES_AUTO_OPERATIONS: "true"
+  MES_OUTPUT_BATCH: "true"
+  MES_AUTO_NONCONFORMANCE: "true"
+---
+# Create the secret out of band, e.g.
+#   kubectl -n uim-platform create secret generic mes-secrets \
+#     --from-literal=MES_JWT_SECRET=$(openssl rand -hex 32) \
+#     --from-literal=MES_ADMIN_PASSWORD='<initial admin password>'
+# Optional keys: MES_POSTGRES_URL, MES_MONGO_URL

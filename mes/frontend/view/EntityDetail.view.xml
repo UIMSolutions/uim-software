@@ -58,24 +58,44 @@
         </f:header>
         <f:content>
             <VBox renderType="Bare">
-                <!-- Goods issue gate of outbound deliveries -->
+                <!-- Completion gate of production orders -->
                 <Panel headerText="{i18n>detail.section.gate}" visible="{= !!${detail>/readiness} &amp;&amp; !${detail>/editMode} }" class="sapUiResponsiveMargin">
                     <FlexBox wrap="Wrap" alignItems="Center">
                         <VBox width="18rem" class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
-                            <Label text="{i18n>gate.pickedLabel}"/>
-                            <ProgressIndicator percentValue="{detail>/readiness/pickedDisplay}"
-                                displayValue="{path: 'detail>/readiness/pickedPercent', formatter: '.formatter.percent'}"
-                                state="{parts: ['detail>/readiness/pickedPercent', 'i18n>gate.pickedTarget'], formatter: '.formatter.coverageState'}" displayOnly="true"/>
+                            <Label text="{i18n>gate.confirmedLabel}"/>
+                            <ProgressIndicator percentValue="{detail>/readiness/confirmedDisplay}"
+                                displayValue="{path: 'detail>/readiness/confirmedPercent', formatter: '.formatter.percent'}"
+                                state="{parts: ['detail>/readiness/confirmedPercent', 'i18n>gate.confirmedTarget'], formatter: '.formatter.coverageState'}" displayOnly="true"/>
+                        </VBox>
+                        <VBox width="12rem" class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                            <Label text="{i18n>gate.scrapLabel}"/>
+                            <ObjectNumber number="{path: 'detail>/readiness/scrapPercent', formatter: '.formatter.number'}" unit="%"
+                                state="{= ${detail>/readiness/scrapPercent} > ${detail>/readiness/scrapAllowance} ? 'Warning' : 'None' }"/>
                         </VBox>
                         <Text text="{detail>/readiness/countsText}" class="sapUiSmallMarginBottom"/>
                     </FlexBox>
                     <List items="{detail>/readiness/blockerTexts}" visible="{= ${detail>/readiness/blockers}.length > 0 }" showSeparators="None">
-                        <StandardListItem title="{detail>}" icon="sap-icon://error" highlight="Error"/>
+                        <StandardListItem title="{detail>}" icon="sap-icon://error" highlight="Error" wrapping="true"/>
                     </List>
                     <List items="{detail>/readiness/warningTexts}" visible="{= ${detail>/readiness/warnings}.length > 0 }" showSeparators="None">
-                        <StandardListItem title="{detail>}" icon="sap-icon://alert" highlight="Warning"/>
+                        <StandardListItem title="{detail>}" icon="sap-icon://alert" highlight="Warning" wrapping="true"/>
                     </List>
                     <MessageStrip text="{i18n>gate.ready}" type="Success" showIcon="true" visible="{= !!${detail>/readiness/ready} }"/>
+                </Panel>
+                <!-- Batch genealogy: where-from (components) and where-used (products) -->
+                <Panel headerText="{i18n>detail.section.genealogy}" visible="{= !!${detail>/genealogy} &amp;&amp; !${detail>/editMode} }" class="sapUiResponsiveMargin">
+                    <FlexBox wrap="Wrap" alignItems="Start">
+                        <List headerText="{i18n>genealogy.whereFrom}" items="{detail>/genealogy/whereFrom}" noDataText="{i18n>genealogy.none}"
+                            width="24rem" class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                            <StandardListItem title="{detail>text}" description="{parts: ['i18n>genealogy.level', 'detail>level'], formatter: '.formatLevel'}"
+                                icon="sap-icon://arrow-left" type="Navigation" press=".onGenealogyPress"/>
+                        </List>
+                        <List headerText="{i18n>genealogy.whereUsed}" items="{detail>/genealogy/whereUsed}" noDataText="{i18n>genealogy.none}"
+                            width="24rem" class="sapUiSmallMarginBottom">
+                            <StandardListItem title="{detail>text}" description="{parts: ['i18n>genealogy.level', 'detail>level'], formatter: '.formatLevel'}"
+                                icon="sap-icon://arrow-right" type="Navigation" press=".onGenealogyPress"/>
+                        </List>
+                    </FlexBox>
                 </Panel>
                 <VBox id="formContainer" renderType="Bare"/>
             </VBox>

@@ -1,12 +1,12 @@
 //- Table and pager of a list report. Rendered inside list.dt and returned alone for htmx requests.
-//- Expects v (ListView).
-- import std.uni : toLower;
+//- Expects page (WebPage), v (ListView).
+- import std.conv : to;
 - if (v.rows.length == 0)
   .empty
     .empty-icon
       i(class="ti ti-" ~ v.icon)
-    p.empty-title No #{v.label.toLower} found
-    p.empty-subtitle.text-secondary Try a different search or status filter.
+    p.empty-title #{page.t("ui.noObjects", v.label)}
+    p.empty-subtitle.text-secondary #{page.t("ui.noObjectsHint")}
 - else
   .table-responsive
     table.table.table-vcenter.table-hover.card-table
@@ -31,11 +31,11 @@
                 - else
                   | #{cell.text}
             td
-              a.btn.btn-sm.btn-ghost-secondary(href=r.href, aria-label="Open")
+              a.btn.btn-sm.btn-ghost-secondary(href=r.href, aria-label=page.t("ui.open"))
                 i.ti.ti-chevron-right
 .card-footer.d-flex.align-items-center
   p.m-0.text-secondary
-    | Showing #{v.from}–#{v.to} of #{v.total}
+    | #{page.t("ui.showing", v.from.to!string, v.to.to!string, v.total.to!string)}
   - if (v.pages.length)
     ul.pagination.m-0.ms-auto
       - foreach (p; v.pages)

@@ -11,8 +11,8 @@ sap.ui.define([
     "use strict";
 
     // First column that identifies a row; the subtitle (code / version) is shown below it.
-    const TITLE_FIELDS = ["name", "deliveryNumber", "binCode", "huNumber"];
-    const SUBTITLE_FIELDS = ["warehouseNumber", "productNumber", "customer", "supplier", "productId", "warehouseId"];
+    const TITLE_FIELDS = ["orderNumber", "batchNumber", "workCenterCode", "materialNumber", "title", "characteristic", "name"];
+    const SUBTITLE_FIELDS = ["name", "operationNumber", "materialId", "productionOrderId", "operationId", "batchId", "workCenterId"];
     const MAX_COLUMNS = 7;
 
     return BaseController.extend("uim.mes.controller.EntityList", {
@@ -125,7 +125,7 @@ sap.ui.define([
             const unit = f.type === "number" ? this.formatter.unitBinding(f.name, "list>") : "";
             if (unit) {
                 return new ObjectNumber({ number: { path: path, formatter: this.formatter.number }, unit: unit,
-                    state: f.name === "projectedStock" ? { parts: [path, "list>safetyStock"], formatter: (v, s) => v < s ? "Error" : "None" } : "None" });
+                    state: f.name === "scrapQuantity" ? { path: path, formatter: (v) => v > 0 ? "Warning" : "None" } : "None" });
             }
             return new Text({
                 text: { path: path, formatter: (v) => (v === undefined || v === null || v === "") ? "" : this.formatter.display(bundle, f, v) },

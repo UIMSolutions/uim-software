@@ -36,7 +36,7 @@ sap.ui.define([], function () {
             return null;
         }
         if (segments[0] === "iam") {
-            if (segments[1] === "roles") return { resources: [{ name: "Viewer", scopes: ["Display"] }, { name: "WarehouseClerk", scopes: ["Display", "Edit"] }, { name: "ShiftSupervisor", scopes: ["Display", "Edit", "Approve"] }, { name: "Administrator", scopes: ["Display", "Edit", "Approve", "Admin"] }] };
+            if (segments[1] === "roles") return { resources: [{ name: "Viewer", scopes: ["Display"] }, { name: "ProductionOperator", scopes: ["Display", "Edit"] }, { name: "ProductionSupervisor", scopes: ["Display", "Edit", "Approve"] }, { name: "Administrator", scopes: ["Display", "Edit", "Approve", "Admin"] }] };
             if (segments[1] === "users") return { count: 1, resources: [Object.assign({ active: true, locked: false, language: "en" }, user)] };
             return { count: 0, resources: [] };
         }
@@ -52,15 +52,33 @@ sap.ui.define([], function () {
                 items.forEach((i) => { byStatus[i.status] = (byStatus[i.status] || 0) + 1; });
                 tiles.push({ entitySet: m.entitySet, icon: m.icon, total: items.length, byStatus: byStatus });
             }
-            // exceptions, utilization and deliveries due: snapshot of the demo data
+            // exceptions, performance and orders due: snapshot of the demo data
             const snapshot = await (await fetch(root + "mockdata/overview.json")).json();
             return Object.assign({ tiles: tiles, generatedAt: new Date().toISOString() }, snapshot);
         }
-        if (segments[1] === "outbound-deliveries" && segments[3] === "readiness") {
+        if (segments[1] === "production-orders" && segments[3] === "readiness") {
             const snapshot = await (await fetch(root + "mockdata/overview.json")).json();
-            const delivery = snapshot.deliveries.find((d) => d.id === segments[2]);
-            return delivery ? delivery.readiness : { tasks: 0, openTasks: 0, requested: 0, picked: 0, pickedPercent: 0, handlingUnits: 0,
-                unpackedHandlingUnits: 0, allowPartial: false, ready: false, blockers: ["gate.notPicked"], warnings: ["gate.noHandlingUnits"] };
+            const order = snapshot.orders.find((o) => o.id === segments[2]);
+            return order ? order.readiness : { operations: 0, openOperations: 0, planned: 0, confirmed: 0, confirmedPercent: 0,
+                scrap: 0, scrapPercent: 0, scrapAllowance: 0, inspections: 0, openInspections: 0, rejectedInspections: 0,
+                openNonconformances: 0, minorNonconformances: 0, finalInspection: false, ready: false,
+                blockers: ["gate.noOperations", "gate.notConfirmed"], warnings: ["gate.noFinalInspection"], messageArgs: ["0", "0", "0", "0", "0", "0", "0", "0"] };
+        }
+        if (segments[1] === "batches" && segments[3] === "genealogy") {
+            const batches = await load("batches");
+            const consumptions = (await load("material-consumptions")).filter((k) => k.status === "posted");
+            const batch = batches.find((b) => b.id === segments[2]) || {};
+            const node = (b, k, level) => ({ batchId: b.id, batchNumber: b.batchNumber, materialId: b.materialId,
+                productionOrderId: k.productionOrderId, quantity: k.quantity, level: level });
+            const whereFrom = consumptions.filter((k) => batch.productionOrderId && k.productionOrderId === batch.productionOrderId)
+                .map((k) => node(batches.find((b) => b.id === k.batchId) || { id: k.batchId }, k, 1));
+            const whereUsed = [];
+            consumptions.filter((k) => k.batchId === batch.id).forEach((k) => batches
+                .filter((b) => b.productionOrderId === k.productionOrderId).forEach((b) => whereUsed.push(node(b, k, 1))));
+            return { batch: batch, whereFrom: whereFrom, whereUsed: whereUsed };
+        }
+        if (segments[1] === "performance") {
+            return (await (await fetch(root + "mockdata/overview.json")).json()).performance;
         }
         const set = segments[1];
         const id = segments[2];

@@ -1,0 +1,36 @@
+{
+  "resources": [
+    {
+      "productionOrderId": "PO-1002",
+      "durationMinutes": 30,
+      "id": "DT-0001",
+      "endedAt": "2026-12-02T09:45:00Z",
+      "reason": "breakdown",
+      "modifiedBy": "seed",
+      "modifiedAt": "2026-12-03T16:13:28Z",
+      "createdBy": "seed",
+      "createdAt": "2026-12-03T16:13:28Z",
+      "startedAt": "2026-12-02T09:15:00Z",
+      "workCenterId": "WC-ASM1",
+      "description": "Torque screwdriver failed; replaced.",
+      "tenantId": "default",
+      "status": "closed"
+    },
+    {
+      "productionOrderId": "",
+      "durationMinutes": 0,
+      "id": "DT-0002",
+      "endedAt": "",
+      "reason": "plannedMaintenance",
+      "modifiedBy": "seed",
+      "modifiedAt": "2026-12-03T16:13:28Z",
+      "createdBy": "seed",
+      "createdAt": "2026-12-03T16:13:28Z",
+      "startedAt": "2026-12-03T06:00:00Z",
+      "workCenterId": "WC-PNT1",
+      "description": "Oven burner service.",
+      "tenantId": "default",
+      "status": "open"
+    }
+  ]
+}

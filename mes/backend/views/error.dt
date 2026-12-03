@@ -9,4 +9,4 @@ block content
     .empty-action
       a.btn.btn-primary(href="/ui/")
         i.ti.ti-arrow-left.me-2
-        | Back to the overview
+        | #{page.t("ui.backToOverview")}

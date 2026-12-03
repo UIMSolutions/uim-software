@@ -1,0 +1,48 @@
+{
+  "resources": [
+    {
+      "productionOrderId": "PO-1001",
+      "laborMinutes": 780,
+      "id": "CNF-0001",
+      "scrapQuantity": 2,
+      "postedBy": "operator",
+      "finalConfirmation": true,
+      "modifiedBy": "seed",
+      "modifiedAt": "2026-12-03T16:13:28Z",
+      "createdBy": "seed",
+      "createdAt": "2026-12-03T16:13:28Z",
+      "postedAt": "2026-12-01T14:00:00Z",
+      "workCenterId": "WC-CNC1",
+      "yieldQuantity": 100,
+      "scrapReason": "Tool breakage",
+      "machineMinutes": 795,
+      "operationId": "OP-1001-10",
+      "unit": "EA",
+      "tenantId": "default",
+      "reversalReason": "",
+      "status": "posted"
+    },
+    {
+      "productionOrderId": "PO-1002",
+      "laborMinutes": 160,
+      "id": "CNF-0002",
+      "scrapQuantity": 1,
+      "postedBy": "operator",
+      "finalConfirmation": false,
+      "modifiedBy": "seed",
+      "modifiedAt": "2026-12-03T16:13:28Z",
+      "createdBy": "seed",
+      "createdAt": "2026-12-03T16:13:28Z",
+      "postedAt": "2026-12-02T15:30:00Z",
+      "workCenterId": "WC-ASM1",
+      "yieldQuantity": 30,
+      "scrapReason": "Damaged impeller",
+      "machineMinutes": 0,
+      "operationId": "OP-1002-10",
+      "unit": "EA",
+      "tenantId": "default",
+      "reversalReason": "",
+      "status": "posted"
+    }
+  ]
+}

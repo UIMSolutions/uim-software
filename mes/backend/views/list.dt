@@ -6,24 +6,23 @@ block actions
   - if (page.canEdit)
     a.btn.btn-primary(href=v.basePath ~ "/new")
       i.ti.ti-plus.me-2
-      | Create
+      | #{page.t("ui.create")}
 
 block content
-  - import uim.platform.mes.presentation.web.models : humanize;
   .card
     .card-header
       form#filters.d-flex.flex-wrap.gap-2.w-100(method="get", action=v.basePath, hx-get=v.basePath, hx-target="#rows", hx-push-url="true", hx-trigger="input changed delay:300ms from:#search, change from:#status, submit")
         .input-icon.flex-grow-1(style="max-width: 24rem")
           span.input-icon-addon
             i.ti.ti-search
-          input#search.form-control(type="search", name="search", value=v.search, placeholder="Search…", aria-label="Search")
+          input#search.form-control(type="search", name="search", value=v.search, placeholder=page.t("ui.searchPlaceholder"), aria-label=page.t("ui.search"))
         - if (v.statuses.length)
-          select#status.form-select.w-auto(name="status", aria-label="Status")
-            option(value="", selected=v.status == "") All statuses
+          select#status.form-select.w-auto(name="status", aria-label=page.field("status"))
+            option(value="", selected=v.status == "") #{page.t("ui.allStatuses")}
             - foreach (s; v.statuses)
-              option(value=s, selected=v.status == s) #{humanize(s)}
+              option(value=s, selected=v.status == s) #{page.value(s)}
         noscript
-          button.btn(type="submit") Filter
+          button.btn(type="submit") #{page.t("ui.filter")}
         .ms-auto.d-flex.align-items-center
           .spinner-border.spinner-border-sm.text-secondary.htmx-indicator(role="status")
     #rows

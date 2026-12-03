@@ -5,28 +5,28 @@ sap.ui.define([
     "use strict";
 
     // Semantic colors per enumeration (Fiori 3 value states: Success / Warning / Error / Information / None).
-    // Values are interpreted per enum: "blocked" is an error for bins and stock, "picking" is work in progress.
+    // Values are interpreted per enum: "blocked" is an error for work centers and batches, "onHold" needs attention.
     const STATES = {
-        WarehouseStatus: { planned: "Information", active: "Success", blocked: "Error", closed: "None" },
-        BinStatus: { available: "Success", blockedPutaway: "Warning", blockedRemoval: "Warning", blocked: "Error", inactive: "None" },
-        BinCategory: { staging: "Information", door: "Information" },
-        ProductStatus: { active: "Success", blocked: "Error", discontinued: "None" },
-        StockStatus: { unrestricted: "Success", qualityInspection: "Warning", blocked: "Error", inTransit: "Information" },
-        HandlingUnitStatus: { created: "None", packed: "Information", stored: "Success", loaded: "Information", shipped: "Success" },
-        InboundStatus: { planned: "None", arrived: "Information", unloading: "Information", received: "Warning", putawayCompleted: "Success", cancelled: "None" },
-        OutboundStatus: { created: "None", picking: "Information", picked: "Information", packed: "Information", loaded: "Warning", goodsIssued: "Success", cancelled: "None" },
-        TaskStatus: { open: "Warning", inProcess: "Information", confirmed: "Success", cancelled: "None" },
-        ProcessType: { putaway: "Information", picking: "Information" },
-        ResourceStatus: { available: "Success", busy: "Information", offline: "None", maintenance: "Error" },
-        CountStatus: { planned: "None", counted: "Warning", posted: "Success", cancelled: "None" },
+        WorkCenterStatus: { active: "Success", maintenance: "Warning", blocked: "Error", retired: "None" },
+        MaterialStatus: { active: "Success", blocked: "Error", discontinued: "None" },
+        OrderStatus: { created: "None", released: "Information", inProcess: "Information", onHold: "Warning", completed: "Success", closed: "Success", cancelled: "None" },
+        OperationStatus: { queued: "None", active: "Information", onHold: "Warning", completed: "Success", cancelled: "None" },
+        ConfirmationStatus: { posted: "Success", reversed: "None" },
+        ConsumptionStatus: { posted: "Success", reversed: "None" },
+        BatchStatus: { qualityHold: "Warning", released: "Success", blocked: "Error", consumed: "None" },
+        InspectionStatus: { planned: "None", inInspection: "Information", recorded: "Warning", accepted: "Success", rejected: "Error", cancelled: "None" },
+        NonconformanceStatus: { open: "Error", underReview: "Warning", dispositioned: "Information", closed: "Success", cancelled: "None" },
+        Severity: { minor: "Information", major: "Warning", critical: "Error" },
+        Disposition: { useAsIs: "Success", rework: "Warning", scrap: "Error", returnToVendor: "Warning" },
+        DowntimeStatus: { open: "Error", closed: "Success" },
+        DowntimeReason: { breakdown: "Error", qualityIssue: "Error", materialShortage: "Warning", noOperator: "Warning", setup: "Information", plannedMaintenance: "Information" },
         Priority: { low: "None", medium: "Information", high: "Warning", urgent: "Error" }
     };
-    // Units of numeric fields: quantities carry the unit of measure, weights kg, rates a percent sign.
+    // Units of numeric fields: quantities carry the unit of measure, times minutes, rates a percent sign.
     const AMOUNT_FIELDS = [];
-    const QUANTITY_FIELDS = ["quantity", "confirmedQuantity", "expectedQuantity", "receivedQuantity", "requestedQuantity",
-        "pickedQuantity", "bookQuantity", "countedQuantity"];
-    const WEIGHT_FIELDS = ["grossWeightKg", "maxWeightKg"];
-    const PERCENT_FIELDS = [];
+    const QUANTITY_FIELDS = ["quantity", "plannedQuantity", "confirmedQuantity", "scrapQuantity", "yieldQuantity"];
+    const MINUTE_FIELDS = ["setupMinutes", "runMinutesPerUnit", "laborMinutes", "machineMinutes", "durationMinutes"];
+    const PERCENT_FIELDS = ["scrapAllowancePercent"];
     const ICONS = {
         Success: "sap-icon://sys-enter-2",
         Warning: "sap-icon://alert",
@@ -102,11 +102,11 @@ sap.ui.define([
             if (AMOUNT_FIELDS.indexOf(name) >= 0) return "{" + prefix + "currency}";
             if (QUANTITY_FIELDS.indexOf(name) >= 0) return "{" + prefix + "unit}";
             if (PERCENT_FIELDS.indexOf(name) >= 0) return "%";
-            if (WEIGHT_FIELDS.indexOf(name) >= 0) return "kg";
+            if (MINUTE_FIELDS.indexOf(name) >= 0) return "min";
             return "";
         },
 
-        /** Value state of a fulfilment rate (percent, e.g. picked quantity) against a minimum (default 95). */
+        /** Value state of a fulfilment rate (percent, e.g. confirmed quantity, OEE) against a minimum (default 95). */
         coverageState: function (value, minimum) {
             const v = Number(value);
             const min = Number(minimum) || 95;
@@ -118,14 +118,6 @@ sap.ui.define([
         /** NumericContent / GenericTile color (sap.m.ValueColor) of a rate against a minimum. */
         kpiColor: function (value, minimum) {
             return { Success: "Good", Warning: "Critical", Error: "Error" }[formatter.coverageState(value, minimum)];
-        },
-
-        /** Bin occupancy color: high occupancy leaves no room for putaway. */
-        occupancyColor: function (value) {
-            const v = Number(value || 0);
-            if (v >= 95) return "Error";
-            if (v >= 85) return "Critical";
-            return "Good";
         },
 
         /** "87 %" without fraction digits. */
@@ -148,7 +140,7 @@ sap.ui.define([
                     if (AMOUNT_FIELDS.indexOf(field.name) >= 0 && row) return formatter.amount(value, row.currency);
                     if (PERCENT_FIELDS.indexOf(field.name) >= 0) return formatter.number(value) + " %";
                     if (QUANTITY_FIELDS.indexOf(field.name) >= 0 && row && row.unit) return formatter.number(value) + " " + row.unit;
-                    if (WEIGHT_FIELDS.indexOf(field.name) >= 0) return formatter.number(value) + " kg";
+                    if (MINUTE_FIELDS.indexOf(field.name) >= 0) return formatter.number(value) + " min";
                     return formatter.number(value);
                 default: return String(value);
             }

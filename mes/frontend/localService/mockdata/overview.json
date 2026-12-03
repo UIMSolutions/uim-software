@@ -1,0 +1,243 @@
+{
+  "orders": [
+    {
+      "id": "PO-1003",
+      "readiness": {
+        "openOperations": 1,
+        "confirmed": 0,
+        "underdeliveryTolerance": 0,
+        "warnings": [
+          "gate.noFinalInspection"
+        ],
+        "blockers": [
+          "gate.openOperations",
+          "gate.notConfirmed",
+          "gate.openInspections"
+        ],
+        "messageArgs": [
+          "1",
+          "0",
+          "80",
+          "1",
+          "0",
+          "0",
+          "2",
+          "0"
+        ],
+        "planned": 80,
+        "scrapPercent": 0,
+        "finalInspection": false,
+        "openInspections": 1,
+        "confirmedPercent": 0,
+        "minorNonconformances": 0,
+        "inspections": 1,
+        "scrap": 0,
+        "scrapAllowance": 2,
+        "ready": false,
+        "openNonconformances": 0,
+        "operations": 1,
+        "rejectedInspections": 0
+      },
+      "plannedEnd": "2026-11-28",
+      "confirmedQuantity": 0,
+      "orderNumber": "1000102",
+      "materialId": "MAT-PUMP",
+      "priority": "urgent",
+      "plannedQuantity": 80,
+      "unit": "EA",
+      "status": "released"
+    },
+    {
+      "id": "PO-1002",
+      "readiness": {
+        "openOperations": 3,
+        "confirmed": 0,
+        "underdeliveryTolerance": 0,
+        "warnings": [
+          "gate.highScrap",
+          "gate.minorNonconformances",
+          "gate.noFinalInspection"
+        ],
+        "blockers": [
+          "gate.openOperations",
+          "gate.notConfirmed",
+          "gate.openInspections"
+        ],
+        "messageArgs": [
+          "3",
+          "0",
+          "50",
+          "1",
+          "0",
+          "100",
+          "2",
+          "0"
+        ],
+        "planned": 50,
+        "scrapPercent": 100,
+        "finalInspection": false,
+        "openInspections": 1,
+        "confirmedPercent": 0,
+        "minorNonconformances": 1,
+        "inspections": 1,
+        "scrap": 1,
+        "scrapAllowance": 2,
+        "ready": false,
+        "openNonconformances": 0,
+        "operations": 3,
+        "rejectedInspections": 0
+      },
+      "plannedEnd": "2026-12-04",
+      "confirmedQuantity": 0,
+      "orderNumber": "1000101",
+      "materialId": "MAT-PUMP",
+      "priority": "high",
+      "plannedQuantity": 50,
+      "unit": "EA",
+      "status": "inProcess"
+    },
+    {
+      "id": "PO-1004",
+      "readiness": {
+        "openOperations": 2,
+        "confirmed": 0,
+        "underdeliveryTolerance": 0,
+        "warnings": [
+          "gate.noFinalInspection"
+        ],
+        "blockers": [
+          "gate.openOperations",
+          "gate.notConfirmed"
+        ],
+        "messageArgs": [
+          "2",
+          "0",
+          "60",
+          "0",
+          "0",
+          "0",
+          "3",
+          "0"
+        ],
+        "planned": 60,
+        "scrapPercent": 0,
+        "finalInspection": false,
+        "openInspections": 0,
+        "confirmedPercent": 0,
+        "minorNonconformances": 0,
+        "inspections": 0,
+        "scrap": 0,
+        "scrapAllowance": 3,
+        "ready": false,
+        "openNonconformances": 0,
+        "operations": 2,
+        "rejectedInspections": 0
+      },
+      "plannedEnd": "2026-12-07",
+      "confirmedQuantity": 0,
+      "orderNumber": "1000103",
+      "materialId": "MAT-HOUS",
+      "priority": "medium",
+      "plannedQuantity": 60,
+      "unit": "EA",
+      "status": "onHold"
+    }
+  ],
+  "performance": {
+    "confirmationsToday": 0,
+    "workCenters": [
+      {
+        "availability": 0,
+        "performance": 0,
+        "oee": 0,
+        "name": "Paint shop",
+        "quality": 100,
+        "plannedMinutes": 480,
+        "workCenterId": "WC-PNT1",
+        "scrap": 0,
+        "downtimeMinutes": 480,
+        "workCenterCode": "PNT-01",
+        "status": "maintenance",
+        "yield": 0
+      },
+      {
+        "availability": 100,
+        "performance": 0,
+        "oee": 0,
+        "name": "End-of-line test bench",
+        "quality": 100,
+        "plannedMinutes": 960,
+        "workCenterId": "WC-TST1",
+        "scrap": 0,
+        "downtimeMinutes": 0,
+        "workCenterCode": "TST-01",
+        "status": "active",
+        "yield": 0
+      },
+      {
+        "availability": 100,
+        "performance": 0,
+        "oee": 0,
+        "name": "Packaging station",
+        "quality": 100,
+        "plannedMinutes": 480,
+        "workCenterId": "WC-PKG1",
+        "scrap": 0,
+        "downtimeMinutes": 0,
+        "workCenterCode": "PKG-01",
+        "status": "active",
+        "yield": 0
+      },
+      {
+        "availability": 100,
+        "performance": 0,
+        "oee": 0,
+        "name": "Pump assembly line 1",
+        "quality": 100,
+        "plannedMinutes": 960,
+        "workCenterId": "WC-ASM1",
+        "scrap": 0,
+        "downtimeMinutes": 0,
+        "workCenterCode": "ASM-01",
+        "status": "active",
+        "yield": 0
+      },
+      {
+        "availability": 100,
+        "performance": 0,
+        "oee": 0,
+        "name": "CNC machining center",
+        "quality": 100,
+        "plannedMinutes": 960,
+        "workCenterId": "WC-CNC1",
+        "scrap": 0,
+        "downtimeMinutes": 0,
+        "workCenterCode": "CNC-01",
+        "status": "active",
+        "yield": 0
+      }
+    ],
+    "ordersInProcess": 1,
+    "availability": 87.5,
+    "performance": 0,
+    "oee": 0,
+    "ordersCompletedToday": 0,
+    "quality": 100,
+    "plannedMinutes": 3840,
+    "firstPassYield": 100,
+    "scrap": 0,
+    "downtimeMinutes": 480,
+    "day": "2026-12-03",
+    "yield": 0
+  },
+  "alerts": {
+    "activeOperations": 1,
+    "ordersOnHold": 1,
+    "inspectionsToDecide": 1,
+    "workCentersUnavailable": 1,
+    "openDowntimes": 1,
+    "overdueOrders": 1,
+    "batchesOnHold": 1,
+    "openNonconformances": 2
+  }
+}

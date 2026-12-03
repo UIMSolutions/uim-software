@@ -1,0 +1,79 @@
+_schema-version: "3.2"
+ID: uim-mes
+version: 1.0.0
+description: Manufacturing Execution System - vibe.d backend, SAP Fiori 3 frontend, approuter with XSUAA
+
+parameters:
+  enable-parallel-deployments: true
+
+build-parameters:
+  before-all:
+    - builder: custom
+      commands:
+        - dub build --root backend --config=defaultRun --build=release --compiler=ldc2
+
+modules:
+  # D / vibe.d backend (binary buildpack). Build on a cflinuxfs4-compatible system (Ubuntu 22.04, OpenSSL 3).
+  - name: mes-backend
+    type: custom
+    path: backend
+    build-parameters:
+      builder: custom
+      commands: []
+      ignore: ["source/", "tests/", ".dub/", "data/store/"]
+    parameters:
+      buildpack: binary_buildpack
+      command: ./build/uim-mes-platform-service
+      memory: 256M
+      disk-quota: 512M
+      health-check-type: http
+      health-check-http-endpoint: /api/v1/health
+    properties:
+      MES_SEED_DEMO: "false"
+      MES_LOG_LEVEL: info
+    requires:
+      - name: mes-xsuaa
+      - name: mes-db
+    provides:
+      - name: mes-backend-api
+        properties:
+          url: ${default-url}
+
+  # Approuter: login, session, CSRF and routing; serves the Fiori app from resources/
+  - name: mes-approuter
+    type: approuter.nodejs
+    path: approuter
+    build-parameters:
+      builder: custom
+      commands:
+        - rm -rf resources
+        - cp -r ../frontend resources
+        - rm -rf resources/test resources/localService resources/node_modules
+        - npm install --omit=dev
+    parameters:
+      memory: 256M
+      disk-quota: 512M
+    requires:
+      - name: mes-xsuaa
+      - name: mes-backend-api
+        group: destinations
+        properties:
+          name: mes-backend
+          url: ~{url}
+          forwardAuthToken: true
+
+resources:
+  - name: mes-xsuaa
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: xsuaa
+      service-plan: application
+      path: approuter/xs-security.json
+
+  # PostgreSQL on SAP BTP (storage.type=postgres is selected automatically from VCAP_SERVICES).
+  # Replace with a MongoDB service or remove for file/memory storage.
+  - name: mes-db
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: postgresql-db
+      service-plan: development
