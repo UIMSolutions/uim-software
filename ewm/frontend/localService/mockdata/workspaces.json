@@ -1,0 +1,63 @@
+{
+    "resources": [
+        {
+            "dueDate": "2026-12-08",
+            "partner": "Co-packer Lyon SAS",
+            "id": "COL-0001",
+            "sopCycleId": "SOP-0001",
+            "participants": "Tom Richter, Anna Klein",
+            "modifiedAt": "2026-12-03T11:53:06Z",
+            "decision": "",
+            "createdBy": "seed",
+            "title": "Co-packer capacity for cold brew",
+            "modifiedBy": "seed",
+            "createdAt": "2026-12-03T11:53:06Z",
+            "resolvedAt": "",
+            "topic": "Can the co-packer add a third shift in December to cover the promotion volume?",
+            "planningAreaId": "PA-0001",
+            "partnerType": "supplier",
+            "tenantId": "default",
+            "status": "inDiscussion"
+        },
+        {
+            "dueDate": "2026-11-28",
+            "partner": "Hypermarch\u00e9s du Sud",
+            "id": "COL-0002",
+            "sopCycleId": "SOP-0002",
+            "participants": "Tom Richter",
+            "modifiedAt": "2026-12-03T11:53:06Z",
+            "decision": "",
+            "createdBy": "seed",
+            "title": "Promotion calendar Q1 with retail partner",
+            "modifiedBy": "seed",
+            "createdAt": "2026-12-03T11:53:06Z",
+            "resolvedAt": "",
+            "topic": "Align promotion weeks and volumes for January to March.",
+            "planningAreaId": "PA-0001",
+            "partnerType": "customer",
+            "tenantId": "default",
+            "status": "open"
+        },
+        {
+            "dueDate": "2026-12-02",
+            "partner": "Plant Atlanta",
+            "id": "COL-0003",
+            "sopCycleId": "SOP-0004",
+            "participants": "Jonas Becker, Plant management",
+            "modifiedAt": "2026-12-03T11:53:06Z",
+            "decision": "Two Saturday shifts approved for weeks 49 and 50.",
+            "createdBy": "seed",
+            "title": "Weekend shifts Atlanta",
+            "modifiedBy": "seed",
+            "createdAt": "2026-12-03T11:53:06Z",
+            "resolvedAt": "2026-12-02T16:00:00Z",
+            "topic": "Overtime to build stock ahead of the price increase.",
+            "planningAreaId": "PA-0002",
+            "partnerType": "internal",
+            "tenantId": "default",
+            "status": "agreed"
+        }
+    ],
+    "count": 3,
+    "total": 3
+}

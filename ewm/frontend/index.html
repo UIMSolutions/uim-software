@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Integrated Business Planning</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a6ed1'/%3E%3Crect x='7' y='17' width='4' height='8' rx='1' fill='%23fff'/%3E%3Crect x='14' y='12' width='4' height='13' rx='1' fill='%23fff'/%3E%3Crect x='21' y='8' width='4' height='17' rx='1' fill='%23fff'/%3E%3Cpath d='M6 13l7-5 5 3 8-5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <script>
+        // User preferences (language, theme) are applied before UI5 starts.
+        window["sap-ui-config"] = {
+            language: localStorage.getItem("ewm.language") || undefined,
+            theme: localStorage.getItem("ewm.theme") || "sap_fiori_3"
+        };
+    </script>
+    <script id="sap-ui-bootstrap"
+        src="https://sdk.openui5.org/1.120.30/resources/sap-ui-core.js"
+        data-sap-ui-libs="sap.m,sap.f,sap.ui.layout"
+        data-sap-ui-resource-roots='{"uim.ewm": "./"}'
+        data-sap-ui-on-init="module:sap/ui/core/ComponentSupport"
+        data-sap-ui-compat-version="edge"
+        data-sap-ui-async="true"
+        data-sap-ui-frame-options="trusted"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="sapUiBody" id="content">
+    <div data-sap-ui-component data-name="uim.ewm" data-id="container" data-settings='{"id": "ewm"}' data-height="100%"></div>
+</body>
+</html>

@@ -9,17 +9,19 @@ import std.meta : AliasSeq;
 
 public {
     import uim.platform.ewm.domain.entities.base;
-    import uim.platform.ewm.domain.entities.planning_area;
-    import uim.platform.ewm.domain.entities.sop_cycle;
-    import uim.platform.ewm.domain.entities.demand_plan;
-    import uim.platform.ewm.domain.entities.supply_plan;
-    import uim.platform.ewm.domain.entities.inventory_plan;
-    import uim.platform.ewm.domain.entities.response_plan;
-    import uim.platform.ewm.domain.entities.scenario;
-    import uim.platform.ewm.domain.entities.workspace;
+    import uim.platform.ewm.domain.entities.warehouse;
+    import uim.platform.ewm.domain.entities.storage_bin;
+    import uim.platform.ewm.domain.entities.product;
+    import uim.platform.ewm.domain.entities.stock_item;
+    import uim.platform.ewm.domain.entities.handling_unit;
+    import uim.platform.ewm.domain.entities.inbound_delivery;
+    import uim.platform.ewm.domain.entities.outbound_delivery;
+    import uim.platform.ewm.domain.entities.warehouse_task;
+    import uim.platform.ewm.domain.entities.resource;
+    import uim.platform.ewm.domain.entities.physical_inventory;
     import uim.platform.ewm.domain.entities.user;
 }
 
-/// All business entities, in launchpad order (model → S&OP → plan → respond → simulate → collaborate).
-alias BusinessEntities = AliasSeq!(PlanningArea, SopCycle, DemandPlan, SupplyPlan, InventoryPlan,
-    ResponsePlan, Scenario, Workspace);
+/// All business entities, in launchpad order (structure → stock → inbound → outbound → execution → inventory).
+alias BusinessEntities = AliasSeq!(Warehouse, StorageBin, Product, StockItem, HandlingUnit,
+    InboundDelivery, OutboundDelivery, WarehouseTask, Resource, PhysicalInventory);

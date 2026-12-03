@@ -12,64 +12,64 @@ import uim.platform.ewm.domain.types;
 @safe:
 
 /// Facts that follow from a status change and are recorded by the system, not typed by users:
-/// who approved a plan and when, who signed off an S&OP cycle, when a scenario was simulated and who
-/// adopted it, who confirmed an order, when a collaboration topic was resolved.
+/// who posted the goods receipt or goods issue and when, who confirmed a warehouse task (and the
+/// confirmed quantity if none was entered), who counted and who posted a physical inventory.
 /// `before` is T.init for new objects.
 void applyLifecycleStamps(T)(ref T item, const ref T before, const ref Principal actor, string nowIso) if (isEntity!T) {
-    immutable today = nowIso.length >= 10 ? nowIso[0 .. 10] : nowIso;
     static if (__traits(hasMember, T, "status"))
         immutable changed = item.status != before.status || before.id.length == 0;
 
-    static if (is(T == DemandPlan) || is(T == SupplyPlan) || is(T == InventoryPlan)) {
-        if (changed && item.status == PlanStatus.approved) {
-            item.approvedBy = actor.username;
-            item.approvedAt = nowIso;
+    static if (is(T == InboundDelivery)) {
+        if (changed && item.status == InboundStatus.received) {
+            item.goodsReceiptBy = actor.username;
+            item.goodsReceiptAt = nowIso;
         }
-    } else static if (is(T == SopCycle)) {
-        if (changed && item.status == SopStep.closed) {
-            item.signedOffBy = actor.username;
-            item.signedOffAt = nowIso;
+    } else static if (is(T == OutboundDelivery)) {
+        if (changed && item.status == OutboundStatus.goodsIssued) {
+            item.goodsIssueBy = actor.username;
+            item.goodsIssueAt = nowIso;
         }
-    } else static if (is(T == Scenario)) {
-        if (changed && item.status == ScenarioStatus.simulated)
-            item.simulatedAt = nowIso;
-        if (changed && item.status == ScenarioStatus.adopted)
-            item.adoptedBy = actor.username;
-    } else static if (is(T == ResponsePlan)) {
-        if (changed && (item.status == ResponseStatus.confirmed || item.status == ResponseStatus.partiallyConfirmed)) {
+    } else static if (is(T == WarehouseTask)) {
+        if (changed && item.status == TaskStatus.confirmed) {
             item.confirmedBy = actor.username;
-            if (!item.confirmedDate.length) item.confirmedDate = today;
+            item.confirmedAt = nowIso;
+            if (item.confirmedQuantity <= 0) item.confirmedQuantity = item.quantity;
         }
-    } else static if (is(T == Workspace)) {
-        if (changed && (item.status == WorkspaceStatus.agreed || item.status == WorkspaceStatus.closed)
-                && !item.resolvedAt.length)
-            item.resolvedAt = nowIso;
+    } else static if (is(T == PhysicalInventory)) {
+        if (changed && item.status == CountStatus.counted) {
+            item.countedBy = actor.username;
+            item.countedAt = nowIso;
+        }
+        if (changed && item.status == CountStatus.posted) {
+            item.postedBy = actor.username;
+            item.postedAt = nowIso;
+        }
     }
 }
 
 unittest {
     Principal p;
-    p.username = "pm";
-    DemandPlan before, after;
-    before.id = "DMP-1";
-    before.status = PlanStatus.inReview;
+    p.username = "clerk";
+    WarehouseTask before, after;
+    before.id = "WT-1";
+    before.quantity = 12;
     after = before;
-    after.status = PlanStatus.approved;
+    after.status = TaskStatus.confirmed;
     applyLifecycleStamps(after, before, p, "2026-12-03T10:00:00Z");
-    assert(after.approvedBy == "pm" && after.approvedAt == "2026-12-03T10:00:00Z");
+    assert(after.confirmedBy == "clerk" && after.confirmedAt == "2026-12-03T10:00:00Z");
+    assert(after.confirmedQuantity == 12);
 
-    ResponsePlan r0, r1;
-    r0.id = "RSP-1";
-    r1 = r0;
-    r1.status = ResponseStatus.confirmed;
-    applyLifecycleStamps(r1, r0, p, "2026-12-03T10:00:00Z");
-    assert(r1.confirmedDate == "2026-12-03" && r1.confirmedBy == "pm");
+    OutboundDelivery o0, o1;
+    o0.id = "OBD-1";
+    o0.status = OutboundStatus.loaded;
+    o1 = o0;
+    o1.status = OutboundStatus.goodsIssued;
+    applyLifecycleStamps(o1, o0, p, "2026-12-03T10:00:00Z");
+    assert(o1.goodsIssueBy == "clerk");
 
-    SopCycle c0, c1;
-    c0.id = "SOP-1";
-    c0.status = SopStep.executiveReview;
-    c1 = c0;
-    c1.status = SopStep.closed;
-    applyLifecycleStamps(c1, c0, p, "2026-12-03T10:00:00Z");
-    assert(c1.signedOffBy == "pm");
+    InboundDelivery i0, i1;
+    i0.id = "IBD-1";
+    i1 = i0;
+    applyLifecycleStamps(i1, i0, p, "2026-12-03T10:00:00Z");   // no status change
+    assert(i1.goodsReceiptBy == "");
 }

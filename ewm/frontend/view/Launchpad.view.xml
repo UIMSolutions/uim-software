@@ -1,0 +1,74 @@
+<mvc:View
+    controllerName="uim.ewm.controller.Launchpad"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:l="sap.ui.layout">
+    <!-- Fiori launchpad-style home page: attention items, KPIs, open S&OP cycles, tile groups -->
+    <Page id="launchpadPage" title="{i18n>launchpad.title}" class="ewmLaunchpad sapUiContentPadding" busyIndicatorDelay="0">
+        <headerContent>
+            <Button icon="sap-icon://refresh" tooltip="{i18n>common.refresh}" press=".onRefresh"/>
+            <Button icon="sap-icon://sys-help" tooltip="{i18n>shell.help}" press=".onHelp"/>
+        </headerContent>
+        <content>
+            <Title text="{parts: ['i18n>launchpad.welcome', 'session>/user/displayName'], formatter: '.formatWelcome'}" level="H2" titleStyle="H4" class="sapUiSmallMarginBottom"/>
+
+            <!-- Needs attention (rendered by the controller, most severe first) -->
+            <VBox id="attention" renderType="Bare" class="sapUiSmallMarginBottom"/>
+
+            <l:Grid defaultSpan="XL6 L6 M12 S12" vSpacing="0" hSpacing="1" class="sapUiNoContentPadding">
+                <!-- Open S&OP cycles with consensus gate -->
+                <List headerText="{i18n>launchpad.cycles}" items="{overview>/cycles}" noDataText="{i18n>launchpad.cycles.none}"
+                    class="ewmCycles sapUiSmallMarginBottom">
+                    <ObjectListItem type="Navigation" press=".onCyclePress"
+                        title="{overview>name}"
+                        number="{path: 'overview>readiness/supplyCoverage', formatter: '.formatter.percent'}"
+                        numberUnit="{i18n>gate.coverageLabel}"
+                        numberState="{parts: ['overview>readiness/supplyCoverage', 'overview>readiness/minCoverage'], formatter: '.formatter.coverageState'}"
+                        highlight="{= ${overview>readiness/ready} ? 'Success' : 'Error' }">
+                        <firstStatus>
+                            <ObjectStatus text="{path: 'overview>readiness/ready', formatter: '.formatGateText'}"
+                                state="{= ${overview>readiness/ready} ? 'Success' : 'Error' }"
+                                icon="{= ${overview>readiness/ready} ? 'sap-icon://sys-enter-2' : 'sap-icon://error' }"/>
+                        </firstStatus>
+                        <secondStatus>
+                            <ObjectStatus text="{path: 'overview>status', formatter: '.formatCycleStatus'}"/>
+                        </secondStatus>
+                        <ObjectAttribute text="{parts: ['overview>cyclePeriod', 'overview>executiveMeeting'], formatter: '.formatMeeting'}"/>
+                    </ObjectListItem>
+                </List>
+                <!-- Forecast accuracy KPI -->
+                <GenericTile header="{i18n>launchpad.accuracy}" subheader="{i18n>entity.demand-plans.title}" press=".onOpenDemandPlans"
+                    frameType="TwoByOne" class="sapUiSmallMarginBottom">
+                    <TileContent footer="{parts: ['overview>/accuracy/demandPlans', 'overview>/accuracy/consensusVolume'], formatter: '.formatAccuracyDetail'}">
+                        <NumericContent value="{= Math.round(${overview>/accuracy/forecastAccuracy} || 0) }" scale="%"
+                            valueColor="{parts: ['overview>/accuracy/forecastAccuracy', 'i18n>launchpad.accuracyTarget'], formatter: '.formatter.kpiColor'}"
+                            icon="sap-icon://trend-up" withMargin="false"/>
+                    </TileContent>
+                </GenericTile>
+            </l:Grid>
+
+            <Title text="{i18n>launchpad.group.plan}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="planTiles" wrap="Wrap" renderType="Bare" class="ewmTiles"/>
+
+            <Title text="{i18n>launchpad.group.test}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="testTiles" wrap="Wrap" renderType="Bare" class="ewmTiles"/>
+
+            <Title text="{i18n>launchpad.group.run}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="runTiles" wrap="Wrap" renderType="Bare" class="ewmTiles"/>
+
+            <Title text="{i18n>launchpad.group.admin}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox wrap="Wrap" renderType="Bare" class="ewmTiles">
+                <GenericTile header="{i18n>tile.users.title}" subheader="{i18n>tile.users.subtitle}" press=".onOpenUsers"
+                    visible="{session>/can/admin}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://group"/></TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>tile.help.title}" subheader="{i18n>tile.help.subtitle}" press=".onHelp" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://sys-help"/></TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>tile.api.title}" subheader="{i18n>tile.api.subtitle}" press=".onOpenApi" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://source-code"/></TileContent>
+                </GenericTile>
+            </FlexBox>
+        </content>
+    </Page>
+</mvc:View>

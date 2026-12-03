@@ -16,67 +16,86 @@ import uim.platform.ewm.domain.types;
 @safe:
 
 /// Lifecycle rules: which status changes are allowed and which require the Approve scope.
-/// S&OP cycles, plans and scenarios follow explicit state machines; all other objects may move
-/// freely between their states until they reach a terminal state.
+/// Deliveries, warehouse tasks and physical inventory documents follow explicit state machines;
+/// all other objects may move freely between their states until they reach a terminal state.
 struct StatusPolicy {
-    /// S&OP steps advance one step at a time; any open step may send the cycle back to an earlier step.
-    static bool allowed(SopStep from, SopStep to) pure {
+    /// planned → arrived → unloading → received → putawayCompleted; cancel before the goods receipt.
+    static bool allowed(InboundStatus from, InboundStatus to) pure {
         if (from == to) return true;
-        if (from == SopStep.closed) return false;
-        return to == from + 1 || to < from;
-    }
-
-    /// Demand, supply and inventory plans: draft → in review → approved → released → archived.
-    static bool allowed(PlanStatus from, PlanStatus to) pure {
-        if (from == to) return true;
-        with (PlanStatus) final switch (from) {
-        case draft:    return [inReview, archived].canFind(to);
-        case inReview: return [approved, draft].canFind(to);
-        case approved: return [released, inReview].canFind(to);
-        case released: return [archived].canFind(to);
-        case archived: return false;
+        with (InboundStatus) final switch (from) {
+        case planned:          return [arrived, cancelled].canFind(to);
+        case arrived:          return [unloading, planned, cancelled].canFind(to);
+        case unloading:        return [received, arrived].canFind(to);
+        case received:         return [putawayCompleted].canFind(to);
+        case putawayCompleted: return false;
+        case cancelled:        return false;
         }
     }
 
-    static bool allowed(ScenarioStatus from, ScenarioStatus to) pure {
+    /// created → picking → picked → (packed →) loaded → goodsIssued; cancel before loading.
+    static bool allowed(OutboundStatus from, OutboundStatus to) pure {
         if (from == to) return true;
-        with (ScenarioStatus) final switch (from) {
-        case draft:       return [simulated, discarded].canFind(to);
-        case simulated:   return [underReview, draft, discarded].canFind(to);
-        case underReview: return [adopted, simulated, discarded].canFind(to);
-        case adopted:     return false;
-        case discarded:   return false;
+        with (OutboundStatus) final switch (from) {
+        case created:     return [picking, cancelled].canFind(to);
+        case picking:     return [picked, created, cancelled].canFind(to);
+        case picked:      return [packed, loaded, picking, cancelled].canFind(to);
+        case packed:      return [loaded, picked].canFind(to);
+        case loaded:      return [goodsIssued, packed].canFind(to);
+        case goodsIssued: return false;
+        case cancelled:   return false;
+        }
+    }
+
+    /// open → inProcess → confirmed; open tasks may be confirmed directly (paper / RF one-step).
+    static bool allowed(TaskStatus from, TaskStatus to) pure {
+        if (from == to) return true;
+        with (TaskStatus) final switch (from) {
+        case open:      return [inProcess, confirmed, cancelled].canFind(to);
+        case inProcess: return [confirmed, open, cancelled].canFind(to);
+        case confirmed: return false;
+        case cancelled: return false;
+        }
+    }
+
+    /// planned → counted → posted; a counted document may be sent back for a recount.
+    static bool allowed(CountStatus from, CountStatus to) pure {
+        if (from == to) return true;
+        with (CountStatus) final switch (from) {
+        case planned:   return [counted, cancelled].canFind(to);
+        case counted:   return [posted, planned, cancelled].canFind(to);
+        case posted:    return false;
+        case cancelled: return false;
         }
     }
 
     /// Terminal states of the free-form lifecycles.
     static bool isTerminal(Q)(Q status) pure {
         alias E = Unqual!Q;
-        static if (is(E == PlanningAreaStatus))
-            return status == E.retired;
-        else static if (is(E == ResponseStatus))
-            return status == E.released || status == E.rejected;
-        else static if (is(E == WorkspaceStatus))
+        static if (is(E == WarehouseStatus))
             return status == E.closed;
-        else static if (is(E == PlanStatus))
-            return status == E.archived;
-        else static if (is(E == ScenarioStatus))
-            return status == E.adopted || status == E.discarded;
-        else static if (is(E == SopStep))
-            return status == E.closed;
+        else static if (is(E == ProductStatus))
+            return status == E.discontinued;
+        else static if (is(E == HandlingUnitStatus))
+            return status == E.shipped;
+        else static if (is(E == InboundStatus))
+            return status == E.putawayCompleted || status == E.cancelled;
+        else static if (is(E == OutboundStatus))
+            return status == E.goodsIssued || status == E.cancelled;
+        else static if (is(E == TaskStatus))
+            return status == E.confirmed || status == E.cancelled;
+        else static if (is(E == CountStatus))
+            return status == E.posted || status == E.cancelled;
         else
             return false;
     }
 
-    /// Status values that may only be set by a principal with the Approve scope (planning sign-off).
+    /// Status values that may only be set by a principal with the Approve scope (supervisor postings).
     static bool needsApproval(Q)(Q status) pure {
         alias E = Unqual!Q;
-        static if (is(E == PlanStatus))
-            return status == E.approved;
-        else static if (is(E == ScenarioStatus))
-            return status == E.adopted;
-        else static if (is(E == SopStep))
-            return status == E.closed;
+        static if (is(E == OutboundStatus))
+            return status == E.goodsIssued;
+        else static if (is(E == CountStatus))
+            return status == E.posted;
         else
             return false;
     }
@@ -99,7 +118,7 @@ struct StatusPolicy {
         }
     }
 
-    /// Checks the initial status of a newly created entity: sign-off states cannot be skipped.
+    /// Checks the initial status of a newly created entity: supervisor postings cannot be skipped.
     static void checkInitial(T)(const ref T value, const ref Principal actor) if (isEntity!T) {
         static if (__traits(hasMember, T, "status")) {
             if (needsApproval(value.status) && !actor.has(Scope.Approve))
@@ -109,31 +128,34 @@ struct StatusPolicy {
 }
 
 unittest {
-    assert(StatusPolicy.allowed(SopStep.productReview, SopStep.demandReview));
-    assert(StatusPolicy.allowed(SopStep.executiveReview, SopStep.supplyReview));   // send back
-    assert(!StatusPolicy.allowed(SopStep.demandReview, SopStep.reconciliation));    // no skipping
-    assert(!StatusPolicy.allowed(SopStep.closed, SopStep.executiveReview));
-    assert(StatusPolicy.allowed(PlanStatus.inReview, PlanStatus.approved));
-    assert(!StatusPolicy.allowed(PlanStatus.draft, PlanStatus.released));
-    assert(!StatusPolicy.allowed(ScenarioStatus.draft, ScenarioStatus.adopted));
-    assert(StatusPolicy.isTerminal(WorkspaceStatus.closed));
-    assert(!StatusPolicy.isTerminal(ResponseStatus.confirmed));
-    assert(StatusPolicy.needsApproval(SopStep.closed));
+    assert(StatusPolicy.allowed(InboundStatus.planned, InboundStatus.arrived));
+    assert(!StatusPolicy.allowed(InboundStatus.planned, InboundStatus.received));      // no skipping
+    assert(!StatusPolicy.allowed(InboundStatus.received, InboundStatus.cancelled));    // GR posted
+    assert(StatusPolicy.allowed(OutboundStatus.picked, OutboundStatus.loaded));        // loose goods
+    assert(!StatusPolicy.allowed(OutboundStatus.created, OutboundStatus.goodsIssued));
+    assert(!StatusPolicy.allowed(OutboundStatus.loaded, OutboundStatus.cancelled));
+    assert(StatusPolicy.allowed(TaskStatus.open, TaskStatus.confirmed));
+    assert(!StatusPolicy.allowed(TaskStatus.confirmed, TaskStatus.open));
+    assert(StatusPolicy.allowed(CountStatus.counted, CountStatus.planned));             // recount
+    assert(StatusPolicy.isTerminal(HandlingUnitStatus.shipped));
+    assert(!StatusPolicy.isTerminal(BinStatus.blocked));
+    assert(StatusPolicy.needsApproval(OutboundStatus.goodsIssued));
+    assert(StatusPolicy.needsApproval(CountStatus.posted));
 
-    Principal planner;
-    planner.userId = "u1";
-    planner.scopes = [Scope.Display, Scope.Edit];
-    DemandPlan a, b;
-    a.status = PlanStatus.inReview;
-    b.status = PlanStatus.approved;
+    Principal clerk;
+    clerk.userId = "u1";
+    clerk.scopes = [Scope.Display, Scope.Edit];
+    OutboundDelivery a, b;
+    a.status = OutboundStatus.loaded;
+    b.status = OutboundStatus.goodsIssued;
     bool denied;
-    try StatusPolicy.check(a, b, planner); catch (AccessDeniedException) denied = true;
+    try StatusPolicy.check(a, b, clerk); catch (AccessDeniedException) denied = true;
     assert(denied);
 
-    Workspace w1, w2;
-    w1.status = WorkspaceStatus.closed;
-    w2.status = WorkspaceStatus.open;
+    Warehouse w1, w2;
+    w1.status = WarehouseStatus.closed;
+    w2.status = WarehouseStatus.active;
     bool conflict;
-    try StatusPolicy.check(w1, w2, planner); catch (ConflictException) conflict = true;
+    try StatusPolicy.check(w1, w2, clerk); catch (ConflictException) conflict = true;
     assert(conflict);
 }
