@@ -1,0 +1,79 @@
+//- Application shell: tabler.io vertical layout with sidebar navigation, top bar and page header.
+//- Expects `page` (WebPage). Child templates fill `block actions` and `block content`.
+doctype html
+html(lang=page.lang)
+  head
+    include head
+    title #{page.title} · MES
+    script(src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js", defer)
+  body
+    .page
+      aside.navbar.navbar-vertical.navbar-expand-lg(data-bs-theme="dark")
+        .container-fluid
+          button.navbar-toggler(type="button", data-bs-toggle="collapse", data-bs-target="#sidebar-menu", aria-controls="sidebar-menu", aria-expanded="false", aria-label="Toggle navigation")
+            span.navbar-toggler-icon
+          .navbar-brand.navbar-brand-autodark
+            a.text-reset.text-decoration-none(href="/ui/")
+              i.ti.ti-building-warehouse.me-2
+              | MES
+          #sidebar-menu.collapse.navbar-collapse
+            ul.navbar-nav.pt-lg-3
+              li(class=page.title == "Overview" ? "nav-item active" : "nav-item")
+                a.nav-link(href="/ui/")
+                  span.nav-link-icon.d-md-none.d-lg-inline-block
+                    i.ti.ti-layout-dashboard
+                  span.nav-link-title Overview
+              - string group;
+              - foreach (item; page.nav)
+                - if (item.group != group)
+                  - group = item.group;
+                  li.nav-item.mt-3
+                    .nav-link.disabled.text-uppercase.small.opacity-50 #{group}
+                li(class=item.active ? "nav-item active" : "nav-item")
+                  a.nav-link(href=item.href)
+                    span.nav-link-icon.d-md-none.d-lg-inline-block
+                      i(class="ti ti-" ~ item.icon)
+                    span.nav-link-title #{item.label}
+      header.navbar.navbar-expand-md.d-none.d-lg-flex.d-print-none
+        .container-xl
+          .navbar-nav.flex-row.order-md-last.ms-auto
+            .nav-item.dropdown
+              a.nav-link.d-flex.lh-1.text-reset.p-0(href="#", data-bs-toggle="dropdown", aria-label="Open user menu")
+                span.avatar.avatar-sm.bg-primary-lt #{page.initials}
+                .d-none.d-xl-block.ps-2
+                  div #{page.displayName}
+                  .mt-1.small.text-secondary #{page.roles}
+              .dropdown-menu.dropdown-menu-end.dropdown-menu-arrow
+                span.dropdown-header #{page.userName}
+                a.dropdown-item(href="/api/v1/openapi.json", target="_blank", rel="noopener")
+                  i.ti.ti-api.me-2
+                  | API documentation
+                .dropdown-divider
+                form(method="post", action="/ui/logout")
+                  input(type="hidden", name="_csrf", value=page.csrf)
+                  button.dropdown-item(type="submit")
+                    i.ti.ti-logout.me-2
+                    | Sign out
+      .page-wrapper
+        .page-header.d-print-none
+          .container-xl
+            .row.g-2.align-items-center
+              .col
+                - if (page.pretitle.length)
+                  .page-pretitle #{page.pretitle}
+                h2.page-title #{page.title}
+              .col-auto.ms-auto.d-print-none
+                block actions
+        .page-body
+          .container-xl
+            - if (page.flashType.length)
+              div(class="alert alert-dismissible alert-" ~ page.flashType, role="alert")
+                .d-flex
+                  div
+                    i(class=page.flashType == "success" ? "ti ti-check me-2" : "ti ti-alert-triangle me-2")
+                  div #{page.flashText}
+                a.btn-close(data-bs-dismiss="alert", aria-label="close")
+            block content
+        footer.footer.footer-transparent.d-print-none
+          .container-xl
+            .text-secondary.small Extended Warehouse Management · signed in as #{page.userName}

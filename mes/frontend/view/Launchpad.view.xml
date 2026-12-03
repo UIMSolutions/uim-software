@@ -1,0 +1,90 @@
+<mvc:View
+    controllerName="uim.mes.controller.Launchpad"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:l="sap.ui.layout">
+    <!-- Fiori launchpad-style home page (warehouse monitor): exceptions, KPIs, outbound deliveries due, tile groups -->
+    <Page id="launchpadPage" title="{i18n>launchpad.title}" class="mesLaunchpad sapUiContentPadding" busyIndicatorDelay="0">
+        <headerContent>
+            <Button icon="sap-icon://refresh" tooltip="{i18n>common.refresh}" press=".onRefresh"/>
+            <Button icon="sap-icon://sys-help" tooltip="{i18n>shell.help}" press=".onHelp"/>
+        </headerContent>
+        <content>
+            <Title text="{parts: ['i18n>launchpad.welcome', 'session>/user/displayName'], formatter: '.formatWelcome'}" level="H2" titleStyle="H4" class="sapUiSmallMarginBottom"/>
+
+            <!-- Needs attention (rendered by the controller, most severe first) -->
+            <VBox id="attention" renderType="Bare" class="sapUiSmallMarginBottom"/>
+
+            <l:Grid defaultSpan="XL6 L6 M12 S12" vSpacing="0" hSpacing="1" class="sapUiNoContentPadding">
+                <!-- Outbound deliveries due, with goods issue gate -->
+                <List headerText="{i18n>launchpad.deliveries}" items="{overview>/deliveries}" noDataText="{i18n>launchpad.deliveries.none}"
+                    class="mesDeliveries sapUiSmallMarginBottom">
+                    <ObjectListItem type="Navigation" press=".onDeliveryPress"
+                        title="{parts: ['overview>deliveryNumber', 'overview>customer'], formatter: '.formatDeliveryTitle'}"
+                        number="{path: 'overview>readiness/pickedPercent', formatter: '.formatter.percent'}"
+                        numberUnit="{i18n>gate.pickedLabel}"
+                        numberState="{= ${overview>readiness/pickedPercent} >= 100 ? 'Success' : (${overview>readiness/pickedPercent} > 0 ? 'Warning' : 'None') }"
+                        highlight="{= ${overview>readiness/ready} ? 'Success' : 'Error' }">
+                        <firstStatus>
+                            <ObjectStatus text="{path: 'overview>readiness/ready', formatter: '.formatGateText'}"
+                                state="{= ${overview>readiness/ready} ? 'Success' : 'Error' }"
+                                icon="{= ${overview>readiness/ready} ? 'sap-icon://sys-enter-2' : 'sap-icon://error' }"/>
+                        </firstStatus>
+                        <secondStatus>
+                            <ObjectStatus text="{path: 'overview>status', formatter: '.formatDeliveryStatus'}"/>
+                        </secondStatus>
+                        <ObjectAttribute text="{path: 'overview>plannedGoodsIssueDate', formatter: '.formatDue'}"/>
+                    </ObjectListItem>
+                </List>
+                <!-- Bin occupancy and throughput KPIs -->
+                <FlexBox wrap="Wrap" renderType="Bare">
+                    <GenericTile header="{i18n>launchpad.occupancy}" subheader="{i18n>entity.storage-bins.title}" press=".onOpenBins"
+                        class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                        <TileContent footer="{parts: ['overview>/utilization/occupiedBins', 'overview>/utilization/storageBins'], formatter: '.formatOccupancyDetail'}">
+                            <NumericContent value="{= Math.round(${overview>/utilization/occupancy} || 0) }" scale="%"
+                                valueColor="{path: 'overview>/utilization/occupancy', formatter: '.formatter.occupancyColor'}"
+                                icon="sap-icon://grid" withMargin="false"/>
+                        </TileContent>
+                    </GenericTile>
+                    <GenericTile header="{i18n>launchpad.throughput}" subheader="{i18n>launchpad.throughputSub}" press=".onOpenTasks"
+                        class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                        <TileContent footer="{parts: ['overview>/alerts/openTasks'], formatter: '.formatOpenTasks'}">
+                            <NumericContent value="{= String(${overview>/utilization/tasksConfirmedToday} || 0) }" truncateValueTo="6"
+                                icon="sap-icon://task" withMargin="false"/>
+                        </TileContent>
+                    </GenericTile>
+                    <GenericTile header="{i18n>launchpad.stock}" subheader="{i18n>entity.stock-items.title}" press=".onOpenStock"
+                        class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                        <TileContent footer="{parts: ['overview>/utilization/quants'], formatter: '.formatQuants'}">
+                            <NumericContent value="{path: 'overview>/utilization/stockQuantity', formatter: '.formatter.number'}" truncateValueTo="9"
+                                icon="sap-icon://inventory" withMargin="false"/>
+                        </TileContent>
+                    </GenericTile>
+                </FlexBox>
+            </l:Grid>
+
+            <Title text="{i18n>launchpad.group.structure}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="structureTiles" wrap="Wrap" renderType="Bare" class="mesTiles"/>
+
+            <Title text="{i18n>launchpad.group.processes}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="processTiles" wrap="Wrap" renderType="Bare" class="mesTiles"/>
+
+            <Title text="{i18n>launchpad.group.execution}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="executionTiles" wrap="Wrap" renderType="Bare" class="mesTiles"/>
+
+            <Title text="{i18n>launchpad.group.admin}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox wrap="Wrap" renderType="Bare" class="mesTiles">
+                <GenericTile header="{i18n>tile.users.title}" subheader="{i18n>tile.users.subtitle}" press=".onOpenUsers"
+                    visible="{session>/can/admin}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://group"/></TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>tile.help.title}" subheader="{i18n>tile.help.subtitle}" press=".onHelp" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://sys-help"/></TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>tile.api.title}" subheader="{i18n>tile.api.subtitle}" press=".onOpenApi" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://source-code"/></TileContent>
+                </GenericTile>
+            </FlexBox>
+        </content>
+    </Page>
+</mvc:View>

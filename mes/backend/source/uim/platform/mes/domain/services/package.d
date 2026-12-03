@@ -8,7 +8,7 @@ module uim.platform.mes.domain.services;
 public {
     import uim.platform.mes.domain.services.validator;
     import uim.platform.mes.domain.services.status_policy;
-    import uim.platform.mes.domain.services.stock_ledger;
-    import uim.platform.mes.domain.services.goods_issue_gate;
+    import uim.platform.mes.domain.services.production_ledger;
+    import uim.platform.mes.domain.services.completion_gate;
     import uim.platform.mes.domain.services.lifecycle_stamps;
 }

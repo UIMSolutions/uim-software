@@ -1,0 +1,38 @@
+//- Sign-in page. Expects page (WebPage), username, next, error, localLogin.
+doctype html
+html(lang=page.lang)
+  head
+    include head
+    title Sign in · MES
+  body.d-flex.flex-column
+    .page.page-center
+      .container.container-tight.py-4
+        .text-center.mb-4
+          span.h1
+            i.ti.ti-building-warehouse.me-2.text-primary
+            | Extended Warehouse Management
+        .card.card-md
+          .card-body
+            h2.h2.text-center.mb-4 Sign in to your account
+            - if (error.length)
+              .alert.alert-danger(role="alert")
+                i.ti.ti-alert-circle.me-2
+                | #{error}
+            - if (!localLogin)
+              .alert.alert-info
+                | Local sign-in is disabled: this service trusts an external identity provider (XSUAA). Use the approuter.
+            - else
+              form(method="post", action="/ui/login", autocomplete="on")
+                input(type="hidden", name="_csrf", value=page.csrf)
+                input(type="hidden", name="next", value=next)
+                .mb-3
+                  label.form-label(for="username") Username
+                  input#username.form-control(type="text", name="username", value=username, autocomplete="username", required, autofocus)
+                .mb-2
+                  label.form-label(for="password") Password
+                  input#password.form-control(type="password", name="password", autocomplete="current-password", required)
+                .form-footer
+                  button.btn.btn-primary.w-100(type="submit")
+                    i.ti.ti-login.me-2
+                    | Sign in
+        .text-center.text-secondary.mt-3.small Roles: Viewer · Warehouse Clerk · Shift Supervisor · Administrator

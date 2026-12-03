@@ -1,0 +1,112 @@
+extends layout
+//- Overview: alerts, utilization, KPI tiles per entity set and outbound deliveries due for goods issue.
+//- Expects page (WebPage), v (DashboardView).
+
+block actions
+  span.text-secondary.small
+    i.ti.ti-clock.me-1
+    | as of #{v.generatedAt.length >= 16 ? v.generatedAt[0 .. 10] ~ " " ~ v.generatedAt[11 .. 16] : v.generatedAt}
+
+block content
+  .row.row-deck.row-cards
+    - foreach (a; v.alerts)
+      .col-sm-6.col-lg-3
+        a.card.card-sm.card-link.text-reset.text-decoration-none(href=a.href)
+          .card-body
+            .row.align-items-center
+              .col-auto
+                span(class="avatar text-white bg-" ~ a.color)
+                  i(class="ti ti-" ~ a.icon)
+              .col
+                .h2.mb-0 #{a.count}
+                .text-secondary #{a.label}
+
+    .col-lg-4
+      .card
+        .card-header
+          h3.card-title
+            i.ti.ti-chart-pie.me-2
+            | Utilization
+        .card-body
+          .d-flex.mb-2
+            div Bin occupancy
+            .ms-auto.fw-bold #{v.occupancy}%
+          .progress.progress-sm.mb-3
+            .progress-bar.bg-primary(style="width: #{v.occupancy}%", role="progressbar", aria-valuenow=v.occupancy, aria-valuemin="0", aria-valuemax="100", aria-label="Bin occupancy")
+          .datagrid
+            .datagrid-item
+              .datagrid-title Storage bins
+              .datagrid-content #{v.occupiedBins} / #{v.storageBins} occupied
+            .datagrid-item
+              .datagrid-title Quants
+              .datagrid-content #{v.quants}
+            .datagrid-item
+              .datagrid-title Stock quantity
+              .datagrid-content #{v.stockQuantity}
+            .datagrid-item
+              .datagrid-title Tasks confirmed today
+              .datagrid-content #{v.tasksConfirmedToday}
+
+    .col-lg-8
+      .card
+        .card-header
+          h3.card-title
+            i.ti.ti-truck-delivery.me-2
+            | Due for goods issue
+          .card-actions
+            a.btn.btn-sm(href="/ui/outbound-deliveries") All deliveries
+        - if (v.deliveries.length == 0)
+          .card-body.text-secondary No open outbound deliveries.
+        - else
+          .table-responsive
+            table.table.table-vcenter.card-table
+              thead
+                tr
+                  th Delivery
+                  th Customer
+                  th Planned GI
+                  th Status
+                  th Picked
+                  th Ready
+              tbody
+                - foreach (d; v.deliveries)
+                  tr
+                    td
+                      a(href=d.href) #{d.number}
+                    td #{d.customer}
+                    td.text-nowrap #{d.date}
+                    td
+                      span(class="badge bg-" ~ d.statusColor ~ "-lt") #{d.status}
+                    td(style="min-width: 8rem")
+                      .d-flex.align-items-center
+                        .progress.progress-sm.flex-grow-1.me-2
+                          .progress-bar(style="width: #{d.pickedPercent}%", role="progressbar", aria-label="Picked")
+                        span.small #{d.pickedPercent}%
+                    td
+                      - if (d.ready)
+                        span.badge.bg-green-lt
+                          i.ti.ti-check.me-1
+                          | Ready
+                      - else
+                        span.badge.bg-orange-lt(title=d.blockers)
+                          i.ti.ti-hourglass.me-1
+                          | Blocked
+
+    .col-12
+      .row.row-cards
+        - foreach (t; v.tiles)
+          .col-sm-6.col-lg-4.col-xl-3
+            a.card.card-link.text-reset.text-decoration-none(href=t.href)
+              .card-body
+                .d-flex.align-items-center.mb-2
+                  span.avatar.avatar-sm.bg-primary-lt.me-2
+                    i(class="ti ti-" ~ t.icon)
+                  .fw-bold #{t.label}
+                  .ms-auto.h2.mb-0 #{t.total}
+                - if (t.total > 0)
+                  .progress.progress-separated.mb-2
+                    - foreach (s; t.byStatus)
+                      .progress-bar(class="bg-" ~ s.color, style="width: #{100.0 * s.count / t.total}%", role="progressbar", aria-label=s.label)
+                .d-flex.flex-wrap.gap-1
+                  - foreach (s; t.byStatus)
+                    span(class="badge bg-" ~ s.color ~ "-lt") #{s.label} #{s.count}
