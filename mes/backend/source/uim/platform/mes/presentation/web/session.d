@@ -61,6 +61,12 @@ struct WebSessions {
             req.session.set("lang", c.messages.negotiate(language));
     }
 
+    /// Switches the language of the session (user menu); unsupported languages are ignored.
+    void setLanguage(HTTPServerRequest req, string language) {
+        if (req.session && language.length && c.messages.negotiate(language) == language)
+            req.session.set("lang", language);
+    }
+
     void end(HTTPServerRequest req, HTTPServerResponse res) {
         if (req.session)
             res.terminateSession();

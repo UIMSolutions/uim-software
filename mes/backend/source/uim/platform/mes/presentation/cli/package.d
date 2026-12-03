@@ -46,9 +46,11 @@ bool runCli(string[] args) @trusted {
         writefln("jwt secret    : %s", c.auth.jwtSecret.length ? "configured" : "generated at start");
         writefln("token ttl     : %s min", c.auth.tokenTtlMinutes);
         writefln("xsappname     : %s", c.auth.xsappname);
-        writefln("overdelivery  : %s %%", c.operations.overdeliveryTolerance);
-        writefln("partial GI    : %s", c.operations.allowPartialGoodsIssue);
-        writefln("auto tasks    : %s", c.operations.autoCreateTasks);
+        writefln("underdelivery : %s %%", c.operations.underdeliveryTolerance);
+        writefln("overconfirm   : %s %%", c.operations.overconfirmationTolerance);
+        writefln("auto ops      : %s", c.operations.autoCreateOperations);
+        writefln("output batch  : %s", c.operations.createOutputBatch);
+        writefln("auto NC       : %s", c.operations.autoNonconformance);
         writefln("demo data     : %s", c.seedDemoData);
         return true;
     case "--hash-password":

@@ -93,9 +93,11 @@ class WebController {
             WebRequest w;
             w.req = req;
             w.res = res;
-            w.lang = sessions.language(req);
             try {
                 w.principal = sessions.principal(req, res);
+                if (auto lang = "lang" in req.query)
+                    sessions.setLanguage(req, *lang);
+                w.lang = sessions.language(req);
                 if (!w.principal.authenticated) {
                     redirectToLogin(req, res);
                     return;

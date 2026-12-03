@@ -19,12 +19,12 @@ import uim.platform.mes.ports;
 
 @safe:
 
-/// Cross-aggregate business rule checked before an entity is saved (e.g. the goods issue gate).
+/// Cross-aggregate business rule checked before an entity is saved (e.g. the completion gate).
 /// `before` is T.init for new objects. Throw an MesException to reject the change.
 alias EntityRule(T) = void delegate(const ref Principal actor, const ref T before, const ref T after) @safe;
 
-/// Derivation of system-determined values before validation (e.g. the book quantity of a count,
-/// the unit of measure from the product master). `before` is T.init for new objects.
+/// Derivation of system-determined values before validation (e.g. the work center of a confirmation from its
+/// operation, the unit of measure from the material master). `before` is T.init for new objects.
 alias EntityDerivation(T) = void delegate(const ref Principal actor, const ref T before, ref T after) @safe;
 
 /// Generic interactor for the business entities: list report, object page, create, change, delete.
@@ -151,7 +151,13 @@ class ManageEntitiesUseCase(T) : IManageEntities!T if (isEntity!T) {
         item.modifiedBy = actor.username;
         item.modifiedAt = clock.nowIso();
         StatusPolicy.check(before, item, actor);
-        foreach (d; derivations) d(actor, before, item);
+        // Sealed objects (terminal status) stay exactly as they are: no derived value is re-computed.
+        static if (isSealable!T)
+            immutable sealed = StatusPolicy.isTerminal(before.status);
+        else
+            enum sealed = false;
+        if (!sealed)
+            foreach (d; derivations) d(actor, before, item);
         verify(item, errors);
         applyLifecycleStamps(item, before, actor, item.modifiedAt);
         foreach (rule; rules) rule(actor, before, item);

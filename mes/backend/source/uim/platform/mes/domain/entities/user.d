@@ -19,7 +19,7 @@ struct User {
     string username;
     string displayName;
     string email;
-    string language = "en";
+    string language;          /// preferred UI language (en, de); empty: the browser language
     string passwordHash;
     string[] roles;
     bool active = true;

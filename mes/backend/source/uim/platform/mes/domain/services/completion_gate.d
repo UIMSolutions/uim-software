@@ -18,7 +18,7 @@ struct CompletionReadiness {
     double confirmed = 0;         /// confirmed yield of the order
     double confirmedPercent = 0;
     double scrap = 0;
-    double scrapPercent = 0;      /// scrap / (yield + scrap)
+    double scrapPercent = 0;      /// scrap / (max(yield, planned) + scrap)
     double scrapAllowance = 0;    /// expected scrap of the material (percent)
     long inspections;             /// inspections of the order (cancelled ones excluded)
     long openInspections;         /// without usage decision
@@ -60,7 +60,9 @@ struct CompletionGate {
         r.confirmed = order.confirmedQuantity;
         r.scrap = order.scrapQuantity;
         r.confirmedPercent = r.planned > 0 ? 100.0 * r.confirmed / r.planned : 0;
-        r.scrapPercent = r.confirmed + r.scrap > 0 ? 100.0 * r.scrap / (r.confirmed + r.scrap) : 0;
+        // Against the larger of yield and plan: while the order runs, the last operation has confirmed little yet.
+        immutable output = (r.confirmed > r.planned ? r.confirmed : r.planned) + r.scrap;
+        r.scrapPercent = output > 0 ? 100.0 * r.scrap / output : 0;
         r.scrapAllowance = scrapAllowance;
 
         foreach (ref o; operations) {
@@ -124,7 +126,7 @@ unittest {
     assert(!r.ready && r.blockers == ["gate.openOperations", "gate.underDelivered", "gate.openInspections",
         "gate.openNonconformances"]);
     assert(r.warnings == ["gate.highScrap", "gate.noFinalInspection"]);
-    assert(r.messageArgs[5] == "14.3");
+    assert(r.messageArgs[5] == "9.1");
 
     // Within the under-delivery tolerance the shortfall is a warning; a dispositioned major NC does not block.
     gate.underdeliveryTolerance = 5;

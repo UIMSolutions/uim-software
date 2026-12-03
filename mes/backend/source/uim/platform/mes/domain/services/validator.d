@@ -130,7 +130,10 @@ bool isIsoDate(string s) pure nothrow {
 
 /// Operation number: four digits ("0010").
 bool isOperationNumber(string s) pure nothrow {
-    return s.length == 4 && s.all!isDigit;
+    if (s.length != 4) return false;
+    foreach (char ch; s)
+        if (ch < '0' || ch > '9') return false;
+    return true;
 }
 
 /// Unix seconds of an ISO-8601 date-time: yyyy-mm-ddThh:mm[:ss[.fff]][Z|±hh:mm] (a space may replace the T).

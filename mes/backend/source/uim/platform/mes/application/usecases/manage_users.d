@@ -55,7 +55,7 @@ class ManageUsersUseCase {
         user.username = str(payload, "username").strip.toLower;
         user.displayName = str(payload, "displayName").strip;
         user.email = str(payload, "email").strip;
-        user.language = str(payload, "language", "en");
+        user.language = str(payload, "language", "");
         user.roles = parseRoles(payload, errors);
         if ("active" in payload && payload["active"].type == Json.Type.bool_)
             user.active = payload["active"].get!bool;
@@ -88,7 +88,7 @@ class ManageUsersUseCase {
         FieldError[] errors;
         if ("displayName" in payload) user.displayName = str(payload, "displayName").strip;
         if ("email" in payload) user.email = str(payload, "email").strip;
-        if ("language" in payload) user.language = str(payload, "language", "en");
+        if ("language" in payload) user.language = str(payload, "language", "");
         if ("roles" in payload) user.roles = parseRoles(payload, errors);
         if ("active" in payload && payload["active"].type == Json.Type.bool_)
             user.active = payload["active"].get!bool;

@@ -106,13 +106,14 @@ struct Genealogy {
         void walk(string id, int level) @safe {
             if (level > maxDepth || id in visited) return;
             visited[id] = true;
-            auto b = find(id);
-            if (b is null || !b.productionOrderId.length) return;
+            immutable bi = find(id);
+            if (bi < 0 || !batches[bi].productionOrderId.length) return;
+            immutable order = batches[bi].productionOrderId;
             foreach (ref c; consumptions) {
-                if (c.productionOrderId != b.productionOrderId || c.status != ConsumptionStatus.posted) continue;
-                auto component = find(c.batchId);
-                result ~= GenealogyNode(c.batchId, component ? component.batchNumber : "", c.materialId,
-                    b.productionOrderId, c.quantity, level);
+                if (c.productionOrderId != order || c.status != ConsumptionStatus.posted) continue;
+                immutable ci = find(c.batchId);
+                result ~= GenealogyNode(c.batchId, ci >= 0 ? batches[ci].batchNumber : "", c.materialId,
+                    order, c.quantity, level);
                 walk(c.batchId, level + 1);
             }
         }
@@ -141,10 +142,10 @@ struct Genealogy {
         return result;
     }
 
-    private const(Batch)* find(string id) const {
-        foreach (ref b; batches)
-            if (b.id == id) return &b;
-        return null;
+    private ptrdiff_t find(string id) const {
+        foreach (i, ref b; batches)
+            if (b.id == id) return i;
+        return -1;
     }
 }
 
