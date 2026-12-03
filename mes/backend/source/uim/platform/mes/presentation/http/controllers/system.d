@@ -15,7 +15,7 @@ import uim.platform.mes.presentation.http.pipeline;
 
 @safe:
 
-/// Health, metrics, metadata, OpenAPI, launchpad overview and goods issue readiness.
+/// Health, metrics, metadata, OpenAPI, launchpad overview and completion readiness, batch genealogy and OEE.
 class SystemController {
     private Container c;
     private Json metadataCache;
@@ -38,13 +38,15 @@ class SystemController {
         router.get("/api/v1/openapi.json", api.open(&openApi));
         router.get("/api/v1/mes/overview", api.secured(&overview));
         router.get("/api/v1/mes/summary", api.secured(&overview));
-        router.get("/api/v1/mes/outbound-deliveries/:id/readiness", api.secured(&readiness));
+        router.get("/api/v1/mes/production-orders/:id/readiness", api.secured(&readiness));
+        router.get("/api/v1/mes/batches/:id/genealogy", api.secured(&genealogy));
+        router.get("/api/v1/mes/performance", api.secured(&performance));
     }
 
     private void health(ref ApiContext ctx) {
         auto healthy = c.store.healthy();
         auto j = Json.emptyObject;
-        j["service"] = "Extended Warehouse Management";
+        j["service"] = "Manufacturing Execution System";
         j["status"] = healthy ? "ok" : "degraded";
         j["storage"] = c.store.kind;
         j["auth"] = c.tokens.mode;
@@ -70,6 +72,18 @@ class SystemController {
 
     private void readiness(ref ApiContext ctx) {
         auto r = c.operations.readiness(ctx.principal, ctx.param("id"));
-        ctx.send(readinessView(r, c.operations.settings.allowPartialGoodsIssue));
+        ctx.send(readinessView(r, c.operations.settings.underdeliveryTolerance));
+    }
+
+    private void genealogy(ref ApiContext ctx) {
+        ctx.send(c.operations.genealogy(ctx.principal, ctx.param("id")));
+    }
+
+    /// OEE per work center for a day (?day=yyyy-mm-dd, default today).
+    private void performance(ref ApiContext ctx) {
+        requireScope(ctx.principal, Scope.Display);
+        auto day = ctx.query("day");
+        if (!isIsoDate(day)) day = c.clock.nowIso()[0 .. 10];
+        ctx.send(c.operations.performance(ctx.principal.tenantId, day));
     }
 }

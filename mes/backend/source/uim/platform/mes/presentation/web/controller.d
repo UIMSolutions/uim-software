@@ -29,7 +29,8 @@ import uim.platform.mes.presentation.web.session;
 /// A driving adapter like the REST API: it calls the same use cases with the principal of the
 /// signed-in user, whose JWT is kept in the server-side session.
 ///
-///   GET  /ui/                     overview (KPIs, alerts, due deliveries)
+///   GET  /ui/                     overview (KPIs, alerts, OEE, orders due with completion readiness)
+///   GET  /ui/help                 help topics
 ///   GET  /ui/login, POST /ui/login, POST /ui/logout
 ///   GET  /ui/<set>                list report (htmx: rows only)
 ///   GET  /ui/<set>/new            create form;  POST → create
@@ -52,7 +53,7 @@ class WebController {
         // Group the sidebar (stable: keeps the domain's order within a group).
         import std.algorithm.mutation : SwapStrategy;
         import std.algorithm.searching : countUntil;
-        static immutable groupOrder = ["Master Data", "Stock", "Processes"];
+        static immutable groupOrder = ["masterData", "execution", "quality"];
         navItems.sort!((a, b) => groupOrder.countUntil(a.group) < groupOrder.countUntil(b.group), SwapStrategy.stable);
     }
 
@@ -64,6 +65,7 @@ class WebController {
         router.post(basePath ~ "/login", &loginSubmit);
         router.post(basePath ~ "/logout", secured(&logout));
         router.get(basePath ~ "/", secured(&dashboard));
+        router.get(basePath ~ "/help", secured(&help));
         static foreach (T; BusinessEntities)
             registerEntity!T(router);
     }
@@ -125,13 +127,22 @@ class WebController {
         p.canApprove = w.principal.has(Scope.Approve);
         p.canAdmin = w.principal.has(Scope.Admin);
         p.csrf = sessions.csrf(req);
+        p.tr = translator(w.lang);
         sessions.takeFlash(req, p.flashType, p.flashText);
         immutable path = req.requestPath.toString;
         foreach (n; navItems) {
             n.active = path == n.href || (path.length > n.href.length && path[0 .. n.href.length + 1] == n.href ~ "/");
+            n.label = p.entity(n.href[basePath.length + 1 .. $]);
+            n.group = p.label("group." ~ n.group, n.group);
             p.nav ~= n;
         }
         return p;
+    }
+
+    /// Texts of the web UI in a language (ui*.properties, messages*.properties).
+    private Translator translator(string lang) {
+        auto messages = c.messages;
+        return (string key, string fallback, const(string)[] args) @safe => messages.textOr(lang, key, fallback, args);
     }
 
     private static void applyHeaders(HTTPServerResponse res) {
@@ -169,17 +180,18 @@ class WebController {
 
     private void renderError(ref WebRequest w, MesException e) {
         int status;
-        string title;
         final switch (e.kind) {
-        case ErrorKind.validation: status = 400; title = "Invalid request"; break;
-        case ErrorKind.unauthenticated: status = 401; title = "Not signed in"; break;
-        case ErrorKind.forbidden: status = 403; title = "Not authorized"; break;
-        case ErrorKind.notFound: status = 404; title = "Not found"; break;
-        case ErrorKind.conflict: status = 409; title = "Conflict"; break;
-        case ErrorKind.locked: status = 423; title = "Locked"; break;
-        case ErrorKind.unavailable: status = 500; title = "Something went wrong"; break;
+        case ErrorKind.validation: status = 400; break;
+        case ErrorKind.unauthenticated: status = 401; break;
+        case ErrorKind.forbidden: status = 403; break;
+        case ErrorKind.notFound: status = 404; break;
+        case ErrorKind.conflict: status = 409; break;
+        case ErrorKind.locked: status = 423; break;
+        case ErrorKind.unavailable: status = 500; break;
         }
         auto page = w.page;
+        if (page.tr is null) page.tr = translator(w.lang);
+        auto title = page.t("ui.error." ~ e.kind.to!string);
         if (!page.title.length) page.title = title;
         auto text = message(w.lang, e);
         w.res.statusCode = status;
@@ -204,7 +216,7 @@ class WebController {
         auto username = req.form.get("username", "").strip;
         auto next = req.form.get("next", "");
         if (!sessions.checkCsrf(req)) {
-            renderLogin(req, res, username, next, "Your sign-in form expired. Please try again.");
+            renderLogin(req, res, username, next, c.messages.text(sessions.language(req), "ui.formExpired"));
             return;
         }
         try {
@@ -219,8 +231,9 @@ class WebController {
 
     private void renderLogin(HTTPServerRequest req, HTTPServerResponse res, string username, string next, string error) {
         WebPage page;
-        page.title = "Sign in";
         page.lang = sessions.language(req);
+        page.tr = translator(page.lang);
+        page.title = page.t("ui.signIn");
         page.csrf = sessions.ensureCsrf(req, res);
         auto localLogin = c.tokens.canIssue;
         (() @trusted { res.render!("login.dt", page, username, next, error, localLogin); })();
@@ -246,64 +259,122 @@ class WebController {
 
     private void dashboard(ref WebRequest w) @trusted {
         auto o = c.overview.overview(w.principal);
+        auto page = w.page;
         DashboardView v;
 
         foreach (t; o["tiles"].byValue) {
             TileView tile;
             auto set = t["entitySet"].get!string;
-            tile.label = humanize(set);
+            tile.label = page.entity(set);
             tile.icon = tablerIcon(t["icon"].get!string);
             tile.href = basePath ~ "/" ~ set;
             tile.total = t["total"].get!long;
             foreach (string status, n; t["byStatus"])
-                tile.byStatus ~= StatusCount(status, humanize(status), n.get!long, statusColor(status));
+                tile.byStatus ~= StatusCount(status, page.value(status), n.get!long, statusColor(status));
             tile.byStatus.sort!((a, b) => a.count > b.count);
             v.tiles ~= tile;
         }
 
         auto a = o["alerts"];
-        AlertView alert(string key, string label, string icon, string color, string href) {
-            return AlertView(label, icon, a[key].get!long, color, basePath ~ href);
+        AlertView alert(string key, string icon, string color, string href) {
+            return AlertView(page.t("alert." ~ key), icon, a[key].get!long, color, basePath ~ href);
         }
         v.alerts = [
-            alert("openTasks", "Open warehouse tasks", "list-check", "blue", "/warehouse-tasks?status=open"),
-            alert("overdueInbound", "Overdue inbound deliveries", "truck-loading", "orange", "/inbound-deliveries"),
-            alert("overdueOutbound", "Overdue outbound deliveries", "truck-delivery", "red", "/outbound-deliveries"),
-            alert("blockedBins", "Blocked or inactive bins", "layout-grid", "orange", "/storage-bins"),
-            alert("restrictedStock", "Restricted stock", "lock", "red", "/stock-items?status=blocked"),
-            alert("expiringStock", "Stock expiring within 30 days", "calendar-due", "yellow", "/stock-items"),
-            alert("countsToPost", "Counts to post", "clipboard-check", "purple", "/physical-inventories?status=counted"),
-            alert("resourcesUnavailable", "Resources unavailable", "forklift", "secondary", "/resources"),
+            alert("overdueOrders", "calendar-due", "red", "/production-orders?status=inProcess"),
+            alert("ordersOnHold", "player-pause", "orange", "/production-orders?status=onHold"),
+            alert("activeOperations", "route", "blue", "/operations?status=active"),
+            alert("inspectionsToDecide", "microscope", "purple", "/quality-inspections?status=recorded"),
+            alert("openNonconformances", "alert-triangle", "red", "/nonconformances?status=open"),
+            alert("batchesOnHold", "tag", "yellow", "/batches?status=qualityHold"),
+            alert("openDowntimes", "clock-pause", "orange", "/downtime-events?status=open"),
+            alert("workCentersUnavailable", "building-factory-2", "secondary", "/work-centers?status=maintenance"),
         ];
 
-        auto u = o["utilization"];
-        v.storageBins = u["storageBins"].get!long;
-        v.occupiedBins = u["occupiedBins"].get!long;
-        v.occupancy = cast(long) u["occupancy"].to!double;
-        v.quants = u["quants"].get!long;
-        v.stockQuantity = formatNumber(u["stockQuantity"].to!double);
-        v.tasksConfirmedToday = u["tasksConfirmedToday"].get!long;
+        auto p = o["performance"];
+        long pct(Json j, string key) { return cast(long) (j[key].to!double + 0.5); }
+        v.oee = pct(p, "oee");
+        v.availability = pct(p, "availability");
+        v.performance = pct(p, "performance");
+        v.quality = pct(p, "quality");
+        v.firstPassYield = pct(p, "firstPassYield");
+        v.yieldToday = formatNumber(p["yield"].to!double);
+        v.scrapToday = formatNumber(p["scrap"].to!double);
+        v.downtimeMinutes = formatNumber(cast(long) p["downtimeMinutes"].to!double);
+        v.confirmationsToday = p["confirmationsToday"].get!long;
+        v.ordersInProcess = p["ordersInProcess"].get!long;
+        v.ordersCompletedToday = p["ordersCompletedToday"].get!long;
+        foreach (wc; p["workCenters"].byValue) {
+            WorkCenterOee x;
+            x.href = basePath ~ "/work-centers/" ~ urlEncode(wc["workCenterId"].get!string);
+            x.code = wc["workCenterCode"].get!string;
+            x.name = wc["name"].get!string;
+            x.status = page.value(wc["status"].get!string);
+            x.statusColor = statusColor(wc["status"].get!string);
+            x.availability = pct(wc, "availability");
+            x.performance = pct(wc, "performance");
+            x.quality = pct(wc, "quality");
+            x.oee = pct(wc, "oee");
+            v.workCenters ~= x;
+        }
 
-        foreach (d; o["deliveries"].byValue) {
-            DeliveryView dv;
-            dv.href = basePath ~ "/outbound-deliveries/" ~ d["id"].get!string;
-            dv.number = d["deliveryNumber"].get!string;
-            dv.customer = d["customer"].get!string;
-            dv.date = d["plannedGoodsIssueDate"].get!string;
-            dv.status = humanize(d["status"].get!string);
-            dv.statusColor = statusColor(d["status"].get!string);
+        string[string] materials;
+        foreach (m; options(w.principal, "materials")) materials[m.value] = m.label;
+        foreach (d; o["orders"].byValue) {
+            OrderView ov;
+            ov.href = basePath ~ "/production-orders/" ~ urlEncode(d["id"].get!string);
+            ov.number = d["orderNumber"].get!string;
+            auto mat = d["materialId"].get!string;
+            ov.material = materials.get(mat, mat);
+            ov.date = d["plannedEnd"].get!string;
+            ov.status = page.value(d["status"].get!string);
+            ov.statusColor = statusColor(d["status"].get!string);
+            ov.priority = page.value(d["priority"].get!string);
+            ov.priorityColor = statusColor(d["priority"].get!string);
+            ov.quantity = formatNumber(d["confirmedQuantity"].to!double) ~ " / "
+                ~ formatNumber(d["plannedQuantity"].to!double) ~ " " ~ d["unit"].get!string;
             auto r = d["readiness"];
-            dv.pickedPercent = cast(long) r["pickedPercent"].to!double;
-            dv.ready = r["ready"].get!bool;
-            dv.blockers = r["blockers"].byValue.map!(b => c.messages.text(w.lang, b.get!string)).join("; ");
-            v.deliveries ~= dv;
+            ov.confirmedPercent = min(100L, cast(long) r["confirmedPercent"].to!double);
+            ov.ready = r["ready"].get!bool;
+            string[] args;
+            foreach (x; r["messageArgs"].byValue) args ~= x.get!string;
+            ov.blockers = r["blockers"].byValue.map!(b => c.messages.text(w.lang, b.get!string, args)).join(" ");
+            v.orders ~= ov;
         }
         v.generatedAt = o["generatedAt"].get!string;
 
-        auto page = w.page;
-        page.title = "Overview";
-        page.pretitle = "Extended Warehouse Management";
+        page.title = page.t("ui.overview");
+        page.pretitle = page.t("app.title");
         w.res.render!("dashboard.dt", page, v);
+    }
+
+    // ------------------------------------------------------------------------------------------------------------
+    // Help
+    // ------------------------------------------------------------------------------------------------------------
+
+    private void help(ref WebRequest w) @trusted {
+        static immutable topics = [
+            ["gettingStarted", "rocket"], ["roles", "shield-lock"], ["masterData", "building-factory-2"],
+            ["orders", "clipboard-list"], ["execution", "route"], ["confirmations", "circle-check"],
+            ["downtime", "clock-pause"], ["quality", "microscope"], ["traceability", "tag"],
+            ["completion", "flag-check"], ["oee", "gauge"], ["api", "api"],
+        ];
+        auto page = w.page;
+        HelpTopic[] v;
+        foreach (t; topics) {
+            HelpTopic h;
+            h.id = t[0];
+            h.icon = t[1];
+            h.title = page.t("help." ~ t[0] ~ ".title");
+            foreach (i; 1 .. 10) {
+                auto text = page.label("help." ~ t[0] ~ ".p" ~ i.to!string, "");
+                if (!text.length) break;
+                h.paragraphs ~= text;
+            }
+            v ~= h;
+        }
+        page.title = page.t("ui.help");
+        page.pretitle = page.t("app.title");
+        w.res.render!("help.dt", page, v);
     }
 
     // ------------------------------------------------------------------------------------------------------------
@@ -329,7 +400,7 @@ class WebController {
 
         ListView v;
         v.entitySet = T.entitySet;
-        v.label = humanize(T.entitySet);
+        v.label = w.page.entity(T.entitySet);
         v.icon = tablerIcon(T.icon);
         v.basePath = path;
         v.search = q.search;
@@ -356,7 +427,7 @@ class WebController {
         foreach (f; meta["fields"].byValue)
             if (f["column"].get!bool) {
                 auto r = "ref" in f;
-                columns ~= ColumnView(f["name"].get!string, humanize(f["name"].get!string), f["type"].get!string,
+                columns ~= ColumnView(f["name"].get!string, w.page.field(f["name"].get!string), f["type"].get!string,
                     r ? r.get!string : "");
             }
         foreach (col; columns) {
@@ -385,8 +456,9 @@ class WebController {
                     cell.text = refLabels[col.refSet].get(raw, raw);
                     if (raw.length) cell.href = basePath ~ "/" ~ col.refSet ~ "/" ~ urlEncode(raw);
                 } else if (col.type == "enum") {
-                    cell.text = humanize(raw);
-                    if (col.name == "status" || col.name == "priority") cell.badge = statusColor(raw);
+                    cell.text = w.page.value(raw);
+                    if (col.name == "status" || col.name == "priority" || col.name == "severity")
+                        cell.badge = statusColor(raw);
                 } else if (col.type == "datetime" && raw.length >= 16) {
                     cell.text = raw[0 .. 10] ~ " " ~ raw[11 .. 16];
                 } else {
@@ -411,7 +483,7 @@ class WebController {
 
         auto page = w.page;
         page.title = v.label;
-        page.pretitle = navGroup(T.entitySet);
+        page.pretitle = page.label("group." ~ navGroup(T.entitySet), navGroup(T.entitySet));
         if (isHtmx(w.req))
             w.res.render!("list_rows.dt", page, v);
         else
@@ -438,8 +510,8 @@ class WebController {
         auto payload = formPayload(meta, w.req.form, isNew);
         try {
             T saved = isNew ? uc.create(w.principal, payload) : uc.update(w.principal, id, payload);
-            sessions.flash(w.req, "success", humanize(T.entitySet) ~ (isNew ? " created: " : " saved: ")
-                ~ objectLabel(meta, toJson(saved)));
+            sessions.flash(w.req, "success", w.page.t(isNew ? "ui.created" : "ui.saved", w.page.entityOne(T.entitySet),
+                objectLabel(meta, toJson(saved))));
             w.res.redirect(basePath ~ "/" ~ T.entitySet ~ "/" ~ urlEncode(saved.id));
         } catch (MesException e) {
             if (e.kind != ErrorKind.validation && e.kind != ErrorKind.conflict && e.kind != ErrorKind.locked)
@@ -475,25 +547,28 @@ class WebController {
 
         FormView v;
         v.entitySet = T.entitySet;
-        v.label = humanize(T.entitySet);
+        v.label = w.page.entity(T.entitySet);
         v.icon = tablerIcon(T.icon);
         v.basePath = basePath ~ "/" ~ T.entitySet;
         v.id = id;
         v.isNew = id.length == 0;
         v.action = v.basePath ~ "/" ~ (v.isNew ? "new" : urlEncode(id));
         v.editable = w.page.canEdit || (!v.isNew && w.page.canApprove);
-        v.heading = v.isNew ? "New " ~ singular(v.label) : objectLabel(meta, values);
+        v.heading = v.isNew ? w.page.t("ui.newObject", w.page.entityOne(T.entitySet)) : objectLabel(meta, values);
         if (auto s = "status" in values) {
-            v.status = humanize(jsonText(*s));
+            v.status = w.page.value(jsonText(*s));
             v.statusColor = statusColor(jsonText(*s));
         }
         v.fields = buildFields(meta, values, refOptions, false);
         foreach (ref f; v.fields) {
+            f.label = w.page.field(f.name);
             f.error = fieldErrors.get(f.name, "");
             if (!v.editable) f.readonly = true;
         }
         if (!v.isNew)
             v.systemFields = buildFields(meta, values, null, true);
+        foreach (ref f; v.systemFields)
+            f.label = w.page.field(f.name);
         v.errors = errors;
 
         auto page = w.page;
@@ -507,7 +582,8 @@ class WebController {
         auto item = uc.get(w.principal, id);
         try {
             uc.remove(w.principal, id);
-            sessions.flash(w.req, "success", humanize(T.entitySet) ~ " deleted: " ~ objectLabel(meta, toJson(item)));
+            sessions.flash(w.req, "success", w.page.t("ui.deleted", w.page.entityOne(T.entitySet),
+                objectLabel(meta, toJson(item))));
             w.res.redirect(basePath ~ "/" ~ T.entitySet);
         } catch (MesException e) {
             if (e.kind != ErrorKind.conflict && e.kind != ErrorKind.locked && e.kind != ErrorKind.validation)
@@ -536,12 +612,6 @@ class WebController {
                 return result;
             }
         return null;
-    }
-
-    private static string singular(string label) pure {
-        if (label.length > 3 && label[$ - 3 .. $] == "ies") return label[0 .. $ - 3] ~ "y";
-        if (label.length > 1 && label[$ - 1] == 's') return label[0 .. $ - 1];
-        return label;
     }
 }
 

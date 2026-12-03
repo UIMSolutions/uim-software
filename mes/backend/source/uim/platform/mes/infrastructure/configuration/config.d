@@ -42,17 +42,19 @@ struct AuthConfig {
     uint passwordIterations = 100_000;
     string adminUsername = "admin";
     string adminPassword;                /// bootstrap admin; generated and logged once when empty
-    string demoPassword;                 /// password of the demo users (clerk, supervisor, viewer); no demo users when empty
-    string xsappname = "mes";        /// XSUAA application name (scope prefix)
+    string demoPassword;                 /// password of the demo users (operator, supervisor, viewer); no demo users when empty
+    string xsappname = "mes";            /// XSUAA application name (scope prefix)
     string verificationKey;              /// XSUAA RS256 public key (PEM)
     string clientId;                     /// XSUAA client id (audience)
 }
 
-/// Warehouse process settings.
+/// Production process settings.
 struct OperationsConfig {
-    double overdeliveryTolerance = 10;   /// percent a goods receipt may exceed the expected quantity
-    bool allowPartialGoodsIssue;         /// goods issue of partly picked outbound deliveries
-    bool autoCreateTasks = true;         /// putaway tasks on goods receipt, picking tasks on picking start
+    double underdeliveryTolerance = 0;      /// percent below the planned quantity an order may still be completed
+    double overconfirmationTolerance = 10;  /// percent above the planned quantity an operation may be confirmed
+    bool autoCreateOperations = true;       /// default operation 0010 for orders released without routing
+    bool createOutputBatch = true;          /// output batch (quality hold) when an order is completed
+    bool autoNonconformance = true;         /// major nonconformance when an inspection is rejected
 }
 
 struct AppConfig {
@@ -119,9 +121,12 @@ private void applyFile(ref AppConfig c, Json j) {
         c.auth.verificationKey = str(*a, "verificationKey", c.auth.verificationKey);
     }
     if (auto o = "operations" in j) {
-        c.operations.overdeliveryTolerance = real_(*o, "overdeliveryTolerance", c.operations.overdeliveryTolerance);
-        c.operations.allowPartialGoodsIssue = flag(*o, "allowPartialGoodsIssue", c.operations.allowPartialGoodsIssue);
-        c.operations.autoCreateTasks = flag(*o, "autoCreateTasks", c.operations.autoCreateTasks);
+        c.operations.underdeliveryTolerance = real_(*o, "underdeliveryTolerance", c.operations.underdeliveryTolerance);
+        c.operations.overconfirmationTolerance = real_(*o, "overconfirmationTolerance",
+            c.operations.overconfirmationTolerance);
+        c.operations.autoCreateOperations = flag(*o, "autoCreateOperations", c.operations.autoCreateOperations);
+        c.operations.createOutputBatch = flag(*o, "createOutputBatch", c.operations.createOutputBatch);
+        c.operations.autoNonconformance = flag(*o, "autoNonconformance", c.operations.autoNonconformance);
     }
     if (auto s = "seed" in j) c.seedDemoData = flag(*s, "demoData", c.seedDemoData);
 }
@@ -151,9 +156,11 @@ private void applyEnv(ref AppConfig c, string[string] env) {
     if (auto v = get("MES_ADMIN_PASSWORD")) c.auth.adminPassword = v;
     if (auto v = get("MES_DEMO_PASSWORD")) c.auth.demoPassword = v;
     if (auto v = get("MES_SEED_DEMO")) c.seedDemoData = truthy(v);
-    if (auto v = get("MES_OVERDELIVERY_TOLERANCE")) c.operations.overdeliveryTolerance = v.to!double;
-    if (auto v = get("MES_PARTIAL_GOODS_ISSUE")) c.operations.allowPartialGoodsIssue = truthy(v);
-    if (auto v = get("MES_AUTO_TASKS")) c.operations.autoCreateTasks = truthy(v);
+    if (auto v = get("MES_UNDERDELIVERY_TOLERANCE")) c.operations.underdeliveryTolerance = v.to!double;
+    if (auto v = get("MES_OVERCONFIRMATION_TOLERANCE")) c.operations.overconfirmationTolerance = v.to!double;
+    if (auto v = get("MES_AUTO_OPERATIONS")) c.operations.autoCreateOperations = truthy(v);
+    if (auto v = get("MES_OUTPUT_BATCH")) c.operations.createOutputBatch = truthy(v);
+    if (auto v = get("MES_AUTO_NONCONFORMANCE")) c.operations.autoNonconformance = truthy(v);
 }
 
 /// SAP BTP bindings: xsuaa → JWT RS256, postgresql-db / mongodb → storage.
@@ -224,12 +231,13 @@ private string[] list(string v) {
 }
 
 unittest {
-    auto c = loadConfig(["MES_CONFIG": "does-not-exist.json", "PORT": "9000", "MES_STORAGE": "FILE", "MES_OVERDELIVERY_TOLERANCE": "5", "MES_PARTIAL_GOODS_ISSUE": "yes",
+    auto c = loadConfig(["MES_CONFIG": "does-not-exist.json", "PORT": "9000", "MES_STORAGE": "FILE", "MES_UNDERDELIVERY_TOLERANCE": "5",
+        "MES_AUTO_NONCONFORMANCE": "no",
         "VCAP_SERVICES": `{"xsuaa":[{"credentials":{"xsappname":"mes!t1","verificationkey":"KEY","clientid":"sb-mes"}}],
                            "postgresql-db":[{"credentials":{"uri":"postgres://u:p@h:5432/d"}}]}`]);
     assert(c.server.port == 9000);
-    assert(c.operations.overdeliveryTolerance == 5 && c.operations.allowPartialGoodsIssue);
-    assert(c.operations.autoCreateTasks);
+    assert(c.operations.underdeliveryTolerance == 5 && !c.operations.autoNonconformance);
+    assert(c.operations.autoCreateOperations && c.operations.overconfirmationTolerance == 10);
     assert(c.auth.mode == "xsuaa" && c.auth.xsappname == "mes!t1");
     assert(c.storage.type == "postgres");   // VCAP wins over env
     assert(c.storage.postgresUrl == "postgres://u:p@h:5432/d");

@@ -34,10 +34,10 @@ void bootstrapIdentities(Container c) {
         logInfo("Bootstrap administrator '%s' created", c.config.auth.adminUsername);
 
     if (c.config.auth.demoPassword.length) {
-        createUser(c, "clerk", "Warehouse Clerk", ["WarehouseClerk"], c.config.auth.demoPassword);
-        createUser(c, "supervisor", "Shift Supervisor", ["ShiftSupervisor"], c.config.auth.demoPassword);
-        createUser(c, "viewer", "Logistics Viewer", ["Viewer"], c.config.auth.demoPassword);
-        logInfo("Demo users clerk / supervisor / viewer created");
+        createUser(c, "operator", "Machine Operator", ["ProductionOperator"], c.config.auth.demoPassword);
+        createUser(c, "supervisor", "Production Supervisor", ["ProductionSupervisor"], c.config.auth.demoPassword);
+        createUser(c, "viewer", "Plant Viewer", ["Viewer"], c.config.auth.demoPassword);
+        logInfo("Demo users operator / supervisor / viewer created");
     }
 }
 

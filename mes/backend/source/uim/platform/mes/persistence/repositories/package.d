@@ -106,14 +106,14 @@ class DocumentUserRepository : IUserRepository {
 unittest {
     import uim.platform.mes.persistence.storages.memory : MemoryDocumentStore;
 
-    auto repo = new DocumentRepository!Warehouse(new MemoryDocumentStore);
-    Warehouse area;
+    auto repo = new DocumentRepository!WorkCenter(new MemoryDocumentStore);
+    WorkCenter area;
     area.id = "S1";
     area.tenantId = "t1";
-    area.name = "Hamburg DC";
+    area.name = "Assembly line 1";
     repo.save(area);
-    Warehouse found;
-    assert(repo.tryFind("t1", "S1", found) && found.name == "Hamburg DC");
+    WorkCenter found;
+    assert(repo.tryFind("t1", "S1", found) && found.name == "Assembly line 1");
     assert(!repo.tryFind("t2", "S1", found));    // tenant isolation
     assert(!repo.remove("t2", "S1"));
     assert(repo.remove("t1", "S1"));

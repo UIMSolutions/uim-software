@@ -27,7 +27,10 @@ struct NavItem {
     bool active;
 }
 
-/// Data every page shares: shell, user menu, navigation, CSRF token, flash message.
+/// Resolves an i18n key of the web UI: (key, fallback, placeholder values) → text.
+alias Translator = string delegate(string key, string fallback, const(string)[] args) @safe;
+
+/// Data every page shares: shell, user menu, navigation, CSRF token, flash message, translations.
 struct WebPage {
     string title;
     string pretitle;
@@ -43,9 +46,40 @@ struct WebPage {
     string flashType;   /// tabler alert color: success, danger, warning, info
     string flashText;
     NavItem[] nav;
+    Translator tr;
 
     bool authenticated() const {
         return userName.length > 0;
+    }
+
+    /// Text of a ui key ("ui.save") with {0}, {1}, … placeholders.
+    string t(string key, const(string)[] args...) {
+        return tr !is null ? tr(key, key, args.dup) : key;
+    }
+
+    /// Text of a key or the fallback when no catalog has it.
+    string label(string key, string fallback) {
+        return tr !is null ? tr(key, fallback, null) : fallback;
+    }
+
+    /// Label of a field ("plannedQuantity" → "Planned Quantity" / "Planmenge").
+    string field(string name) {
+        return label("field." ~ name, humanize(name));
+    }
+
+    /// Label of an enumeration value ("inProcess" → "In Process" / "In Bearbeitung").
+    string value(string v) {
+        return v.length ? label("value." ~ v, humanize(v)) : v;
+    }
+
+    /// Label of an entity set ("production-orders" → "Production Orders" / "Fertigungsaufträge").
+    string entity(string entitySet) {
+        return label("entity." ~ entitySet, humanize(entitySet));
+    }
+
+    /// Singular label of an entity set ("production-orders" → "Production Order").
+    string entityOne(string entitySet) {
+        return label("entity." ~ entitySet ~ ".one", singularOf(humanize(entitySet)));
     }
 }
 
@@ -168,38 +202,68 @@ struct AlertView {
     string href;
 }
 
-/// Outbound delivery due for goods issue.
-struct DeliveryView {
+/// Production order due, with its completion readiness.
+struct OrderView {
     string href;
     string number;
-    string customer;
+    string material;
     string date;
     string status;
     string statusColor;
-    long pickedPercent;
+    string priority;
+    string priorityColor;
+    string quantity;          /// "confirmed / planned unit"
+    long confirmedPercent;
     bool ready;
     string blockers;
+}
+
+/// OEE of one work center today.
+struct WorkCenterOee {
+    string href;
+    string code;
+    string name;
+    string status;
+    string statusColor;
+    long availability;
+    long performance;
+    long quality;
+    long oee;
 }
 
 /// Overview page.
 struct DashboardView {
     TileView[] tiles;
     AlertView[] alerts;
-    DeliveryView[] deliveries;
-    long storageBins;
-    long occupiedBins;
-    long occupancy;
-    long quants;
-    string stockQuantity;
-    long tasksConfirmedToday;
+    OrderView[] orders;
+    WorkCenterOee[] workCenters;
+    long oee;
+    long availability;
+    long performance;
+    long quality;
+    long firstPassYield;
+    string yieldToday;
+    string scrapToday;
+    long confirmationsToday;
+    long ordersInProcess;
+    long ordersCompletedToday;
+    string downtimeMinutes;
     string generatedAt;
+}
+
+/// Help topic (title and paragraphs).
+struct HelpTopic {
+    string id;
+    string icon;
+    string title;
+    string[] paragraphs;
 }
 
 // ----------------------------------------------------------------------------------------------------------------
 // Display helpers
 // ----------------------------------------------------------------------------------------------------------------
 
-/// "plannedGoodsIssueDate" → "Planned Goods Issue Date", "storage-bins" → "Storage Bins".
+/// "plannedQuantity" → "Planned Quantity", "work-centers" → "Work Centers".
 string humanize(string name) pure {
     auto r = appender!string;
     bool upperNext = true;
@@ -215,7 +279,7 @@ string humanize(string name) pure {
         upperNext = false;
     }
     auto s = r.data;
-    // "Id" suffix of reference fields reads better without it: "Warehouse Id" → "Warehouse".
+    // "Id" suffix of reference fields reads better without it: "Work Center Id" → "Work Center".
     if (s.length > 3 && s[$ - 3 .. $] == " Id")
         s = s[0 .. $ - 3];
     return s;
@@ -224,46 +288,53 @@ string humanize(string name) pure {
 /// Tabler icon for an entity (the domain declares SAP icons for the Fiori frontend).
 string tablerIcon(string sapIcon) pure {
     switch (sapIcon) {
-    case "sap-icon://factory": return "building-warehouse";
-    case "sap-icon://grid": return "layout-grid";
+    case "sap-icon://factory": return "building-factory-2";
     case "sap-icon://product": return "package";
-    case "sap-icon://inventory": return "stack-2";
-    case "sap-icon://tag": return "box";
-    case "sap-icon://inbox": return "truck-loading";
-    case "sap-icon://shipping-status": return "truck-delivery";
-    case "sap-icon://task": return "list-check";
-    case "sap-icon://machine": return "forklift";
-    case "sap-icon://checklist-item": return "clipboard-check";
+    case "sap-icon://documents": return "clipboard-list";
+    case "sap-icon://process": return "route";
+    case "sap-icon://accept": return "circle-check";
+    case "sap-icon://move": return "arrows-transfer-down";
+    case "sap-icon://tag": return "tag";
+    case "sap-icon://inspection": return "microscope";
+    case "sap-icon://quality-issue": return "alert-triangle";
+    case "sap-icon://lateness": return "clock-pause";
     default: return "file";
     }
 }
 
-/// Navigation group of an entity set.
+/// Navigation group (i18n key suffix "group.<key>") of an entity set.
 string navGroup(string entitySet) pure {
     switch (entitySet) {
-    case "warehouses", "storage-bins", "products", "resources": return "Master Data";
-    case "stock-items", "handling-units", "physical-inventories": return "Stock";
-    default: return "Processes";
+    case "work-centers", "materials": return "masterData";
+    case "quality-inspections", "nonconformances", "batches", "material-consumptions": return "quality";
+    default: return "execution";
     }
 }
 
 /// Tabler color of a status value.
 string statusColor(string status) pure {
     switch (status) {
-    case "active", "available", "unrestricted", "confirmed", "posted", "goodsIssued",
-        "putawayCompleted", "received", "stored", "shipped":
+    case "active", "released", "completed", "posted", "accepted", "closed":
         return "green";
-    case "blocked", "blockedPutaway", "blockedRemoval", "cancelled", "offline", "closed", "discontinued":
+    case "blocked", "cancelled", "rejected", "retired", "discontinued", "reversed", "critical":
         return "red";
-    case "qualityInspection", "maintenance", "inProcess", "picking", "unloading", "counted", "busy", "urgent":
+    case "onHold", "qualityHold", "maintenance", "inInspection", "underReview", "open", "major", "urgent":
         return "orange";
-    case "planned", "created", "open", "arrived", "inTransit", "high":
+    case "created", "queued", "planned", "recorded", "high":
         return "blue";
-    case "picked", "packed", "loaded":
+    case "inProcess", "dispositioned":
         return "cyan";
     default:
         return "secondary";
     }
+}
+
+/// "Production Orders" → "Production Order", "Batches" → "Batch", "Work Centers" → "Work Center".
+string singularOf(string label) pure {
+    if (label.length > 3 && label[$ - 3 .. $] == "ies") return label[0 .. $ - 3] ~ "y";
+    if (label.length > 4 && label[$ - 4 .. $] == "ches") return label[0 .. $ - 2];
+    if (label.length > 1 && label[$ - 1] == 's') return label[0 .. $ - 1];
+    return label;
 }
 
 /// Initials of a display name for the avatar.
@@ -303,11 +374,15 @@ string formatNumber(double d) pure {
 }
 
 unittest {
-    assert(humanize("plannedGoodsIssueDate") == "Planned Goods Issue Date");
-    assert(humanize("storage-bins") == "Storage Bins");
-    assert(humanize("warehouseId") == "Warehouse");
-    assert(statusColor("goodsIssued") == "green");
-    assert(initialsOf("Shift Supervisor") == "SS");
+    assert(humanize("plannedQuantity") == "Planned Quantity");
+    assert(humanize("work-centers") == "Work Centers");
+    assert(humanize("workCenterId") == "Work Center");
+    assert(statusColor("released") == "green");
+    assert(initialsOf("Production Supervisor") == "PS");
+    assert(singularOf("Batches") == "Batch" && singularOf("Quality Inspections") == "Quality Inspection");
+    assert(singularOf("Downtime Events") == "Downtime Event");
+    WebPage page;
+    assert(page.field("plannedQuantity") == "Planned Quantity" && page.t("ui.save") == "ui.save");
     assert(formatNumber(12) == "12" && formatNumber(12.5) == "12.5");
-    assert(tablerIcon("sap-icon://factory") == "building-warehouse");
+    assert(tablerIcon("sap-icon://factory") == "building-factory-2");
 }

@@ -9,19 +9,21 @@ import std.algorithm.searching : startsWith;
 import std.array : replace, split;
 import std.conv : to;
 import std.string : indexOf, strip, toLower;
-import uim.i18n : I18nCatalog, parseProperties;
+import uim.i18n : I18nCatalog, I18nMergeMode, parseProperties;
 
 @safe:
 
-/// Backend message catalogs (English, German) for localized API errors.
-/// The .properties files are embedded at compile time from data/i18n.
+/// Backend message catalogs (English, German): localized API errors (messages*.properties) and the texts of the
+/// server-side web UI (ui*.properties). The .properties files are embedded at compile time from data/i18n.
 class MessageCatalogs {
     private I18nCatalog[string] catalogs;
-    enum string fallback = "en";
+    enum string fallback_ = "en";
 
     this() {
         catalogs["en"] = parseProperties(cast(const(ubyte)[]) import("messages.properties"), "en");
         catalogs["de"] = parseProperties(cast(const(ubyte)[]) import("messages_de.properties"), "de");
+        catalogs["en"].merge(parseProperties(cast(const(ubyte)[]) import("ui.properties"), "en"), I18nMergeMode.keepExisting);
+        catalogs["de"].merge(parseProperties(cast(const(ubyte)[]) import("ui_de.properties"), "de"), I18nMergeMode.keepExisting);
     }
 
     string[] languages() const {
@@ -38,15 +40,20 @@ class MessageCatalogs {
             foreach (lang; languages)
                 if (tag.startsWith(lang)) return lang;
         }
-        return fallback;
+        return fallback_;
     }
 
     /// Text of a key with {0}, {1}, … placeholders replaced; falls back to English, then to the key.
     string text(string language, string key, const(string)[] args = null) const {
+        return textOr(language, key, key, args);
+    }
+
+    /// Text of a key; falls back to English, then to `fallback` (e.g. a humanized field name).
+    string textOr(string language, string key, string fallback, const(string)[] args = null) const {
         string message;
         if (auto c = language in catalogs) message = c.get(key);
-        if (!message.length) message = catalogs[fallback].get(key);
-        if (!message.length) message = key;
+        if (!message.length) message = catalogs[fallback_].get(key);
+        if (!message.length) message = fallback;
         foreach (i, a; args)
             message = message.replace("{" ~ i.to!string ~ "}", a);
         return message;
@@ -59,4 +66,6 @@ unittest {
     assert(m.negotiate("fr-FR") == "en");
     assert(m.text("de", "error.notFound", ["releases", "R1"]) != m.text("en", "error.notFound", ["releases", "R1"]));
     assert(m.text("de", "unknown.key") == "unknown.key");
+    assert(m.textOr("de", "field.unknownField", "Unknown Field") == "Unknown Field");
+    assert(m.text("de", "ui.signIn") == "Anmelden" && m.text("en", "ui.signIn") == "Sign in");
 }

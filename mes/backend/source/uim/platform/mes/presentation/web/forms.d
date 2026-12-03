@@ -96,7 +96,7 @@ Json formPayload(Json meta, const ref FormFields form, bool isNew) @trusted {
 }
 
 /// Label of an object in value helps and reference columns: its first mandatory column
-/// (e.g. the warehouse number), followed by its name or description when it has one.
+/// (e.g. the order number), followed by its name or description when it has one.
 string objectLabel(Json meta, Json item) @trusted {
     string primary;
     foreach (f; meta["fields"].byValue) {

@@ -9,6 +9,6 @@ public {
     import uim.platform.mes.application.usecases.manage_entities;
     import uim.platform.mes.application.usecases.authentication;
     import uim.platform.mes.application.usecases.manage_users;
-    import uim.platform.mes.application.usecases.warehouse_operations;
+    import uim.platform.mes.application.usecases.production_operations;
     import uim.platform.mes.application.usecases.overview;
 }

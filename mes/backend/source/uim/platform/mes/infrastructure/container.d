@@ -40,7 +40,7 @@ class Container {
 
     AuthenticationUseCase authentication;
     ManageUsersUseCase iam;
-    WarehouseOperationsUseCase operations;
+    ProductionOperationsUseCase operations;
     OverviewUseCase overview;
 
     static foreach (T; BusinessEntities) {
@@ -48,7 +48,7 @@ class Container {
         mixin("ManageEntitiesUseCase!" ~ T.stringof ~ " manage" ~ T.stringof ~ ";");
     }
 
-    /// Use case of an entity, e.g. container.useCase!WarehouseTask.
+    /// Use case of an entity, e.g. container.useCase!ProductionOrder.
     auto useCase(T)() {
         return mixin("manage" ~ T.stringof);
     }
@@ -136,62 +136,68 @@ Container buildContainer(AppConfig config, IDocumentStore store = null) {
     c.authentication = new AuthenticationUseCase(c.users, c.hasher, c.tokens, c.audit, c.clock, policy);
     c.iam = new ManageUsersUseCase(c.users, c.hasher, c.audit, c.clock, c.ids, policy);
 
-    // --- Warehouse processes: rules, derivations, goods issue gate -----------------------------
-    WarehouseSources src;
-    src.warehouses = c.repoWarehouse;
-    src.bins = c.repoStorageBin;
-    src.products = c.repoProduct;
-    src.stock = c.repoStockItem;
-    src.handlingUnits = c.repoHandlingUnit;
-    src.inbound = c.repoInboundDelivery;
-    src.outbound = c.repoOutboundDelivery;
-    src.tasks = c.repoWarehouseTask;
-    src.resources = c.repoResource;
-    src.counts = c.repoPhysicalInventory;
+    // --- Production processes: rules, derivations, completion gate -----------------------------
+    ProductionSources src;
+    src.workCenters = c.repoWorkCenter;
+    src.materials = c.repoMaterial;
+    src.orders = c.repoProductionOrder;
+    src.operations = c.repoOperation;
+    src.confirmations = c.repoProductionConfirmation;
+    src.consumptions = c.repoMaterialConsumption;
+    src.batches = c.repoBatch;
+    src.inspections = c.repoQualityInspection;
+    src.nonconformances = c.repoNonconformance;
+    src.downtimes = c.repoDowntimeEvent;
     OperationsPolicy ops;
-    ops.overdeliveryTolerance = config.operations.overdeliveryTolerance;
-    ops.allowPartialGoodsIssue = config.operations.allowPartialGoodsIssue;
-    ops.autoCreateTasks = config.operations.autoCreateTasks;
-    c.operations = new WarehouseOperationsUseCase(src, ops, c.clock, c.ids);
+    ops.underdeliveryTolerance = config.operations.underdeliveryTolerance;
+    ops.overconfirmationTolerance = config.operations.overconfirmationTolerance;
+    ops.autoCreateOperations = config.operations.autoCreateOperations;
+    ops.createOutputBatch = config.operations.createOutputBatch;
+    ops.autoNonconformance = config.operations.autoNonconformance;
+    c.operations = new ProductionOperationsUseCase(src, ops, c.clock, c.ids);
     auto o = c.operations;
 
-    // Objects of a blocked or closed warehouse are frozen; units default from the product master.
-    static foreach (T; BusinessEntities) {
-        static if (!is(T == Warehouse) && __traits(hasMember, T, "warehouseId"))
-            mixin("c.manage" ~ T.stringof).addRule((const ref Principal a, const ref T b, const ref T x) @safe =>
-                o.warehouseRule!T(a, b, x));
-        static if (__traits(hasMember, T, "productId") && __traits(hasMember, T, "unit"))
-            mixin("c.manage" ~ T.stringof).addDerivation((const ref Principal a, const ref T b, ref T x) @safe =>
-                o.unitDerivation!T(a, b, x));
-    }
-    c.manageWarehouse.addRule((const ref Principal a, const ref Warehouse b, const ref Warehouse x) @safe =>
-        o.uniqueRule!(Warehouse, "warehouseNumber")(a, b, x));
-    c.manageProduct.addRule((const ref Principal a, const ref Product b, const ref Product x) @safe =>
-        o.uniqueRule!(Product, "productNumber")(a, b, x));
-    c.manageStorageBin.addRule((const ref Principal a, const ref StorageBin b, const ref StorageBin x) @safe =>
-        o.uniqueRule!(StorageBin, "binCode", "warehouseId")(a, b, x));
-    c.manageStockItem.addRule((const ref Principal a, const ref StockItem b, const ref StockItem x) @safe =>
-        o.binWarehouseRule!(StockItem, "storageBinId")(a, b, x));
-    c.manageStockItem.addRule((const ref Principal a, const ref StockItem b, const ref StockItem x) @safe =>
-        o.stockRule(a, b, x));
-    c.manageHandlingUnit.addRule((const ref Principal a, const ref HandlingUnit b, const ref HandlingUnit x) @safe =>
-        o.binWarehouseRule!(HandlingUnit, "storageBinId")(a, b, x));
-    c.manageInboundDelivery.addRule((const ref Principal a, const ref InboundDelivery b, const ref InboundDelivery x) @safe =>
-        o.binWarehouseRule!(InboundDelivery, "doorBinId")(a, b, x));
-    c.manageInboundDelivery.addRule((const ref Principal a, const ref InboundDelivery b, const ref InboundDelivery x) @safe =>
-        o.inboundRule(a, b, x));
-    c.manageOutboundDelivery.addRule((const ref Principal a, const ref OutboundDelivery b, const ref OutboundDelivery x) @safe =>
-        o.binWarehouseRule!(OutboundDelivery, "stagingBinId")(a, b, x));
-    c.manageOutboundDelivery.addRule((const ref Principal a, const ref OutboundDelivery b, const ref OutboundDelivery x) @safe =>
-        o.outboundRule(a, b, x));
-    c.manageWarehouseTask.addRule((const ref Principal a, const ref WarehouseTask b, const ref WarehouseTask x) @safe =>
-        o.binWarehouseRule!(WarehouseTask, "sourceBinId", "destinationBinId")(a, b, x));
-    c.manageWarehouseTask.addRule((const ref Principal a, const ref WarehouseTask b, const ref WarehouseTask x) @safe =>
-        o.taskRule(a, b, x));
-    c.managePhysicalInventory.addRule((const ref Principal a, const ref PhysicalInventory b, const ref PhysicalInventory x) @safe =>
-        o.binWarehouseRule!(PhysicalInventory, "storageBinId")(a, b, x));
-    c.managePhysicalInventory.addDerivation((const ref Principal a, const ref PhysicalInventory b, ref PhysicalInventory x) @safe =>
-        o.bookQuantityDerivation(a, b, x));
+    // Units of measure default from the material master.
+    c.manageProductionOrder.addDerivation((const ref Principal a, const ref ProductionOrder b, ref ProductionOrder x) @safe =>
+        o.unitDerivation!ProductionOrder(a, b, x));
+    c.manageBatch.addDerivation((const ref Principal a, const ref Batch b, ref Batch x) @safe =>
+        o.unitDerivation!Batch(a, b, x));
+
+    // Unique business keys.
+    c.manageWorkCenter.addRule((const ref Principal a, const ref WorkCenter b, const ref WorkCenter x) @safe =>
+        o.uniqueRule!(WorkCenter, "workCenterCode")(a, b, x));
+    c.manageMaterial.addRule((const ref Principal a, const ref Material b, const ref Material x) @safe =>
+        o.uniqueRule!(Material, "materialNumber")(a, b, x));
+    c.manageProductionOrder.addRule((const ref Principal a, const ref ProductionOrder b, const ref ProductionOrder x) @safe =>
+        o.uniqueRule!(ProductionOrder, "orderNumber")(a, b, x));
+    c.manageOperation.addRule((const ref Principal a, const ref Operation b, const ref Operation x) @safe =>
+        o.uniqueRule!(Operation, "operationNumber", "productionOrderId")(a, b, x));
+    c.manageBatch.addRule((const ref Principal a, const ref Batch b, const ref Batch x) @safe =>
+        o.uniqueRule!(Batch, "batchNumber", "materialId")(a, b, x));
+
+    // Execution rules and system-determined values.
+    c.manageProductionOrder.addDerivation((const ref Principal a, const ref ProductionOrder b, ref ProductionOrder x) @safe =>
+        o.orderDerivation(a, b, x));
+    c.manageProductionOrder.addRule((const ref Principal a, const ref ProductionOrder b, const ref ProductionOrder x) @safe =>
+        o.orderRule(a, b, x));
+    c.manageOperation.addDerivation((const ref Principal a, const ref Operation b, ref Operation x) @safe =>
+        o.operationDerivation(a, b, x));
+    c.manageOperation.addRule((const ref Principal a, const ref Operation b, const ref Operation x) @safe =>
+        o.operationRule(a, b, x));
+    c.manageProductionConfirmation.addDerivation((const ref Principal a, const ref ProductionConfirmation b,
+        ref ProductionConfirmation x) @safe => o.confirmationDerivation(a, b, x));
+    c.manageProductionConfirmation.addRule((const ref Principal a, const ref ProductionConfirmation b,
+        const ref ProductionConfirmation x) @safe => o.confirmationRule(a, b, x));
+    c.manageMaterialConsumption.addDerivation((const ref Principal a, const ref MaterialConsumption b,
+        ref MaterialConsumption x) @safe => o.consumptionDerivation(a, b, x));
+    c.manageMaterialConsumption.addRule((const ref Principal a, const ref MaterialConsumption b,
+        const ref MaterialConsumption x) @safe => o.consumptionRule(a, b, x));
+    c.manageQualityInspection.addDerivation((const ref Principal a, const ref QualityInspection b,
+        ref QualityInspection x) @safe => o.inspectionDerivation(a, b, x));
+    c.manageNonconformance.addDerivation((const ref Principal a, const ref Nonconformance b, ref Nonconformance x) @safe =>
+        o.nonconformanceDerivation(a, b, x));
+    c.manageDowntimeEvent.addDerivation((const ref Principal a, const ref DowntimeEvent b, ref DowntimeEvent x) @safe =>
+        o.downtimeDerivation(a, b, x));
 
     c.overview = new OverviewUseCase(kpis, src, c.operations, c.clock);
 
@@ -199,44 +205,64 @@ Container buildContainer(AppConfig config, IDocumentStore store = null) {
     return c;
 }
 
-/// Warehouse events with follow-up postings and the execution / ERP systems.
+/// Production events with follow-up postings and the ERP integration.
 private void wireIntegrations(Container c) {
     auto gateway = c.integration;
     auto o = c.operations;
 
-    // Goods receipt: stock into the door bin, putaway tasks (putaway strategy), GR to SAP S/4HANA.
-    c.events.subscribe("inbound-deliveries.", (DomainEvent e) @safe {
-        if (e.topic == "inbound-deliveries.deleted" || !e.enteredStatus("received"))
+    // Release: default operation for orders without routing. Completion: output batch, order confirmation to S/4.
+    c.events.subscribe("production-orders.", (DomainEvent e) @safe {
+        if (e.topic == "production-orders.deleted")
             return;
-        o.postGoodsReceipt(fromRecord!InboundDelivery(e.payload));
-        gateway.trigger("s4-goods-receipt", e.tenantId, e.payload);
+        if (e.enteredStatus("released"))
+            o.createDefaultOperation(fromRecord!ProductionOrder(e.payload));
+        if (e.enteredStatus("completed")) {
+            o.createOutputBatch(fromRecord!ProductionOrder(e.payload));
+            gateway.trigger("s4-goods-receipt", e.tenantId, e.payload);
+        }
     });
 
-    // Picking start: FIFO picking tasks. Goods issue: stock leaves the warehouse, HUs shipped, GI to SAP S/4HANA.
-    c.events.subscribe("outbound-deliveries.", (DomainEvent e) @safe {
-        if (e.topic == "outbound-deliveries.deleted")
-            return;
-        if (e.enteredStatus("picking"))
-            o.createPickingTasks(fromRecord!OutboundDelivery(e.payload));
-        if (e.enteredStatus("goodsIssued")) {
-            o.postGoodsIssue(fromRecord!OutboundDelivery(e.payload));
+    // Operation start moves the order to in process; completion, cancellation and deletion re-compute it.
+    c.events.subscribe("operations.", (DomainEvent e) @safe {
+        auto op = fromRecord!Operation(e.payload);
+        if (e.topic != "operations.deleted" && e.enteredStatus("active"))
+            o.operationStarted(op);
+        else
+            o.operationChanged(op);
+    });
+
+    // Confirmations roll up to operation and order and are reported to SAP S/4HANA (also reversals).
+    // Deleting a posted confirmation removes it from the roll-up like a reversal.
+    c.events.subscribe("production-confirmations.", (DomainEvent e) @safe {
+        auto conf = fromRecord!ProductionConfirmation(e.payload);
+        if (e.topic == "production-confirmations.deleted") {
+            conf.status = ConfirmationStatus.reversed;
+            o.postConfirmation(conf);
+        } else if (e.enteredStatus("posted") || e.enteredStatus("reversed")) {
+            o.postConfirmation(conf);
+            gateway.trigger("s4-production-confirmation", e.tenantId, e.payload);
+        }
+    });
+
+    // Consumptions reduce the batch (goods issue to the order); reversals and deleted postings return it.
+    c.events.subscribe("material-consumptions.", (DomainEvent e) @safe {
+        auto k = fromRecord!MaterialConsumption(e.payload);
+        if (e.topic == "material-consumptions.deleted") {
+            if (k.status == ConsumptionStatus.posted) o.postConsumption(k, true);
+        } else if (e.enteredStatus("posted")) {
+            o.postConsumption(k, false);
+            gateway.trigger("s4-goods-issue", e.tenantId, e.payload);
+        } else if (e.enteredStatus("reversed")) {
+            o.postConsumption(k, true);
             gateway.trigger("s4-goods-issue", e.tenantId, e.payload);
         }
     });
 
-    // Task confirmation posts the stock movement and advances the deliveries.
-    c.events.subscribe("warehouse-tasks.", (DomainEvent e) @safe {
-        if (e.topic != "warehouse-tasks.deleted" && e.enteredStatus("confirmed"))
-            o.postTaskConfirmation(fromRecord!WarehouseTask(e.payload));
-    });
-
-    // Posted physical inventory: book stock := counted stock, difference to SAP S/4HANA.
-    c.events.subscribe("physical-inventories.", (DomainEvent e) @safe {
-        if (e.topic == "physical-inventories.deleted" || !e.enteredStatus("posted"))
+    // Rejected inspection: blocked batch, major nonconformance, quality notification to SAP S/4HANA.
+    c.events.subscribe("quality-inspections.", (DomainEvent e) @safe {
+        if (e.topic == "quality-inspections.deleted" || !e.enteredStatus("rejected"))
             return;
-        auto count = fromRecord!PhysicalInventory(e.payload);
-        o.postInventoryCount(count);
-        if (count.countedQuantity != count.bookQuantity)
-            gateway.trigger("s4-inventory-difference", e.tenantId, e.payload);
+        o.postRejection(fromRecord!QualityInspection(e.payload));
+        gateway.trigger("s4-quality-notification", e.tenantId, e.payload);
     });
 }

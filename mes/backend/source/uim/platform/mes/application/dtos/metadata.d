@@ -86,22 +86,22 @@ private template fieldIndex(T, string name) {
 }
 
 unittest {
-    auto m = entityMetadata!Warehouse();
-    assert(m["entitySet"].get!string == "warehouses");
-    assert(m["path"].get!string == "/api/v1/mes/warehouses");
-    bool sawCountry, sawEnum;
+    auto m = entityMetadata!WorkCenter();
+    assert(m["entitySet"].get!string == "work-centers");
+    assert(m["path"].get!string == "/api/v1/mes/work-centers");
+    bool sawKey, sawEnum;
     foreach (f; m["fields"].byValue) {
-        if (f["name"].get!string == "country")
-            sawCountry = f["length"].get!long == 2;
+        if (f["name"].get!string == "workCenterCode")
+            sawKey = f["required"].get!bool;
         if (f["name"].get!string == "status")
-            sawEnum = f["default"].get!string == "planned" && f["values"].length == 4;
+            sawEnum = f["default"].get!string == "active" && f["values"].length == 4;
     }
-    assert(sawCountry && sawEnum);
+    assert(sawKey && sawEnum);
 
-    auto t = entityMetadata!WarehouseTask();
+    auto t = entityMetadata!ProductionConfirmation();
     bool sawRef;
     foreach (f; t["fields"].byValue)
-        if (f["name"].get!string == "sourceBinId")
-            sawRef = f["ref"].get!string == "storage-bins" && !f["required"].get!bool;
+        if (f["name"].get!string == "productionOrderId")
+            sawRef = f["ref"].get!string == "production-orders" && !f["required"].get!bool;
     assert(sawRef);
 }

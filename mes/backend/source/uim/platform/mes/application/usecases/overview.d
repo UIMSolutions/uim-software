@@ -10,7 +10,7 @@ import std.array : array;
 import std.conv : to;
 import vibe.data.json : Json;
 import uim.platform.mes.application.services;
-import uim.platform.mes.application.usecases.warehouse_operations;
+import uim.platform.mes.application.usecases.production_operations;
 import uim.platform.mes.domain;
 import uim.platform.mes.ports;
 
@@ -23,15 +23,15 @@ struct KpiSource {
     size_t[string] delegate(const ref Principal actor) @safe statusCounts;
 }
 
-/// Launchpad overview (warehouse monitor): tile KPIs, exceptions that need attention, bin occupancy,
-/// today's task throughput and the goods issue readiness of the next outbound deliveries.
+/// Launchpad overview (shop floor monitor): tile KPIs, exceptions that need attention, today's output and
+/// OEE, and the completion readiness of the next orders due.
 class OverviewUseCase {
     private KpiSource[] tiles;
-    private WarehouseSources src;
-    private WarehouseOperationsUseCase operations;
+    private ProductionSources src;
+    private ProductionOperationsUseCase operations;
     private IClock clock;
 
-    this(KpiSource[] tiles, WarehouseSources src, WarehouseOperationsUseCase operations, IClock clock) {
+    this(KpiSource[] tiles, ProductionSources src, ProductionOperationsUseCase operations, IClock clock) {
         this.tiles = tiles;
         this.src = src;
         this.operations = operations;
@@ -61,64 +61,63 @@ class OverviewUseCase {
 
         immutable nowIso = clock.nowIso();
         immutable today = nowIso[0 .. 10];
-        immutable in30Days = clock.iso(clock.nowUnix() + 30 * 86_400)[0 .. 10];
-        auto tasks = src.tasks.findAll(tenant);
-        auto stock = src.stock.findAll(tenant);
-        auto bins = src.bins.findAll(tenant);
+        auto orders = src.orders.findAll(tenant);
+        auto operationsList = src.operations.findAll(tenant);
+        auto inspections = src.inspections.findAll(tenant);
+        auto confirmations = src.confirmations.findAll(tenant);
 
         auto alerts = Json.emptyObject;
-        alerts["openTasks"] = cast(long) tasks.count!(t => t.status == TaskStatus.open || t.status == TaskStatus.inProcess);
-        alerts["overdueInbound"] = cast(long) src.inbound.findAll(tenant).count!(d => d.expectedDate.length
-            && d.expectedDate < today && [InboundStatus.planned, InboundStatus.arrived, InboundStatus.unloading].canFind(d.status));
-        alerts["overdueOutbound"] = cast(long) src.outbound.findAll(tenant).count!(d => d.plannedGoodsIssueDate.length
-            && d.plannedGoodsIssueDate < today && d.status != OutboundStatus.goodsIssued && d.status != OutboundStatus.cancelled);
-        alerts["blockedBins"] = cast(long) bins.count!(b => b.status != BinStatus.available);
-        alerts["restrictedStock"] = cast(long) stock.count!(s => s.status == StockStatus.qualityInspection
-            || s.status == StockStatus.blocked);
-        alerts["expiringStock"] = cast(long) stock.count!(s => s.bestBeforeDate.length && s.bestBeforeDate <= in30Days);
-        alerts["countsToPost"] = cast(long) src.counts.findAll(tenant).count!(c => c.status == CountStatus.counted);
-        alerts["resourcesUnavailable"] = cast(long) src.resources.findAll(tenant)
-            .count!(r => r.status == ResourceStatus.offline || r.status == ResourceStatus.maintenance);
+        alerts["overdueOrders"] = cast(long) orders.count!(o => o.plannedEnd.length && o.plannedEnd < today
+            && [OrderStatus.created, OrderStatus.released, OrderStatus.inProcess, OrderStatus.onHold].canFind(o.status));
+        alerts["ordersOnHold"] = cast(long) orders.count!(o => o.status == OrderStatus.onHold);
+        alerts["activeOperations"] = cast(long) operationsList.count!(o => o.status == OperationStatus.active);
+        alerts["inspectionsToDecide"] = cast(long) inspections.count!(q => q.status == InspectionStatus.recorded);
+        alerts["openNonconformances"] = cast(long) src.nonconformances.findAll(tenant)
+            .count!(n => n.status == NonconformanceStatus.open || n.status == NonconformanceStatus.underReview);
+        alerts["batchesOnHold"] = cast(long) src.batches.findAll(tenant).count!(b => b.status == BatchStatus.qualityHold);
+        alerts["openDowntimes"] = cast(long) src.downtimes.findAll(tenant).count!(d => d.status == DowntimeStatus.open);
+        alerts["workCentersUnavailable"] = cast(long) src.workCenters.findAll(tenant)
+            .count!(w => w.status == WorkCenterStatus.maintenance || w.status == WorkCenterStatus.blocked);
 
-        // Bin occupancy (storage bins only: staging areas and doors are transit zones).
-        auto utilization = Json.emptyObject;
-        long storageBins, occupied;
-        double quantity = 0;
-        foreach (ref b; bins) {
-            if (b.category == BinCategory.staging || b.category == BinCategory.door) continue;
-            storageBins++;
-            if (StockLedger.binQuantity(stock, b.id) > 0) occupied++;
+        // Today's output, first pass yield (inspections decided today) and OEE.
+        auto performance = operations.performance(tenant, today);
+        long decided, accepted;
+        foreach (ref q; inspections) {
+            if (q.decisionAt.length < 10 || q.decisionAt[0 .. 10] != today) continue;
+            decided++;
+            if (q.status == InspectionStatus.accepted && q.withinTolerance) accepted++;
         }
-        foreach (ref s; stock) quantity += s.quantity;
-        utilization["storageBins"] = storageBins;
-        utilization["occupiedBins"] = occupied;
-        utilization["occupancy"] = storageBins ? 100.0 * occupied / storageBins : 0.0;
-        utilization["quants"] = cast(long) stock.length;
-        utilization["stockQuantity"] = quantity;
-        utilization["tasksConfirmedToday"] = cast(long) tasks.count!(t => t.status == TaskStatus.confirmed
-            && t.confirmedAt.length >= 10 && t.confirmedAt[0 .. 10] == today);
+        performance["confirmationsToday"] = cast(long) confirmations.count!(c => c.status == ConfirmationStatus.posted
+            && c.postedAt.length >= 10 && c.postedAt[0 .. 10] == today);
+        performance["firstPassYield"] = decided ? 100.0 * accepted / decided : 100.0;
+        performance["ordersInProcess"] = cast(long) orders.count!(o => o.status == OrderStatus.inProcess);
+        performance["ordersCompletedToday"] = cast(long) orders.count!(o => o.actualEnd.length >= 10
+            && o.actualEnd[0 .. 10] == today);
 
-        auto due = src.outbound.findAll(tenant)
-            .filter!(d => d.status != OutboundStatus.goodsIssued && d.status != OutboundStatus.cancelled).array;
-        due.sort!((a, b) => a.plannedGoodsIssueDate != b.plannedGoodsIssueDate
-            ? a.plannedGoodsIssueDate < b.plannedGoodsIssueDate : a.deliveryNumber < b.deliveryNumber);
-        auto deliveries = Json.emptyArray;
-        foreach (d; due.length > 5 ? due[0 .. 5] : due) {
+        auto due = orders.filter!(o => [OrderStatus.released, OrderStatus.inProcess, OrderStatus.onHold].canFind(o.status))
+            .array;
+        due.sort!((a, b) => a.plannedEnd != b.plannedEnd ? a.plannedEnd < b.plannedEnd : a.orderNumber < b.orderNumber);
+        auto next = Json.emptyArray;
+        foreach (o; due.length > 5 ? due[0 .. 5] : due) {
             auto j = Json.emptyObject;
-            j["id"] = d.id;
-            j["deliveryNumber"] = d.deliveryNumber;
-            j["customer"] = d.customer;
-            j["plannedGoodsIssueDate"] = d.plannedGoodsIssueDate;
-            j["status"] = d.status.to!string;
-            j["readiness"] = readinessView(operations.evaluate(d), operations.settings.allowPartialGoodsIssue);
-            deliveries ~= j;
+            j["id"] = o.id;
+            j["orderNumber"] = o.orderNumber;
+            j["materialId"] = o.materialId;
+            j["plannedQuantity"] = o.plannedQuantity;
+            j["confirmedQuantity"] = o.confirmedQuantity;
+            j["unit"] = o.unit;
+            j["plannedEnd"] = o.plannedEnd;
+            j["priority"] = o.priority.to!string;
+            j["status"] = o.status.to!string;
+            j["readiness"] = readinessView(operations.evaluate(o), operations.settings.underdeliveryTolerance);
+            next ~= j;
         }
 
         auto j = Json.emptyObject;
         j["tiles"] = tileArr;
         j["alerts"] = alerts;
-        j["utilization"] = utilization;
-        j["deliveries"] = deliveries;
+        j["performance"] = performance;
+        j["orders"] = next;
         j["generatedAt"] = nowIso;
         return j;
     }

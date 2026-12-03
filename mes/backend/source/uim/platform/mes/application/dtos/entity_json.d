@@ -217,31 +217,31 @@ private bool decodeValue(F)(Json j, ref F target) {
 unittest {
     import vibe.data.json : parseJsonString;
 
-    WarehouseTask t;
-    auto errors = applyJson(t, parseJsonString(`{"id":"X","productId":"PRD-1","quantity":"120",
-        "processType":"picking","priority":"bogus","sourceBinId":3.5}`));
+    ProductionOrder t;
+    auto errors = applyJson(t, parseJsonString(`{"id":"X","materialId":"MAT-1","plannedQuantity":"120",
+        "status":"released","priority":"bogus","workCenterId":3.5}`));
     assert(t.id == "");                 // system field ignored
-    assert(t.productId == "PRD-1");
-    assert(t.quantity == 120);
-    assert(t.processType == ProcessType.picking);
+    assert(t.materialId == "MAT-1");
+    assert(t.plannedQuantity == 120);
+    assert(t.status == OrderStatus.released);
     assert(errors.length == 1);         // priority (3.5 is converted to a string)
-    assert(t.sourceBinId == "3.5");
+    assert(t.workCenterId == "3.5");
 
     auto j = toJson(t);
-    assert(j["processType"].get!string == "picking");
-    auto back = fromRecord!WarehouseTask(j);
+    assert(j["status"].get!string == "released");
+    auto back = fromRecord!ProductionOrder(j);
     assert(back == t);
 
-    Product p;
-    assert(applyJson(p, parseJsonString(`{"grossWeightKg":40.5,"batchManaged":"yes","shelfLifeDays":365,"status":"blocked"}`)).length == 0);
-    assert(p.grossWeightKg == 40.5 && p.batchManaged && p.shelfLifeDays == 365 && p.status == ProductStatus.blocked);
+    Material p;
+    assert(applyJson(p, parseJsonString(`{"scrapAllowancePercent":2.5,"batchManaged":"no","shelfLifeDays":365,"status":"blocked"}`)).length == 0);
+    assert(p.scrapAllowancePercent == 2.5 && !p.batchManaged && p.shelfLifeDays == 365 && p.status == MaterialStatus.blocked);
 
-    PhysicalInventory c;
-    applyJson(c, parseJsonString(`{"bookQuantity":99}`));
-    assert(c.bookQuantity == 0);        // system-determined
+    ProductionConfirmation c;
+    applyJson(c, parseJsonString(`{"postedBy":"mallory"}`));
+    assert(c.postedBy == "");           // system-determined
 
     User u;
-    applyJson(u, parseJsonString(`{"roles":"Viewer, WarehouseClerk"}`), true);
-    assert(u.roles == ["Viewer", "WarehouseClerk"]);
+    applyJson(u, parseJsonString(`{"roles":"Viewer, ProductionOperator"}`), true);
+    assert(u.roles == ["Viewer", "ProductionOperator"]);
     assert(fromRecord!User(toJson(u)).roles == u.roles);
 }
