@@ -159,7 +159,7 @@ unittest {
     p.userId = "USR-1";
     p.username = "planner";
     p.tenantId = "t1";
-    p.roles = ["Planner"];
+    p.roles = ["WarehouseClerk"];
     p.scopes = [Scope.Display, Scope.Edit];
     auto t = svc.issue(p);
     auto back = svc.verify(t.token);

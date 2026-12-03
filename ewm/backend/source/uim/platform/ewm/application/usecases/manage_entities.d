@@ -19,9 +19,13 @@ import uim.platform.ewm.ports;
 
 @safe:
 
-/// Cross-aggregate business rule checked before an entity is saved (e.g. the S&OP consensus gate).
+/// Cross-aggregate business rule checked before an entity is saved (e.g. the goods issue gate).
 /// `before` is T.init for new objects. Throw an EwmException to reject the change.
 alias EntityRule(T) = void delegate(const ref Principal actor, const ref T before, const ref T after) @safe;
+
+/// Derivation of system-determined values before validation (e.g. the book quantity of a count,
+/// the unit of measure from the product master). `before` is T.init for new objects.
+alias EntityDerivation(T) = void delegate(const ref Principal actor, const ref T before, ref T after) @safe;
 
 /// Generic interactor for the business entities: list report, object page, create, change, delete.
 /// Enforces authorization, tenant isolation, validation, referential integrity, lifecycle rules,
@@ -29,6 +33,7 @@ alias EntityRule(T) = void delegate(const ref Principal actor, const ref T befor
 class ManageEntitiesUseCase(T) : IManageEntities!T if (isEntity!T) {
     private IRepository!T repo;
     private EntityRule!T[] rules;
+    private EntityDerivation!T[] derivations;
     private ReferenceRegistry references;
     private IClock clock;
     private IIdGenerator ids;
@@ -45,6 +50,11 @@ class ManageEntitiesUseCase(T) : IManageEntities!T if (isEntity!T) {
     /// Registers a cross-aggregate rule (composition root).
     void addRule(EntityRule!T rule) {
         rules ~= rule;
+    }
+
+    /// Registers a derivation (composition root).
+    void addDerivation(EntityDerivation!T derivation) {
+        derivations ~= derivation;
     }
 
     Page!T list(const ref Principal actor, ListQuery query) {
@@ -112,8 +122,9 @@ class ManageEntitiesUseCase(T) : IManageEntities!T if (isEntity!T) {
 
         // Authorization of the lifecycle step first, then the data.
         StatusPolicy.checkInitial(item, actor);
-        verify(item, errors);
         const T none = T.init;
+        foreach (d; derivations) d(actor, none, item);
+        verify(item, errors);
         applyLifecycleStamps(item, none, actor, item.createdAt);
         foreach (rule; rules) rule(actor, none, item);
         repo.save(item);
@@ -140,6 +151,7 @@ class ManageEntitiesUseCase(T) : IManageEntities!T if (isEntity!T) {
         item.modifiedBy = actor.username;
         item.modifiedAt = clock.nowIso();
         StatusPolicy.check(before, item, actor);
+        foreach (d; derivations) d(actor, before, item);
         verify(item, errors);
         applyLifecycleStamps(item, before, actor, item.modifiedAt);
         foreach (rule; rules) rule(actor, before, item);

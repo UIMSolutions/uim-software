@@ -15,7 +15,7 @@ import uim.platform.ewm.presentation.http.pipeline;
 
 @safe:
 
-/// Health, metrics, metadata, OpenAPI, launchpad overview and S&OP cycle readiness.
+/// Health, metrics, metadata, OpenAPI, launchpad overview and goods issue readiness.
 class SystemController {
     private Container c;
     private Json metadataCache;
@@ -38,13 +38,13 @@ class SystemController {
         router.get("/api/v1/openapi.json", api.open(&openApi));
         router.get("/api/v1/ewm/overview", api.secured(&overview));
         router.get("/api/v1/ewm/summary", api.secured(&overview));
-        router.get("/api/v1/ewm/sop-cycles/:id/readiness", api.secured(&readiness));
+        router.get("/api/v1/ewm/outbound-deliveries/:id/readiness", api.secured(&readiness));
     }
 
     private void health(ref ApiContext ctx) {
         auto healthy = c.store.healthy();
         auto j = Json.emptyObject;
-        j["service"] = "Integrated Business Planning";
+        j["service"] = "Extended Warehouse Management";
         j["status"] = healthy ? "ok" : "degraded";
         j["storage"] = c.store.kind;
         j["auth"] = c.tokens.mode;
@@ -69,7 +69,7 @@ class SystemController {
     }
 
     private void readiness(ref ApiContext ctx) {
-        auto r = c.sopReadiness.readiness(ctx.principal, ctx.param("id"));
-        ctx.send(readinessView(r, c.sopReadiness.minCoverage));
+        auto r = c.operations.readiness(ctx.principal, ctx.param("id"));
+        ctx.send(readinessView(r, c.operations.settings.allowPartialGoodsIssue));
     }
 }

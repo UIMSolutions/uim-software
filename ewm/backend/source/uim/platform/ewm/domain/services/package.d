@@ -8,6 +8,7 @@ module uim.platform.ewm.domain.services;
 public {
     import uim.platform.ewm.domain.services.validator;
     import uim.platform.ewm.domain.services.status_policy;
-    import uim.platform.ewm.domain.services.consensus_gate;
+    import uim.platform.ewm.domain.services.stock_ledger;
+    import uim.platform.ewm.domain.services.goods_issue_gate;
     import uim.platform.ewm.domain.services.lifecycle_stamps;
 }

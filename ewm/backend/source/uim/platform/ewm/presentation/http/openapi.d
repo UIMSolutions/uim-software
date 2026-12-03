@@ -15,8 +15,8 @@ import uim.platform.ewm.domain;
 Json buildOpenApi() {
     auto doc = parseJsonString(`{
       "openapi": "3.0.3",
-      "info": {"title": "Integrated Business Planning API", "version": "1.0.0",
-               "description": "Planning areas, S&OP cycles, demand, supply, inventory and response plans, what-if scenarios and collaboration workspaces with S&OP consensus gate. Authenticate with POST /api/v1/auth/login and send the token as 'Authorization: Bearer <token>'."},
+      "info": {"title": "Extended Warehouse Management API", "version": "1.0.0",
+               "description": "Warehouses, storage bins, products, stock, handling units, inbound and outbound deliveries, warehouse tasks, resources and physical inventory with putaway / FIFO stock removal strategies and goods issue gate. Authenticate with POST /api/v1/auth/login and send the token as 'Authorization: Bearer <token>'."},
       "servers": [{"url": "/"}],
       "components": {
         "securitySchemes": {"bearerAuth": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"}},
@@ -25,9 +25,9 @@ Json buildOpenApi() {
             "code": {"type": "string"}, "message": {"type": "string"}, "status": {"type": "integer"},
             "details": {"type": "array", "items": {"type": "object", "properties": {"field": {"type": "string"}, "message": {"type": "string"}}}}}}}},
           "Login": {"type": "object", "required": ["username", "password"], "properties": {"username": {"type": "string"}, "password": {"type": "string", "format": "password"}}},
-          "Readiness": {"type": "object", "properties": {"demandPlans": {"type": "integer"}, "approvedDemandPlans": {"type": "integer"},
-            "totalDemand": {"type": "number"}, "totalSupply": {"type": "number"}, "supplyCoverage": {"type": "number"}, "minCoverage": {"type": "number"},
-            "capacityOverloads": {"type": "integer"}, "stockRisks": {"type": "integer"}, "openWorkspaces": {"type": "integer"},
+          "Readiness": {"type": "object", "properties": {"tasks": {"type": "integer"}, "openTasks": {"type": "integer"},
+            "requested": {"type": "number"}, "picked": {"type": "number"}, "pickedPercent": {"type": "number"},
+            "handlingUnits": {"type": "integer"}, "unpackedHandlingUnits": {"type": "integer"}, "allowPartial": {"type": "boolean"},
             "ready": {"type": "boolean"}, "blockers": {"type": "array", "items": {"type": "string"}}, "warnings": {"type": "array", "items": {"type": "string"}}}},
           "Token": {"type": "object", "properties": {"access_token": {"type": "string"}, "token_type": {"type": "string"}, "expires_in": {"type": "integer"}}}
         }
@@ -49,10 +49,10 @@ Json buildOpenApi() {
                                    "delete": {"tags": ["IAM"], "summary": "Delete user", "responses": {"204": {"description": "Deleted"}}}},
         "/api/v1/iam/roles": {"get": {"tags": ["IAM"], "summary": "Role catalog", "responses": {"200": {"description": "Roles"}}}},
         "/api/v1/iam/audit": {"get": {"tags": ["IAM"], "summary": "Security audit log", "responses": {"200": {"description": "Events"}}}},
-        "/api/v1/ewm/overview": {"get": {"tags": ["Launchpad"], "summary": "KPIs, attention items, forecast accuracy, open S&OP cycles", "responses": {"200": {"description": "Overview"}}}},
-        "/api/v1/ewm/summary": {"get": {"tags": ["Launchpad"], "summary": "Portfolio summary (alias of /overview)", "responses": {"200": {"description": "Overview"}}}},
-        "/api/v1/ewm/sop-cycles/{id}/readiness": {"parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}],
-          "get": {"tags": ["S&OP"], "summary": "Consensus gate evaluation of an S&OP cycle", "responses": {"200": {"description": "Readiness",
+        "/api/v1/ewm/overview": {"get": {"tags": ["Launchpad"], "summary": "KPIs, exceptions, bin occupancy, task throughput, next outbound deliveries", "responses": {"200": {"description": "Overview"}}}},
+        "/api/v1/ewm/summary": {"get": {"tags": ["Launchpad"], "summary": "Warehouse summary (alias of /overview)", "responses": {"200": {"description": "Overview"}}}},
+        "/api/v1/ewm/outbound-deliveries/{id}/readiness": {"parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}],
+          "get": {"tags": ["Outbound"], "summary": "Goods issue gate evaluation of an outbound delivery", "responses": {"200": {"description": "Readiness",
             "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Readiness"}}}}, "404": {"description": "Not found"}}}},
         "/api/v1/ewm/$metadata": {"get": {"tags": ["Metadata"], "summary": "Entity metadata", "security": [], "responses": {"200": {"description": "Metadata"}}}},
         "/api/v1/health": {"get": {"tags": ["System"], "summary": "Health", "security": [], "responses": {"200": {"description": "OK"}, "503": {"description": "Storage unavailable"}}}}

@@ -29,7 +29,7 @@ class SystemClock : IClock {
     }
 }
 
-/// Readable, collision-resistant business keys, e.g. "DMP-7F3A9C21".
+/// Readable, collision-resistant business keys, e.g. "WT-7F3A9C21".
 class PrefixedIdGenerator : IIdGenerator {
     string next(string entitySet) {
         return prefixOf(entitySet) ~ "-" ~ randomHex(4).toUpper;
@@ -37,14 +37,16 @@ class PrefixedIdGenerator : IIdGenerator {
 
     static string prefixOf(string entitySet) pure {
         switch (entitySet) {
-        case "planning-areas": return "PA";
-        case "sop-cycles": return "SOP";
-        case "demand-plans": return "DMP";
-        case "supply-plans": return "SUP";
-        case "inventory-plans": return "INV";
-        case "response-plans": return "RSP";
-        case "scenarios": return "SCN";
-        case "workspaces": return "COL";
+        case "warehouses": return "WH";
+        case "storage-bins": return "BIN";
+        case "products": return "PRD";
+        case "stock-items": return "STK";
+        case "handling-units": return "HU";
+        case "inbound-deliveries": return "IBD";
+        case "outbound-deliveries": return "OBD";
+        case "warehouse-tasks": return "WT";
+        case "resources": return "RES";
+        case "physical-inventories": return "PI";
         case "users": return "USR";
         default: return entitySet.length >= 3 ? entitySet[0 .. 3].toUpper : "OBJ";
         }
@@ -54,6 +56,6 @@ class PrefixedIdGenerator : IIdGenerator {
 unittest {
     auto clock = new SystemClock;
     assert(clock.iso(0) == "1970-01-01T00:00:00Z");
-    auto id = new PrefixedIdGenerator().next("demand-plans");
-    assert(id.length == 12 && id[0 .. 4] == "DMP-");
+    auto id = new PrefixedIdGenerator().next("warehouse-tasks");
+    assert(id.length == 11 && id[0 .. 3] == "WT-");
 }

@@ -46,43 +46,54 @@ FieldError[] validateEntity(T)(const ref T value) if (isEntity!T) {
         }
     }}
 
-    // Periods and horizons
-    static if (__traits(hasMember, T, "periodStart") && __traits(hasMember, T, "periodEnd")) {
-        if (value.periodStart.length && value.periodEnd.length && value.periodEnd < value.periodStart)
-            errors ~= FieldError("periodEnd", "validation.endBeforeStart");
+    static if (is(T == Warehouse)) {
+        if (value.warehouseNumber.length && !isWarehouseNumber(value.warehouseNumber))
+            errors ~= FieldError("warehouseNumber", "validation.warehouseNumber");
     }
-    static if (is(T == PlanningArea)) {
-        if (value.horizonStart.length && value.horizonEnd.length && value.horizonEnd < value.horizonStart)
-            errors ~= FieldError("horizonEnd", "validation.endBeforeStart");
+    static if (is(T == StockItem)) {
+        if (value.goodsReceiptDate.length && value.bestBeforeDate.length && value.bestBeforeDate < value.goodsReceiptDate)
+            errors ~= FieldError("bestBeforeDate", "validation.endBeforeStart");
     }
-    static if (is(T == SopCycle)) {
-        if (value.cyclePeriod.length && !isPeriod(value.cyclePeriod))
-            errors ~= FieldError("cyclePeriod", "validation.period");
+    static if (is(T == HandlingUnit)) {
+        if (value.maxWeightKg > 0 && value.grossWeightKg > value.maxWeightKg)
+            errors ~= FieldError("grossWeightKg", "validation.overweight", [value.maxWeightKg.to!string]);
     }
-    // A plan can only be signed off with a consensus quantity.
-    static if (is(T == DemandPlan)) {
-        if ((value.status == PlanStatus.approved || value.status == PlanStatus.released) && value.consensusQuantity <= 0)
-            errors ~= FieldError("consensusQuantity", "validation.consensusRequired");
+    // A goods receipt needs a received quantity.
+    static if (is(T == InboundDelivery)) {
+        if ((value.status == InboundStatus.received || value.status == InboundStatus.putawayCompleted)
+                && value.receivedQuantity <= 0)
+            errors ~= FieldError("receivedQuantity", "validation.receivedQuantityRequired");
     }
-    static if (is(T == InventoryPlan)) {
-        if (value.targetStock > 0 && value.safetyStock > value.targetStock)
-            errors ~= FieldError("safetyStock", "validation.safetyAboveTarget");
+    static if (is(T == OutboundDelivery)) {
+        if (value.requestedQuantity > 0 && value.pickedQuantity > value.requestedQuantity)
+            errors ~= FieldError("pickedQuantity", "validation.overpick");
     }
-    // Order confirmation must match the status: full, partial or none.
-    static if (is(T == ResponsePlan)) {
-        if (value.confirmedQuantity > value.requestedQuantity)
+    // Source and destination bins follow from the process type.
+    static if (is(T == WarehouseTask)) {
+        if (value.quantity <= 0)
+            errors ~= FieldError("quantity", "validation.positive");
+        final switch (value.processType) {
+        case ProcessType.putaway:
+            if (!value.destinationBinId.length) errors ~= FieldError("destinationBinId", "validation.required");
+            break;
+        case ProcessType.picking:
+            if (!value.sourceBinId.length) errors ~= FieldError("sourceBinId", "validation.required");
+            break;
+        case ProcessType.replenishment, ProcessType.internalMove:
+            if (!value.sourceBinId.length) errors ~= FieldError("sourceBinId", "validation.required");
+            if (!value.destinationBinId.length) errors ~= FieldError("destinationBinId", "validation.required");
+            break;
+        }
+        if (value.sourceBinId.length && value.sourceBinId == value.destinationBinId)
+            errors ~= FieldError("destinationBinId", "validation.sameBin");
+        if (value.confirmedQuantity > value.quantity)
             errors ~= FieldError("confirmedQuantity", "validation.overConfirmation");
-        else if (value.status == ResponseStatus.confirmed
-                && (value.requestedQuantity <= 0 || value.confirmedQuantity != value.requestedQuantity))
-            errors ~= FieldError("confirmedQuantity", "validation.fullConfirmation");
-        else if (value.status == ResponseStatus.partiallyConfirmed
-                && (value.confirmedQuantity <= 0 || value.confirmedQuantity >= value.requestedQuantity))
-            errors ~= FieldError("confirmedQuantity", "validation.partialConfirmation");
     }
-    static if (is(T == Workspace)) {
-        if ((value.status == WorkspaceStatus.agreed || value.status == WorkspaceStatus.closed)
-                && value.decision.strip.length == 0)
-            errors ~= FieldError("decision", "validation.decisionRequired");
+    // Inventory differences must be explained before they are posted.
+    static if (is(T == PhysicalInventory)) {
+        if (value.status == CountStatus.posted && value.countedQuantity != value.bookQuantity
+                && value.differenceReason.strip.length == 0)
+            errors ~= FieldError("differenceReason", "validation.reasonRequired");
     }
     return errors;
 }
@@ -106,63 +117,77 @@ bool isIsoDate(string s) pure nothrow {
     return month >= 1 && month <= 12 && day >= 1 && day <= 31;
 }
 
-/// yyyy-mm planning period.
-bool isPeriod(string s) pure nothrow {
-    if (s.length != 7 || s[4] != '-')
+/// Warehouse number: four characters A-Z / 0-9.
+bool isWarehouseNumber(string s) pure nothrow {
+    if (s.length != 4)
         return false;
-    foreach (i, c; s)
-        if (i != 4 && !c.isDigit)
+    foreach (c; s)
+        if (!(c.isDigit || c.isUpper))
             return false;
-    immutable month = (s[5] - '0') * 10 + (s[6] - '0');
-    return month >= 1 && month <= 12;
+    return true;
 }
 
 unittest {
-    DemandPlan plan;
-    auto errors = validateEntity(plan);
-    assert(errors.length == 3); // name, planningAreaId, productId
-    plan.name = "Coffee EU";
-    plan.planningAreaId = "PA-1";
-    plan.productId = "FG-100";
-    plan.periodStart = "2027-02-01";
-    plan.periodEnd = "2027-01-31";
-    plan.status = PlanStatus.approved;
-    errors = validateEntity(plan);
-    assert(errors.length == 2 && errors[0].field == "periodEnd" && errors[1].field == "consensusQuantity");
+    WarehouseTask task;
+    auto errors = validateEntity(task);
+    assert(errors.length == 4); // warehouseId, productId, quantity, destinationBinId (putaway)
+    task.warehouseId = "WH-1";
+    task.productId = "PRD-1";
+    task.quantity = 10;
+    task.processType = ProcessType.internalMove;
+    task.sourceBinId = "BIN-1";
+    task.destinationBinId = "BIN-1";
+    task.confirmedQuantity = 12;
+    errors = validateEntity(task);
+    assert(errors.length == 2 && errors[0].messageKey == "validation.sameBin"
+        && errors[1].messageKey == "validation.overConfirmation");
+    task.destinationBinId = "BIN-2";
+    task.confirmedQuantity = 10;
+    assert(validateEntity(task).length == 0);
 
-    ResponsePlan order;
-    order.orderNumber = "SO-1";
-    order.planningAreaId = "PA-1";
-    order.productId = "FG-100";
-    order.requestedQuantity = 100;
-    order.confirmedQuantity = 60;
-    order.status = ResponseStatus.confirmed;
-    errors = validateEntity(order);
-    assert(errors.length == 1 && errors[0].messageKey == "validation.fullConfirmation");
-    order.status = ResponseStatus.partiallyConfirmed;
-    assert(validateEntity(order).length == 0);
-    order.confirmedQuantity = 120;
-    assert(validateEntity(order)[0].messageKey == "validation.overConfirmation");
+    Warehouse wh;
+    wh.warehouseNumber = "17x0";
+    wh.name = "Hamburg";
+    wh.country = "de";
+    errors = validateEntity(wh);
+    assert(errors.length == 2 && errors[0].field == "warehouseNumber" && errors[1].field == "country");
+    wh.warehouseNumber = "1710";
+    wh.country = "DE";
+    assert(validateEntity(wh).length == 0);
 
-    SopCycle cycle;
-    cycle.name = "December";
-    cycle.planningAreaId = "PA-1";
-    cycle.cyclePeriod = "2026-13";
-    assert(validateEntity(cycle)[0].messageKey == "validation.period");
+    InboundDelivery inbound;
+    inbound.deliveryNumber = "ASN-1";
+    inbound.warehouseId = "WH-1";
+    inbound.status = InboundStatus.received;
+    assert(validateEntity(inbound)[0].messageKey == "validation.receivedQuantityRequired");
 
-    Workspace w;
-    w.title = "Supplier allocation";
-    w.planningAreaId = "PA-1";
-    w.status = WorkspaceStatus.agreed;
-    assert(validateEntity(w)[0].field == "decision");
+    PhysicalInventory count;
+    count.warehouseId = "WH-1";
+    count.storageBinId = "BIN-1";
+    count.productId = "PRD-1";
+    count.bookQuantity = 10;
+    count.countedQuantity = 8;
+    count.status = CountStatus.posted;
+    assert(validateEntity(count)[0].field == "differenceReason");
+    count.differenceReason = "damaged";
+    assert(validateEntity(count).length == 0);
 
-    PlanningArea area;
-    area.code = "EU";
-    area.name = "Europe";
-    area.currency = "eur";
-    assert(validateEntity(area).length == 1);
+    HandlingUnit hu;
+    hu.huNumber = "340012345678901234";
+    hu.warehouseId = "WH-1";
+    hu.maxWeightKg = 1000;
+    hu.grossWeightKg = 1200;
+    assert(validateEntity(hu)[0].messageKey == "validation.overweight");
+
+    StorageBin bin;
+    bin.binCode = "0010-01";
+    bin.warehouseId = "WH-1";
+    bin.lastCountDate = "2026-02-30";   // plausible enough for the cheap check
+    assert(validateEntity(bin).length == 0);
+    bin.lastCountDate = "2026-13-01";
+    assert(validateEntity(bin)[0].messageKey == "validation.date");
 
     assert(isIsoDate("2026-12-03"));
     assert(!isIsoDate("2026-13-03"));
-    assert(isPeriod("2026-12") && !isPeriod("2026-1"));
+    assert(isWarehouseNumber("1710") && isWarehouseNumber("EWM1") && !isWarehouseNumber("171"));
 }

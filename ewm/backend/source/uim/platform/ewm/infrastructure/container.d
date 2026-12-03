@@ -40,7 +40,7 @@ class Container {
 
     AuthenticationUseCase authentication;
     ManageUsersUseCase iam;
-    SopReadinessUseCase sopReadiness;
+    WarehouseOperationsUseCase operations;
     OverviewUseCase overview;
 
     static foreach (T; BusinessEntities) {
@@ -48,7 +48,7 @@ class Container {
         mixin("ManageEntitiesUseCase!" ~ T.stringof ~ " manage" ~ T.stringof ~ ";");
     }
 
-    /// Use case of an entity, e.g. container.useCase!DemandPlan.
+    /// Use case of an entity, e.g. container.useCase!WarehouseTask.
     auto useCase(T)() {
         return mixin("manage" ~ T.stringof);
     }
@@ -136,88 +136,109 @@ Container buildContainer(AppConfig config, IDocumentStore store = null) {
     c.authentication = new AuthenticationUseCase(c.users, c.hasher, c.tokens, c.audit, c.clock, policy);
     c.iam = new ManageUsersUseCase(c.users, c.hasher, c.audit, c.clock, c.ids, policy);
 
-    // --- S&OP process: consensus gate, supply sign-off, planning area lock -----------------
-    ConsensusGate gate;
-    gate.minCoverage = config.planning.minSupplyCoverage;
-    PlanningSources planning;
-    planning.cycles = c.repoSopCycle;
-    planning.demand = c.repoDemandPlan;
-    planning.supply = c.repoSupplyPlan;
-    planning.inventory = c.repoInventoryPlan;
-    planning.workspaces = c.repoWorkspace;
-    c.sopReadiness = new SopReadinessUseCase(planning, gate);
-    auto readiness = c.sopReadiness;
-    c.manageSopCycle.addRule((const ref Principal a, const ref SopCycle b, const ref SopCycle x) @safe =>
-        readiness.cycleRule(a, b, x));
-    c.manageSupplyPlan.addRule((const ref Principal a, const ref SupplyPlan b, const ref SupplyPlan x) @safe =>
-        readiness.supplyRule(a, b, x));
+    // --- Warehouse processes: rules, derivations, goods issue gate -----------------------------
+    WarehouseSources src;
+    src.warehouses = c.repoWarehouse;
+    src.bins = c.repoStorageBin;
+    src.products = c.repoProduct;
+    src.stock = c.repoStockItem;
+    src.handlingUnits = c.repoHandlingUnit;
+    src.inbound = c.repoInboundDelivery;
+    src.outbound = c.repoOutboundDelivery;
+    src.tasks = c.repoWarehouseTask;
+    src.resources = c.repoResource;
+    src.counts = c.repoPhysicalInventory;
+    OperationsPolicy ops;
+    ops.overdeliveryTolerance = config.operations.overdeliveryTolerance;
+    ops.allowPartialGoodsIssue = config.operations.allowPartialGoodsIssue;
+    ops.autoCreateTasks = config.operations.autoCreateTasks;
+    c.operations = new WarehouseOperationsUseCase(src, ops, c.clock, c.ids);
+    auto o = c.operations;
 
-    // Plans of a locked or retired planning area are frozen.
-    auto areas = c.repoPlanningArea;
+    // Objects of a blocked or closed warehouse are frozen; units default from the product master.
     static foreach (T; BusinessEntities) {
-        static if (!is(T == PlanningArea) && __traits(hasMember, T, "planningAreaId"))
+        static if (!is(T == Warehouse) && __traits(hasMember, T, "warehouseId"))
             mixin("c.manage" ~ T.stringof).addRule((const ref Principal a, const ref T b, const ref T x) @safe =>
-                readiness.areaRule!T(a, b, x, areas));
+                o.warehouseRule!T(a, b, x));
+        static if (__traits(hasMember, T, "productId") && __traits(hasMember, T, "unit"))
+            mixin("c.manage" ~ T.stringof).addDerivation((const ref Principal a, const ref T b, ref T x) @safe =>
+                o.unitDerivation!T(a, b, x));
     }
+    c.manageWarehouse.addRule((const ref Principal a, const ref Warehouse b, const ref Warehouse x) @safe =>
+        o.uniqueRule!(Warehouse, "warehouseNumber")(a, b, x));
+    c.manageProduct.addRule((const ref Principal a, const ref Product b, const ref Product x) @safe =>
+        o.uniqueRule!(Product, "productNumber")(a, b, x));
+    c.manageStorageBin.addRule((const ref Principal a, const ref StorageBin b, const ref StorageBin x) @safe =>
+        o.uniqueRule!(StorageBin, "binCode", "warehouseId")(a, b, x));
+    c.manageStockItem.addRule((const ref Principal a, const ref StockItem b, const ref StockItem x) @safe =>
+        o.binWarehouseRule!(StockItem, "storageBinId")(a, b, x));
+    c.manageStockItem.addRule((const ref Principal a, const ref StockItem b, const ref StockItem x) @safe =>
+        o.stockRule(a, b, x));
+    c.manageHandlingUnit.addRule((const ref Principal a, const ref HandlingUnit b, const ref HandlingUnit x) @safe =>
+        o.binWarehouseRule!(HandlingUnit, "storageBinId")(a, b, x));
+    c.manageInboundDelivery.addRule((const ref Principal a, const ref InboundDelivery b, const ref InboundDelivery x) @safe =>
+        o.binWarehouseRule!(InboundDelivery, "doorBinId")(a, b, x));
+    c.manageInboundDelivery.addRule((const ref Principal a, const ref InboundDelivery b, const ref InboundDelivery x) @safe =>
+        o.inboundRule(a, b, x));
+    c.manageOutboundDelivery.addRule((const ref Principal a, const ref OutboundDelivery b, const ref OutboundDelivery x) @safe =>
+        o.binWarehouseRule!(OutboundDelivery, "stagingBinId")(a, b, x));
+    c.manageOutboundDelivery.addRule((const ref Principal a, const ref OutboundDelivery b, const ref OutboundDelivery x) @safe =>
+        o.outboundRule(a, b, x));
+    c.manageWarehouseTask.addRule((const ref Principal a, const ref WarehouseTask b, const ref WarehouseTask x) @safe =>
+        o.binWarehouseRule!(WarehouseTask, "sourceBinId", "destinationBinId")(a, b, x));
+    c.manageWarehouseTask.addRule((const ref Principal a, const ref WarehouseTask b, const ref WarehouseTask x) @safe =>
+        o.taskRule(a, b, x));
+    c.managePhysicalInventory.addRule((const ref Principal a, const ref PhysicalInventory b, const ref PhysicalInventory x) @safe =>
+        o.binWarehouseRule!(PhysicalInventory, "storageBinId")(a, b, x));
+    c.managePhysicalInventory.addRule((const ref Principal a, const ref PhysicalInventory b, const ref PhysicalInventory x) @safe =>
+        o.countRule(a, b, x));
+    c.managePhysicalInventory.addDerivation((const ref Principal a, const ref PhysicalInventory b, ref PhysicalInventory x) @safe =>
+        o.bookQuantityDerivation(a, b, x));
 
-    OverviewSources sources;
-    sources.planning = planning;
-    sources.responses = c.repoResponsePlan;
-    sources.scenarios = c.repoScenario;
-    c.overview = new OverviewUseCase(kpis, sources, c.sopReadiness, c.clock);
+    c.overview = new OverviewUseCase(kpis, src, c.operations, c.clock);
 
     wireIntegrations(c);
     return c;
 }
 
-/// Planning events with follow-up actions: plan bookkeeping and the execution systems.
+/// Warehouse events with follow-up postings and the execution / ERP systems.
 private void wireIntegrations(Container c) {
     auto gateway = c.integration;
-    auto demand = c.repoDemandPlan;
-    auto supply = c.repoSupplyPlan;
-    auto clock = c.clock;
+    auto o = c.operations;
 
-    // Executive sign-off: the approved plans of the cycle are released to execution (SAP S/4HANA).
-    c.events.subscribe("sop-cycles.updated", (DomainEvent e) @safe {
-        if (!e.enteredStatus("closed"))
+    // Goods receipt: stock into the door bin, putaway tasks (putaway strategy), GR to SAP S/4HANA.
+    c.events.subscribe("inbound-deliveries.", (DomainEvent e) @safe {
+        if (e.topic == "inbound-deliveries.deleted" || !e.enteredStatus("received"))
             return;
-        string[] released;
-        foreach (d; demand.findAll(e.tenantId)) {
-            if (d.sopCycleId != e.entityId || d.status != PlanStatus.approved)
-                continue;
-            d.status = PlanStatus.released;
-            d.modifiedBy = "system";
-            d.modifiedAt = clock.nowIso();
-            demand.save(d);
-            released ~= d.id;
+        o.postGoodsReceipt(fromRecord!InboundDelivery(e.payload));
+        gateway.trigger("s4-goods-receipt", e.tenantId, e.payload);
+    });
+
+    // Picking start: FIFO picking tasks. Goods issue: stock leaves the warehouse, HUs shipped, GI to SAP S/4HANA.
+    c.events.subscribe("outbound-deliveries.", (DomainEvent e) @safe {
+        if (e.topic == "outbound-deliveries.deleted")
+            return;
+        if (e.enteredStatus("picking"))
+            o.createPickingTasks(fromRecord!OutboundDelivery(e.payload));
+        if (e.enteredStatus("goodsIssued")) {
+            o.postGoodsIssue(fromRecord!OutboundDelivery(e.payload));
+            gateway.trigger("s4-goods-issue", e.tenantId, e.payload);
         }
-        foreach (s; supply.findAll(e.tenantId)) {
-            import std.algorithm.searching : canFind;
-            if (s.status != PlanStatus.approved || !released.canFind(s.demandPlanId))
-                continue;
-            s.status = PlanStatus.released;
-            s.modifiedBy = "system";
-            s.modifiedAt = clock.nowIso();
-            supply.save(s);
-        }
-        gateway.trigger("s4-plan-release", e.tenantId, e.payload);
     });
 
-    // A demand plan released on its own is handed over individually.
-    c.events.subscribe("demand-plans.updated", (DomainEvent e) @safe {
-        if (e.enteredStatus("released"))
-            gateway.trigger("s4-demand-release", e.tenantId, e.payload);
+    // Task confirmation posts the stock movement and advances the deliveries.
+    c.events.subscribe("warehouse-tasks.", (DomainEvent e) @safe {
+        if (e.topic != "warehouse-tasks.deleted" && e.enteredStatus("confirmed"))
+            o.postTaskConfirmation(fromRecord!WarehouseTask(e.payload));
     });
 
-    // Confirmed orders are written back to the sales order in SAP S/4HANA.
-    c.events.subscribe("response-plans.", (DomainEvent e) @safe {
-        if (e.topic != "response-plans.deleted" && (e.enteredStatus("confirmed") || e.enteredStatus("partiallyConfirmed")))
-            gateway.trigger("s4-order-confirmation", e.tenantId, e.payload);
-    });
-
-    // Adopted scenarios are published to analytics.
-    c.events.subscribe("scenarios.updated", (DomainEvent e) @safe {
-        if (e.enteredStatus("adopted"))
-            gateway.trigger("analytics-sync", e.tenantId, e.payload);
+    // Posted physical inventory: book stock := counted stock, difference to SAP S/4HANA.
+    c.events.subscribe("physical-inventories.", (DomainEvent e) @safe {
+        if (e.topic == "physical-inventories.deleted" || !e.enteredStatus("posted"))
+            return;
+        auto count = fromRecord!PhysicalInventory(e.payload);
+        o.postInventoryCount(count);
+        if (count.countedQuantity != count.bookQuantity)
+            gateway.trigger("s4-inventory-difference", e.tenantId, e.payload);
     });
 }

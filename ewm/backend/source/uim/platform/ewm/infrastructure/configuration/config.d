@@ -42,22 +42,24 @@ struct AuthConfig {
     uint passwordIterations = 100_000;
     string adminUsername = "admin";
     string adminPassword;                /// bootstrap admin; generated and logged once when empty
-    string demoPassword;                 /// password of the demo users (planner, manager, viewer); no demo users when empty
+    string demoPassword;                 /// password of the demo users (clerk, supervisor, viewer); no demo users when empty
     string xsappname = "ewm";        /// XSUAA application name (scope prefix)
     string verificationKey;              /// XSUAA RS256 public key (PEM)
     string clientId;                     /// XSUAA client id (audience)
 }
 
-/// S&OP consensus gate.
-struct PlanningConfig {
-    double minSupplyCoverage = 95;       /// minimum supply coverage of the consensus demand (percent) for the sign-off
+/// Warehouse process settings.
+struct OperationsConfig {
+    double overdeliveryTolerance = 10;   /// percent a goods receipt may exceed the expected quantity
+    bool allowPartialGoodsIssue;         /// goods issue of partly picked outbound deliveries
+    bool autoCreateTasks = true;         /// putaway tasks on goods receipt, picking tasks on picking start
 }
 
 struct AppConfig {
     ServerConfig server;
     StorageConfig storage;
     AuthConfig auth;
-    PlanningConfig planning;
+    OperationsConfig operations;
     string logLevel = "info";
     bool seedDemoData = true;
     string configSource = "defaults";
@@ -116,7 +118,11 @@ private void applyFile(ref AppConfig c, Json j) {
         c.auth.xsappname = str(*a, "xsappname", c.auth.xsappname);
         c.auth.verificationKey = str(*a, "verificationKey", c.auth.verificationKey);
     }
-    if (auto q = "planning" in j) c.planning.minSupplyCoverage = real_(*q, "minSupplyCoverage", c.planning.minSupplyCoverage);
+    if (auto o = "operations" in j) {
+        c.operations.overdeliveryTolerance = real_(*o, "overdeliveryTolerance", c.operations.overdeliveryTolerance);
+        c.operations.allowPartialGoodsIssue = flag(*o, "allowPartialGoodsIssue", c.operations.allowPartialGoodsIssue);
+        c.operations.autoCreateTasks = flag(*o, "autoCreateTasks", c.operations.autoCreateTasks);
+    }
     if (auto s = "seed" in j) c.seedDemoData = flag(*s, "demoData", c.seedDemoData);
 }
 
@@ -125,8 +131,8 @@ private void applyEnv(ref AppConfig c, string[string] env) {
         foreach (n; names) if (auto v = n in env) if ((*v).length) return *v;
         return null;
     }
-    if (auto v = get("EWM_HOST", "ewm_HOST")) c.server.host = v;
-    if (auto v = get("EWM_PORT", "ewm_PORT", "PORT")) c.server.port = v.to!ushort;
+    if (auto v = get("EWM_HOST")) c.server.host = v;
+    if (auto v = get("EWM_PORT", "PORT")) c.server.port = v.to!ushort;
     if (auto v = get("EWM_FRONTEND_PATH")) c.server.frontendPath = v;
     if (auto v = get("EWM_CORS_ORIGINS")) c.server.corsOrigins = list(v);
     if (auto v = get("EWM_LOG_LEVEL")) c.logLevel = v;
@@ -145,7 +151,9 @@ private void applyEnv(ref AppConfig c, string[string] env) {
     if (auto v = get("EWM_ADMIN_PASSWORD")) c.auth.adminPassword = v;
     if (auto v = get("EWM_DEMO_PASSWORD")) c.auth.demoPassword = v;
     if (auto v = get("EWM_SEED_DEMO")) c.seedDemoData = truthy(v);
-    if (auto v = get("EWM_MIN_SUPPLY_COVERAGE")) c.planning.minSupplyCoverage = v.to!double;
+    if (auto v = get("EWM_OVERDELIVERY_TOLERANCE")) c.operations.overdeliveryTolerance = v.to!double;
+    if (auto v = get("EWM_PARTIAL_GOODS_ISSUE")) c.operations.allowPartialGoodsIssue = truthy(v);
+    if (auto v = get("EWM_AUTO_TASKS")) c.operations.autoCreateTasks = truthy(v);
 }
 
 /// SAP BTP bindings: xsuaa → JWT RS256, postgresql-db / mongodb → storage.
@@ -216,11 +224,12 @@ private string[] list(string v) {
 }
 
 unittest {
-    auto c = loadConfig(["EWM_CONFIG": "does-not-exist.json", "PORT": "9000", "EWM_STORAGE": "FILE", "EWM_MIN_SUPPLY_COVERAGE": "90",
+    auto c = loadConfig(["EWM_CONFIG": "does-not-exist.json", "PORT": "9000", "EWM_STORAGE": "FILE", "EWM_OVERDELIVERY_TOLERANCE": "5", "EWM_PARTIAL_GOODS_ISSUE": "yes",
         "VCAP_SERVICES": `{"xsuaa":[{"credentials":{"xsappname":"ewm!t1","verificationkey":"KEY","clientid":"sb-ewm"}}],
                            "postgresql-db":[{"credentials":{"uri":"postgres://u:p@h:5432/d"}}]}`]);
     assert(c.server.port == 9000);
-    assert(c.planning.minSupplyCoverage == 90);
+    assert(c.operations.overdeliveryTolerance == 5 && c.operations.allowPartialGoodsIssue);
+    assert(c.operations.autoCreateTasks);
     assert(c.auth.mode == "xsuaa" && c.auth.xsappname == "ewm!t1");
     assert(c.storage.type == "postgres");   // VCAP wins over env
     assert(c.storage.postgresUrl == "postgres://u:p@h:5432/d");

@@ -217,27 +217,31 @@ private bool decodeValue(F)(Json j, ref F target) {
 unittest {
     import vibe.data.json : parseJsonString;
 
-    ResponsePlan r;
-    auto errors = applyJson(r, parseJsonString(`{"id":"X","orderNumber":"SO-4711","requestedQuantity":"120",
-        "status":"simulated","priority":"bogus","supplyPlanId":3.5}`));
-    assert(r.id == "");                 // system field ignored
-    assert(r.orderNumber == "SO-4711");
-    assert(r.requestedQuantity == 120);
-    assert(r.status == ResponseStatus.simulated);
+    WarehouseTask t;
+    auto errors = applyJson(t, parseJsonString(`{"id":"X","productId":"PRD-1","quantity":"120",
+        "processType":"picking","priority":"bogus","sourceBinId":3.5}`));
+    assert(t.id == "");                 // system field ignored
+    assert(t.productId == "PRD-1");
+    assert(t.quantity == 120);
+    assert(t.processType == ProcessType.picking);
     assert(errors.length == 1);         // priority (3.5 is converted to a string)
-    assert(r.supplyPlanId == "3.5");
+    assert(t.sourceBinId == "3.5");
 
-    auto j = toJson(r);
-    assert(j["status"].get!string == "simulated");
-    auto back = fromRecord!ResponsePlan(j);
-    assert(back == r);
+    auto j = toJson(t);
+    assert(j["processType"].get!string == "picking");
+    auto back = fromRecord!WarehouseTask(j);
+    assert(back == t);
 
-    InventoryPlan i;
-    assert(applyJson(i, parseJsonString(`{"safetyStock":40.5,"status":"inReview"}`)).length == 0);
-    assert(i.safetyStock == 40.5 && i.status == PlanStatus.inReview);
+    Product p;
+    assert(applyJson(p, parseJsonString(`{"grossWeightKg":40.5,"batchManaged":"yes","shelfLifeDays":365,"status":"blocked"}`)).length == 0);
+    assert(p.grossWeightKg == 40.5 && p.batchManaged && p.shelfLifeDays == 365 && p.status == ProductStatus.blocked);
+
+    PhysicalInventory c;
+    applyJson(c, parseJsonString(`{"bookQuantity":99}`));
+    assert(c.bookQuantity == 0);        // system-determined
 
     User u;
-    applyJson(u, parseJsonString(`{"roles":"Viewer, Planner"}`), true);
-    assert(u.roles == ["Viewer", "Planner"]);
+    applyJson(u, parseJsonString(`{"roles":"Viewer, WarehouseClerk"}`), true);
+    assert(u.roles == ["Viewer", "WarehouseClerk"]);
     assert(fromRecord!User(toJson(u)).roles == u.roles);
 }

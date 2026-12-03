@@ -23,7 +23,7 @@ struct PhysicalInventory {
     @Required @Column @Ref("storage-bins") string storageBinId;
     @Required @Column @Ref("products") string productId;
     string batch;
-    @Range(0, 1e12) double bookQuantity = 0;
+    @System @Range(0, 1e12) double bookQuantity = 0;   /// snapshot of the book stock when the document is created
     @Column @Range(0, 1e12) double countedQuantity = 0;
     string unit = "EA";
     @Column @DateValue string plannedDate;

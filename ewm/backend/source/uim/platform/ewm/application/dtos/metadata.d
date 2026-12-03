@@ -86,25 +86,22 @@ private template fieldIndex(T, string name) {
 }
 
 unittest {
-    auto m = entityMetadata!PlanningArea();
-    assert(m["entitySet"].get!string == "planning-areas");
-    assert(m["path"].get!string == "/api/v1/ewm/planning-areas");
-    bool sawCurrency, sawEnum;
+    auto m = entityMetadata!Warehouse();
+    assert(m["entitySet"].get!string == "warehouses");
+    assert(m["path"].get!string == "/api/v1/ewm/warehouses");
+    bool sawCountry, sawEnum;
     foreach (f; m["fields"].byValue) {
-        if (f["name"].get!string == "currency") {
-            sawCurrency = true;
-            assert(f["length"].get!long == 3);
-            assert(f["default"].get!string == "EUR");
-        }
-        if (f["name"].get!string == "timeBucket")
-            sawEnum = f["default"].get!string == "month" && f["values"].length == 4;
+        if (f["name"].get!string == "country")
+            sawCountry = f["length"].get!long == 2;
+        if (f["name"].get!string == "status")
+            sawEnum = f["default"].get!string == "planned" && f["values"].length == 4;
     }
-    assert(sawCurrency && sawEnum);
+    assert(sawCountry && sawEnum);
 
-    auto d = entityMetadata!DemandPlan();
+    auto t = entityMetadata!WarehouseTask();
     bool sawRef;
-    foreach (f; d["fields"].byValue)
-        if (f["name"].get!string == "planningAreaId")
-            sawRef = f["ref"].get!string == "planning-areas" && f["required"].get!bool;
+    foreach (f; t["fields"].byValue)
+        if (f["name"].get!string == "sourceBinId")
+            sawRef = f["ref"].get!string == "storage-bins" && !f["required"].get!bool;
     assert(sawRef);
 }

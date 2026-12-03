@@ -9,6 +9,6 @@ public {
     import uim.platform.ewm.application.usecases.manage_entities;
     import uim.platform.ewm.application.usecases.authentication;
     import uim.platform.ewm.application.usecases.manage_users;
-    import uim.platform.ewm.application.usecases.sop_readiness;
+    import uim.platform.ewm.application.usecases.warehouse_operations;
     import uim.platform.ewm.application.usecases.overview;
 }
