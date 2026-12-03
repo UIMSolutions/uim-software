@@ -5,23 +5,28 @@ sap.ui.define([
     "use strict";
 
     // Semantic colors per enumeration (Fiori 3 value states: Success / Warning / Error / Information / None).
-    // Values are interpreted per enum: "failed" is an error for tests and deployments, "low" is neutral for
-    // severity but good for risk.
+    // Values are interpreted per enum: "blocked" is an error for bins and stock, "picking" is work in progress.
     const STATES = {
-        PlanningAreaStatus: { draft: "None", active: "Success", locked: "Warning", retired: "None" },
-        SopStep: { productReview: "Information", demandReview: "Information", supplyReview: "Information", reconciliation: "Warning", executiveReview: "Warning", closed: "Success" },
-        PlanStatus: { draft: "None", inReview: "Warning", approved: "Success", released: "Information", archived: "None" },
-        ResponseStatus: { open: "Error", simulated: "Information", confirmed: "Success", partiallyConfirmed: "Warning", rejected: "Error", released: "None" },
-        ScenarioStatus: { draft: "None", simulated: "Information", underReview: "Warning", adopted: "Success", discarded: "None" },
-        WorkspaceStatus: { open: "Warning", inDiscussion: "Information", agreed: "Success", closed: "None" },
-        Priority: { low: "None", medium: "Information", high: "Warning", urgent: "Error" },
-        PartnerType: { supplier: "Information", customer: "Information" }
+        WarehouseStatus: { planned: "Information", active: "Success", blocked: "Error", closed: "None" },
+        BinStatus: { available: "Success", blockedPutaway: "Warning", blockedRemoval: "Warning", blocked: "Error", inactive: "None" },
+        BinCategory: { staging: "Information", door: "Information" },
+        ProductStatus: { active: "Success", blocked: "Error", discontinued: "None" },
+        StockStatus: { unrestricted: "Success", qualityInspection: "Warning", blocked: "Error", inTransit: "Information" },
+        HandlingUnitStatus: { created: "None", packed: "Information", stored: "Success", loaded: "Information", shipped: "Success" },
+        InboundStatus: { planned: "None", arrived: "Information", unloading: "Information", received: "Warning", putawayCompleted: "Success", cancelled: "None" },
+        OutboundStatus: { created: "None", picking: "Information", picked: "Information", packed: "Information", loaded: "Warning", goodsIssued: "Success", cancelled: "None" },
+        TaskStatus: { open: "Warning", inProcess: "Information", confirmed: "Success", cancelled: "None" },
+        ProcessType: { putaway: "Information", picking: "Information" },
+        ResourceStatus: { available: "Success", busy: "Information", offline: "None", maintenance: "Error" },
+        CountStatus: { planned: "None", counted: "Warning", posted: "Success", cancelled: "None" },
+        Priority: { low: "None", medium: "Information", high: "Warning", urgent: "Error" }
     };
-    // Units of numeric fields: amounts carry the currency, quantities the unit of measure, rates a percent sign.
-    const AMOUNT_FIELDS = ["revenueImpact"];
-    const QUANTITY_FIELDS = ["statisticalForecast", "salesForecast", "consensusQuantity", "plannedQuantity", "availableCapacity",
-        "safetyStock", "reorderPoint", "targetStock", "projectedStock", "requestedQuantity", "confirmedQuantity"];
-    const PERCENT_FIELDS = ["forecastAccuracy", "serviceLevel", "demandChangePercent", "supplyChangePercent", "projectedServiceLevel"];
+    // Units of numeric fields: quantities carry the unit of measure, weights kg, rates a percent sign.
+    const AMOUNT_FIELDS = [];
+    const QUANTITY_FIELDS = ["quantity", "confirmedQuantity", "expectedQuantity", "receivedQuantity", "requestedQuantity",
+        "pickedQuantity", "bookQuantity", "countedQuantity"];
+    const WEIGHT_FIELDS = ["grossWeightKg", "maxWeightKg"];
+    const PERCENT_FIELDS = [];
     const ICONS = {
         Success: "sap-icon://sys-enter-2",
         Warning: "sap-icon://alert",
@@ -97,10 +102,11 @@ sap.ui.define([
             if (AMOUNT_FIELDS.indexOf(name) >= 0) return "{" + prefix + "currency}";
             if (QUANTITY_FIELDS.indexOf(name) >= 0) return "{" + prefix + "unit}";
             if (PERCENT_FIELDS.indexOf(name) >= 0) return "%";
+            if (WEIGHT_FIELDS.indexOf(name) >= 0) return "kg";
             return "";
         },
 
-        /** Value state of a coverage or accuracy rate (percent) against a minimum (default 95). */
+        /** Value state of a fulfilment rate (percent, e.g. picked quantity) against a minimum (default 95). */
         coverageState: function (value, minimum) {
             const v = Number(value);
             const min = Number(minimum) || 95;
@@ -112,6 +118,14 @@ sap.ui.define([
         /** NumericContent / GenericTile color (sap.m.ValueColor) of a rate against a minimum. */
         kpiColor: function (value, minimum) {
             return { Success: "Good", Warning: "Critical", Error: "Error" }[formatter.coverageState(value, minimum)];
+        },
+
+        /** Bin occupancy color: high occupancy leaves no room for putaway. */
+        occupancyColor: function (value) {
+            const v = Number(value || 0);
+            if (v >= 95) return "Error";
+            if (v >= 85) return "Critical";
+            return "Good";
         },
 
         /** "87 %" without fraction digits. */
@@ -134,6 +148,7 @@ sap.ui.define([
                     if (AMOUNT_FIELDS.indexOf(field.name) >= 0 && row) return formatter.amount(value, row.currency);
                     if (PERCENT_FIELDS.indexOf(field.name) >= 0) return formatter.number(value) + " %";
                     if (QUANTITY_FIELDS.indexOf(field.name) >= 0 && row && row.unit) return formatter.number(value) + " " + row.unit;
+                    if (WEIGHT_FIELDS.indexOf(field.name) >= 0) return formatter.number(value) + " kg";
                     return formatter.number(value);
                 default: return String(value);
             }

@@ -150,7 +150,7 @@ unittest {
     wh.name = "Hamburg";
     wh.country = "de";
     errors = validateEntity(wh);
-    assert(errors.length == 2 && errors[0].field == "warehouseNumber" && errors[1].field == "country");
+    assert(errors.length == 2 && errors[0].field == "country" && errors[1].field == "warehouseNumber");
     wh.warehouseNumber = "1710";
     wh.country = "DE";
     assert(validateEntity(wh).length == 0);

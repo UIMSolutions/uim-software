@@ -190,8 +190,6 @@ Container buildContainer(AppConfig config, IDocumentStore store = null) {
         o.taskRule(a, b, x));
     c.managePhysicalInventory.addRule((const ref Principal a, const ref PhysicalInventory b, const ref PhysicalInventory x) @safe =>
         o.binWarehouseRule!(PhysicalInventory, "storageBinId")(a, b, x));
-    c.managePhysicalInventory.addRule((const ref Principal a, const ref PhysicalInventory b, const ref PhysicalInventory x) @safe =>
-        o.countRule(a, b, x));
     c.managePhysicalInventory.addDerivation((const ref Principal a, const ref PhysicalInventory b, ref PhysicalInventory x) @safe =>
         o.bookQuantityDerivation(a, b, x));
 

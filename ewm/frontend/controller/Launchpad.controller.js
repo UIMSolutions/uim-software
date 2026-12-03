@@ -4,32 +4,33 @@ sap.ui.define([
     "sap/m/TileContent",
     "sap/m/NumericContent",
     "sap/m/MessageStrip",
-    "sap/m/Link"
-], function (BaseController, GenericTile, TileContent, NumericContent, MessageStrip, Link) {
+    "sap/m/Link",
+    "uim/ewm/model/attention"
+], function (BaseController, GenericTile, TileContent, NumericContent, MessageStrip, Link, ATTENTION) {
     "use strict";
 
-    // Tile groups follow the IBP process: model & S&OP → plan → respond & collaborate.
+    // Tile groups follow the warehouse: structure & master data → inbound / outbound processes → execution & inventory.
     const GROUPS = {
-        planTiles: ["planning-areas", "sop-cycles", "scenarios"],
-        testTiles: ["demand-plans", "supply-plans", "inventory-plans"],
-        runTiles: ["response-plans", "workspaces"]
+        structureTiles: ["warehouses", "storage-bins", "products", "stock-items"],
+        processTiles: ["inbound-deliveries", "outbound-deliveries", "handling-units"],
+        executionTiles: ["warehouse-tasks", "resources", "physical-inventories"]
     };
     // Statuses that no longer count as "open" on a tile footer.
-    const DONE = ["retired", "closed", "approved", "released", "archived", "confirmed", "rejected", "adopted", "discarded", "agreed"];
+    const DONE = ["closed", "discontinued", "shipped", "putawayCompleted", "goodsIssued", "cancelled", "confirmed", "posted"];
     // Statuses that turn the tile number red.
-    const CRITICAL = { "response-plans": ["open"], "planning-areas": ["locked"] };
-    // Planning areas: footer counts the active ones instead of "open" ones.
-    const ISSUES = {};
-
-    /** Attention items of the overview (alerts.<key>), most severe first, with the list they open. */
-    const ATTENTION = [
-        { key: "capacityOverloads", set: "supply-plans", type: "Error" },
-        { key: "stockRisks", set: "inventory-plans", type: "Error" },
-        { key: "overdueOrders", set: "response-plans", status: "open", type: "Error" },
-        { key: "demandAwaitingApproval", set: "demand-plans", status: "inReview", type: "Warning" },
-        { key: "scenariosUnderReview", set: "scenarios", status: "underReview", type: "Warning" },
-        { key: "overdueWorkspaces", set: "workspaces", type: "Warning" }
-    ];
+    const CRITICAL = {
+        "warehouses": ["blocked"],
+        "storage-bins": ["blocked"],
+        "stock-items": ["blocked"],
+        "resources": ["offline", "maintenance"]
+    };
+    // Master data tiles count exceptions (blocked / restricted) instead of "open" objects.
+    const ISSUES = {
+        "storage-bins": ["blockedPutaway", "blockedRemoval", "blocked", "inactive"],
+        "stock-items": ["qualityInspection", "blocked"],
+        "products": ["blocked"],
+        "resources": ["offline", "maintenance"]
+    };
 
     return BaseController.extend("uim.ewm.controller.Launchpad", {
         helpTopic: "launchpad",
@@ -43,20 +44,32 @@ sap.ui.define([
             return pattern ? pattern.replace("{0}", name || "") : "";
         },
 
-        formatAccuracyDetail: function (plans, volume) {
-            return this.text("launchpad.accuracyDetail", [plans || 0, this.formatter.number(volume || 0)]);
+        formatDeliveryTitle: function (number, customer) {
+            return [number, customer].filter(Boolean).join(" · ");
         },
 
-        formatMeeting: function (period, date) {
-            return [period, date ? this.text("launchpad.meeting", [this.formatter.date(date)]) : ""].filter(Boolean).join(" · ");
+        formatDue: function (date) {
+            return date ? this.text("launchpad.due", [this.formatter.date(date)]) : "";
         },
 
-        formatCycleStatus: function (status) {
-            return this.formatter.enumText(this.getBundle(), "SopStep", status);
+        formatDeliveryStatus: function (status) {
+            return this.formatter.enumText(this.getBundle(), "OutboundStatus", status);
         },
 
         formatGateText: function (ready) {
             return this.text(ready ? "gate.ready" : "gate.blocked");
+        },
+
+        formatOccupancyDetail: function (occupied, total) {
+            return this.text("launchpad.occupancyDetail", [occupied || 0, total || 0]);
+        },
+
+        formatOpenTasks: function (open) {
+            return this.text("launchpad.openTasks", [open || 0]);
+        },
+
+        formatQuants: function (quants) {
+            return this.text("launchpad.quants", [quants || 0]);
         },
 
         onRefresh: async function () {
@@ -131,13 +144,21 @@ sap.ui.define([
             });
         },
 
-        onCyclePress: function (event) {
+        onDeliveryPress: function (event) {
             const id = event.getSource().getBindingContext("overview").getProperty("id");
-            this.getRouter().navTo("detail", { set: "sop-cycles", id: encodeURIComponent(id) });
+            this.getRouter().navTo("detail", { set: "outbound-deliveries", id: encodeURIComponent(id) });
         },
 
-        onOpenDemandPlans: function () {
-            this.openList("demand-plans");
+        onOpenBins: function () {
+            this.openList("storage-bins");
+        },
+
+        onOpenTasks: function () {
+            this.openList("warehouse-tasks");
+        },
+
+        onOpenStock: function () {
+            this.openList("stock-items");
         },
 
         onOpenUsers: function () {

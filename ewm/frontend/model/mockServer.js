@@ -36,7 +36,7 @@ sap.ui.define([], function () {
             return null;
         }
         if (segments[0] === "iam") {
-            if (segments[1] === "roles") return { resources: [{ name: "Viewer", scopes: ["Display"] }, { name: "Planner", scopes: ["Display", "Edit"] }, { name: "PlanningManager", scopes: ["Display", "Edit", "Approve"] }, { name: "Administrator", scopes: ["Display", "Edit", "Approve", "Admin"] }] };
+            if (segments[1] === "roles") return { resources: [{ name: "Viewer", scopes: ["Display"] }, { name: "WarehouseClerk", scopes: ["Display", "Edit"] }, { name: "ShiftSupervisor", scopes: ["Display", "Edit", "Approve"] }, { name: "Administrator", scopes: ["Display", "Edit", "Approve", "Admin"] }] };
             if (segments[1] === "users") return { count: 1, resources: [Object.assign({ active: true, locked: false, language: "en" }, user)] };
             return { count: 0, resources: [] };
         }
@@ -52,15 +52,15 @@ sap.ui.define([], function () {
                 items.forEach((i) => { byStatus[i.status] = (byStatus[i.status] || 0) + 1; });
                 tiles.push({ entitySet: m.entitySet, icon: m.icon, total: items.length, byStatus: byStatus });
             }
-            // attention items, forecast accuracy and cycle readiness: snapshot of the demo data
+            // exceptions, utilization and deliveries due: snapshot of the demo data
             const snapshot = await (await fetch(root + "mockdata/overview.json")).json();
             return Object.assign({ tiles: tiles, generatedAt: new Date().toISOString() }, snapshot);
         }
-        if (segments[1] === "sop-cycles" && segments[3] === "readiness") {
+        if (segments[1] === "outbound-deliveries" && segments[3] === "readiness") {
             const snapshot = await (await fetch(root + "mockdata/overview.json")).json();
-            const cycle = snapshot.cycles.find((c) => c.id === segments[2]);
-            return cycle ? cycle.readiness : { demandPlans: 0, approvedDemandPlans: 0, totalDemand: 0, totalSupply: 0, supplyCoverage: 0, minCoverage: 95,
-                capacityOverloads: 0, stockRisks: 0, openWorkspaces: 0, ready: false, blockers: ["gate.noDemand"], warnings: [] };
+            const delivery = snapshot.deliveries.find((d) => d.id === segments[2]);
+            return delivery ? delivery.readiness : { tasks: 0, openTasks: 0, requested: 0, picked: 0, pickedPercent: 0, handlingUnits: 0,
+                unpackedHandlingUnits: 0, allowPartial: false, ready: false, blockers: ["gate.notPicked"], warnings: ["gate.noHandlingUnits"] };
         }
         const set = segments[1];
         const id = segments[2];

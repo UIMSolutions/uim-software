@@ -29,53 +29,66 @@ sap.ui.define([
     Column, ColumnListItem, ObjectIdentifier) {
     "use strict";
 
-    const TITLE_FIELDS = ["name", "title", "orderNumber", "id"];
-    const DISPLAY_FIELDS = ["code", "cyclePeriod", "productId", "customer", "name"];
-    const LABEL_FIELDS = ["code", "cyclePeriod", "name", "title", "orderNumber"];
+    const TITLE_FIELDS = ["name", "deliveryNumber", "binCode", "huNumber", "id"];
+    const DISPLAY_FIELDS = ["warehouseNumber", "productNumber", "customer", "supplier", "packagingMaterial", "processType", "name"];
+    const LABEL_FIELDS = ["warehouseNumber", "productNumber", "binCode", "deliveryNumber", "huNumber", "name"];
 
     /**
      * Lifecycle quick actions per entity set: shown in the header when the object is in one of the `from`
-     * states and the user holds the scope. The backend enforces the same rules (status policy, consensus gate,
-     * supply sign-off gate), so the buttons are a convenience, not the security boundary.
+     * states and the user holds the scope. The backend enforces the same rules (status policy, goods issue
+     * gate, stock availability, bin blocking), so the buttons are a convenience, not the security boundary.
+     * `set: "target?=source"` copies a field into the request when the target is still empty.
      */
     const ACTIONS = {
-        "planning-areas": [
-            { key: "activate", to: "active", from: ["draft", "locked"], scope: "edit", type: "Accept", icon: "sap-icon://activate" },
-            { key: "lock", to: "locked", from: ["active"], scope: "edit", icon: "sap-icon://locked" }
+        warehouses: [
+            { key: "activate", to: "active", from: ["planned", "blocked"], scope: "edit", type: "Accept", icon: "sap-icon://activate" },
+            { key: "block", to: "blocked", from: ["active"], scope: "edit", type: "Reject", icon: "sap-icon://locked" }
         ],
-        "sop-cycles": [
-            { key: "advance", next: true, from: ["productReview", "demandReview", "supplyReview", "reconciliation"], scope: "edit", icon: "sap-icon://process" },
-            { key: "signOff", to: "closed", from: ["executiveReview"], scope: "approve", type: "Accept", icon: "sap-icon://approvals" },
-            { key: "sendBack", to: "reconciliation", from: ["executiveReview"], scope: "approve", type: "Reject", icon: "sap-icon://undo" }
+        "storage-bins": [
+            { key: "block", to: "blocked", from: ["available", "blockedPutaway", "blockedRemoval"], scope: "edit", type: "Reject", icon: "sap-icon://locked" },
+            { key: "unblock", to: "available", from: ["blocked", "blockedPutaway", "blockedRemoval", "inactive"], scope: "edit", type: "Accept", icon: "sap-icon://unlocked" }
         ],
-        "demand-plans": "PLAN",
-        "supply-plans": "PLAN",
-        "inventory-plans": "PLAN",
-        "response-plans": [
-            { key: "simulate", to: "simulated", from: ["open"], scope: "edit", icon: "sap-icon://simulate" },
-            { key: "confirm", to: "confirmed", from: ["open", "simulated", "partiallyConfirmed"], scope: "edit", type: "Accept", icon: "sap-icon://accept", set: "confirmedQuantity=requestedQuantity" },
-            { key: "reject", to: "rejected", from: ["open", "simulated"], scope: "edit", type: "Reject", icon: "sap-icon://decline" },
-            { key: "release", to: "released", from: ["confirmed", "partiallyConfirmed"], scope: "edit", icon: "sap-icon://shipping-status" }
+        products: [
+            { key: "block", to: "blocked", from: ["active"], scope: "edit", type: "Reject", icon: "sap-icon://locked" },
+            { key: "unblock", to: "active", from: ["blocked"], scope: "edit", type: "Accept", icon: "sap-icon://unlocked" }
         ],
-        scenarios: [
-            { key: "simulate", to: "simulated", from: ["draft"], scope: "edit", icon: "sap-icon://simulate" },
-            { key: "submit", to: "underReview", from: ["simulated"], scope: "edit", icon: "sap-icon://paper-plane" },
-            { key: "adopt", to: "adopted", from: ["underReview"], scope: "approve", type: "Accept", icon: "sap-icon://accept" },
-            { key: "discard", to: "discarded", from: ["draft", "simulated", "underReview"], scope: "edit", type: "Reject", icon: "sap-icon://decline" }
+        "stock-items": [
+            { key: "release", to: "unrestricted", from: ["qualityInspection", "blocked"], scope: "edit", type: "Accept", icon: "sap-icon://accept" },
+            { key: "inspect", to: "qualityInspection", from: ["unrestricted"], scope: "edit", icon: "sap-icon://inspection" },
+            { key: "block", to: "blocked", from: ["unrestricted", "qualityInspection"], scope: "edit", type: "Reject", icon: "sap-icon://locked" }
         ],
-        workspaces: [
-            { key: "discuss", to: "inDiscussion", from: ["open"], scope: "edit", icon: "sap-icon://discussion-2" },
-            { key: "agree", to: "agreed", from: ["open", "inDiscussion"], scope: "edit", type: "Accept", icon: "sap-icon://accept" },
-            { key: "close", to: "closed", from: ["agreed"], scope: "edit", icon: "sap-icon://complete" }
+        "handling-units": [
+            { key: "pack", to: "packed", from: ["created"], scope: "edit", type: "Accept", icon: "sap-icon://product" },
+            { key: "load", to: "loaded", from: ["packed"], scope: "edit", icon: "sap-icon://shipping-status" }
+        ],
+        "inbound-deliveries": [
+            { key: "arrive", to: "arrived", from: ["planned"], scope: "edit", icon: "sap-icon://flag" },
+            { key: "unload", to: "unloading", from: ["arrived"], scope: "edit", icon: "sap-icon://download" },
+            { key: "receive", to: "received", from: ["unloading"], scope: "edit", type: "Accept", icon: "sap-icon://accept", set: "receivedQuantity?=expectedQuantity" },
+            { key: "cancel", to: "cancelled", from: ["planned", "arrived"], scope: "edit", type: "Reject", icon: "sap-icon://decline" }
+        ],
+        "outbound-deliveries": [
+            { key: "startPicking", to: "picking", from: ["created"], scope: "edit", icon: "sap-icon://cart" },
+            { key: "pack", to: "packed", from: ["picked"], scope: "edit", icon: "sap-icon://product" },
+            { key: "load", to: "loaded", from: ["picked", "packed"], scope: "edit", icon: "sap-icon://shipping-status" },
+            { key: "goodsIssue", to: "goodsIssued", from: ["loaded"], scope: "approve", type: "Accept", icon: "sap-icon://approvals" },
+            { key: "cancel", to: "cancelled", from: ["created", "picking", "picked"], scope: "edit", type: "Reject", icon: "sap-icon://decline" }
+        ],
+        "warehouse-tasks": [
+            { key: "start", to: "inProcess", from: ["open"], scope: "edit", icon: "sap-icon://begin" },
+            { key: "confirm", to: "confirmed", from: ["open", "inProcess"], scope: "edit", type: "Accept", icon: "sap-icon://accept" },
+            { key: "cancel", to: "cancelled", from: ["open", "inProcess"], scope: "edit", type: "Reject", icon: "sap-icon://decline" }
+        ],
+        resources: [
+            { key: "logOn", to: "available", from: ["offline", "maintenance"], scope: "edit", type: "Accept", icon: "sap-icon://log" },
+            { key: "logOff", to: "offline", from: ["available", "busy"], scope: "edit", icon: "sap-icon://log" }
+        ],
+        "physical-inventories": [
+            { key: "count", to: "counted", from: ["planned"], scope: "edit", icon: "sap-icon://edit" },
+            { key: "recount", to: "planned", from: ["counted"], scope: "edit", icon: "sap-icon://undo" },
+            { key: "post", to: "posted", from: ["counted"], scope: "approve", type: "Accept", icon: "sap-icon://approvals" }
         ]
     };
-    /** Plan lifecycle shared by demand, supply and inventory plans (draft → review → approved → released). */
-    const PLAN_ACTIONS = [
-        { key: "submit", to: "inReview", from: ["draft"], scope: "edit", icon: "sap-icon://paper-plane" },
-        { key: "approve", to: "approved", from: ["inReview"], scope: "approve", type: "Accept", icon: "sap-icon://accept" },
-        { key: "rework", to: "draft", from: ["inReview"], scope: "approve", type: "Reject", icon: "sap-icon://undo" },
-        { key: "release", to: "released", from: ["approved"], scope: "edit", icon: "sap-icon://shipping-status" }
-    ];
 
     return BaseController.extend("uim.ewm.controller.EntityDetail", {
         helpTopic: "objectPage",
@@ -170,7 +183,7 @@ sap.ui.define([
             }
             const can = this.getModel("session").getProperty("/can");
             const status = this._meta.fields.find((f) => f.name === "status");
-            const actions = ACTIONS[this._set] === "PLAN" ? PLAN_ACTIONS : (ACTIONS[this._set] || []);
+            const actions = ACTIONS[this._set] || [];
             actions.filter((a) => can[a.scope] && a.from.indexOf(data.status) >= 0).forEach((a, index) => {
                 const target = a.next ? status.values[status.values.indexOf(data.status) + 1] : a.to;
                 const button = new Button({
@@ -185,29 +198,32 @@ sap.ui.define([
             });
         },
 
-        /** "target=source": payload that copies a field, e.g. confirm the requested quantity. */
+        /** "target=source" copies a field; "target?=source" only if the target is empty (e.g. receive the expected quantity). */
         _copyField: function (data, rule) {
-            const [target, source] = rule.split("=");
+            const onlyIfEmpty = rule.indexOf("?=") > 0;
+            const [target, source] = rule.split(onlyIfEmpty ? "?=" : "=");
             const payload = {};
-            payload[target] = data[source];
+            if (!onlyIfEmpty || !data[target]) {
+                payload[target] = data[source];
+            }
             return payload;
         },
 
-        /** Consensus gate of an S&OP cycle (GET sop-cycles/{id}/readiness). */
+        /** Goods issue gate of an outbound delivery (GET outbound-deliveries/{id}/readiness). */
         _loadReadiness: async function () {
             const detail = this.getModel("detail");
-            if (this._set !== "sop-cycles") {
+            if (this._set !== "outbound-deliveries") {
                 detail.setProperty("/readiness", null);
                 return;
             }
             try {
-                const r = await this.api.get("ewm/sop-cycles/" + encodeURIComponent(this._id) + "/readiness");
-                const args = [r.demandPlans - r.approvedDemandPlans, Math.round(r.supplyCoverage), Math.round(r.minCoverage), r.openWorkspaces];
+                const r = await this.api.get("ewm/outbound-deliveries/" + encodeURIComponent(this._id) + "/readiness");
+                const args = [r.openTasks, this.formatter.number(r.picked), this.formatter.number(r.requested), r.unpackedHandlingUnits];
                 r.blockerTexts = r.blockers.map((b) => this.text(b, args));
-                r.warningTexts = r.warnings.map((w) => this.text(w));
-                r.coverageDisplay = Math.min(r.supplyCoverage, 100);
-                r.countsText = this.text("gate.counts", [r.approvedDemandPlans, r.demandPlans, this.formatter.number(r.totalDemand),
-                    this.formatter.number(r.totalSupply), r.openWorkspaces]);
+                r.warningTexts = r.warnings.map((w) => this.text(w, args));
+                r.pickedDisplay = Math.min(r.pickedPercent, 100);
+                r.countsText = this.text("gate.counts", [r.tasks - r.openTasks, r.tasks, r.handlingUnits - r.unpackedHandlingUnits,
+                    r.handlingUnits]);
                 detail.setProperty("/readiness", r);
             } catch (e) {
                 detail.setProperty("/readiness", null);

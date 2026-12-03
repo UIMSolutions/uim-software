@@ -129,14 +129,12 @@ class WarehouseOperationsUseCase {
             throw new ValidationException([FieldError("batch", "validation.batchRequired", [p.productNumber])]);
     }
 
-    /// Warehouse tasks: confirmed and cancelled tasks are immutable; bins must allow putaway / removal;
-    /// resources must be available; confirmation needs available stock in the source and room in the destination.
+    /// Warehouse tasks: bins must allow putaway / removal; resources must be available; confirmation needs
+    /// available stock in the source and room in the destination. (Completed tasks are sealed by StatusPolicy.)
     void taskRule(const ref Principal actor, const ref WarehouseTask before, const ref WarehouseTask after) {
         immutable isNew = before.id.length == 0;
-        if (!isNew && (before.status == TaskStatus.confirmed || before.status == TaskStatus.cancelled)) {
-            ensureUnchanged(before, after);
+        if (!isNew && (before.status == TaskStatus.confirmed || before.status == TaskStatus.cancelled))
             return;
-        }
         if (after.status == TaskStatus.cancelled)
             return;
 
@@ -192,21 +190,6 @@ class WarehouseOperationsUseCase {
             details ~= FieldError("status", b, [r.openTasks.to!string, fmt(r.picked), fmt(r.requested),
                 r.unpackedHandlingUnits.to!string]);
         throw new EwmException(ErrorKind.conflict, "error.goodsIssueGate", [after.deliveryNumber], details);
-    }
-
-    /// Posted physical inventory documents are immutable.
-    void countRule(const ref Principal actor, const ref PhysicalInventory before, const ref PhysicalInventory after) {
-        if (before.id.length && (before.status == CountStatus.posted || before.status == CountStatus.cancelled))
-            ensureUnchanged(before, after);
-    }
-
-    /// Completed documents (confirmed tasks, posted counts) cannot be changed any more; re-saving is harmless.
-    private static void ensureUnchanged(T)(const ref T before, const ref T after) {
-        T a = before, b = after;
-        a.modifiedBy = b.modifiedBy;
-        a.modifiedAt = b.modifiedAt;
-        if (a != b)
-            throw new ConflictException("error.immutable", [T.entitySet, before.id, before.status.to!string]);
     }
 
     // --- Derivations ---------------------------------------------------------------------------

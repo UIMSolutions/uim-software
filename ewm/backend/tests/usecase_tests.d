@@ -215,7 +215,6 @@ unittest {
 
     // not enough stock to confirm
     auto t = tasks.create(clerk, move(40, l.rack1.id, l.rack2.id));
-    try tasks.update(clerk, t.id, j(`{"status":"confirmed"}`)); catch (ValidationException e) { import std.stdio; foreach (f; e.fieldErrors) writeln("DBG ", f); } catch (ConflictException e) {}
     assert(throws!ConflictException(() { tasks.update(clerk, t.id, j(`{"status":"confirmed"}`)); }));
     // partial confirmation within the available stock
     t = tasks.update(clerk, t.id, j(`{"status":"confirmed","confirmedQuantity":30}`));

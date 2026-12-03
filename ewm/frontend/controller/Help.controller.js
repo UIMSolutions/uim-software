@@ -11,22 +11,24 @@ sap.ui.define([
         ["launchpad", "sap-icon://grid"],
         ["listReport", "sap-icon://list"],
         ["objectPage", "sap-icon://detail-view"],
-        ["entity_planning-areas", "sap-icon://map-2"],
-        ["entity_sop-cycles", "sap-icon://synchronize"],
-        ["entity_demand-plans", "sap-icon://trend-up"],
-        ["entity_supply-plans", "sap-icon://supplier"],
-        ["entity_inventory-plans", "sap-icon://inventory"],
-        ["entity_response-plans", "sap-icon://sales-order"],
-        ["entity_scenarios", "sap-icon://simulate"],
-        ["entity_workspaces", "sap-icon://collaborate"],
+        ["entity_warehouses", "sap-icon://factory"],
+        ["entity_storage-bins", "sap-icon://grid"],
+        ["entity_products", "sap-icon://product"],
+        ["entity_stock-items", "sap-icon://inventory"],
+        ["entity_handling-units", "sap-icon://tag"],
+        ["entity_inbound-deliveries", "sap-icon://inbox"],
+        ["entity_outbound-deliveries", "sap-icon://shipping-status"],
+        ["entity_warehouse-tasks", "sap-icon://task"],
+        ["entity_resources", "sap-icon://machine"],
+        ["entity_physical-inventories", "sap-icon://checklist-item"],
         ["lifecycle", "sap-icon://process"],
-        ["consensusGate", "sap-icon://approvals"],
+        ["strategies", "sap-icon://split"],
+        ["goodsIssueGate", "sap-icon://approvals"],
         ["iam", "sap-icon://key-user-settings"],
         ["roles", "sap-icon://role"],
         ["settings", "sap-icon://action-settings"],
         ["api", "sap-icon://source-code"]
     ];
-
 
     return BaseController.extend("uim.ewm.controller.Help", {
         onInit: function () {

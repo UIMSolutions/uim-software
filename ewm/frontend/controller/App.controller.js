@@ -8,8 +8,10 @@ sap.ui.define([
     "sap/m/List",
     "sap/m/StandardListItem",
     "sap/base/i18n/Localization",
-    "sap/ui/core/Theming"
-], function (BaseController, JSONModel, Fragment, ActionSheet, Button, ResponsivePopover, List, StandardListItem, Localization, Theming) {
+    "sap/ui/core/Theming",
+    "uim/ewm/model/attention"
+], function (BaseController, JSONModel, Fragment, ActionSheet, Button, ResponsivePopover, List, StandardListItem, Localization,
+    Theming, ATTENTION) {
     "use strict";
 
     return BaseController.extend("uim.ewm.controller.App", {
@@ -47,14 +49,7 @@ sap.ui.define([
         onNotifications: function (event) {
             const source = event.getParameter("button");
             const alerts = this.getModel("overview").getProperty("/alerts") || {};
-            const items = [
-                { key: "capacityOverloads", set: "supply-plans", icon: "sap-icon://factory", type: "Error" },
-                { key: "stockRisks", set: "inventory-plans", icon: "sap-icon://inventory", type: "Error" },
-                { key: "overdueOrders", set: "response-plans", status: "open", icon: "sap-icon://sales-order", type: "Error" },
-                { key: "demandAwaitingApproval", set: "demand-plans", status: "inReview", icon: "sap-icon://approvals", type: "Warning" },
-                { key: "scenariosUnderReview", set: "scenarios", status: "underReview", icon: "sap-icon://simulate", type: "Warning" },
-                { key: "overdueWorkspaces", set: "workspaces", icon: "sap-icon://date-time", type: "Warning" }
-            ].filter((a) => alerts[a.key] > 0);
+            const items = ATTENTION.filter((a) => alerts[a.key] > 0);
 
             const list = new List({ noDataText: this.text("alerts.none") });
             items.forEach((a) => list.addItem(new StandardListItem({

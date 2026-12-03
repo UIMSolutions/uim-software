@@ -15,6 +15,9 @@ import uim.platform.ewm.domain.types;
 
 @safe:
 
+/// Documents that cannot be changed once they reached a terminal state.
+enum isSealable(T) = is(T == WarehouseTask) || is(T == PhysicalInventory);
+
 /// Lifecycle rules: which status changes are allowed and which require the Approve scope.
 /// Deliveries, warehouse tasks and physical inventory documents follow explicit state machines;
 /// all other objects may move freely between their states until they reach a terminal state.
@@ -102,6 +105,17 @@ struct StatusPolicy {
 
     /// Checks a status change of an entity. Throws on violation.
     static void check(T)(const ref T before, const ref T after, const ref Principal actor) if (isEntity!T) {
+        // Completed documents are sealed: confirmed / cancelled tasks, posted / cancelled counts.
+        static if (isSealable!T) {
+            if (before.id.length && isTerminal(before.status)) {
+                T a = before, b = after;
+                a.modifiedBy = b.modifiedBy;
+                a.modifiedAt = b.modifiedAt;
+                if (a != b)
+                    throw new ConflictException("error.immutable", [T.entitySet, before.id, before.status.to!string]);
+                return;
+            }
+        }
         static if (__traits(hasMember, T, "status")) {
             alias E = Unqual!(typeof(T.status));
             if (before.status == after.status)
@@ -151,6 +165,16 @@ unittest {
     bool denied;
     try StatusPolicy.check(a, b, clerk); catch (AccessDeniedException) denied = true;
     assert(denied);
+
+    WarehouseTask t1, t2;
+    t1.id = "WT-1";
+    t1.status = TaskStatus.confirmed;
+    t2 = t1;
+    StatusPolicy.check(t1, t2, clerk);              // unchanged re-save
+    t2.quantity = 5;
+    bool sealed;
+    try StatusPolicy.check(t1, t2, clerk); catch (ConflictException) sealed = true;
+    assert(sealed);
 
     Warehouse w1, w2;
     w1.status = WarehouseStatus.closed;

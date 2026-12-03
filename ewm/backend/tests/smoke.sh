@@ -26,49 +26,60 @@ check "health" 200 "$(status "$BASE/api/v1/health")"
 check "metadata public" 200 "$(status "$API/\$metadata")"
 check "openapi public" 200 "$(status "$BASE/api/v1/openapi.json")"
 check "frontend served" 200 "$(status "$BASE/index.html")"
-check "areas need token" 401 "$(status "$API/planning-areas")"
-check "malformed token" 401 "$(status -H 'Authorization: Bearer x' "$API/planning-areas")"
+check "warehouses need token" 401 "$(status "$API/warehouses")"
+check "malformed token" 401 "$(status -H 'Authorization: Bearer x' "$API/warehouses")"
 check "wrong password" 401 "$(status -X POST "$BASE/api/v1/auth/login" -H 'Content-Type: application/json' --data '{"username":"admin","password":"nope"}')"
 
 ADMIN=$(token admin "$ADMIN_PW")
-PLANNER=$(token planner "$DEMO_PW")
+CLERK=$(token clerk "$DEMO_PW")
 VIEWER=$(token viewer "$DEMO_PW")
-MANAGER=$(token manager "$DEMO_PW")
+SUPERVISOR=$(token supervisor "$DEMO_PW")
 
 check "me" 200 "$(status -H "Authorization: Bearer $VIEWER" "$BASE/api/v1/auth/me")"
-check "list areas" 200 "$(status -H "Authorization: Bearer $VIEWER" "$API/planning-areas?search=europe&orderby=name%20desc&\$top=10")"
-check "filter by status" 1 "$(curl -s -H "Authorization: Bearer $VIEWER" "$API/demand-plans?status=inReview" | json 'd["total"]')"
-check "filter by field" 3 "$(curl -s -H "Authorization: Bearer $VIEWER" "$API/demand-plans?planningAreaId=PA-0001" | json 'd["total"]')"
+check "list warehouses" 200 "$(status -H "Authorization: Bearer $VIEWER" "$API/warehouses?search=hamburg&orderby=name%20desc&\$top=10")"
+check "filter by status" 1 "$(curl -s -H "Authorization: Bearer $VIEWER" "$API/storage-bins?status=blockedPutaway" | json 'd["total"]')"
+check "filter by field" 1 "$(curl -s -H "Authorization: Bearer $VIEWER" "$API/stock-items?productId=PRD-1001&storageBinId=BIN-0101" | json 'd["total"]')"
 check "overview" 200 "$(status -H "Authorization: Bearer $VIEWER" "$API/overview")"
 check "summary alias" 200 "$(status -H "Authorization: Bearer $VIEWER" "$API/summary")"
-check "readiness blocked" False "$(curl -s -H "Authorization: Bearer $VIEWER" "$API/sop-cycles/SOP-0001/readiness" | json 'd["ready"]')"
-check "readiness ok" True "$(curl -s -H "Authorization: Bearer $VIEWER" "$API/sop-cycles/SOP-0004/readiness" | json 'd["ready"]')"
-check "viewer cannot create" 403 "$(status -X POST -H "Authorization: Bearer $VIEWER" -H 'Content-Type: application/json' --data '{"code":"X","name":"Y"}' "$API/planning-areas")"
-check "validation error" 400 "$(status -X POST -H "Authorization: Bearer $PLANNER" -H 'Content-Type: application/json' --data '{}' "$API/planning-areas")"
-MSG=$(curl -s -X POST -H "Authorization: Bearer $PLANNER" -H 'Accept-Language: de-DE' -H 'Content-Type: application/json' --data '{}' "$API/planning-areas" | json 'd["error"]["details"][0]["message"]')
+check "readiness ok" True "$(curl -s -H "Authorization: Bearer $VIEWER" "$API/outbound-deliveries/OBD-0001/readiness" | json 'd["ready"]')"
+check "readiness blocked" False "$(curl -s -H "Authorization: Bearer $VIEWER" "$API/outbound-deliveries/OBD-0002/readiness" | json 'd["ready"]')"
+check "viewer cannot create" 403 "$(status -X POST -H "Authorization: Bearer $VIEWER" -H 'Content-Type: application/json' --data '{"warehouseNumber":"9999","name":"Y"}' "$API/warehouses")"
+check "validation error" 400 "$(status -X POST -H "Authorization: Bearer $CLERK" -H 'Content-Type: application/json' --data '{}' "$API/warehouses")"
+MSG=$(curl -s -X POST -H "Authorization: Bearer $CLERK" -H 'Accept-Language: de-DE' -H 'Content-Type: application/json' --data '{}' "$API/warehouses" | json 'd["error"]["details"][0]["message"]')
 check "german message" "Geben Sie einen Wert ein." "$MSG"
-check "bad json" 400 "$(status -X POST -H "Authorization: Bearer $PLANNER" -H 'Content-Type: application/json' --data '{bad' "$API/planning-areas")"
-check "create area" 201 "$(status -X POST -H "Authorization: Bearer $PLANNER" -H 'Content-Type: application/json' --data '{"code":"SMOKE","name":"Smoke"}' "$API/planning-areas")"
-check "S&OP step skip" 409 "$(put "$PLANNER" sop-cycles/SOP-0002 '{"status":"reconciliation"}')"
-check "planner cannot approve" 403 "$(put "$PLANNER" demand-plans/DMP-0002 '{"status":"approved"}')"
-check "planner cannot sign off" 403 "$(put "$PLANNER" sop-cycles/SOP-0001 '{"status":"closed"}')"
-check "consensus gate blocks" 409 "$(put "$MANAGER" sop-cycles/SOP-0001 '{"status":"closed"}')"
-GATE=$(curl -s -X PUT -H "Authorization: Bearer $MANAGER" -H 'Content-Type: application/json' --data '{"status":"closed"}' "$API/sop-cycles/SOP-0001" | json 'len(d["error"]["details"])')
+check "bad json" 400 "$(status -X POST -H "Authorization: Bearer $CLERK" -H 'Content-Type: application/json' --data '{bad' "$API/warehouses")"
+check "create warehouse" 201 "$(status -X POST -H "Authorization: Bearer $CLERK" -H 'Content-Type: application/json' --data '{"warehouseNumber":"SMK1","name":"Smoke"}' "$API/warehouses")"
+check "duplicate warehouse number" 409 "$(status -X POST -H "Authorization: Bearer $CLERK" -H 'Content-Type: application/json' --data '{"warehouseNumber":"SMK1","name":"Twin"}' "$API/warehouses")"
+check "inbound step skip" 409 "$(put "$CLERK" inbound-deliveries/IBD-0001 '{"status":"received"}')"
+check "over-delivery" 400 "$(put "$CLERK" inbound-deliveries/IBD-0002 '{"status":"unloading"}' >/dev/null; put "$CLERK" inbound-deliveries/IBD-0002 '{"status":"received","receivedQuantity":700}')"
+check "goods receipt" 200 "$(put "$CLERK" inbound-deliveries/IBD-0002 '{"status":"received","receivedQuantity":600}')"
+PUTAWAY=$(curl -s -H "Authorization: Bearer $VIEWER" "$API/warehouse-tasks?inboundDeliveryId=IBD-0002" | json 'd["resources"][0]["id"]')
+check "putaway task confirmed" 200 "$(put "$CLERK" "warehouse-tasks/$PUTAWAY" '{"status":"confirmed"}')"
+check "putaway completed" putawayCompleted "$(curl -s -H "Authorization: Bearer $VIEWER" "$API/inbound-deliveries/IBD-0002" | json 'd["status"]')"
+check "insufficient stock" 409 "$(put "$CLERK" warehouse-tasks/WT-0001 '{"quantity":999}' >/dev/null; put "$CLERK" warehouse-tasks/WT-0001 '{"status":"confirmed"}')"
+check "blocked bin" 409 "$(status -X POST -H "Authorization: Bearer $CLERK" -H 'Content-Type: application/json' --data '{"warehouseId":"WH-1710","processType":"putaway","productId":"PRD-1001","batch":"B2026-41","quantity":1,"destinationBinId":"BIN-0103"}' "$API/warehouse-tasks")"
+check "clerk cannot post goods issue" 403 "$(put "$CLERK" outbound-deliveries/OBD-0001 '{"status":"loaded"}' >/dev/null; put "$CLERK" outbound-deliveries/OBD-0001 '{"status":"goodsIssued"}')"
+put "$CLERK" outbound-deliveries/OBD-0002 '{"status":"picked"}' >/dev/null
+put "$CLERK" outbound-deliveries/OBD-0002 '{"status":"loaded"}' >/dev/null
+check "goods issue gate blocks" 409 "$(put "$SUPERVISOR" outbound-deliveries/OBD-0002 '{"status":"goodsIssued"}')"
+GATE=$(curl -s -X PUT -H "Authorization: Bearer $SUPERVISOR" -H 'Content-Type: application/json' --data '{"status":"goodsIssued"}' "$API/outbound-deliveries/OBD-0002" | json 'len(d["error"]["details"])')
 check "gate details" 3 "$GATE"
-check "supply gate" 409 "$(put "$PLANNER" supply-plans/SUP-0002 '{"status":"inReview"}' >/dev/null; put "$MANAGER" supply-plans/SUP-0002 '{"status":"approved"}')"
-check "over-confirmation" 400 "$(put "$PLANNER" response-plans/RSP-0003 '{"confirmedQuantity":5000}')"
-check "sign-off" 200 "$(put "$MANAGER" sop-cycles/SOP-0004 '{"status":"executiveReview"}' >/dev/null; put "$MANAGER" sop-cycles/SOP-0004 '{"status":"closed"}')"
-check "plan released by sign-off" released "$(curl -s -H "Authorization: Bearer $VIEWER" "$API/demand-plans/DMP-0005" | json 'd["status"]')"
-check "not found" 404 "$(status -H "Authorization: Bearer $VIEWER" "$API/planning-areas/NOPE")"
+check "goods issue" 200 "$(put "$SUPERVISOR" outbound-deliveries/OBD-0001 '{"status":"goodsIssued"}')"
+check "handling unit shipped" shipped "$(curl -s -H "Authorization: Bearer $VIEWER" "$API/handling-units/HU-0001" | json 'd["status"]')"
+check "clerk cannot post count" 403 "$(put "$CLERK" physical-inventories/PI-0001 '{"status":"posted","differenceReason":"damaged"}')"
+check "count needs reason" 400 "$(put "$SUPERVISOR" physical-inventories/PI-0001 '{"status":"posted"}')"
+check "count posted" 200 "$(put "$SUPERVISOR" physical-inventories/PI-0001 '{"status":"posted","differenceReason":"damaged packaging"}')"
+check "stock adjusted" 176 "$(curl -s -H "Authorization: Bearer $VIEWER" "$API/stock-items/STK-0002" | json 'int(d["quantity"])')"
+check "not found" 404 "$(status -H "Authorization: Bearer $VIEWER" "$API/warehouses/NOPE")"
 check "unknown api route" 404 "$(status "$BASE/api/v1/nothing")"
-check "iam needs admin" 403 "$(status -H "Authorization: Bearer $PLANNER" "$BASE/api/v1/iam/users")"
+check "iam needs admin" 403 "$(status -H "Authorization: Bearer $CLERK" "$BASE/api/v1/iam/users")"
 check "iam users" 200 "$(status -H "Authorization: Bearer $ADMIN" "$BASE/api/v1/iam/users")"
 check "iam roles" 4 "$(curl -s -H "Authorization: Bearer $ADMIN" "$BASE/api/v1/iam/roles" | json 'len(d["resources"])')"
 check "iam audit" 200 "$(status -H "Authorization: Bearer $ADMIN" "$BASE/api/v1/iam/audit")"
 check "metrics" 200 "$(status -H "Authorization: Bearer $ADMIN" "$BASE/api/v1/metrics")"
 check "refresh" 200 "$(status -X POST -H "Authorization: Bearer $VIEWER" "$BASE/api/v1/auth/refresh")"
-check "old token revoked after refresh" 401 "$(status -H "Authorization: Bearer $VIEWER" "$API/planning-areas")"
-check "logout" 204 "$(status -X POST -H "Authorization: Bearer $PLANNER" "$BASE/api/v1/auth/logout")"
-check "revoked token" 401 "$(status -H "Authorization: Bearer $PLANNER" "$API/planning-areas")"
+check "old token revoked after refresh" 401 "$(status -H "Authorization: Bearer $VIEWER" "$API/warehouses")"
+check "logout" 204 "$(status -X POST -H "Authorization: Bearer $CLERK" "$BASE/api/v1/auth/logout")"
+check "revoked token" 401 "$(status -H "Authorization: Bearer $CLERK" "$API/warehouses")"
 
 exit $fail
