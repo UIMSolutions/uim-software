@@ -1,31 +1,26 @@
 #!/usr/bin/env bash
+# Creates a small planning scenario through the REST API (JWT).
+#   BASE_URL=http://localhost:8132 IBP_USER=planner IBP_PASSWORD=... examples/seed-data.sh
 set -euo pipefail
 
 BASE_URL="${BASE_URL:-http://localhost:8132}"
-TENANT="${TENANT:-T1}"
+IBP_USER="${IBP_USER:-admin}"
+IBP_PASSWORD="${IBP_PASSWORD:?set IBP_PASSWORD}"
+API="$BASE_URL/api/v1/ibp"
 
-post() {
-  local path="$1"
-  local data="$2"
-  curl -sS -X POST "$BASE_URL$path" \
-    -H "Content-Type: application/json" \
-    -H "X-Tenant-Id: $TENANT" \
-    -d "$data"
-  echo
+TOKEN=$(curl -sS -X POST "$BASE_URL/api/v1/auth/login" -H 'Content-Type: application/json' \
+  --data "{\"username\":\"$IBP_USER\",\"password\":\"$IBP_PASSWORD\"}" \
+  | python3 -c 'import sys,json; print(json.load(sys.stdin)["access_token"])')
+
+post() { # path json → id
+  curl -sS -X POST "$API/$1" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' --data "$2" \
+    | python3 -c 'import sys,json; d=json.load(sys.stdin); print(d.get("id") or d)'
 }
 
-echo "Seeding IBP sample data to $BASE_URL for tenant $TENANT"
-
-post "/api/v1/ibp/demand-plans" '{"id":"DP-100","name":"Baseline Demand Q3","description":"Consensus demand plan for Q3","productNumber":"DP-100","productType":"demand","lifecycleStatus":"active","category":"planning","baseUnit":"EA","createdBy":"planner"}'
-
-post "/api/v1/ibp/supply-plans" '{"id":"SP-100","demandPlanId":"DP-100","name":"Constrained Supply Q3","description":"Supply balancing scenario","bomType":"supply","revision":"1","usage":"planning","plant":"PLN-01","baseQuantity":"1","baseUnit":"EA","isActive":"true","createdBy":"planner"}'
-
-post "/api/v1/ibp/response-plans" '{"id":"RP-10","demandPlanId":"DP-100","title":"Accelerate supply lane","description":"Response plan for demand spike","priority":"high","status":"open","reason":"Forecast uplift","impact":"Medium","requestedBy":"planner-1","createdBy":"planner"}'
-
-echo "Demand Plans:"
-curl -sS "$BASE_URL/api/v1/ibp/demand-plans"
-echo
-
-echo "Response Plans:"
-curl -sS "$BASE_URL/api/v1/ibp/response-plans"
-echo
+AREA=$(post planning-areas '{"code":"DEMO","name":"Demo Planning Area","status":"active","timeBucket":"month","currency":"EUR"}')
+CYCLE=$(post sop-cycles "{\"name\":\"Demo S&OP\",\"planningAreaId\":\"$AREA\",\"cyclePeriod\":\"2027-02\"}")
+DEMAND=$(post demand-plans "{\"name\":\"Demo demand\",\"planningAreaId\":\"$AREA\",\"sopCycleId\":\"$CYCLE\",\"productId\":\"FG-1\",\"consensusQuantity\":1000}")
+SUPPLY=$(post supply-plans "{\"name\":\"Demo supply\",\"planningAreaId\":\"$AREA\",\"demandPlanId\":\"$DEMAND\",\"productId\":\"FG-1\",\"location\":\"Plant 1\",\"plannedQuantity\":1000,\"availableCapacity\":1200}")
+echo "planning area $AREA, cycle $CYCLE, demand $DEMAND, supply $SUPPLY"
+echo "Consensus gate:"
+curl -sS -H "Authorization: Bearer $TOKEN" "$API/sop-cycles/$CYCLE/readiness"; echo

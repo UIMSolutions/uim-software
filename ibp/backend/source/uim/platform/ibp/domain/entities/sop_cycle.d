@@ -16,7 +16,7 @@ import uim.platform.ibp.domain.types;
 struct SopCycle {
     enum entitySet = "sop-cycles";
     enum collection = "ibp_sop_cycles";
-    enum icon = "sap-icon://cycle";
+    enum icon = "sap-icon://synchronize";
 
     mixin EntityKey;
     @Required @Column string name;

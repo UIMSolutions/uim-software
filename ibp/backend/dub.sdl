@@ -1,0 +1,35 @@
+// Metadata
+name "ibp"
+description "Integrated Business Planning service (SAP IBP concepts: S&OP, demand, supply, inventory, response) with a Fiori 3 / OpenUI5 frontend"
+authors "Ozan Nurettin Süel"
+copyright "Copyright © 2018-2026, Ozan Nurettin Süel"
+license "Apache-2.0"
+
+// Target
+targetName "uim-ibp-platform-service"
+targetPath "build"
+
+// Dependencies
+dependency "vibe-d" version="~>0.10.7"
+dependency "uim-framework:i18n" version="~>26.12.1"
+
+// libcrypto is linked through vibe-d (OpenSSL); used for RS256 (XSUAA) token verification.
+libs "crypto" platform="posix"
+
+// Source files
+sourcePaths "source"
+importPaths "source"
+stringImportPaths "data/i18n"
+
+configuration "defaultRun" {
+    targetType "executable"
+    mainSourceFile "source/app.d"
+}
+
+configuration "defaultTest" {
+    targetType "executable"
+    mainSourceFile "tests/runner.d"
+    excludedSourceFiles "source/app.d"
+    sourcePaths "tests"
+    importPaths "tests"
+}

@@ -9,3 +9,15 @@ metadata:
 data:
   IBP_HOST: "0.0.0.0"
   IBP_PORT: "8132"
+  IBP_LOG_LEVEL: "info"
+  # memory | file | postgres | mongodb
+  IBP_STORAGE: "mongodb"
+  IBP_MONGO_DB: "ibp"
+  IBP_SEED_DEMO: "false"
+  IBP_MIN_SUPPLY_COVERAGE: "95"
+---
+# Secrets: create with
+#   kubectl -n uim-platform create secret generic ibp-secrets \
+#     --from-literal=IBP_JWT_SECRET=$(openssl rand -hex 32) \
+#     --from-literal=IBP_ADMIN_PASSWORD='<initial admin password>' \
+#     --from-literal=IBP_MONGO_URL='mongodb://user:password@mongodb:27017'
