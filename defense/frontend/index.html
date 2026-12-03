@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Defense &amp; Security</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%230a6ed1' d='M16 2 4 7v8c0 7.2 5.1 13.9 12 15 6.9-1.1 12-7.8 12-15V7z'/%3E%3C/svg%3E">
+    <script>
+        // User preferences (language, theme) are applied before UI5 starts.
+        window["sap-ui-config"] = {
+            language: localStorage.getItem("defense.language") || undefined,
+            theme: localStorage.getItem("defense.theme") || "sap_fiori_3"
+        };
+    </script>
+    <script id="sap-ui-bootstrap"
+        src="https://sdk.openui5.org/1.120.30/resources/sap-ui-core.js"
+        data-sap-ui-libs="sap.m,sap.f,sap.ui.layout"
+        data-sap-ui-resource-roots='{"uim.defense": "./"}'
+        data-sap-ui-on-init="module:sap/ui/core/ComponentSupport"
+        data-sap-ui-compat-version="edge"
+        data-sap-ui-async="true"
+        data-sap-ui-frame-options="trusted"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="sapUiBody" id="content">
+    <div data-sap-ui-component data-name="uim.defense" data-id="container" data-settings='{"id": "defense"}' data-height="100%"></div>
+</body>
+</html>

@@ -1,0 +1,92 @@
+sap.ui.define([
+    "sap/base/i18n/Localization",
+    "uim/defense/model/mockServer"
+], function (Localization, mockServer) {
+    "use strict";
+
+    const BASE = "/api/v1/";
+    const useMock = new URLSearchParams(window.location.search).get("mock") === "true";
+    let token = null;
+    let unauthorizedHandler = null;
+
+    /** Error with the localized backend message and field details. */
+    class ApiError extends Error {
+        constructor(status, body) {
+            const err = (body && body.error) || {};
+            super(err.message || ("HTTP " + status));
+            this.status = status;
+            this.code = err.code || "";
+            this.messageKey = err.messageKey || "";
+            this.details = err.details || [];
+        }
+    }
+
+    async function request(method, path, body) {
+        if (useMock) {
+            return mockServer.handle(method, path, body);
+        }
+        const headers = {
+            "Accept": "application/json",
+            "Accept-Language": Localization.getLanguage()
+        };
+        if (token) {
+            headers.Authorization = "Bearer " + token;
+        }
+        if (body !== undefined) {
+            headers["Content-Type"] = "application/json";
+        }
+        let response;
+        try {
+            response = await fetch(BASE + path, {
+                method: method,
+                headers: headers,
+                body: body !== undefined ? JSON.stringify(body) : undefined,
+                credentials: "same-origin"
+            });
+        } catch (e) {
+            throw new ApiError(0, { error: { code: "network", message: e.message } });
+        }
+        if (response.status === 204) {
+            return null;
+        }
+        const text = await response.text();
+        let data = null;
+        if (text) {
+            try {
+                data = JSON.parse(text);
+            } catch (e) {
+                data = null;
+            }
+        }
+        if (!response.ok) {
+            const error = new ApiError(response.status, data);
+            if (response.status === 401 && token && unauthorizedHandler && path.indexOf("auth/login") < 0) {
+                unauthorizedHandler(error);
+            }
+            throw error;
+        }
+        return data;
+    }
+
+    function query(params) {
+        const parts = [];
+        Object.keys(params || {}).forEach((k) => {
+            const v = params[k];
+            if (v !== undefined && v !== null && v !== "") {
+                parts.push(encodeURIComponent(k) + "=" + encodeURIComponent(v));
+            }
+        });
+        return parts.length ? "?" + parts.join("&") : "";
+    }
+
+    return {
+        ApiError: ApiError,
+        isMock: () => useMock,
+        setToken: (value) => { token = value; },
+        onUnauthorized: (handler) => { unauthorizedHandler = handler; },
+        get: (path, params) => request("GET", path + query(params)),
+        post: (path, body) => request("POST", path, body === undefined ? {} : body),
+        put: (path, body) => request("PUT", path, body),
+        del: (path) => request("DELETE", path)
+    };
+});

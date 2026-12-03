@@ -1,0 +1,37 @@
+{
+  "count": 2,
+  "total": 2,
+  "resources": [
+    {
+      "id": "RDO-0001",
+      "missionPlanId": "MIS-0002",
+      "contingentId": "CON-0003",
+      "originLocationId": "BASE-HQ",
+      "destinationLocationId": "PORT-7",
+      "transportType": "sea",
+      "priority": "urgent",
+      "executionWindow": "2027-01-05 - 2027-01-09",
+      "status": "requested",
+      "reason": "Deployment for humanitarian relief",
+      "tenantId": "default",
+      "createdBy": "seed",
+      "createdAt": "2026-12-01T08:00:00Z"
+    },
+    {
+      "id": "RDO-0002",
+      "missionPlanId": "MIS-0001",
+      "contingentId": "CON-0002",
+      "originLocationId": "FOB-NORTH",
+      "destinationLocationId": "DEPOT-EAST",
+      "transportType": "road",
+      "priority": "medium",
+      "executionWindow": "2027-02-01 - 2027-02-03",
+      "status": "approved",
+      "reason": "Rotation for maintenance",
+      "approvedBy": "approver",
+      "tenantId": "default",
+      "createdBy": "seed",
+      "createdAt": "2026-12-01T08:00:00Z"
+    }
+  ]
+}

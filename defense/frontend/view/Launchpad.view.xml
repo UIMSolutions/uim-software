@@ -1,0 +1,49 @@
+<mvc:View
+    controllerName="uim.defense.controller.Launchpad"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    <Page id="launchpadPage" title="{i18n>launchpad.title}" class="defenseLaunchpad sapUiContentPadding">
+        <headerContent>
+            <Button icon="sap-icon://refresh" tooltip="{i18n>common.refresh}" press=".onRefresh"/>
+            <Button icon="sap-icon://sys-help" tooltip="{i18n>shell.help}" press=".onHelp"/>
+        </headerContent>
+        <content>
+            <Title text="{parts: ['i18n>launchpad.welcome', 'session>/user/displayName'], formatter: '.formatWelcome'}" level="H2" titleStyle="H4" class="sapUiSmallMarginBottom"/>
+
+            <!-- Alerts -->
+            <MessageStrip visible="{= ${overview>/alerts/criticalReadiness} > 0 }" type="Error" showIcon="true" class="sapUiTinyMarginBottom"
+                text="{parts: ['overview>/alerts/criticalReadiness'], formatter: '.alertCritical'}">
+                <link><Link text="{i18n>common.show}" press=".onOpenSet"><customData><core:CustomData key="set" value="readiness"/></customData></Link></link>
+            </MessageStrip>
+            <MessageStrip visible="{= ${overview>/alerts/overdueMaintenance} > 0 }" type="Warning" showIcon="true" class="sapUiTinyMarginBottom"
+                text="{parts: ['overview>/alerts/overdueMaintenance'], formatter: '.alertOverdue'}">
+                <link><Link text="{i18n>common.show}" press=".onOpenSet"><customData><core:CustomData key="set" value="maintenance-tasks"/></customData></Link></link>
+            </MessageStrip>
+            <MessageStrip visible="{= ${overview>/alerts/syncConflicts} > 0 }" type="Warning" showIcon="true" class="sapUiSmallMarginBottom"
+                text="{parts: ['overview>/alerts/syncConflicts'], formatter: '.alertSync'}">
+                <link><Link text="{i18n>common.show}" press=".onOpenSet"><customData><core:CustomData key="set" value="offline-sync-records"/></customData></Link></link>
+            </MessageStrip>
+
+            <Title text="{i18n>launchpad.group.operations}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="operationsTiles" wrap="Wrap" renderType="Bare" class="defenseTiles"/>
+
+            <Title text="{i18n>launchpad.group.logistics}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="logisticsTiles" wrap="Wrap" renderType="Bare" class="defenseTiles"/>
+
+            <Title text="{i18n>launchpad.group.admin}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox wrap="Wrap" renderType="Bare" class="defenseTiles">
+                <GenericTile header="{i18n>tile.users.title}" subheader="{i18n>tile.users.subtitle}" press=".onOpenUsers"
+                    visible="{session>/can/admin}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://group"/></TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>tile.help.title}" subheader="{i18n>tile.help.subtitle}" press=".onHelp" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://sys-help"/></TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>tile.api.title}" subheader="{i18n>tile.api.subtitle}" press=".onOpenApi" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://source-code"/></TileContent>
+                </GenericTile>
+            </FlexBox>
+        </content>
+    </Page>
+</mvc:View>

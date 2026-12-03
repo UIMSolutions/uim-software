@@ -1,0 +1,51 @@
+{
+  "count": 3,
+  "total": 3,
+  "resources": [
+    {
+      "id": "RDY-0001",
+      "contingentId": "CON-0001",
+      "missionPlanId": "MIS-0001",
+      "personnelReadyPercent": 94,
+      "equipmentReadyPercent": 88,
+      "supplyReadyPercent": 91,
+      "maintenanceOpenCount": 3,
+      "mobilityState": "Fully mobile",
+      "communicationState": "Connected",
+      "status": "high",
+      "tenantId": "default",
+      "createdBy": "seed",
+      "createdAt": "2026-12-01T08:00:00Z"
+    },
+    {
+      "id": "RDY-0002",
+      "contingentId": "CON-0002",
+      "missionPlanId": "MIS-0001",
+      "personnelReadyPercent": 86,
+      "equipmentReadyPercent": 71,
+      "supplyReadyPercent": 78,
+      "maintenanceOpenCount": 6,
+      "mobilityState": "Partially mobile",
+      "communicationState": "Connected",
+      "status": "medium",
+      "tenantId": "default",
+      "createdBy": "seed",
+      "createdAt": "2026-12-01T08:00:00Z"
+    },
+    {
+      "id": "RDY-0003",
+      "contingentId": "CON-0004",
+      "missionPlanId": "MIS-0003",
+      "personnelReadyPercent": 90,
+      "equipmentReadyPercent": 35,
+      "supplyReadyPercent": 52,
+      "maintenanceOpenCount": 4,
+      "mobilityState": "Restricted",
+      "communicationState": "Disconnected",
+      "status": "critical",
+      "tenantId": "default",
+      "createdBy": "seed",
+      "createdAt": "2026-12-01T08:00:00Z"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+<mvc:View
+    controllerName="uim.defense.controller.Help"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:l="sap.ui.layout">
+    <Page id="helpPage" title="{i18n>help.title}" showNavButton="{= !${session>/authenticated} }" navButtonPress=".onNavBack">
+        <l:Splitter>
+            <List id="topicList" items="{help>/topics}" mode="SingleSelectMaster" selectionChange=".onTopicSelect" headerText="{i18n>help.topics}">
+                <layoutData><l:SplitterLayoutData size="18rem" resizable="false"/></layoutData>
+                <StandardListItem title="{help>title}" icon="{help>icon}" selected="{help>selected}"/>
+            </List>
+            <ScrollContainer vertical="true" height="100%" class="sapUiContentPadding">
+                <layoutData><l:SplitterLayoutData size="auto"/></layoutData>
+                <Title text="{help>/current/title}" level="H2" titleStyle="H3" class="sapUiSmallMarginBottom"/>
+                <FormattedText htmlText="{help>/current/body}" class="defenseHelpText"/>
+            </ScrollContainer>
+        </l:Splitter>
+    </Page>
+</mvc:View>

@@ -1,0 +1,69 @@
+{
+  "count": 4,
+  "total": 4,
+  "resources": [
+    {
+      "id": "MIS-0001",
+      "reference": "OP-NORTHERN-SHIELD",
+      "name": "Northern Shield",
+      "objective": "Reinforce the northern border region with a mechanised task force and establish a forward logistics hub.",
+      "missionType": "Deterrence",
+      "region": "North",
+      "status": "inOperation",
+      "plannedStart": "2026-09-01",
+      "plannedEnd": "2027-03-31",
+      "assignedContingentIds": "CON-0001,CON-0002",
+      "locationId": "FOB-NORTH",
+      "downstreamProcessState": "Purchasing triggered",
+      "tenantId": "default",
+      "createdBy": "seed",
+      "createdAt": "2026-12-01T08:00:00Z"
+    },
+    {
+      "id": "MIS-0002",
+      "reference": "OP-BLUE-HARBOUR",
+      "name": "Blue Harbour",
+      "objective": "Humanitarian assistance and disaster relief after the coastal flood.",
+      "missionType": "Humanitarian",
+      "region": "Coast",
+      "status": "preparing",
+      "plannedStart": "2027-01-10",
+      "plannedEnd": "2027-04-30",
+      "assignedContingentIds": "CON-0003",
+      "locationId": "PORT-7",
+      "tenantId": "default",
+      "createdBy": "seed",
+      "createdAt": "2026-12-01T08:00:00Z"
+    },
+    {
+      "id": "MIS-0003",
+      "reference": "OP-SILENT-VALLEY",
+      "name": "Silent Valley",
+      "objective": "Reconnaissance mission in a communication-challenged mountain area.",
+      "missionType": "Reconnaissance",
+      "region": "Mountains",
+      "status": "disconnected",
+      "plannedStart": "2026-11-15",
+      "plannedEnd": "2027-02-15",
+      "assignedContingentIds": "CON-0004",
+      "locationId": "OP-ALPHA",
+      "tenantId": "default",
+      "createdBy": "seed",
+      "createdAt": "2026-12-01T08:00:00Z"
+    },
+    {
+      "id": "MIS-0004",
+      "reference": "OP-SPRING-TRAINING",
+      "name": "Spring Training Cycle",
+      "missionType": "Training",
+      "region": "Home base",
+      "status": "planned",
+      "plannedStart": "2027-04-01",
+      "plannedEnd": "2027-06-30",
+      "locationId": "BASE-HQ",
+      "tenantId": "default",
+      "createdBy": "seed",
+      "createdAt": "2026-12-01T08:00:00Z"
+    }
+  ]
+}

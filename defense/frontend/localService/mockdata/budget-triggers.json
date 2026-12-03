@@ -1,0 +1,31 @@
+{
+  "count": 2,
+  "total": 2,
+  "resources": [
+    {
+      "id": "BDT-0001",
+      "missionPlanId": "MIS-0001",
+      "sourceProcess": "Mission planning",
+      "amount": 1250000,
+      "currency": "EUR",
+      "triggerReason": "Winter equipment and fuel for the northern task force",
+      "status": "approved",
+      "approvedBy": "approver",
+      "tenantId": "default",
+      "createdBy": "seed",
+      "createdAt": "2026-12-01T08:00:00Z"
+    },
+    {
+      "id": "BDT-0002",
+      "missionPlanId": "MIS-0002",
+      "sourceProcess": "Redeployment",
+      "amount": 380000,
+      "currency": "EUR",
+      "triggerReason": "Sea transport charter",
+      "status": "requested",
+      "tenantId": "default",
+      "createdBy": "seed",
+      "createdAt": "2026-12-01T08:00:00Z"
+    }
+  ]
+}

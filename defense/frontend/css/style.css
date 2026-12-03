@@ -1,0 +1,22 @@
+/* Defense & Security - small additions on top of the SAP Fiori 3 (Quartz) theme. Uses theme parameters only. */
+.defenseShell { background: var(--sapBackgroundColor); }
+
+.defenseLogin .sapMPageEnableScrolling { background: var(--sapShell_Background, var(--sapBackgroundColor)); }
+.defenseLoginCard {
+    background: var(--sapGroup_ContentBackground);
+    border-radius: var(--sapElement_BorderCornerRadius, 0.75rem);
+    box-shadow: var(--sapContent_Shadow2);
+    max-width: calc(100vw - 2rem);
+}
+.defenseMuted { color: var(--sapContent_LabelColor); font-size: var(--sapFontSmallSize); }
+
+.defenseTiles .sapMGT { margin-right: 0.5rem; margin-bottom: 0.5rem; }
+.defenseFilterBar > .sapMVBox { margin-bottom: 0.5rem; }
+
+.defenseHelpText { max-width: 60rem; line-height: 1.5; }
+.defenseHelpText table { border-collapse: collapse; margin: 0.5rem 0; }
+.defenseHelpText th, .defenseHelpText td { border: 1px solid var(--sapList_BorderColor); padding: 0.25rem 0.75rem; text-align: left; }
+.defenseHelpText kbd {
+    border: 1px solid var(--sapField_BorderColor); border-radius: 0.25rem; padding: 0 0.25rem;
+    font-family: var(--sapFontFamily); background: var(--sapField_Background);
+}

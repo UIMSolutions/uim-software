@@ -1,0 +1,68 @@
+{
+  "count": 4,
+  "total": 4,
+  "resources": [
+    {
+      "id": "CON-0001",
+      "code": "TF-NORTH-1",
+      "name": "Mechanised Task Force North",
+      "unitType": "Mechanised infantry",
+      "personnelStrength": 640,
+      "equipmentCount": 118,
+      "status": "deployed",
+      "readinessStatus": "high",
+      "currentLocationId": "FOB-NORTH",
+      "destinationLocationId": "FOB-NORTH",
+      "transportMode": "rail",
+      "tenantId": "default",
+      "createdBy": "seed",
+      "createdAt": "2026-12-01T08:00:00Z"
+    },
+    {
+      "id": "CON-0002",
+      "code": "LOG-NORTH",
+      "name": "Forward Logistics Company",
+      "unitType": "Logistics",
+      "personnelStrength": 180,
+      "equipmentCount": 74,
+      "status": "deployed",
+      "readinessStatus": "medium",
+      "currentLocationId": "FOB-NORTH",
+      "transportMode": "road",
+      "tenantId": "default",
+      "createdBy": "seed",
+      "createdAt": "2026-12-01T08:00:00Z"
+    },
+    {
+      "id": "CON-0003",
+      "code": "MED-COAST",
+      "name": "Medical and Engineer Detachment",
+      "unitType": "Medical / Engineer",
+      "personnelStrength": 95,
+      "equipmentCount": 31,
+      "status": "preparing",
+      "readinessStatus": "medium",
+      "currentLocationId": "BASE-HQ",
+      "destinationLocationId": "PORT-7",
+      "transportMode": "sea",
+      "tenantId": "default",
+      "createdBy": "seed",
+      "createdAt": "2026-12-01T08:00:00Z"
+    },
+    {
+      "id": "CON-0004",
+      "code": "RECON-6",
+      "name": "Reconnaissance Platoon 6",
+      "unitType": "Reconnaissance",
+      "personnelStrength": 32,
+      "equipmentCount": 12,
+      "status": "disconnected",
+      "readinessStatus": "low",
+      "currentLocationId": "OP-ALPHA",
+      "transportMode": "air",
+      "tenantId": "default",
+      "createdBy": "seed",
+      "createdAt": "2026-12-01T08:00:00Z"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "count": 2,
+  "total": 2,
+  "resources": [
+    {
+      "id": "OSR-0001",
+      "recordType": "readiness",
+      "recordId": "RDY-0003",
+      "action": "update",
+      "payload": "{\"equipmentReadyPercent\":35}",
+      "status": "pending",
+      "tenantId": "default",
+      "createdBy": "seed",
+      "createdAt": "2026-12-01T08:00:00Z"
+    },
+    {
+      "id": "OSR-0002",
+      "recordType": "maintenance-tasks",
+      "recordId": "MNT-0002",
+      "action": "create",
+      "payload": "{\"equipmentId\":\"UAV-0113\"}",
+      "status": "conflict",
+      "lastSyncedAt": "2026-12-01T06:30:00Z",
+      "tenantId": "default",
+      "createdBy": "seed",
+      "createdAt": "2026-12-01T08:00:00Z"
+    }
+  ]
+}

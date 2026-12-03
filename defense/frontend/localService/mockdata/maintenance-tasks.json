@@ -1,0 +1,45 @@
+{
+  "count": 3,
+  "total": 3,
+  "resources": [
+    {
+      "id": "MNT-0001",
+      "contingentId": "CON-0001",
+      "equipmentId": "IFV-2207",
+      "taskType": "Engine overhaul",
+      "priority": "high",
+      "dueAt": "2026-11-30",
+      "status": "inProgress",
+      "locationId": "FOB-NORTH",
+      "tenantId": "default",
+      "createdBy": "seed",
+      "createdAt": "2026-12-01T08:00:00Z"
+    },
+    {
+      "id": "MNT-0002",
+      "contingentId": "CON-0004",
+      "equipmentId": "UAV-0113",
+      "taskType": "Sensor calibration",
+      "priority": "urgent",
+      "dueAt": "2026-12-10",
+      "status": "planned",
+      "locationId": "OP-ALPHA",
+      "tenantId": "default",
+      "createdBy": "seed",
+      "createdAt": "2026-12-01T08:00:00Z"
+    },
+    {
+      "id": "MNT-0003",
+      "contingentId": "CON-0002",
+      "equipmentId": "TRK-4410",
+      "taskType": "Inspection",
+      "priority": "low",
+      "dueAt": "2027-01-15",
+      "status": "scheduled",
+      "locationId": "FOB-NORTH",
+      "tenantId": "default",
+      "createdBy": "seed",
+      "createdAt": "2026-12-01T08:00:00Z"
+    }
+  ]
+}

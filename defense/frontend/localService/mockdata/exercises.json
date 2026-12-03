@@ -1,0 +1,39 @@
+{
+  "count": 2,
+  "total": 2,
+  "resources": [
+    {
+      "id": "EXR-0001",
+      "reference": "EX-IRON-WOLF",
+      "name": "Iron Wolf",
+      "exerciseType": "Field exercise",
+      "exerciseScope": "Brigade",
+      "status": "scheduled",
+      "missionPlanId": "MIS-0004",
+      "plannedStart": "2027-04-12",
+      "plannedEnd": "2027-04-26",
+      "contingencyLevel": "2",
+      "relocationRequired": true,
+      "locationId": "TRAINING-AREA-3",
+      "tenantId": "default",
+      "createdBy": "seed",
+      "createdAt": "2026-12-01T08:00:00Z"
+    },
+    {
+      "id": "EXR-0002",
+      "reference": "EX-CYBER-GUARD",
+      "name": "Cyber Guard",
+      "exerciseType": "Command post exercise",
+      "exerciseScope": "Staff",
+      "status": "completed",
+      "plannedStart": "2026-10-05",
+      "plannedEnd": "2026-10-09",
+      "contingencyLevel": "1",
+      "relocationRequired": false,
+      "locationId": "BASE-HQ",
+      "tenantId": "default",
+      "createdBy": "seed",
+      "createdAt": "2026-12-01T08:00:00Z"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "uim-apm-frontend",
+  "version": "2.0.0",
+  "private": true,
+  "description": "SAP Fiori 3 / OpenUI5 frontend of UIM Asset Performance Management",
+  "scripts": {
+    "start": "ui5 serve --open index.html?mock=true",
+    "build": "ui5 build --clean-dest --dest dist",
+    "test": "ui5 serve --open test/testsuite.qunit.html"
+  },
+  "devDependencies": {
+    "@ui5/cli": "^4"
+  }
+}
