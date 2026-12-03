@@ -1,0 +1,22 @@
+/* ETD - small additions on top of the SAP Fiori 3 (Quartz) theme. Uses theme parameters only. */
+.etdShell { background: var(--sapBackgroundColor); }
+
+.etdLogin .sapMPageEnableScrolling { background: var(--sapShell_Background, var(--sapBackgroundColor)); }
+.etdLoginCard {
+    background: var(--sapGroup_ContentBackground);
+    border-radius: var(--sapElement_BorderCornerRadius, 0.75rem);
+    box-shadow: var(--sapContent_Shadow2);
+    max-width: calc(100vw - 2rem);
+}
+.etdMuted { color: var(--sapContent_LabelColor); font-size: var(--sapFontSmallSize); }
+
+.etdTiles .sapMGT { margin-right: 0.5rem; margin-bottom: 0.5rem; }
+.etdFilterBar > .sapMVBox { margin-bottom: 0.5rem; }
+
+.etdHelpText { max-width: 60rem; line-height: 1.5; }
+.etdHelpText table { border-collapse: collapse; margin: 0.5rem 0; }
+.etdHelpText th, .etdHelpText td { border: 1px solid var(--sapList_BorderColor); padding: 0.25rem 0.75rem; text-align: left; }
+.etdHelpText kbd {
+    border: 1px solid var(--sapField_BorderColor); border-radius: 0.25rem; padding: 0 0.25rem;
+    font-family: var(--sapFontFamily); background: var(--sapField_Background);
+}

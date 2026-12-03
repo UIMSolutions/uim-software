@@ -1,0 +1,97 @@
+<mvc:View
+    controllerName="uim.etd.controller.Launchpad"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:l="sap.ui.layout">
+    <!-- Fiori launchpad-style security monitoring home page: attention items, open incidents with closure gate,
+         detection and response KPIs, MITRE ATT&CK coverage, tile groups -->
+    <Page id="launchpadPage" title="{i18n>launchpad.title}" class="etdLaunchpad sapUiContentPadding" busyIndicatorDelay="0">
+        <headerContent>
+            <Button icon="sap-icon://refresh" tooltip="{i18n>common.refresh}" press=".onRefresh"/>
+            <Button icon="sap-icon://sys-help" tooltip="{i18n>shell.help}" press=".onHelp"/>
+        </headerContent>
+        <content>
+            <Title text="{parts: ['i18n>launchpad.welcome', 'session>/user/displayName'], formatter: '.formatWelcome'}" level="H2" titleStyle="H4" class="sapUiSmallMarginBottom"/>
+
+            <!-- Needs attention (rendered by the controller, most severe first) -->
+            <VBox id="attention" renderType="Bare" class="sapUiSmallMarginBottom"/>
+
+            <l:Grid defaultSpan="XL6 L6 M12 S12" vSpacing="0" hSpacing="1" class="sapUiNoContentPadding">
+                <!-- Open incidents, most severe first, with closure gate -->
+                <List headerText="{i18n>launchpad.incidents}" items="{overview>/incidents}" noDataText="{i18n>launchpad.incidents.none}"
+                    class="etdIncidents sapUiSmallMarginBottom">
+                    <ObjectListItem type="Navigation" press=".onIncidentPress"
+                        title="{overview>title}"
+                        number="{path: 'overview>severity', formatter: '.formatSeverity'}"
+                        numberState="{path: 'overview>severity', formatter: '.formatSeverityState'}"
+                        highlight="{path: 'overview>severity', formatter: '.formatSeverityState'}">
+                        <firstStatus>
+                            <ObjectStatus text="{path: 'overview>assessment/ready', formatter: '.formatGateText'}"
+                                state="{= ${overview>assessment/ready} ? 'Success' : 'Warning' }"
+                                icon="{= ${overview>assessment/ready} ? 'sap-icon://sys-enter-2' : 'sap-icon://pending' }"/>
+                        </firstStatus>
+                        <secondStatus>
+                            <ObjectStatus text="{path: 'overview>status', formatter: '.formatIncidentStatus'}"/>
+                        </secondStatus>
+                        <ObjectAttribute text="{parts: ['overview>id', 'overview>assignedTo', 'overview>detectedAt'], formatter: '.formatIncidentInfo'}"/>
+                    </ObjectListItem>
+                </List>
+                <!-- Detection and response KPIs -->
+                <VBox renderType="Bare">
+                    <FlexBox wrap="Wrap" renderType="Bare" class="etdTiles">
+                        <GenericTile header="{i18n>launchpad.events24h}" subheader="{i18n>entity.security-events.title}" press=".onOpenEvents"
+                            class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                            <TileContent footer="{parts: ['overview>/detection/correlated24h'], formatter: '.formatCorrelated'}">
+                                <NumericContent value="{overview>/detection/events24h}" icon="sap-icon://activity-items" withMargin="false"/>
+                            </TileContent>
+                        </GenericTile>
+                        <GenericTile header="{i18n>launchpad.mttc}" subheader="{i18n>launchpad.mttc.sub}" press=".onOpenIncidents"
+                            class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                            <TileContent unit="{i18n>launchpad.hours}" footer="{parts: ['overview>/response/meanTimeToResolveHours'], formatter: '.formatMttr'}">
+                                <NumericContent value="{path: 'overview>/response/meanTimeToContainHours', formatter: '.formatHours'}"
+                                    icon="sap-icon://locked" withMargin="false"/>
+                            </TileContent>
+                        </GenericTile>
+                        <GenericTile header="{i18n>launchpad.fpRate}" subheader="{i18n>launchpad.fpRate.sub}" press=".onOpenAlerts"
+                            class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                            <TileContent footer="{parts: ['overview>/detection/activeRules', 'overview>/detection/activeIndicators'], formatter: '.formatDetectionBase'}">
+                                <NumericContent value="{= Math.round(${overview>/detection/falsePositiveRate} || 0) }" scale="%"
+                                    valueColor="{= (${overview>/detection/falsePositiveRate} || 0) > 30 ? 'Critical' : 'Good' }"
+                                    icon="sap-icon://decline" withMargin="false"/>
+                            </TileContent>
+                        </GenericTile>
+                    </FlexBox>
+                    <!-- MITRE ATT&CK coverage of the active detection rules -->
+                    <List headerText="{i18n>launchpad.mitre}" items="{overview>/mitre}" noDataText="{i18n>launchpad.mitre.none}"
+                        class="sapUiSmallMarginBottom" showSeparators="Inner">
+                        <StandardListItem title="{overview>tactic}" counter="{overview>rules}" icon="sap-icon://shield"
+                            type="Navigation" press=".onOpenRules"/>
+                    </List>
+                </VBox>
+            </l:Grid>
+
+            <Title text="{i18n>launchpad.group.respond}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="respondTiles" wrap="Wrap" renderType="Bare" class="etdTiles"/>
+
+            <Title text="{i18n>launchpad.group.detect}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="detectTiles" wrap="Wrap" renderType="Bare" class="etdTiles"/>
+
+            <Title text="{i18n>launchpad.group.collect}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="collectTiles" wrap="Wrap" renderType="Bare" class="etdTiles"/>
+
+            <Title text="{i18n>launchpad.group.admin}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox wrap="Wrap" renderType="Bare" class="etdTiles">
+                <GenericTile header="{i18n>tile.users.title}" subheader="{i18n>tile.users.subtitle}" press=".onOpenUsers"
+                    visible="{session>/can/admin}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://group"/></TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>tile.help.title}" subheader="{i18n>tile.help.subtitle}" press=".onHelp" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://sys-help"/></TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>tile.api.title}" subheader="{i18n>tile.api.subtitle}" press=".onOpenApi" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://source-code"/></TileContent>
+                </GenericTile>
+            </FlexBox>
+        </content>
+    </Page>
+</mvc:View>

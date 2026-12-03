@@ -1,0 +1,955 @@
+{
+    "service": "etd",
+    "version": "v1",
+    "entitySets": [
+        {
+            "key": "id",
+            "entity": "Incident",
+            "entitySet": "incidents",
+            "statusEnum": "IncidentStatus",
+            "icon": "sap-icon://shield",
+            "path": "/api/v1/etd/incidents",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "title"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "other",
+                    "values": [
+                        "bruteForce",
+                        "credentialCompromise",
+                        "privilegeEscalation",
+                        "dataExfiltration",
+                        "malware",
+                        "insiderThreat",
+                        "policyViolation",
+                        "other"
+                    ],
+                    "name": "category",
+                    "enum": "IncidentCategory",
+                    "type": "enum"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "medium",
+                    "values": [
+                        "low",
+                        "medium",
+                        "high",
+                        "critical"
+                    ],
+                    "name": "severity",
+                    "enum": "Severity",
+                    "type": "enum"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "open",
+                    "values": [
+                        "open",
+                        "triaged",
+                        "investigating",
+                        "contained",
+                        "eradicated",
+                        "recovered",
+                        "closed",
+                        "falsePositive"
+                    ],
+                    "name": "status",
+                    "enum": "IncidentStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "assignedTo"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "log-sources",
+                    "name": "affectedSourceId"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "detectedAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "containedAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "closedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "closedBy"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "rootCause"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "lessonsLearned"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "Alert",
+            "entitySet": "alerts",
+            "statusEnum": "AlertStatus",
+            "icon": "sap-icon://alert",
+            "path": "/api/v1/etd/alerts",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "summary"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "detection-rules",
+                    "name": "ruleId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "threat-indicators",
+                    "name": "indicatorId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "log-sources",
+                    "name": "logSourceId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "incidents",
+                    "name": "incidentId"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "medium",
+                    "values": [
+                        "low",
+                        "medium",
+                        "high",
+                        "critical"
+                    ],
+                    "name": "severity",
+                    "enum": "Severity",
+                    "type": "enum"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "open",
+                    "values": [
+                        "open",
+                        "investigating",
+                        "escalated",
+                        "falsePositive",
+                        "closed"
+                    ],
+                    "name": "status",
+                    "enum": "AlertStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "assignedTo"
+                },
+                {
+                    "type": "integer",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "eventCount"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "details"
+                },
+                {
+                    "type": "datetime",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "raisedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "acknowledgedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "resolvedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "DetectionRule",
+            "entitySet": "detection-rules",
+            "statusEnum": "RuleStatus",
+            "icon": "sap-icon://filter",
+            "path": "/api/v1/etd/detection-rules",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "eventType"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "medium",
+                    "values": [
+                        "low",
+                        "medium",
+                        "high",
+                        "critical"
+                    ],
+                    "name": "severity",
+                    "enum": "Severity",
+                    "type": "enum"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "draft",
+                    "values": [
+                        "draft",
+                        "testing",
+                        "active",
+                        "disabled",
+                        "retired"
+                    ],
+                    "name": "status",
+                    "enum": "RuleStatus",
+                    "type": "enum"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 1,
+                    "max": 100000,
+                    "name": "threshold",
+                    "type": "integer"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 1,
+                    "max": 10080,
+                    "name": "windowMinutes",
+                    "type": "integer"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "mitreTactic"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "mitreTechnique"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "queryPattern"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "type": "integer",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "triggerCount"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "lastTriggeredAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "ThreatIndicator",
+            "entitySet": "threat-indicators",
+            "statusEnum": "IndicatorStatus",
+            "icon": "sap-icon://warning2",
+            "path": "/api/v1/etd/threat-indicators",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "ip",
+                    "values": [
+                        "ip",
+                        "domain",
+                        "url",
+                        "fileHash",
+                        "email",
+                        "user"
+                    ],
+                    "name": "indicatorType",
+                    "enum": "IndicatorType",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "value"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "medium",
+                    "values": [
+                        "low",
+                        "medium",
+                        "high",
+                        "critical"
+                    ],
+                    "name": "severity",
+                    "enum": "Severity",
+                    "type": "enum"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "active",
+                    "values": [
+                        "active",
+                        "expired",
+                        "revoked",
+                        "allowListed"
+                    ],
+                    "name": "status",
+                    "enum": "IndicatorStatus",
+                    "type": "enum"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 100,
+                    "name": "confidence",
+                    "type": "integer"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "source"
+                },
+                {
+                    "type": "date",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "validUntil"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "lastSeenAt"
+                },
+                {
+                    "type": "integer",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "hitCount"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "externalRef"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "SecurityEvent",
+            "entitySet": "security-events",
+            "statusEnum": "EventStatus",
+            "icon": "sap-icon://activity-items",
+            "path": "/api/v1/etd/security-events",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "eventType"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "log-sources",
+                    "name": "logSourceId"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "low",
+                    "values": [
+                        "low",
+                        "medium",
+                        "high",
+                        "critical"
+                    ],
+                    "name": "severity",
+                    "enum": "Severity",
+                    "type": "enum"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "received",
+                    "values": [
+                        "received",
+                        "correlated",
+                        "ignored",
+                        "archived"
+                    ],
+                    "name": "status",
+                    "enum": "EventStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "sourceIp"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "actorUser"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "targetObject"
+                },
+                {
+                    "type": "datetime",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "occurredAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "ref": "detection-rules",
+                    "name": "matchedRuleId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "ref": "threat-indicators",
+                    "name": "matchedIndicatorId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "ref": "alerts",
+                    "name": "alertId"
+                },
+                {
+                    "type": "json",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "rawData"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "LogSource",
+            "entitySet": "log-sources",
+            "statusEnum": "LogSourceStatus",
+            "icon": "sap-icon://it-system",
+            "path": "/api/v1/etd/log-sources",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "code"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "s4hana",
+                    "values": [
+                        "s4hana",
+                        "abap",
+                        "btp",
+                        "hana",
+                        "identity",
+                        "database",
+                        "network",
+                        "cloud",
+                        "other"
+                    ],
+                    "name": "systemType",
+                    "enum": "SystemType",
+                    "type": "enum"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "onboarding",
+                    "values": [
+                        "onboarding",
+                        "active",
+                        "silent",
+                        "error",
+                        "retired"
+                    ],
+                    "name": "status",
+                    "enum": "LogSourceStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "host"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "owner"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 1,
+                    "max": 3650,
+                    "name": "retentionDays",
+                    "type": "integer"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "lastEventAt"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        }
+    ]
+}

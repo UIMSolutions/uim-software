@@ -1,0 +1,94 @@
+<mvc:View
+    controllerName="uim.etd.controller.EntityDetail"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:f="sap.f">
+    <!-- Fiori object page: display, edit and create mode; Save/Cancel in the footer while editing -->
+    <f:DynamicPage id="detailPage" toggleHeaderOnTitleClick="true" showFooter="{detail>/editMode}" busyIndicatorDelay="0">
+        <f:title>
+            <f:DynamicPageTitle id="detailTitle">
+                <f:heading>
+                    <Title text="{detail>/title}" wrapping="true"/>
+                </f:heading>
+                <f:expandedContent>
+                    <Text text="{detail>/subtitle}"/>
+                </f:expandedContent>
+                <f:snappedContent>
+                    <Text text="{detail>/subtitle}"/>
+                </f:snappedContent>
+                <f:navigationActions>
+                    <Button icon="sap-icon://sys-help" tooltip="{i18n>shell.help}" press=".onHelp" type="Transparent"/>
+                </f:navigationActions>
+                <f:actions>
+                    <!-- lifecycle quick actions are inserted here by the controller -->
+                    <Button text="{i18n>common.edit}" type="Emphasized" press=".onEdit"
+                        visible="{= !${detail>/editMode} &amp;&amp; ${session>/can/edit} }"/>
+                    <Button text="{i18n>common.delete}" press=".onDelete"
+                        visible="{= !${detail>/editMode} &amp;&amp; ${session>/can/edit} }"/>
+                </f:actions>
+            </f:DynamicPageTitle>
+        </f:title>
+        <f:header>
+            <f:DynamicPageHeader pinnable="true">
+                <FlexBox wrap="Wrap" alignItems="Start" visible="{= !${detail>/isNew} }">
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= !!${detail>/statusText} }">
+                        <Label text="{i18n>field.status}"/>
+                        <ObjectStatus text="{detail>/statusText}" state="{detail>/statusState}" icon="{detail>/statusIcon}" class="sapMObjectStatusLarge"/>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= !!${detail>/assessment} }" width="14rem">
+                        <Label text="{i18n>detail.section.gate}"/>
+                        <ObjectStatus text="{= ${detail>/assessment/ready} ? ${i18n>gate.ready} : ${i18n>gate.blocked} }"
+                            state="{= ${detail>/assessment/ready} ? 'Success' : 'Warning' }"
+                            icon="{= ${detail>/assessment/ready} ? 'sap-icon://sys-enter-2' : 'sap-icon://pending' }" class="sapMObjectStatusLarge"/>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                        <Label text="{i18n>field.id}"/>
+                        <Text text="{edit>/id}"/>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                        <Label text="{i18n>field.createdBy}"/>
+                        <Text text="{edit>/createdBy}"/>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                        <Label text="{i18n>field.modifiedAt}"/>
+                        <Text text="{path: 'edit>/modifiedAt', formatter: '.formatter.dateTime'}"/>
+                    </VBox>
+                </FlexBox>
+            </f:DynamicPageHeader>
+        </f:header>
+        <f:content>
+            <VBox renderType="Bare">
+                <!-- Incident closure gate -->
+                <Panel headerText="{i18n>detail.section.gate}" visible="{= !!${detail>/assessment} &amp;&amp; !${detail>/editMode} }" class="sapUiResponsiveMargin">
+                    <FlexBox wrap="Wrap" alignItems="Center">
+                        <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                            <Label text="{i18n>gate.contained}"/>
+                            <ObjectStatus text="{= ${detail>/assessment/contained} ? ${i18n>common.yes} : ${i18n>common.no} }"
+                                state="{= ${detail>/assessment/contained} ? 'Success' : 'Warning' }"/>
+                        </VBox>
+                        <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                            <Label text="{i18n>gate.rootCauseLabel}"/>
+                            <ObjectStatus text="{= ${detail>/assessment/rootCauseDocumented} ? ${i18n>common.yes} : ${i18n>common.no} }"
+                                state="{= ${detail>/assessment/rootCauseDocumented} ? 'Success' : 'Warning' }"/>
+                        </VBox>
+                        <Text text="{detail>/assessment/countsText}" class="sapUiSmallMarginBottom"/>
+                    </FlexBox>
+                    <List items="{detail>/assessment/blockerTexts}" visible="{= ${detail>/assessment/blockers}.length > 0 }" showSeparators="None">
+                        <StandardListItem title="{detail>}" icon="sap-icon://pending" highlight="Warning"/>
+                    </List>
+                    <MessageStrip text="{i18n>gate.ready}" type="Success" showIcon="true" visible="{= !!${detail>/assessment/ready} }"/>
+                </Panel>
+                <VBox id="formContainer" renderType="Bare"/>
+            </VBox>
+        </f:content>
+        <f:footer>
+            <OverflowToolbar>
+                <Button id="messagesButton" icon="sap-icon://message-error" type="Negative" text="{= String(${detail>/errors}.length) }"
+                    visible="{= ${detail>/errors}.length > 0 }" press=".onShowMessages"/>
+                <ToolbarSpacer/>
+                <Button text="{i18n>common.save}" type="Emphasized" press=".onSave"/>
+                <Button text="{i18n>common.cancel}" press=".onCancel"/>
+            </OverflowToolbar>
+        </f:footer>
+    </f:DynamicPage>
+</mvc:View>

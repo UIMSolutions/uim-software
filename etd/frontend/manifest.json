@@ -1,0 +1,158 @@
+{
+  "_version": "1.58.0",
+  "sap.app": {
+    "id": "uim.etd",
+    "type": "application",
+    "i18n": {
+      "bundleUrl": "i18n/i18n.properties",
+      "supportedLocales": [
+        "en",
+        "de"
+      ],
+      "fallbackLocale": "en"
+    },
+    "applicationVersion": {
+      "version": "1.0.0"
+    },
+    "title": "{{appTitle}}",
+    "description": "{{appDescription}}",
+    "dataSources": {
+      "etdApi": {
+        "uri": "/api/v1/",
+        "type": "JSON"
+      }
+    }
+  },
+  "sap.ui": {
+    "technology": "UI5",
+    "icons": {
+      "icon": "sap-icon://shield"
+    },
+    "deviceTypes": {
+      "desktop": true,
+      "tablet": true,
+      "phone": true
+    }
+  },
+  "sap.ui5": {
+    "flexEnabled": false,
+    "dependencies": {
+      "minUI5Version": "1.120.0",
+      "libs": {
+        "sap.m": {},
+        "sap.f": {},
+        "sap.ui.layout": {},
+        "sap.ui.core": {}
+      }
+    },
+    "contentDensities": {
+      "compact": true,
+      "cozy": true
+    },
+    "models": {
+      "i18n": {
+        "type": "sap.ui.model.resource.ResourceModel",
+        "settings": {
+          "bundleName": "uim.etd.i18n.i18n",
+          "supportedLocales": [
+            "en",
+            "de"
+          ],
+          "fallbackLocale": "en"
+        }
+      }
+    },
+    "resources": {
+      "css": []
+    },
+    "rootView": {
+      "viewName": "uim.etd.view.App",
+      "type": "XML",
+      "id": "app"
+    },
+    "routing": {
+      "config": {
+        "routerClass": "sap.m.routing.Router",
+        "type": "View",
+        "viewType": "XML",
+        "path": "uim.etd.view",
+        "controlId": "app",
+        "controlAggregation": "pages",
+        "transition": "slide",
+        "async": true,
+        "bypassed": {
+          "target": "notFound"
+        }
+      },
+      "routes": [
+        {
+          "name": "launchpad",
+          "pattern": "",
+          "target": "launchpad"
+        },
+        {
+          "name": "login",
+          "pattern": "login",
+          "target": "login"
+        },
+        {
+          "name": "help",
+          "pattern": "help/:topic:",
+          "target": "help"
+        },
+        {
+          "name": "users",
+          "pattern": "admin/users",
+          "target": "users"
+        },
+        {
+          "name": "list",
+          "pattern": "{set}:?query:",
+          "target": "list"
+        },
+        {
+          "name": "detail",
+          "pattern": "{set}/{id}",
+          "target": "detail"
+        }
+      ],
+      "targets": {
+        "launchpad": {
+          "id": "launchpad",
+          "name": "Launchpad",
+          "level": 1
+        },
+        "login": {
+          "id": "login",
+          "name": "Login",
+          "level": 0
+        },
+        "help": {
+          "id": "help",
+          "name": "Help",
+          "level": 2
+        },
+        "users": {
+          "id": "users",
+          "name": "Users",
+          "level": 2
+        },
+        "list": {
+          "id": "list",
+          "name": "EntityList",
+          "level": 2
+        },
+        "detail": {
+          "id": "detail",
+          "name": "EntityDetail",
+          "level": 3
+        },
+        "notFound": {
+          "id": "notFound",
+          "name": "NotFound",
+          "transition": "show"
+        }
+      }
+    }
+  }
+}

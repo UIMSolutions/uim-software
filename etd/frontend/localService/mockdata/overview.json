@@ -1,0 +1,82 @@
+{
+  "mitreCoverage": {
+    "TA0004 Privilege Escalation": 1,
+    "TA0005 Defense Evasion": 2,
+    "TA0006 Credential Access": 1
+  },
+  "response": {
+    "meanTimeToResolveHours": 0,
+    "meanTimeToContainHours": 0.7666666666666666,
+    "closedIncidents": 0
+  },
+  "detection": {
+    "events24h": 6,
+    "correlated24h": 3,
+    "activeRules": 4,
+    "falsePositiveRate": 25,
+    "activeIndicators": 3
+  },
+  "incidents": [
+    {
+      "id": "INC-0001",
+      "severity": "critical",
+      "assignedTo": "lead",
+      "title": "SAP_ALL assigned to dialog user JDOE",
+      "assessment": {
+        "blockers": [
+          "gate.rootCause"
+        ],
+        "contained": true,
+        "openAlerts": 0,
+        "ready": false,
+        "linkedAlerts": 1,
+        "rootCauseDocumented": false
+      },
+      "detectedAt": "2026-12-02T21:48:00Z",
+      "status": "contained"
+    },
+    {
+      "id": "INC-0002",
+      "severity": "high",
+      "assignedTo": "analyst",
+      "title": "Credential stuffing against BTP Fiori launchpad",
+      "assessment": {
+        "blockers": [],
+        "contained": true,
+        "openAlerts": 0,
+        "ready": true,
+        "linkedAlerts": 1,
+        "rootCauseDocumented": true
+      },
+      "detectedAt": "2026-11-29T09:15:00Z",
+      "status": "recovered"
+    },
+    {
+      "id": "INC-0003",
+      "severity": "medium",
+      "assignedTo": "analyst",
+      "title": "Phishing campaign with fake update portal",
+      "assessment": {
+        "blockers": [
+          "gate.rootCause",
+          "gate.notContained"
+        ],
+        "contained": false,
+        "openAlerts": 0,
+        "ready": false,
+        "linkedAlerts": 0,
+        "rootCauseDocumented": false
+      },
+      "detectedAt": "2026-12-03T07:20:00Z",
+      "status": "investigating"
+    }
+  ],
+  "attention": {
+    "criticalAlerts": 2,
+    "unassignedAlerts": 1,
+    "expiredIndicators": 0,
+    "openIncidents": 3,
+    "silentSources": 1,
+    "criticalIncidents": 1
+  }
+}
