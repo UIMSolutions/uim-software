@@ -1,0 +1,27 @@
+{
+  "xsappname": "etd",
+  "tenant-mode": "dedicated",
+  "description": "Enterprise Threat Detection - authorization model",
+  "scopes": [
+    { "name": "$XSAPPNAME.Display", "description": "Read security data (incidents, alerts, rules, indicators, events, log sources)" },
+    { "name": "$XSAPPNAME.Edit", "description": "Triage alerts, work on incidents, maintain rules, indicators and log sources" },
+    { "name": "$XSAPPNAME.Approve", "description": "Activate rules, allow-list indicators, confirm false positives, close high/critical incidents" },
+    { "name": "$XSAPPNAME.Admin", "description": "Identity and access management, metrics" }
+  ],
+  "role-templates": [
+    { "name": "Viewer", "description": "Auditor: reads all security data", "scope-references": ["$XSAPPNAME.Display"] },
+    { "name": "Analyst", "description": "SOC analyst: triage and investigation", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit"] },
+    { "name": "SecurityLead", "description": "SOC lead: analyst plus rule activation and incident closure approval", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit", "$XSAPPNAME.Approve"] },
+    { "name": "Administrator", "description": "Full access", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit", "$XSAPPNAME.Approve", "$XSAPPNAME.Admin"] }
+  ],
+  "role-collections": [
+    { "name": "ETD_Viewer", "role-template-references": ["$XSAPPNAME.Viewer"] },
+    { "name": "ETD_Analyst", "role-template-references": ["$XSAPPNAME.Analyst"] },
+    { "name": "ETD_SecurityLead", "role-template-references": ["$XSAPPNAME.SecurityLead"] },
+    { "name": "ETD_Administrator", "role-template-references": ["$XSAPPNAME.Administrator"] }
+  ],
+  "oauth2-configuration": {
+    "token-validity": 3600,
+    "redirect-uris": ["https://*.hana.ondemand.com/**", "http://localhost:5000/**"]
+  }
+}

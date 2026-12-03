@@ -1,0 +1,3014 @@
+{
+    "servers": [
+        {
+            "url": "/"
+        }
+    ],
+    "openapi": "3.0.3",
+    "info": {
+        "description": "Mission planning, exercises, contingents, readiness, redeployment, maintenance, budget triggers and offline synchronisation. Authenticate with POST /api/v1/auth/login and send the token as 'Authorization: Bearer <token>'.",
+        "version": "1.0.0",
+        "title": "Defense & Security API"
+    },
+    "components": {
+        "schemas": {
+            "Exercise": {
+                "type": "object",
+                "properties": {
+                    "relocationRequired": {
+                        "type": "boolean"
+                    },
+                    "id": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "plannedEnd": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "modifiedBy": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "exerciseType": {
+                        "type": "string"
+                    },
+                    "modifiedAt": {
+                        "type": "string",
+                        "readOnly": true,
+                        "format": "date-time"
+                    },
+                    "locationId": {
+                        "type": "string"
+                    },
+                    "createdBy": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "readOnly": true,
+                        "format": "date-time"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "missionPlanId": {
+                        "type": "string"
+                    },
+                    "contingencyLevel": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "string"
+                    },
+                    "exerciseScope": {
+                        "type": "string"
+                    },
+                    "tenantId": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "planned",
+                            "scheduled",
+                            "running",
+                            "completed",
+                            "cancelled"
+                        ]
+                    },
+                    "plannedStart": {
+                        "type": "string",
+                        "format": "date"
+                    }
+                },
+                "required": [
+                    "reference",
+                    "name"
+                ]
+            },
+            "Token": {
+                "type": "object",
+                "properties": {
+                    "access_token": {
+                        "type": "string"
+                    },
+                    "token_type": {
+                        "type": "string"
+                    },
+                    "expires_in": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "MissionPlan": {
+                "type": "object",
+                "properties": {
+                    "plannedStart": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "downstreamProcessState": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "plannedEnd": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "modifiedBy": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "modifiedAt": {
+                        "type": "string",
+                        "readOnly": true,
+                        "format": "date-time"
+                    },
+                    "locationId": {
+                        "type": "string"
+                    },
+                    "createdBy": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "missionType": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "readOnly": true,
+                        "format": "date-time"
+                    },
+                    "region": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "string"
+                    },
+                    "assignedContingentIds": {
+                        "type": "string"
+                    },
+                    "tenantId": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "objective": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "planned",
+                            "preparing",
+                            "ready",
+                            "deploying",
+                            "inOperation",
+                            "redeploying",
+                            "disconnected",
+                            "syncing",
+                            "completed",
+                            "cancelled"
+                        ]
+                    }
+                },
+                "required": [
+                    "reference",
+                    "name"
+                ]
+            },
+            "BudgetTrigger": {
+                "type": "object",
+                "properties": {
+                    "amount": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000000000000
+                    },
+                    "id": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "triggerReason": {
+                        "type": "string"
+                    },
+                    "modifiedBy": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "currency": {
+                        "type": "string"
+                    },
+                    "modifiedAt": {
+                        "type": "string",
+                        "readOnly": true,
+                        "format": "date-time"
+                    },
+                    "createdBy": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "readOnly": true,
+                        "format": "date-time"
+                    },
+                    "missionPlanId": {
+                        "type": "string"
+                    },
+                    "sourceProcess": {
+                        "type": "string"
+                    },
+                    "tenantId": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "requested",
+                            "approved",
+                            "executed",
+                            "failed",
+                            "cancelled"
+                        ]
+                    },
+                    "approvedBy": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "missionPlanId",
+                    "amount",
+                    "currency"
+                ]
+            },
+            "Login": {
+                "type": "object",
+                "properties": {
+                    "password": {
+                        "type": "string",
+                        "format": "password"
+                    },
+                    "username": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "username",
+                    "password"
+                ]
+            },
+            "OfflineSyncRecord": {
+                "type": "object",
+                "properties": {
+                    "payload": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "lastSyncedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "modifiedBy": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "modifiedAt": {
+                        "type": "string",
+                        "readOnly": true,
+                        "format": "date-time"
+                    },
+                    "createdBy": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "readOnly": true,
+                        "format": "date-time"
+                    },
+                    "recordType": {
+                        "type": "string"
+                    },
+                    "action": {
+                        "type": "string",
+                        "enum": [
+                            "create",
+                            "update",
+                            "remove"
+                        ]
+                    },
+                    "recordId": {
+                        "type": "string"
+                    },
+                    "tenantId": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "pending",
+                            "synced",
+                            "conflict",
+                            "failed"
+                        ]
+                    }
+                },
+                "required": [
+                    "recordType",
+                    "recordId"
+                ]
+            },
+            "Contingent": {
+                "type": "object",
+                "properties": {
+                    "transportMode": {
+                        "type": "string",
+                        "enum": [
+                            "road",
+                            "rail",
+                            "air",
+                            "sea",
+                            "multimodal"
+                        ]
+                    },
+                    "id": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "unitType": {
+                        "type": "string"
+                    },
+                    "destinationLocationId": {
+                        "type": "string"
+                    },
+                    "modifiedBy": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "modifiedAt": {
+                        "type": "string",
+                        "readOnly": true,
+                        "format": "date-time"
+                    },
+                    "createdBy": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "readOnly": true,
+                        "format": "date-time"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "equipmentCount": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000000
+                    },
+                    "readinessStatus": {
+                        "type": "string",
+                        "enum": [
+                            "high",
+                            "medium",
+                            "low",
+                            "critical"
+                        ]
+                    },
+                    "personnelStrength": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000000
+                    },
+                    "currentLocationId": {
+                        "type": "string"
+                    },
+                    "tenantId": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "available",
+                            "preparing",
+                            "deployed",
+                            "redeploying",
+                            "disconnected",
+                            "maintenance"
+                        ]
+                    }
+                },
+                "required": [
+                    "code",
+                    "name"
+                ]
+            },
+            "RedeploymentOrder": {
+                "type": "object",
+                "properties": {
+                    "originLocationId": {
+                        "type": "string"
+                    },
+                    "contingentId": {
+                        "type": "string"
+                    },
+                    "transportType": {
+                        "type": "string",
+                        "enum": [
+                            "road",
+                            "rail",
+                            "air",
+                            "sea",
+                            "multimodal"
+                        ]
+                    },
+                    "destinationLocationId": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "executionWindow": {
+                        "type": "string"
+                    },
+                    "reason": {
+                        "type": "string"
+                    },
+                    "modifiedBy": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "modifiedAt": {
+                        "type": "string",
+                        "readOnly": true,
+                        "format": "date-time"
+                    },
+                    "createdBy": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "priority": {
+                        "type": "string",
+                        "enum": [
+                            "low",
+                            "medium",
+                            "high",
+                            "urgent"
+                        ]
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "readOnly": true,
+                        "format": "date-time"
+                    },
+                    "missionPlanId": {
+                        "type": "string"
+                    },
+                    "tenantId": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "requested",
+                            "approved",
+                            "executing",
+                            "completed",
+                            "cancelled"
+                        ]
+                    },
+                    "approvedBy": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "contingentId",
+                    "originLocationId",
+                    "destinationLocationId"
+                ]
+            },
+            "Error": {
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "object",
+                        "properties": {
+                            "status": {
+                                "type": "integer"
+                            },
+                            "details": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "field": {
+                                            "type": "string"
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            },
+                            "code": {
+                                "type": "string"
+                            },
+                            "message": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "ReadinessProfile": {
+                "type": "object",
+                "properties": {
+                    "communicationState": {
+                        "type": "string"
+                    },
+                    "contingentId": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "modifiedBy": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "personnelReadyPercent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100
+                    },
+                    "mobilityState": {
+                        "type": "string"
+                    },
+                    "createdBy": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "supplyReadyPercent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "readOnly": true,
+                        "format": "date-time"
+                    },
+                    "modifiedAt": {
+                        "type": "string",
+                        "readOnly": true,
+                        "format": "date-time"
+                    },
+                    "missionPlanId": {
+                        "type": "string"
+                    },
+                    "equipmentReadyPercent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100
+                    },
+                    "tenantId": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "maintenanceOpenCount": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100000
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "high",
+                            "medium",
+                            "low",
+                            "critical"
+                        ]
+                    }
+                },
+                "required": [
+                    "contingentId"
+                ]
+            },
+            "MaintenanceTask": {
+                "type": "object",
+                "properties": {
+                    "contingentId": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "equipmentId": {
+                        "type": "string"
+                    },
+                    "modifiedBy": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "modifiedAt": {
+                        "type": "string",
+                        "readOnly": true,
+                        "format": "date-time"
+                    },
+                    "locationId": {
+                        "type": "string"
+                    },
+                    "createdBy": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "priority": {
+                        "type": "string",
+                        "enum": [
+                            "low",
+                            "medium",
+                            "high",
+                            "urgent"
+                        ]
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "readOnly": true,
+                        "format": "date-time"
+                    },
+                    "dueAt": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "tenantId": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "planned",
+                            "scheduled",
+                            "inProgress",
+                            "completed",
+                            "cancelled"
+                        ]
+                    },
+                    "taskType": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "contingentId",
+                    "equipmentId",
+                    "taskType"
+                ]
+            }
+        },
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "bearerFormat": "JWT",
+                "scheme": "bearer"
+            }
+        }
+    },
+    "paths": {
+        "/api/v1/defense/exercises": {
+            "post": {
+                "tags": [
+                    "Exercise"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Exercise"
+                            }
+                        }
+                    }
+                },
+                "summary": "Create Exercise",
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Exercise"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "Exercise"
+                ],
+                "parameters": [
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "name": "search"
+                    },
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "name": "status"
+                    },
+                    {
+                        "example": "createdAt desc",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "name": "orderby"
+                    },
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 1000
+                        },
+                        "name": "$top"
+                    },
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "name": "$skip"
+                    }
+                ],
+                "summary": "List exercises",
+                "responses": {
+                    "200": {
+                        "description": "List",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "resources": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Exercise"
+                                            }
+                                        },
+                                        "count": {
+                                            "type": "integer"
+                                        },
+                                        "total": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/password": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Change own password",
+                "responses": {
+                    "204": {
+                        "description": "Changed"
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/refresh": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Refresh token",
+                "responses": {
+                    "200": {
+                        "description": "Token"
+                    }
+                }
+            }
+        },
+        "/api/v1/iam/audit": {
+            "get": {
+                "tags": [
+                    "IAM"
+                ],
+                "summary": "Security audit log",
+                "responses": {
+                    "200": {
+                        "description": "Events"
+                    }
+                }
+            }
+        },
+        "/api/v1/defense/maintenance-tasks": {
+            "post": {
+                "tags": [
+                    "MaintenanceTask"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MaintenanceTask"
+                            }
+                        }
+                    }
+                },
+                "summary": "Create MaintenanceTask",
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MaintenanceTask"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "MaintenanceTask"
+                ],
+                "parameters": [
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "name": "search"
+                    },
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "name": "status"
+                    },
+                    {
+                        "example": "createdAt desc",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "name": "orderby"
+                    },
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 1000
+                        },
+                        "name": "$top"
+                    },
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "name": "$skip"
+                    }
+                ],
+                "summary": "List maintenance-tasks",
+                "responses": {
+                    "200": {
+                        "description": "List",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "resources": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/MaintenanceTask"
+                                            }
+                                        },
+                                        "count": {
+                                            "type": "integer"
+                                        },
+                                        "total": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/me": {
+            "get": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Current user",
+                "responses": {
+                    "200": {
+                        "description": "Principal"
+                    }
+                }
+            }
+        },
+        "/api/v1/defense/maintenance-tasks/{id}": {
+            "parameters": [
+                {
+                    "in": "path",
+                    "schema": {
+                        "type": "string"
+                    },
+                    "required": true,
+                    "name": "id"
+                }
+            ],
+            "put": {
+                "tags": [
+                    "MaintenanceTask"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MaintenanceTask"
+                            }
+                        }
+                    }
+                },
+                "summary": "Change MaintenanceTask",
+                "responses": {
+                    "200": {
+                        "description": "MaintenanceTask",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MaintenanceTask"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "MaintenanceTask"
+                ],
+                "summary": "Read MaintenanceTask",
+                "responses": {
+                    "200": {
+                        "description": "MaintenanceTask",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MaintenanceTask"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "MaintenanceTask"
+                ],
+                "summary": "Delete MaintenanceTask",
+                "responses": {
+                    "204": {
+                        "description": "Deleted"
+                    },
+                    "404": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/defense/contingents/{id}": {
+            "parameters": [
+                {
+                    "in": "path",
+                    "schema": {
+                        "type": "string"
+                    },
+                    "required": true,
+                    "name": "id"
+                }
+            ],
+            "put": {
+                "tags": [
+                    "Contingent"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Contingent"
+                            }
+                        }
+                    }
+                },
+                "summary": "Change Contingent",
+                "responses": {
+                    "200": {
+                        "description": "Contingent",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Contingent"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "Contingent"
+                ],
+                "summary": "Read Contingent",
+                "responses": {
+                    "200": {
+                        "description": "Contingent",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Contingent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Contingent"
+                ],
+                "summary": "Delete Contingent",
+                "responses": {
+                    "204": {
+                        "description": "Deleted"
+                    },
+                    "404": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/defense/redeployment-orders": {
+            "post": {
+                "tags": [
+                    "RedeploymentOrder"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RedeploymentOrder"
+                            }
+                        }
+                    }
+                },
+                "summary": "Create RedeploymentOrder",
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RedeploymentOrder"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "RedeploymentOrder"
+                ],
+                "parameters": [
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "name": "search"
+                    },
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "name": "status"
+                    },
+                    {
+                        "example": "createdAt desc",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "name": "orderby"
+                    },
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 1000
+                        },
+                        "name": "$top"
+                    },
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "name": "$skip"
+                    }
+                ],
+                "summary": "List redeployment-orders",
+                "responses": {
+                    "200": {
+                        "description": "List",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "resources": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/RedeploymentOrder"
+                                            }
+                                        },
+                                        "count": {
+                                            "type": "integer"
+                                        },
+                                        "total": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/defense/overview": {
+            "get": {
+                "tags": [
+                    "Launchpad"
+                ],
+                "summary": "KPIs and alerts",
+                "responses": {
+                    "200": {
+                        "description": "Overview"
+                    }
+                }
+            }
+        },
+        "/api/v1/defense/contingents": {
+            "post": {
+                "tags": [
+                    "Contingent"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Contingent"
+                            }
+                        }
+                    }
+                },
+                "summary": "Create Contingent",
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Contingent"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "Contingent"
+                ],
+                "parameters": [
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "name": "search"
+                    },
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "name": "status"
+                    },
+                    {
+                        "example": "createdAt desc",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "name": "orderby"
+                    },
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 1000
+                        },
+                        "name": "$top"
+                    },
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "name": "$skip"
+                    }
+                ],
+                "summary": "List contingents",
+                "responses": {
+                    "200": {
+                        "description": "List",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "resources": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Contingent"
+                                            }
+                                        },
+                                        "count": {
+                                            "type": "integer"
+                                        },
+                                        "total": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/defense/redeployment-orders/{id}": {
+            "parameters": [
+                {
+                    "in": "path",
+                    "schema": {
+                        "type": "string"
+                    },
+                    "required": true,
+                    "name": "id"
+                }
+            ],
+            "put": {
+                "tags": [
+                    "RedeploymentOrder"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RedeploymentOrder"
+                            }
+                        }
+                    }
+                },
+                "summary": "Change RedeploymentOrder",
+                "responses": {
+                    "200": {
+                        "description": "RedeploymentOrder",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RedeploymentOrder"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "RedeploymentOrder"
+                ],
+                "summary": "Read RedeploymentOrder",
+                "responses": {
+                    "200": {
+                        "description": "RedeploymentOrder",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RedeploymentOrder"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "RedeploymentOrder"
+                ],
+                "summary": "Delete RedeploymentOrder",
+                "responses": {
+                    "204": {
+                        "description": "Deleted"
+                    },
+                    "404": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/defense/missions/{id}": {
+            "parameters": [
+                {
+                    "in": "path",
+                    "schema": {
+                        "type": "string"
+                    },
+                    "required": true,
+                    "name": "id"
+                }
+            ],
+            "put": {
+                "tags": [
+                    "MissionPlan"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MissionPlan"
+                            }
+                        }
+                    }
+                },
+                "summary": "Change MissionPlan",
+                "responses": {
+                    "200": {
+                        "description": "MissionPlan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MissionPlan"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "MissionPlan"
+                ],
+                "summary": "Read MissionPlan",
+                "responses": {
+                    "200": {
+                        "description": "MissionPlan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MissionPlan"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "MissionPlan"
+                ],
+                "summary": "Delete MissionPlan",
+                "responses": {
+                    "204": {
+                        "description": "Deleted"
+                    },
+                    "404": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/iam/users": {
+            "post": {
+                "tags": [
+                    "IAM"
+                ],
+                "summary": "Create user (Admin)",
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "IAM"
+                ],
+                "summary": "List users (Admin)",
+                "responses": {
+                    "200": {
+                        "description": "Users"
+                    }
+                }
+            }
+        },
+        "/api/v1/iam/roles": {
+            "get": {
+                "tags": [
+                    "IAM"
+                ],
+                "summary": "Role catalog",
+                "responses": {
+                    "200": {
+                        "description": "Roles"
+                    }
+                }
+            }
+        },
+        "/api/v1/defense/readiness/{id}": {
+            "parameters": [
+                {
+                    "in": "path",
+                    "schema": {
+                        "type": "string"
+                    },
+                    "required": true,
+                    "name": "id"
+                }
+            ],
+            "put": {
+                "tags": [
+                    "ReadinessProfile"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReadinessProfile"
+                            }
+                        }
+                    }
+                },
+                "summary": "Change ReadinessProfile",
+                "responses": {
+                    "200": {
+                        "description": "ReadinessProfile",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReadinessProfile"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "ReadinessProfile"
+                ],
+                "summary": "Read ReadinessProfile",
+                "responses": {
+                    "200": {
+                        "description": "ReadinessProfile",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReadinessProfile"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "ReadinessProfile"
+                ],
+                "summary": "Delete ReadinessProfile",
+                "responses": {
+                    "204": {
+                        "description": "Deleted"
+                    },
+                    "404": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/defense/readiness": {
+            "post": {
+                "tags": [
+                    "ReadinessProfile"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReadinessProfile"
+                            }
+                        }
+                    }
+                },
+                "summary": "Create ReadinessProfile",
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReadinessProfile"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "ReadinessProfile"
+                ],
+                "parameters": [
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "name": "search"
+                    },
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "name": "status"
+                    },
+                    {
+                        "example": "createdAt desc",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "name": "orderby"
+                    },
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 1000
+                        },
+                        "name": "$top"
+                    },
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "name": "$skip"
+                    }
+                ],
+                "summary": "List readiness",
+                "responses": {
+                    "200": {
+                        "description": "List",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "resources": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/ReadinessProfile"
+                                            }
+                                        },
+                                        "count": {
+                                            "type": "integer"
+                                        },
+                                        "total": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/login": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Login"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [],
+                "summary": "Sign in (local IAM)",
+                "responses": {
+                    "200": {
+                        "description": "Token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Token"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Invalid credentials"
+                    },
+                    "423": {
+                        "description": "Account locked"
+                    }
+                }
+            }
+        },
+        "/api/v1/defense/offline-sync-records": {
+            "post": {
+                "tags": [
+                    "OfflineSyncRecord"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OfflineSyncRecord"
+                            }
+                        }
+                    }
+                },
+                "summary": "Create OfflineSyncRecord",
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OfflineSyncRecord"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "OfflineSyncRecord"
+                ],
+                "parameters": [
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "name": "search"
+                    },
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "name": "status"
+                    },
+                    {
+                        "example": "createdAt desc",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "name": "orderby"
+                    },
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 1000
+                        },
+                        "name": "$top"
+                    },
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "name": "$skip"
+                    }
+                ],
+                "summary": "List offline-sync-records",
+                "responses": {
+                    "200": {
+                        "description": "List",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "resources": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/OfflineSyncRecord"
+                                            }
+                                        },
+                                        "count": {
+                                            "type": "integer"
+                                        },
+                                        "total": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/defense/offline-sync-records/{id}": {
+            "parameters": [
+                {
+                    "in": "path",
+                    "schema": {
+                        "type": "string"
+                    },
+                    "required": true,
+                    "name": "id"
+                }
+            ],
+            "put": {
+                "tags": [
+                    "OfflineSyncRecord"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OfflineSyncRecord"
+                            }
+                        }
+                    }
+                },
+                "summary": "Change OfflineSyncRecord",
+                "responses": {
+                    "200": {
+                        "description": "OfflineSyncRecord",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OfflineSyncRecord"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "OfflineSyncRecord"
+                ],
+                "summary": "Read OfflineSyncRecord",
+                "responses": {
+                    "200": {
+                        "description": "OfflineSyncRecord",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OfflineSyncRecord"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "OfflineSyncRecord"
+                ],
+                "summary": "Delete OfflineSyncRecord",
+                "responses": {
+                    "204": {
+                        "description": "Deleted"
+                    },
+                    "404": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/defense/missions": {
+            "post": {
+                "tags": [
+                    "MissionPlan"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MissionPlan"
+                            }
+                        }
+                    }
+                },
+                "summary": "Create MissionPlan",
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MissionPlan"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "MissionPlan"
+                ],
+                "parameters": [
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "name": "search"
+                    },
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "name": "status"
+                    },
+                    {
+                        "example": "createdAt desc",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "name": "orderby"
+                    },
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 1000
+                        },
+                        "name": "$top"
+                    },
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "name": "$skip"
+                    }
+                ],
+                "summary": "List missions",
+                "responses": {
+                    "200": {
+                        "description": "List",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "resources": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/MissionPlan"
+                                            }
+                                        },
+                                        "count": {
+                                            "type": "integer"
+                                        },
+                                        "total": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/health": {
+            "get": {
+                "tags": [
+                    "System"
+                ],
+                "security": [],
+                "summary": "Health",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "503": {
+                        "description": "Storage unavailable"
+                    }
+                }
+            }
+        },
+        "/api/v1/defense/$metadata": {
+            "get": {
+                "tags": [
+                    "Metadata"
+                ],
+                "security": [],
+                "summary": "Entity metadata",
+                "responses": {
+                    "200": {
+                        "description": "Metadata"
+                    }
+                }
+            }
+        },
+        "/api/v1/defense/budget-triggers/{id}": {
+            "parameters": [
+                {
+                    "in": "path",
+                    "schema": {
+                        "type": "string"
+                    },
+                    "required": true,
+                    "name": "id"
+                }
+            ],
+            "put": {
+                "tags": [
+                    "BudgetTrigger"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/BudgetTrigger"
+                            }
+                        }
+                    }
+                },
+                "summary": "Change BudgetTrigger",
+                "responses": {
+                    "200": {
+                        "description": "BudgetTrigger",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BudgetTrigger"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "BudgetTrigger"
+                ],
+                "summary": "Read BudgetTrigger",
+                "responses": {
+                    "200": {
+                        "description": "BudgetTrigger",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BudgetTrigger"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "BudgetTrigger"
+                ],
+                "summary": "Delete BudgetTrigger",
+                "responses": {
+                    "204": {
+                        "description": "Deleted"
+                    },
+                    "404": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/defense/exercises/{id}": {
+            "parameters": [
+                {
+                    "in": "path",
+                    "schema": {
+                        "type": "string"
+                    },
+                    "required": true,
+                    "name": "id"
+                }
+            ],
+            "put": {
+                "tags": [
+                    "Exercise"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Exercise"
+                            }
+                        }
+                    }
+                },
+                "summary": "Change Exercise",
+                "responses": {
+                    "200": {
+                        "description": "Exercise",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Exercise"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "Exercise"
+                ],
+                "summary": "Read Exercise",
+                "responses": {
+                    "200": {
+                        "description": "Exercise",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Exercise"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Exercise"
+                ],
+                "summary": "Delete Exercise",
+                "responses": {
+                    "204": {
+                        "description": "Deleted"
+                    },
+                    "404": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/iam/users/{id}": {
+            "parameters": [
+                {
+                    "in": "path",
+                    "schema": {
+                        "type": "string"
+                    },
+                    "required": true,
+                    "name": "id"
+                }
+            ],
+            "put": {
+                "tags": [
+                    "IAM"
+                ],
+                "summary": "Change user / roles / unlock / reset password",
+                "responses": {
+                    "200": {
+                        "description": "User"
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "IAM"
+                ],
+                "summary": "Read user",
+                "responses": {
+                    "200": {
+                        "description": "User"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "IAM"
+                ],
+                "summary": "Delete user",
+                "responses": {
+                    "204": {
+                        "description": "Deleted"
+                    }
+                }
+            }
+        },
+        "/api/v1/defense/budget-triggers": {
+            "post": {
+                "tags": [
+                    "BudgetTrigger"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/BudgetTrigger"
+                            }
+                        }
+                    }
+                },
+                "summary": "Create BudgetTrigger",
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BudgetTrigger"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "BudgetTrigger"
+                ],
+                "parameters": [
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "name": "search"
+                    },
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "name": "status"
+                    },
+                    {
+                        "example": "createdAt desc",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "name": "orderby"
+                    },
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 1000
+                        },
+                        "name": "$top"
+                    },
+                    {
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "name": "$skip"
+                    }
+                ],
+                "summary": "List budget-triggers",
+                "responses": {
+                    "200": {
+                        "description": "List",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "resources": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/BudgetTrigger"
+                                            }
+                                        },
+                                        "count": {
+                                            "type": "integer"
+                                        },
+                                        "total": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/logout": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Revoke token",
+                "responses": {
+                    "204": {
+                        "description": "Signed out"
+                    }
+                }
+            }
+        }
+    },
+    "security": [
+        {
+            "bearerAuth": []
+        }
+    ]
+}

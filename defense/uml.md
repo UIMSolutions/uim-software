@@ -290,24 +290,25 @@ classDiagram
     }
     class IDownstreamGateway {
         <<driven port>>
-        +trigger(process,
-        tenant,
-        Json)
+        +trigger(downstreamProcess, tenantId, payload) string
     }
 
-    ManageEntitiesUseCase~T~ ..|> IManageEntities~T~
-    ManageEntitiesUseCase~T~ --> IRepository~T~
-    ManageEntitiesUseCase~T~ --> IEventPublisher
-    EntityController~T~ --> IManageEntities~T~
+    class ManageEntitiesUseCase~T~
+    class EntityController~T~
+    class DocumentRepository~T~
+    ManageEntitiesUseCase ..|> IManageEntities
+    ManageEntitiesUseCase --> IRepository
+    ManageEntitiesUseCase --> IEventPublisher
+    EntityController --> IManageEntities
 
-    DocumentRepository~T~ ..|> IRepository~T~
-    DocumentRepository~T~ --> IDocumentStore
+    DocumentRepository ..|> IRepository
+    DocumentRepository --> IDocumentStore
     MemoryDocumentStore ..|> IDocumentStore
     FileDocumentStore ..|> IDocumentStore
     PostgresDocumentStore ..|> IDocumentStore
     MongoDocumentStore ..|> IDocumentStore
     CachedDocumentStore ..|> IDocumentStore
-    CachedDocumentStore o--> IDocumentStore : decorates
+    CachedDocumentStore o-- IDocumentStore : decorates
 
     JwtTokenService ..|> ITokenService
     Pbkdf2PasswordHasher ..|> IPasswordHasher
