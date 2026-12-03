@@ -1,0 +1,22 @@
+/* Keep custom styling minimal: Fiori 3 relies on theme parameters. */
+.apmLoginPage {
+    background: linear-gradient(160deg, var(--sapShell_Background, #eff1f2) 0%, var(--sapBackgroundColor, #f5f6f7) 100%);
+}
+.apmLoginCard {
+    width: 22rem;
+    max-width: calc(100vw - 2rem);
+    padding: 2rem;
+    border-radius: var(--sapElement_BorderCornerRadius, 0.75rem);
+    background: var(--sapGroup_ContentBackground, #fff);
+    box-shadow: var(--sapContent_Shadow2, 0 0 1rem rgba(0, 0, 0, 0.15));
+}
+.apmLoginLogo {
+    width: 3rem;
+    height: 3rem;
+}
+.apmTiles .sapMGT {
+    margin: 0 1rem 1rem 0;
+}
+.apmHelpText {
+    line-height: 1.5;
+}

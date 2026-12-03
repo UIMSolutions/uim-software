@@ -1,0 +1,40 @@
+<mvc:View
+    controllerName="uim.apm.controller.Help"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns:l="sap.ui.layout"
+    xmlns:core="sap.ui.core"
+    xmlns:f="sap.f"
+    xmlns="sap.m">
+    <f:DynamicPage id="helpPage" showFooter="false">
+        <f:title>
+            <f:DynamicPageTitle>
+                <f:heading>
+                    <Title text="{i18n>help.title}" level="H2" />
+                </f:heading>
+                <f:expandedContent>
+                    <Text text="{i18n>help.subtitle}" />
+                </f:expandedContent>
+                <f:navigationActions>
+                    <Button icon="sap-icon://decline" type="Transparent" tooltip="{i18n>close}" press=".onClose" />
+                </f:navigationActions>
+            </f:DynamicPageTitle>
+        </f:title>
+        <f:content>
+            <l:Grid defaultSpan="XL3 L4 M12 S12" hSpacing="1">
+                <List id="topicList" mode="SingleSelectMaster" items="{view>/topics}" selectionChange=".onTopic" headerText="{i18n>help.topics}">
+                    <StandardListItem title="{view>title}" icon="{view>icon}" selected="{view>selected}">
+                        <customData><core:CustomData key="topic" value="{view>key}" /></customData>
+                    </StandardListItem>
+                </List>
+                <VBox class="sapUiSmallMarginBegin">
+                    <layoutData><l:GridData span="XL9 L8 M12 S12" /></layoutData>
+                    <Title text="{view>/current/title}" level="H3" class="sapUiSmallMarginBottom" />
+                    <FormattedText htmlText="{view>/current/text}" class="apmHelpText" />
+                    <HBox class="sapUiMediumMarginTop" visible="{view>/current/canOpen}">
+                        <Button text="{i18n>help.openApp}" icon="sap-icon://action" press=".onOpenTopic" />
+                    </HBox>
+                </VBox>
+            </l:Grid>
+        </f:content>
+    </f:DynamicPage>
+</mvc:View>

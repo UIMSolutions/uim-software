@@ -1,0 +1,70 @@
+<mvc:View
+    controllerName="uim.apm.controller.Login"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns:core="sap.ui.core"
+    xmlns="sap.m">
+    <Page id="loginPage" showHeader="false" class="apmLoginPage" enableScrolling="true">
+        <FlexBox height="100%" alignItems="Center" justifyContent="Center">
+            <VBox class="apmLoginCard" width="22rem">
+                <HBox alignItems="Center" class="sapUiSmallMarginBottom">
+                    <Image src="./img/logo.svg" class="apmLoginLogo sapUiSmallMarginEnd" alt="" decorative="true" />
+                    <VBox>
+                        <Title text="{i18n>appTitle}" level="H1" titleStyle="H4" wrapping="true" />
+                        <Text text="{i18n>login.subtitle}" />
+                    </VBox>
+                </HBox>
+                <MessageStrip
+                    id="loginMessage"
+                    text="{view>/message}"
+                    type="Error"
+                    showIcon="true"
+                    visible="{= !!${view>/message} }"
+                    class="sapUiSmallMarginBottom" />
+                <VBox visible="{session>/authConfig/localLogin}">
+                    <Label text="{i18n>login.username}" labelFor="username" required="true" />
+                    <Input
+                        id="username"
+                        value="{view>/username}"
+                        autocomplete="false"
+                        placeholder="{i18n>login.usernamePlaceholder}"
+                        submit=".onLogin"
+                        width="100%" />
+                    <Label text="{i18n>login.password}" labelFor="password" required="true" class="sapUiSmallMarginTop" />
+                    <Input
+                        id="password"
+                        value="{view>/password}"
+                        type="Password"
+                        placeholder="{i18n>login.passwordPlaceholder}"
+                        submit=".onLogin"
+                        width="100%" />
+                    <Button
+                        id="loginButton"
+                        text="{i18n>login.button}"
+                        type="Emphasized"
+                        width="100%"
+                        busy="{view>/busy}"
+                        press=".onLogin"
+                        class="sapUiMediumMarginTop" />
+                </VBox>
+                <Button
+                    id="ssoButton"
+                    text="{i18n>login.sso}"
+                    icon="sap-icon://shield"
+                    width="100%"
+                    visible="{session>/authConfig/xsuaaLogin}"
+                    press=".onSso"
+                    class="sapUiSmallMarginTop" />
+                <HBox justifyContent="SpaceBetween" alignItems="Center" class="sapUiMediumMarginTop">
+                    <SegmentedButton id="languageSwitch" selectedKey="{session>/language}" selectionChange=".onLanguage">
+                        <items>
+                            <SegmentedButtonItem key="en" text="EN" tooltip="English" />
+                            <SegmentedButtonItem key="de" text="DE" tooltip="Deutsch" />
+                        </items>
+                    </SegmentedButton>
+                    <Link text="{i18n>nav.help}" press=".onHelp" />
+                </HBox>
+                <Text text="{i18n>login.demoHint}" class="sapUiSmallMarginTop sapUiTinyText" visible="{view>/demo}" />
+            </VBox>
+        </FlexBox>
+    </Page>
+</mvc:View>

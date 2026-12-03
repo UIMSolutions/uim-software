@@ -1,0 +1,40 @@
+[
+  {
+    "latitude": "",
+    "floor": "",
+    "building": "",
+    "room": "",
+    "id": "loc-plant-a",
+    "parentLocationId": "",
+    "modifiedBy": "system",
+    "locationType": "spatial",
+    "modifiedAt": "2026-12-03T05:41:51Z",
+    "createdBy": "system",
+    "createdAt": "2026-12-03T05:41:51Z",
+    "name": "Plant A",
+    "address": "Industrial Zone 7",
+    "longitude": "",
+    "description": "Main production site.",
+    "tenantId": "mock",
+    "status": "active"
+  },
+  {
+    "latitude": "",
+    "floor": "1",
+    "building": "A",
+    "room": "Pump Gallery",
+    "id": "loc-plant-a-unit-1",
+    "parentLocationId": "loc-plant-a",
+    "modifiedBy": "system",
+    "locationType": "functional",
+    "modifiedAt": "2026-12-03T05:41:51Z",
+    "createdBy": "system",
+    "createdAt": "2026-12-03T05:41:51Z",
+    "name": "Plant A - Unit 1",
+    "address": "Industrial Zone 7",
+    "longitude": "",
+    "description": "Primary process unit.",
+    "tenantId": "mock",
+    "status": "active"
+  }
+]

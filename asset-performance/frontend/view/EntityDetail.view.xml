@@ -1,0 +1,51 @@
+<mvc:View
+    controllerName="uim.apm.controller.EntityDetail"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns:uxap="sap.uxap"
+    xmlns:core="sap.ui.core"
+    xmlns="sap.m">
+    <uxap:ObjectPageLayout
+        id="objectPage"
+        showFooter="{view>/editMode}"
+        upperCaseAnchorBar="false"
+        useIconTabBar="false"
+        busy="{view>/busy}"
+        busyIndicatorDelay="200">
+        <uxap:headerTitle>
+            <uxap:ObjectPageDynamicHeaderTitle>
+                <uxap:breadcrumbs>
+                    <Breadcrumbs>
+                        <Link text="{i18n>nav.overview}" press=".onNavOverview" />
+                        <Link text="{view>/plural}" press=".onNavList" />
+                    </Breadcrumbs>
+                </uxap:breadcrumbs>
+                <uxap:heading>
+                    <Title text="{= ${view>/isNew} ? ${view>/newTitle} : ${view>/data/name} }" level="H2" wrapping="true" />
+                </uxap:heading>
+                <uxap:expandedContent>
+                    <Text text="{view>/singular} · {view>/data/id}" />
+                </uxap:expandedContent>
+                <uxap:snappedContent>
+                    <Text text="{view>/data/id}" />
+                </uxap:snappedContent>
+                <uxap:actions>
+                    <Button id="editButton" text="{i18n>edit}" type="Emphasized"
+                        visible="{= !${view>/editMode} &amp;&amp; ${session>/permissions/write} }" press=".onEdit" />
+                    <Button id="deleteButton" text="{i18n>delete}" type="Transparent"
+                        visible="{= !${view>/editMode} &amp;&amp; ${session>/permissions/write} }" press=".onDelete" />
+                    <Button icon="sap-icon://sys-help" tooltip="{i18n>help.tooltip}" type="Transparent" press=".onHelp" />
+                </uxap:actions>
+            </uxap:ObjectPageDynamicHeaderTitle>
+        </uxap:headerTitle>
+        <uxap:headerContent>
+            <HBox id="headerContent" wrap="Wrap" />
+        </uxap:headerContent>
+        <uxap:footer>
+            <OverflowToolbar>
+                <ToolbarSpacer />
+                <Button id="saveButton" text="{i18n>save}" type="Emphasized" press=".onSave" />
+                <Button id="cancelButton" text="{i18n>cancel}" press=".onCancel" />
+            </OverflowToolbar>
+        </uxap:footer>
+    </uxap:ObjectPageLayout>
+</mvc:View>

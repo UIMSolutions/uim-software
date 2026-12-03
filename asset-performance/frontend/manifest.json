@@ -1,0 +1,76 @@
+{
+    "_version": "1.60.0",
+    "sap.app": {
+        "id": "uim.apm",
+        "type": "application",
+        "i18n": {
+            "bundleUrl": "i18n/i18n.properties",
+            "supportedLocales": ["en", "de"],
+            "fallbackLocale": "en"
+        },
+        "title": "{{appTitle}}",
+        "description": "{{appDescription}}",
+        "applicationVersion": { "version": "2.0.0" },
+        "dataSources": {
+            "api": { "uri": "/api/v1/", "type": "JSON" }
+        }
+    },
+    "sap.ui": {
+        "technology": "UI5",
+        "icons": { "icon": "sap-icon://machine" },
+        "deviceTypes": { "desktop": true, "tablet": true, "phone": true },
+        "supportedThemes": ["sap_horizon", "sap_horizon_dark", "sap_horizon_hcb", "sap_fiori_3", "sap_fiori_3_dark"]
+    },
+    "sap.ui5": {
+        "rootView": { "viewName": "uim.apm.view.App", "type": "XML", "id": "app" },
+        "dependencies": {
+            "minUI5Version": "1.120.0",
+            "libs": { "sap.m": {}, "sap.f": {}, "sap.tnt": {}, "sap.uxap": {}, "sap.ui.layout": {} }
+        },
+        "contentDensities": { "compact": true, "cozy": true },
+        "models": {
+            "i18n": {
+                "type": "sap.ui.model.resource.ResourceModel",
+                "settings": {
+                    "bundleName": "uim.apm.i18n.i18n",
+                    "supportedLocales": ["en", "de"],
+                    "fallbackLocale": "en",
+                    "async": true
+                }
+            }
+        },
+        "resources": { "css": [{ "uri": "css/style.css" }] },
+        "routing": {
+            "config": {
+                "routerClass": "sap.m.routing.Router",
+                "type": "View",
+                "viewType": "XML",
+                "path": "uim.apm.view",
+                "controlId": "app",
+                "controlAggregation": "pages",
+                "transition": "slide",
+                "async": true,
+                "bypassed": { "target": "notFound" }
+            },
+            "routes": [
+                { "name": "login", "pattern": "login", "target": "login" },
+                { "name": "overview", "pattern": "", "target": "overview" },
+                { "name": "help", "pattern": "help/:topic:", "target": "help" },
+                { "name": "profile", "pattern": "profile", "target": "profile" },
+                { "name": "users", "pattern": "iam/users", "target": "users" },
+                { "name": "detail", "pattern": "{entity}/{id}", "target": "detail" },
+                { "name": "list", "pattern": "{entity}", "target": "list" }
+            ],
+            "targets": {
+                "login": { "id": "login", "name": "Login", "level": 0 },
+                "overview": { "id": "overview", "name": "Overview", "level": 1 },
+                "help": { "id": "help", "name": "Help", "level": 1 },
+                "profile": { "id": "profile", "name": "Profile", "level": 1 },
+                "users": { "id": "users", "name": "Users", "level": 1 },
+                "list": { "id": "list", "name": "EntityList", "level": 2 },
+                "detail": { "id": "detail", "name": "EntityDetail", "level": 3 },
+                "notFound": { "id": "notFound", "name": "NotFound", "transition": "show" }
+            }
+        }
+    }
+}

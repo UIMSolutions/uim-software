@@ -1,0 +1,62 @@
+<mvc:View
+    controllerName="uim.apm.controller.Users"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns:f="sap.f"
+    xmlns="sap.m">
+    <f:DynamicPage id="usersPage">
+        <f:title>
+            <f:DynamicPageTitle>
+                <f:heading>
+                    <Title text="{i18n>users.title}" level="H2" />
+                </f:heading>
+                <f:expandedContent>
+                    <Text text="{i18n>users.subtitle}" />
+                </f:expandedContent>
+            </f:DynamicPageTitle>
+        </f:title>
+        <f:content>
+            <VBox>
+                <MessageStrip text="{i18n>users.xsuaaHint}" type="Information" showIcon="true" class="sapUiSmallMarginBottom"
+                    visible="{= ${session>/authConfig/mode} !== 'local' }" />
+                <Table id="usersTable" items="{view>/users}" busy="{view>/busy}" growing="true" sticky="ColumnHeaders,HeaderToolbar"
+                    autoPopinMode="true" noDataText="{i18n>noData}">
+                    <headerToolbar>
+                        <OverflowToolbar>
+                            <Title text="{i18n>users.count} ({= ${view>/users}.length })" level="H3" />
+                            <ToolbarSpacer />
+                            <SearchField width="14rem" liveChange=".onFilter" placeholder="{i18n>list.searchPlaceholder}" />
+                            <Button id="createUserButton" text="{i18n>create}" icon="sap-icon://add-employee" type="Transparent" press=".onCreate" />
+                            <OverflowToolbarButton icon="sap-icon://refresh" text="{i18n>refresh}" tooltip="{i18n>refresh}" type="Transparent" press=".onRefresh" />
+                        </OverflowToolbar>
+                    </headerToolbar>
+                    <columns>
+                        <Column importance="High" width="16rem"><Text text="{i18n>field.username}" /></Column>
+                        <Column importance="Medium"><Text text="{i18n>field.email}" /></Column>
+                        <Column importance="High"><Text text="{i18n>field.roles}" /></Column>
+                        <Column importance="Low"><Text text="{i18n>field.language}" /></Column>
+                        <Column importance="Low"><Text text="{i18n>field.lastLoginAt}" /></Column>
+                        <Column importance="Medium" hAlign="Center"><Text text="{i18n>field.active}" /></Column>
+                        <Column hAlign="End" width="8rem"><Text text="" /></Column>
+                    </columns>
+                    <items>
+                        <ColumnListItem highlight="{= ${view>active} ? 'None' : 'Warning' }">
+                            <ObjectIdentifier title="{view>displayName}" text="{view>username}" />
+                            <Text text="{view>email}" />
+                            <Text text="{path: 'view>roles', formatter: '.rolesText'}" />
+                            <Text text="{= ${view>language}.toUpperCase() }" />
+                            <Text text="{path: 'view>lastLoginAt', formatter: '.formatter.dateTime'}" />
+                            <ObjectStatus text="{= ${view>active} ? ${i18n>users.active} : ${i18n>users.inactive} }"
+                                state="{= ${view>active} ? 'Success' : 'Warning' }" />
+                            <HBox justifyContent="End">
+                                <Button icon="sap-icon://edit" type="Transparent" tooltip="{i18n>edit}" press=".onEdit" />
+                                <Button icon="sap-icon://key" type="Transparent" tooltip="{i18n>users.resetPassword}" press=".onResetPassword" />
+                                <Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>delete}" press=".onDelete"
+                                    enabled="{= ${view>username} !== ${session>/user/username} }" />
+                            </HBox>
+                        </ColumnListItem>
+                    </items>
+                </Table>
+            </VBox>
+        </f:content>
+    </f:DynamicPage>
+</mvc:View>

@@ -1,0 +1,50 @@
+[
+  {
+    "email": "",
+    "username": "admin",
+    "roles": [
+      "APM.Display",
+      "APM.Edit",
+      "APM.Admin"
+    ],
+    "id": "usr-admin",
+    "language": "en",
+    "modifiedAt": "2026-12-03T05:41:51Z",
+    "createdAt": "2026-12-03T05:41:51Z",
+    "active": true,
+    "lastLoginAt": "2026-12-03T05:41:54Z",
+    "displayName": "Administrator",
+    "tenantId": "mock"
+  },
+  {
+    "email": "",
+    "username": "demo.editor",
+    "roles": [
+      "APM.Display",
+      "APM.Edit"
+    ],
+    "id": "usr-demo.editor",
+    "language": "en",
+    "modifiedAt": "2026-12-03T05:41:52Z",
+    "createdAt": "2026-12-03T05:41:52Z",
+    "active": true,
+    "lastLoginAt": "",
+    "displayName": "Demo Editor",
+    "tenantId": "mock"
+  },
+  {
+    "email": "",
+    "username": "demo.viewer",
+    "roles": [
+      "APM.Display"
+    ],
+    "id": "usr-demo.viewer",
+    "language": "en",
+    "modifiedAt": "2026-12-03T05:41:51Z",
+    "createdAt": "2026-12-03T05:41:51Z",
+    "active": true,
+    "lastLoginAt": "",
+    "displayName": "Demo Viewer",
+    "tenantId": "mock"
+  }
+]

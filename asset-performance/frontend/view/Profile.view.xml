@@ -1,0 +1,69 @@
+<mvc:View
+    controllerName="uim.apm.controller.Profile"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns:core="sap.ui.core"
+    xmlns:form="sap.ui.layout.form"
+    xmlns:f="sap.f"
+    xmlns="sap.m">
+    <f:DynamicPage id="profilePage">
+        <f:title>
+            <f:DynamicPageTitle>
+                <f:heading>
+                    <HBox alignItems="Center">
+                        <Avatar initials="{session>/user/initials}" displaySize="S" class="sapUiSmallMarginEnd" />
+                        <Title text="{session>/user/displayName}" level="H2" />
+                    </HBox>
+                </f:heading>
+                <f:expandedContent>
+                    <Text text="{session>/user/username} · {session>/user/tenant}" />
+                </f:expandedContent>
+            </f:DynamicPageTitle>
+        </f:title>
+        <f:content>
+            <VBox>
+                <form:SimpleForm title="{i18n>profile.account}" editable="false" layout="ColumnLayout" columnsM="2" columnsL="2">
+                    <Label text="{i18n>field.username}" />
+                    <Text text="{session>/user/username}" />
+                    <Label text="{i18n>field.email}" />
+                    <Text text="{session>/user/email}" />
+                    <Label text="{i18n>profile.tenant}" />
+                    <Text text="{session>/user/tenant}" />
+                    <Label text="{i18n>field.roles}" />
+                    <Text text="{path: 'session>/user/roles', formatter: '.rolesText'}" />
+                    <Label text="{i18n>profile.authSource}" />
+                    <Text text="{session>/user/authSource}" />
+                </form:SimpleForm>
+
+                <form:SimpleForm title="{i18n>profile.settings}" editable="true" layout="ColumnLayout" columnsM="2" columnsL="2">
+                    <Label text="{i18n>field.language}" />
+                    <Select id="languageSelect" selectedKey="{session>/language}" change=".onLanguage">
+                        <core:Item key="en" text="English" />
+                        <core:Item key="de" text="Deutsch" />
+                    </Select>
+                    <Label text="{i18n>profile.theme}" />
+                    <Select id="themeSelect" selectedKey="{session>/theme}" change=".onTheme">
+                        <core:Item key="sap_horizon" text="{i18n>theme.sap_horizon}" />
+                        <core:Item key="sap_horizon_dark" text="{i18n>theme.sap_horizon_dark}" />
+                        <core:Item key="sap_horizon_hcb" text="{i18n>theme.sap_horizon_hcb}" />
+                        <core:Item key="sap_fiori_3" text="{i18n>theme.sap_fiori_3}" />
+                        <core:Item key="sap_fiori_3_dark" text="{i18n>theme.sap_fiori_3_dark}" />
+                    </Select>
+                </form:SimpleForm>
+
+                <form:SimpleForm title="{i18n>profile.password}" editable="true" layout="ColumnLayout" columnsM="2" columnsL="2"
+                    visible="{= ${session>/user/authSource} === 'local' }">
+                    <Label text="{i18n>field.currentPassword}" required="true" />
+                    <Input value="{view>/current}" type="Password" valueState="{view>/states/currentPassword}"
+                        valueStateText="{view>/stateTexts/currentPassword}" />
+                    <Label text="{i18n>field.newPassword}" required="true" />
+                    <Input value="{view>/next}" type="Password" placeholder="{i18n>users.passwordPolicy}"
+                        valueState="{view>/states/password}" valueStateText="{view>/stateTexts/password}" />
+                    <Label text="{i18n>field.repeatPassword}" required="true" />
+                    <Input value="{view>/repeat}" type="Password" submit=".onChangePassword" />
+                    <Label text="" />
+                    <Button text="{i18n>profile.changePassword}" type="Emphasized" press=".onChangePassword" />
+                </form:SimpleForm>
+            </VBox>
+        </f:content>
+    </f:DynamicPage>
+</mvc:View>

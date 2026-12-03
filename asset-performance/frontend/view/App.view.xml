@@ -1,0 +1,73 @@
+<mvc:View
+    controllerName="uim.apm.controller.App"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:f="sap.f"
+    xmlns:tnt="sap.tnt"
+    displayBlock="true">
+    <tnt:ToolPage id="toolPage" sideExpanded="{ui>/sideExpanded}">
+        <tnt:header>
+            <f:ShellBar
+                id="shellBar"
+                title="{i18n>appTitle}"
+                secondTitle="{session>/user/tenant}"
+                homeIcon="./img/logo.svg"
+                homeIconTooltip="{i18n>nav.overview}"
+                showMenuButton="{session>/authenticated}"
+                menuButtonPressed=".onToggleSideNavigation"
+                homeIconPressed=".onHome"
+                avatarPressed=".onAvatarPressed">
+                <f:additionalContent>
+                    <OverflowToolbarButton
+                        id="helpButton"
+                        icon="sap-icon://sys-help"
+                        text="{i18n>nav.help}"
+                        tooltip="{i18n>help.tooltip}"
+                        type="Transparent"
+                        press=".onHelp" />
+                </f:additionalContent>
+                <f:profile>
+                    <Avatar
+                        id="avatar"
+                        initials="{session>/user/initials}"
+                        tooltip="{session>/user/displayName}"
+                        visible="{session>/authenticated}" />
+                </f:profile>
+            </f:ShellBar>
+        </tnt:header>
+        <tnt:sideContent>
+            <tnt:SideNavigation
+                id="sideNavigation"
+                visible="{session>/authenticated}"
+                selectedKey="{ui>/navKey}"
+                itemSelect=".onNavigationSelect"
+                ariaLabel="{i18n>nav.ariaLabel}">
+                <tnt:NavigationList>
+                    <tnt:NavigationListItem key="overview" text="{i18n>nav.overview}" icon="sap-icon://home" />
+                    <tnt:NavigationListItem key="equipment" text="{i18n>entity.equipment.plural}" icon="sap-icon://machine" />
+                    <tnt:NavigationListItem key="models" text="{i18n>entity.models.plural}" icon="sap-icon://product" />
+                    <tnt:NavigationListItem key="locations" text="{i18n>entity.locations.plural}" icon="sap-icon://functional-location" />
+                    <tnt:NavigationListItem key="reliability" text="{i18n>nav.reliability}" icon="sap-icon://quality-issue" selectable="false" expanded="true">
+                        <tnt:NavigationListItem key="failure-modes" text="{i18n>entity.failure-modes.plural}" />
+                        <tnt:NavigationListItem key="assessments" text="{i18n>entity.assessments.plural}" />
+                        <tnt:NavigationListItem key="functions" text="{i18n>entity.functions.plural}" />
+                    </tnt:NavigationListItem>
+                    <tnt:NavigationListItem key="operations" text="{i18n>nav.operations}" icon="sap-icon://measurement-document" selectable="false" expanded="true">
+                        <tnt:NavigationListItem key="indicators" text="{i18n>entity.indicators.plural}" />
+                        <tnt:NavigationListItem key="instructions" text="{i18n>entity.instructions.plural}" />
+                    </tnt:NavigationListItem>
+                </tnt:NavigationList>
+                <tnt:fixedItem>
+                    <tnt:NavigationList>
+                        <tnt:NavigationListItem key="users" text="{i18n>nav.users}" icon="sap-icon://group" visible="{session>/permissions/admin}" />
+                        <tnt:NavigationListItem key="profile" text="{i18n>nav.profile}" icon="sap-icon://person-placeholder" />
+                        <tnt:NavigationListItem key="help" text="{i18n>nav.help}" icon="sap-icon://sys-help" />
+                    </tnt:NavigationList>
+                </tnt:fixedItem>
+            </tnt:SideNavigation>
+        </tnt:sideContent>
+        <tnt:mainContents>
+            <App id="app" busy="{ui>/busy}" busyIndicatorDelay="300" />
+        </tnt:mainContents>
+    </tnt:ToolPage>
+</mvc:View>

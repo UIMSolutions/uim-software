@@ -1,0 +1,73 @@
+<mvc:View
+    controllerName="uim.apm.controller.EntityList"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns:f="sap.f"
+    xmlns="sap.m">
+    <f:DynamicPage id="listPage" headerExpanded="true" showFooter="false">
+        <f:title>
+            <f:DynamicPageTitle>
+                <f:heading>
+                    <HBox alignItems="Center">
+                        <core:Icon xmlns:core="sap.ui.core" src="{view>/icon}" size="1.25rem" class="sapUiSmallMarginEnd" decorative="true" />
+                        <Title text="{view>/title}" level="H2" />
+                    </HBox>
+                </f:heading>
+                <f:expandedContent>
+                    <Text text="{view>/description}" />
+                </f:expandedContent>
+                <f:snappedContent>
+                    <Text text="{view>/countText}" />
+                </f:snappedContent>
+            </f:DynamicPageTitle>
+        </f:title>
+        <f:header>
+            <f:DynamicPageHeader pinnable="true">
+                <HBox alignItems="Center" wrap="Wrap">
+                    <SearchField
+                        id="searchField"
+                        width="22rem"
+                        value="{view>/search}"
+                        placeholder="{i18n>list.searchPlaceholder}"
+                        search=".onSearch"
+                        class="sapUiSmallMarginEnd" />
+                </HBox>
+            </f:DynamicPageHeader>
+        </f:header>
+        <f:content>
+            <Table
+                id="table"
+                sticky="ColumnHeaders,HeaderToolbar"
+                growing="true"
+                growingThreshold="50"
+                growingScrollToLoad="true"
+                busy="{view>/busy}"
+                busyIndicatorDelay="200"
+                mode="None"
+                popinLayout="GridSmall"
+                autoPopinMode="true"
+                ariaLabelledBy="tableTitle">
+                <headerToolbar>
+                    <OverflowToolbar>
+                        <Title id="tableTitle" text="{view>/countText}" level="H3" />
+                        <ToolbarSpacer />
+                        <Button id="createButton" text="{i18n>create}" type="Transparent" icon="sap-icon://add"
+                            visible="{session>/permissions/write}" press=".onCreate" />
+                        <OverflowToolbarButton icon="sap-icon://sort" text="{i18n>list.sort}" tooltip="{i18n>list.sort}" type="Transparent" press=".onSort" />
+                        <OverflowToolbarButton icon="sap-icon://refresh" text="{i18n>refresh}" tooltip="{i18n>refresh}" type="Transparent" press=".onRefresh" />
+                    </OverflowToolbar>
+                </headerToolbar>
+                <noData>
+                    <IllustratedMessage
+                        illustrationType="sapIllus-NoEntries"
+                        title="{i18n>list.noDataTitle}"
+                        description="{i18n>list.noDataText}"
+                        enableVerticalResponsiveness="true">
+                        <additionalContent>
+                            <Button text="{i18n>create}" visible="{session>/permissions/write}" press=".onCreate" />
+                        </additionalContent>
+                    </IllustratedMessage>
+                </noData>
+            </Table>
+        </f:content>
+    </f:DynamicPage>
+</mvc:View>

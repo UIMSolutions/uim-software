@@ -1,0 +1,45 @@
+[
+  {
+    "id": "mdl-pump-001",
+    "manufacturer": "UIM Industrial",
+    "isoStandard": "ISO 14224",
+    "modifiedAt": "2026-12-03T05:41:51Z",
+    "modifiedBy": "system",
+    "createdBy": "system",
+    "templateId": "tmpl-risk-criticality-01",
+    "name": "Centrifugal Pump Class",
+    "createdAt": "2026-12-03T05:41:51Z",
+    "category": "rotating",
+    "isPublished": true,
+    "description": "Class-level definition for centrifugal process pumps.",
+    "supportedIndicators": [
+      "vibration",
+      "temperature",
+      "pressure"
+    ],
+    "version": "1.0.0",
+    "modelNumber": "CP-100",
+    "tenantId": "mock"
+  },
+  {
+    "id": "mdl-comp-001",
+    "manufacturer": "UIM Industrial",
+    "isoStandard": "ISO 14224",
+    "modifiedAt": "2026-12-03T05:41:51Z",
+    "modifiedBy": "system",
+    "createdBy": "system",
+    "templateId": "",
+    "name": "Screw Compressor Class",
+    "createdAt": "2026-12-03T05:41:51Z",
+    "category": "rotating",
+    "isPublished": true,
+    "description": "Oil-injected rotary screw compressors.",
+    "supportedIndicators": [
+      "temperature",
+      "oilAnalysis"
+    ],
+    "version": "2.1.0",
+    "modelNumber": "SC-75",
+    "tenantId": "mock"
+  }
+]

@@ -1,0 +1,113 @@
+<mvc:View
+    controllerName="uim.apm.controller.Overview"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns:core="sap.ui.core"
+    xmlns:l="sap.ui.layout"
+    xmlns:f="sap.f"
+    xmlns="sap.m">
+    <f:DynamicPage id="overviewPage" headerExpanded="true" busy="{view>/busy}" busyIndicatorDelay="200">
+        <f:title>
+            <f:DynamicPageTitle>
+                <f:heading>
+                    <Title text="{i18n>overview.title}" level="H2" />
+                </f:heading>
+                <f:snappedContent>
+                    <Text text="{i18n>overview.subtitle}" />
+                </f:snappedContent>
+                <f:actions>
+                    <Button id="seedButton" text="{i18n>overview.seed}" icon="sap-icon://add-product" type="Transparent"
+                        visible="{session>/permissions/admin}" press=".onSeed" />
+                    <Button icon="sap-icon://refresh" tooltip="{i18n>refresh}" type="Transparent" press=".onRefresh" />
+                </f:actions>
+            </f:DynamicPageTitle>
+        </f:title>
+        <f:header>
+            <f:DynamicPageHeader pinnable="true">
+                <Text text="{i18n>overview.greeting} {session>/user/displayName}" />
+            </f:DynamicPageHeader>
+        </f:header>
+        <f:content>
+            <VBox>
+                <Title text="{i18n>overview.kpis}" level="H3" class="sapUiSmallMarginBottom" />
+                <FlexBox wrap="Wrap" class="apmTiles">
+                    <GenericTile header="{i18n>entity.equipment.plural}" subheader="{i18n>overview.registered}" press=".onTile" ariaRole="link">
+                        <customData><core:CustomData key="target" value="equipment" /></customData>
+                        <TileContent footer="{view>/data/overdueCount} {i18n>overview.overdue}">
+                            <NumericContent value="{view>/data/counts/equipment}" icon="sap-icon://machine" withMargin="false" />
+                        </TileContent>
+                    </GenericTile>
+                    <GenericTile header="{i18n>overview.criticalIndicators}" subheader="{i18n>entity.indicators.plural}" press=".onTile">
+                        <customData><core:CustomData key="target" value="indicators" /></customData>
+                        <TileContent footer="{i18n>overview.ofTotal} {view>/data/counts/indicators}">
+                            <NumericContent value="{view>/criticalCount}" valueColor="{= ${view>/criticalCount} > 0 ? 'Error' : 'Good' }"
+                                icon="sap-icon://measurement-document" withMargin="false" />
+                        </TileContent>
+                    </GenericTile>
+                    <GenericTile header="{i18n>overview.highRisks}" subheader="{i18n>entity.failure-modes.plural}" press=".onTile">
+                        <customData><core:CustomData key="target" value="failure-modes" /></customData>
+                        <TileContent footer="{i18n>overview.ofTotal} {view>/data/counts/failure-modes}">
+                            <NumericContent value="{= ${view>/data/failureModesByRisk/high} || 0 }"
+                                valueColor="{= ${view>/data/failureModesByRisk/high} > 0 ? 'Critical' : 'Good' }"
+                                icon="sap-icon://quality-issue" withMargin="false" />
+                        </TileContent>
+                    </GenericTile>
+                    <GenericTile header="{i18n>overview.openAssessments}" subheader="{i18n>entity.assessments.plural}" press=".onTile">
+                        <customData><core:CustomData key="target" value="assessments" /></customData>
+                        <TileContent footer="{i18n>overview.ofTotal} {view>/data/counts/assessments}">
+                            <NumericContent value="{view>/data/openAssessments}" icon="sap-icon://inspection" withMargin="false" />
+                        </TileContent>
+                    </GenericTile>
+                    <GenericTile header="{i18n>entity.models.plural}" subheader="{i18n>entity.locations.plural}: {view>/data/counts/locations}" press=".onTile">
+                        <customData><core:CustomData key="target" value="models" /></customData>
+                        <TileContent>
+                            <NumericContent value="{view>/data/counts/models}" icon="sap-icon://product" withMargin="false" />
+                        </TileContent>
+                    </GenericTile>
+                </FlexBox>
+
+                <l:Grid defaultSpan="XL6 L6 M12 S12" class="sapUiSmallMarginTop">
+                    <List id="criticalList" headerText="{i18n>overview.criticalIndicators}" items="{view>/data/criticalIndicators}"
+                        noDataText="{i18n>overview.noCritical}">
+                        <ObjectListItem title="{view>name}" type="Navigation" press=".onItem"
+                            number="{view>value}" numberUnit="{view>unit}" numberState="{path: 'view>status', formatter: '.formatter.state'}">
+                            <customData><core:CustomData key="entity" value="indicators" /></customData>
+                            <firstStatus>
+                                <ObjectStatus text="{path: 'view>status', formatter: '.statusText'}" state="{path: 'view>status', formatter: '.formatter.state'}" />
+                            </firstStatus>
+                            <ObjectAttribute text="{view>equipmentId}" />
+                        </ObjectListItem>
+                    </List>
+                    <List id="riskList" headerText="{i18n>overview.topRisks}" items="{view>/data/topRisks}" noDataText="{i18n>noData}">
+                        <ObjectListItem title="{view>name}" type="Navigation" press=".onItem"
+                            number="{view>riskPriorityNumber}" numberUnit="{i18n>field.rpnShort}"
+                            numberState="{path: 'view>riskPriorityNumber', formatter: '.formatter.rpnState'}">
+                            <customData><core:CustomData key="entity" value="failure-modes" /></customData>
+                            <ObjectAttribute text="{view>cause}" />
+                        </ObjectListItem>
+                    </List>
+                    <List id="overdueList" headerText="{i18n>overview.maintenance}" items="{view>/maintenance}" noDataText="{i18n>overview.noMaintenance}">
+                        <ObjectListItem title="{view>name}" type="Navigation" press=".onItem"
+                            number="{path: 'view>nextMaintenanceDate', formatter: '.formatter.date'}"
+                            numberState="{= ${view>overdue} ? 'Error' : 'None' }">
+                            <customData><core:CustomData key="entity" value="equipment" /></customData>
+                            <firstStatus>
+                                <ObjectStatus text="{= ${view>overdue} ? ${i18n>overview.overdueStatus} : ${i18n>overview.dueSoon} }"
+                                    state="{= ${view>overdue} ? 'Error' : 'Warning' }" />
+                            </firstStatus>
+                            <ObjectAttribute text="{view>maintenanceStrategy}" />
+                        </ObjectListItem>
+                    </List>
+                    <List id="reviewList" headerText="{i18n>overview.reviewsDue}" items="{view>/data/reviewsDue}" noDataText="{i18n>noData}">
+                        <ObjectListItem title="{view>name}" type="Navigation" press=".onItem"
+                            number="{path: 'view>nextReviewDate', formatter: '.formatter.date'}">
+                            <customData><core:CustomData key="entity" value="assessments" /></customData>
+                            <firstStatus>
+                                <ObjectStatus text="{path: 'view>status', formatter: '.assessmentStatusText'}" state="{path: 'view>status', formatter: '.formatter.state'}" />
+                            </firstStatus>
+                        </ObjectListItem>
+                    </List>
+                </l:Grid>
+            </VBox>
+        </f:content>
+    </f:DynamicPage>
+</mvc:View>

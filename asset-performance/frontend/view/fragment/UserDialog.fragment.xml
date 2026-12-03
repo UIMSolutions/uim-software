@@ -1,0 +1,35 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:form="sap.ui.layout.form">
+    <Dialog id="userDialog" title="{= ${dialog>/isNew} ? ${i18n>users.createTitle} : ${i18n>users.editTitle} }"
+        contentWidth="32rem" resizable="true" draggable="true" afterClose=".onDialogClosed">
+        <form:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanM="4" labelSpanL="4">
+            <Label text="{i18n>field.username}" required="true" />
+            <Input value="{dialog>/user/username}" editable="{dialog>/isNew}" valueState="{dialog>/states/username}"
+                valueStateText="{dialog>/stateTexts/username}" />
+            <Label text="{i18n>field.displayName}" />
+            <Input value="{dialog>/user/displayName}" />
+            <Label text="{i18n>field.email}" />
+            <Input value="{dialog>/user/email}" type="Email" valueState="{dialog>/states/email}" valueStateText="{dialog>/stateTexts/email}" />
+            <Label text="{i18n>field.language}" />
+            <Select selectedKey="{dialog>/user/language}">
+                <core:Item key="en" text="English" />
+                <core:Item key="de" text="Deutsch" />
+            </Select>
+            <Label text="{i18n>field.roles}" required="true" />
+            <MultiComboBox selectedKeys="{dialog>/user/roles}" items="{dialog>/roles}" valueState="{dialog>/states/roles}"
+                valueStateText="{dialog>/stateTexts/roles}">
+                <core:ListItem key="{dialog>id}" text="{dialog>id}" additionalText="{dialog>description}" />
+            </MultiComboBox>
+            <Label text="{i18n>field.active}" />
+            <Switch state="{dialog>/user/active}" customTextOn="{i18n>yes}" customTextOff="{i18n>no}" />
+            <Label text="{i18n>field.password}" required="true" visible="{dialog>/isNew}" />
+            <Input value="{dialog>/password}" type="Password" visible="{dialog>/isNew}" valueState="{dialog>/states/password}"
+                valueStateText="{dialog>/stateTexts/password}" placeholder="{i18n>users.passwordPolicy}" />
+        </form:SimpleForm>
+        <beginButton>
+            <Button text="{i18n>save}" type="Emphasized" press=".onDialogSave" />
+        </beginButton>
+        <endButton>
+            <Button text="{i18n>cancel}" press=".onDialogCancel" />
+        </endButton>
+    </Dialog>
+</core:FragmentDefinition>

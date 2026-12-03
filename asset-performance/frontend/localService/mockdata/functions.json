@@ -1,0 +1,38 @@
+[
+  {
+    "redundancy": "N+1 standby pump",
+    "id": "fn-feed-transfer",
+    "failureDefinition": "Flow < 460 m3/h for 10 min",
+    "equipmentId": "eq-pump-1001",
+    "modifiedBy": "system",
+    "modifiedAt": "2026-12-03T05:41:51Z",
+    "locationId": "loc-plant-a-unit-1",
+    "modelId": "mdl-pump-001",
+    "createdBy": "system",
+    "name": "Feed Transfer Function",
+    "createdAt": "2026-12-03T05:41:51Z",
+    "description": "Transfer feedstock at rated flow and pressure.",
+    "operatingContext": "24x7 process duty",
+    "performanceStandard": "Flow >= 500 m3/h at 6 bar",
+    "tenantId": "mock",
+    "status": "operational"
+  },
+  {
+    "redundancy": "None",
+    "id": "fn-instrument-air",
+    "failureDefinition": "",
+    "equipmentId": "eq-comp-2001",
+    "modifiedBy": "system",
+    "modifiedAt": "2026-12-03T05:41:51Z",
+    "locationId": "",
+    "modelId": "",
+    "createdBy": "system",
+    "name": "Instrument Air Supply",
+    "createdAt": "2026-12-03T05:41:51Z",
+    "description": "",
+    "operatingContext": "",
+    "performanceStandard": "7 bar dry air",
+    "tenantId": "mock",
+    "status": "degraded"
+  }
+]
