@@ -49,14 +49,14 @@
                     <GenericTile header="{i18n>launchpad.throughput}" subheader="{i18n>launchpad.throughputSub}" press=".onOpenTasks"
                         class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
                         <TileContent footer="{parts: ['overview>/alerts/openTasks'], formatter: '.formatOpenTasks'}">
-                            <NumericContent value="{= String(${overview>/utilization/tasksConfirmedToday} || 0) }"
+                            <NumericContent value="{= String(${overview>/utilization/tasksConfirmedToday} || 0) }" truncateValueTo="6"
                                 icon="sap-icon://task" withMargin="false"/>
                         </TileContent>
                     </GenericTile>
                     <GenericTile header="{i18n>launchpad.stock}" subheader="{i18n>entity.stock-items.title}" press=".onOpenStock"
                         class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
                         <TileContent footer="{parts: ['overview>/utilization/quants'], formatter: '.formatQuants'}">
-                            <NumericContent value="{path: 'overview>/utilization/stockQuantity', formatter: '.formatter.number'}"
+                            <NumericContent value="{path: 'overview>/utilization/stockQuantity', formatter: '.formatter.number'}" truncateValueTo="9"
                                 icon="sap-icon://inventory" withMargin="false"/>
                         </TileContent>
                     </GenericTile>

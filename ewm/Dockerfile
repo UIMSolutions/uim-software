@@ -1,4 +1,4 @@
-# Integrated Business Planning - backend (D / vibe.d) serving the Fiori 3 frontend.
+# Extended Warehouse Management - backend (D / vibe.d) serving the Fiori 3 frontend.
 FROM alpine:3.20 AS build
 RUN apk add --no-cache ldc dub gcc musl-dev openssl-dev zlib-dev
 WORKDIR /build/backend

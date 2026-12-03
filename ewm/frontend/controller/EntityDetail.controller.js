@@ -524,7 +524,7 @@ sap.ui.define([
             }
         },
 
-        /** Quick status change; backend errors (e.g. consensus gate) are shown with their details. */
+        /** Quick status change; backend errors (e.g. goods issue gate) are shown with their details. */
         _setStatus: async function (status, extra) {
             const page = this.byId("detailPage");
             page.setBusy(true);

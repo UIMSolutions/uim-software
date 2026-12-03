@@ -1,13 +1,14 @@
 /* global QUnit */
 sap.ui.define([
-    "uim/ewm/model/formatter"
-], function (formatter) {
+    "uim/ewm/model/formatter",
+    "uim/ewm/model/attention"
+], function (formatter, attention) {
     "use strict";
 
     const bundle = {
         texts: {
-            "enum.PlanStatus.inReview": "In review", "field.name": "Name", "field.status": "Status",
-            "field.sop-cycles.status": "S&OP step", "common.yes": "Yes", "common.no": "No"
+            "enum.TaskStatus.inProcess": "In process", "field.name": "Name", "field.status": "Status",
+            "field.stock-items.status": "Stock type", "common.yes": "Yes", "common.no": "No"
         },
         hasText: function (k) { return k in this.texts; },
         getText: function (k) { return this.texts[k]; }
@@ -16,23 +17,24 @@ sap.ui.define([
     QUnit.module("formatter");
 
     QUnit.test("statusState interprets values per enumeration", function (assert) {
-        assert.strictEqual(formatter.statusState("approved", "PlanStatus"), "Success");
-        assert.strictEqual(formatter.statusState("inReview", "PlanStatus"), "Warning");
-        assert.strictEqual(formatter.statusState("open", "ResponseStatus"), "Error");
-        assert.strictEqual(formatter.statusState("open", "WorkspaceStatus"), "Warning");
-        assert.strictEqual(formatter.statusState("closed", "SopStep"), "Success");
+        assert.strictEqual(formatter.statusState("confirmed", "TaskStatus"), "Success");
+        assert.strictEqual(formatter.statusState("open", "TaskStatus"), "Warning");
+        assert.strictEqual(formatter.statusState("blocked", "BinStatus"), "Error");
+        assert.strictEqual(formatter.statusState("blocked", "StockStatus"), "Error");
+        assert.strictEqual(formatter.statusState("goodsIssued", "OutboundStatus"), "Success");
+        assert.strictEqual(formatter.statusState("maintenance", "ResourceStatus"), "Error");
         assert.strictEqual(formatter.statusState("urgent", "Priority"), "Error");
-        assert.strictEqual(formatter.statusState("unknown", "PlanStatus"), "None");
-        assert.strictEqual(formatter.statusState("", "PlanStatus"), "None");
-        assert.strictEqual(formatter.statusIcon("rejected", "ResponseStatus"), "sap-icon://error");
+        assert.strictEqual(formatter.statusState("unknown", "TaskStatus"), "None");
+        assert.strictEqual(formatter.statusState("", "TaskStatus"), "None");
+        assert.strictEqual(formatter.statusIcon("counted", "CountStatus"), "sap-icon://alert");
     });
 
     QUnit.test("enumText and fieldLabel use i18n with fallback", function (assert) {
-        assert.strictEqual(formatter.enumText(bundle, "PlanStatus", "inReview"), "In review");
-        assert.strictEqual(formatter.enumText(bundle, "PlanStatus", "unknown"), "unknown");
+        assert.strictEqual(formatter.enumText(bundle, "TaskStatus", "inProcess"), "In process");
+        assert.strictEqual(formatter.enumText(bundle, "TaskStatus", "unknown"), "unknown");
         assert.strictEqual(formatter.fieldLabel(bundle, "name"), "Name");
-        assert.strictEqual(formatter.fieldLabel(bundle, "status", "sop-cycles"), "S&OP step");
-        assert.strictEqual(formatter.fieldLabel(bundle, "status", "demand-plans"), "Status");
+        assert.strictEqual(formatter.fieldLabel(bundle, "status", "stock-items"), "Stock type");
+        assert.strictEqual(formatter.fieldLabel(bundle, "status", "warehouses"), "Status");
         assert.strictEqual(formatter.fieldLabel(bundle, "other"), "other");
     });
 
@@ -40,25 +42,39 @@ sap.ui.define([
         assert.strictEqual(formatter.display(bundle, { type: "boolean" }, true), "Yes");
         assert.strictEqual(formatter.display(bundle, { type: "string" }, ""), "–");
         assert.ok(formatter.display(bundle, { type: "date" }, "2026-12-03").length > 0);
-        assert.strictEqual(formatter.display(bundle, { type: "enum", enum: "PlanStatus" }, "inReview"), "In review");
-        assert.ok(/ EA$/.test(formatter.display(bundle, { type: "number", name: "consensusQuantity" }, 12000, { unit: "EA" })));
-        assert.ok(/ %$/.test(formatter.display(bundle, { type: "number", name: "forecastAccuracy" }, 87.5)));
+        assert.strictEqual(formatter.display(bundle, { type: "enum", enum: "TaskStatus" }, "inProcess"), "In process");
+        assert.ok(/ CAR$/.test(formatter.display(bundle, { type: "number", name: "pickedQuantity" }, 120, { unit: "CAR" })));
+        assert.ok(/ kg$/.test(formatter.display(bundle, { type: "number", name: "grossWeightKg" }, 990)));
     });
 
     QUnit.test("unit bindings", function (assert) {
-        assert.strictEqual(formatter.unitBinding("plannedQuantity", "edit>/"), "{edit>/unit}");
-        assert.strictEqual(formatter.unitBinding("revenueImpact", "list>"), "{list>currency}");
-        assert.strictEqual(formatter.unitBinding("serviceLevel", "list>"), "%");
+        assert.strictEqual(formatter.unitBinding("quantity", "edit>/"), "{edit>/unit}");
+        assert.strictEqual(formatter.unitBinding("receivedQuantity", "list>"), "{list>unit}");
+        assert.strictEqual(formatter.unitBinding("maxWeightKg", "list>"), "kg");
         assert.strictEqual(formatter.unitBinding("name", "list>"), "");
     });
 
-    QUnit.test("coverageState, kpiColor, percent and initials", function (assert) {
-        assert.strictEqual(formatter.coverageState(96, 95), "Success");
-        assert.strictEqual(formatter.coverageState(85, "95"), "Warning");
-        assert.strictEqual(formatter.coverageState(50, 95), "Error");
-        assert.strictEqual(formatter.kpiColor(89, 85), "Good");
-        assert.strictEqual(formatter.kpiColor(72, 85), "Critical");
+    QUnit.test("coverageState, kpiColor, occupancyColor, percent and initials", function (assert) {
+        assert.strictEqual(formatter.coverageState(100, 100), "Success");
+        assert.strictEqual(formatter.coverageState(90, "100"), "Warning");
+        assert.strictEqual(formatter.coverageState(50, 100), "Error");
+        assert.strictEqual(formatter.kpiColor(96, 95), "Good");
+        assert.strictEqual(formatter.occupancyColor(70), "Good");
+        assert.strictEqual(formatter.occupancyColor(88), "Critical");
+        assert.strictEqual(formatter.occupancyColor(97), "Error");
         assert.ok(formatter.percent(87.4).indexOf("87") === 0);
-        assert.strictEqual(formatter.initials("Planning Manager"), "PM");
+        assert.strictEqual(formatter.initials("Shift Supervisor"), "SS");
+    });
+
+    QUnit.module("attention");
+
+    QUnit.test("exception items are ordered by severity and open a list", function (assert) {
+        const order = { Error: 0, Warning: 1, Information: 2 };
+        attention.forEach((a, i) => {
+            assert.ok(a.key && a.set && a.icon, a.key + " is complete");
+            if (i > 0) {
+                assert.ok(order[attention[i - 1].type] <= order[a.type], a.key + " follows severity order");
+            }
+        });
     });
 });

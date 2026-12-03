@@ -14,7 +14,8 @@ data:
   EWM_STORAGE: "mongodb"
   EWM_MONGO_DB: "ewm"
   EWM_SEED_DEMO: "false"
-  EWM_MIN_SUPPLY_COVERAGE: "95"
+  EWM_OVERDELIVERY_TOLERANCE: "10"
+  EWM_PARTIAL_GOODS_ISSUE: "false"
 ---
 # Secrets: create with
 #   kubectl -n uim-platform create secret generic ewm-secrets \

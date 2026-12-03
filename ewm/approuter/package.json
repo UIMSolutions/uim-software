@@ -2,7 +2,7 @@
   "name": "uim-ewm-approuter",
   "version": "1.0.0",
   "private": true,
-  "description": "Single entry point on SAP BTP: XSUAA login, session, CSRF protection and routing to the IBP backend",
+  "description": "Single entry point on SAP BTP: XSUAA login, session, CSRF protection and routing to the EWM backend",
   "engines": { "node": ">=20" },
   "scripts": {
     "start": "node node_modules/@sap/approuter/approuter.js",
