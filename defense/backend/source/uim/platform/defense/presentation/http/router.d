@@ -15,10 +15,11 @@ import uim.platform.defense.domain;
 import uim.platform.defense.infrastructure.container : Container;
 import uim.platform.defense.presentation.http.controllers;
 import uim.platform.defense.presentation.http.pipeline;
+import uim.platform.defense.presentation.web.controller : WebController;
 
 @safe:
 
-/// Builds the HTTP router: API resources first, then the Fiori frontend as static files.
+/// Builds the HTTP router: API resources first, then the tabler.io web UI (/ui), then the Fiori frontend as static files.
 URLRouter buildRouter(Container c) {
     auto router = new URLRouter;
     auto api = new ApiPipeline(c);
@@ -35,6 +36,9 @@ URLRouter buildRouter(Container c) {
     router.any("/api/*", api.open((ref ApiContext ctx) @safe {
         throw new NotFoundException("route", ctx.req.requestPath.toString);
     }));
+
+    // Server-side rendered tabler.io UI in English and German (Diet templates).
+    new WebController(c).registerRoutes(router);
 
     auto frontend = c.config.server.frontendPath;
     if ((() @trusted => exists(buildPath(frontend, "index.html")))()) {

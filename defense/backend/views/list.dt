@@ -1,0 +1,29 @@
+extends layout
+//- List report with search, status filter and htmx-driven table updates.
+//- Expects page (WebPage), v (ListView). The table itself is list_rows.dt (also served alone to htmx).
+
+block actions
+  - if (page.canEdit)
+    a.btn.btn-primary(href=v.basePath ~ "/new")
+      i.ti.ti-plus.me-2
+      | #{page.t("common.create")}
+
+block content
+  .card
+    .card-header
+      form#filters.d-flex.flex-wrap.gap-2.w-100(method="get", action=v.basePath, hx-get=v.basePath, hx-target="#rows", hx-push-url="true", hx-indicator="#rows-indicator", hx-trigger="input changed delay:300ms from:#search, change from:#status, submit")
+        .input-icon.flex-grow-1(style="max-width: 24rem")
+          span.input-icon-addon
+            i.ti.ti-search
+          input#search.form-control(type="search", name="search", value=v.search, placeholder=page.t("list.search") ~ "…", aria-label=page.t("list.search"))
+        - if (v.statuses.length)
+          select#status.form-select.w-auto(name="status", aria-label=page.t("field.status"))
+            option(value="", selected=v.status == "") #{page.t("field.status")}: #{page.t("list.allStatuses")}
+            - foreach (s; v.statuses)
+              option(value=s.value, selected=v.status == s.value) #{s.label}
+        noscript
+          button.btn(type="submit") #{page.t("list.filter")}
+        .ms-auto.d-flex.align-items-center
+          #rows-indicator.spinner-border.spinner-border-sm.text-secondary.htmx-indicator(role="status")
+    #rows
+      include list_rows

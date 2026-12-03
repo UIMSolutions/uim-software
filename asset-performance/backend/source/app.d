@@ -56,11 +56,13 @@ int main(string[] args) {
     settings.bindAddresses = [c.config.http.host];
     settings.maxRequestSize = 1024 * 1024;
     settings.serverString = "uim-apm";
+    configureWebSessions(settings);
     auto listener = listenHTTP(settings, pipeline(c.router(), c.metrics, c.config.http.corsOrigins));
     scope (exit) listener.stopListening();
 
     logInfo("UIM Asset Performance %s listening on http://%s:%d (auth=%s, storage=%s)", c.config.serviceVersion,
         c.config.http.host, c.config.http.port, c.config.auth.mode, c.storage.kind);
+    logInfo("Web UI: http://localhost:%d/ui/", c.config.http.port);
     logInfo("Fiori app: http://localhost:%d/  -  API help: /api/v1/help  -  OpenAPI: /api/v1/openapi.json", c.config.http.port);
     string[] unrecognized; // our own options were parsed by parseCli
     return runApplication(&unrecognized);

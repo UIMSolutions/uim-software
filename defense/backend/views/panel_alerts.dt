@@ -1,0 +1,8 @@
+//- Alerts of the right side panel (htmx fragment). Expects page (WebPage), alerts (AlertView[]).
+//- The alert texts already contain the count.
+.list-group.list-group-flush
+  - foreach (a; alerts)
+    a.list-group-item.list-group-item-action.px-0.d-flex.align-items-center(href=a.href)
+      span(class="avatar avatar-xs me-2 " ~ (a.count ? "text-white bg-" ~ a.color : "bg-green-lt"))
+        i(class="ti ti-" ~ (a.count ? a.icon : "check"))
+      span.small #{a.text}

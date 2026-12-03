@@ -1,0 +1,12 @@
+nav.nav.nav-vertical
+  a.nav-link(href="#sign-in") An- und Abmelden
+  a.nav-link(href="#navigation") Navigation
+  a.nav-link(href="#overview") Übersichtsseite
+  a.nav-link(href="#lists") Listen und Objektseiten
+  a.nav-link(href="#objects") Objekttypen
+  a.nav-link(href="#risk") Risikoprioritätszahl
+  a.nav-link(href="#condition") Zustandsindikatoren
+  a.nav-link(href="#roles") Rollen und Berechtigungen
+  a.nav-link(href="#password") Kennwort ändern
+  a.nav-link(href="#language") Sprache
+  a.nav-link(href="#api") API und Fiori-App

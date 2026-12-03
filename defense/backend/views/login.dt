@@ -1,0 +1,52 @@
+//- Sign-in page with language switch and inline sign-in help. Expects page (WebPage), username, next, error.
+doctype html
+html(lang=page.lang)
+  head
+    include head
+    title #{page.t("login.signIn")} · #{page.t("appTitle")}
+  body.d-flex.flex-column
+    .page.page-center
+      .container.container-tight.py-4
+        .d-flex.justify-content-end.mb-2
+          .btn-group.btn-group-sm(role="group", aria-label=page.t("settings.language"))
+            - foreach (l; page.languages)
+              a(class=l.value == page.lang ? "btn btn-primary" : "btn", href=page.languageHref(l.value), hreflang=l.value)
+                i.ti.ti-language.me-1
+                | #{l.label}
+        .text-center.mb-4
+          span.h1
+            i.ti.ti-shield-half-filled.me-2.text-primary
+            | #{page.t("appTitle")}
+          .text-secondary #{page.t("appSubtitle")}
+        .card.card-md
+          .card-body
+            h2.h2.text-center.mb-4 #{page.t("login.title")}
+            - if (error.length)
+              .alert.alert-danger(role="alert")
+                i.ti.ti-alert-circle.me-2
+                | #{error}
+            - if (!page.localLogin)
+              .alert.alert-info #{page.t("login.xsuaaDisabled")}
+            - else
+              form(method="post", action="/ui/login", autocomplete="on")
+                input(type="hidden", name="_csrf", value=page.csrf)
+                input(type="hidden", name="next", value=next)
+                .mb-3
+                  label.form-label(for="username") #{page.t("login.username")}
+                  input#username.form-control(type="text", name="username", value=username, autocomplete="username", required, autofocus)
+                .mb-2
+                  label.form-label(for="password") #{page.t("login.password")}
+                  input#password.form-control(type="password", name="password", autocomplete="current-password", required)
+                .form-footer
+                  button.btn.btn-primary.w-100(type="submit")
+                    i.ti.ti-login.me-2
+                    | #{page.t("login.signIn")}
+          .hr-text.my-0 #{page.t("shell.help")}
+          .card-body.pt-3
+            a.text-secondary(href="#login-help", data-bs-toggle="collapse", role="button", aria-expanded="false", aria-controls="login-help")
+              i.ti.ti-help-circle.me-1
+              | #{page.t("login.help")}
+            #login-help.collapse
+              .app-help.text-secondary.mt-3!= page.t("help.signIn.body")
+        .text-center.text-secondary.mt-3.small #{page.t("login.notice")}
+        .text-center.text-secondary.small #{page.t("login.roles")}

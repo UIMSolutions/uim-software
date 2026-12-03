@@ -1,0 +1,179 @@
+//- Application shell: collapsible left navigation, top bar (help, language, side panel, user menu),
+//- page header and the collapsible right side panel (context help, alerts, session).
+//- Expects `page` (WebPage). Child templates fill `block actions` and `block content`.
+doctype html
+html(lang=page.lang)
+  head
+    include head
+    title #{page.title} · #{page.t("appTitle")}
+  body
+    a.app-skip.btn.btn-primary(href="#main") #{page.t("nav.skip")}
+    div(class=page.pageClasses)
+
+      //- ---- Left navigation ------------------------------------------------------------------------------
+      aside.navbar.navbar-vertical.navbar-expand-lg(data-bs-theme="dark", aria-label=page.t("appTitle"))
+        .container-fluid
+          button.navbar-toggler(type="button", data-bs-toggle="collapse", data-bs-target="#sidebar-menu", aria-controls="sidebar-menu", aria-expanded="false", aria-label=page.t("nav.toggleLeft"))
+            span.navbar-toggler-icon
+          .navbar-brand.navbar-brand-autodark
+            a.text-reset.text-decoration-none.d-flex.align-items-center(href="/ui/", title=page.t("appTitle"))
+              i.ti.ti-shield-half-filled.fs-1
+              span.app-brand-text.ms-2 #{page.t("appTitle")}
+          #sidebar-menu.collapse.navbar-collapse
+            ul.navbar-nav.pt-lg-3
+              li(class=page.helpTopic == "overview" ? "nav-item active" : "nav-item")
+                a.nav-link(href="/ui/", title=page.t("nav.overview"))
+                  span.nav-link-icon.d-md-none.d-lg-inline-block
+                    i.ti.ti-layout-dashboard
+                  span.nav-link-title #{page.t("nav.overview")}
+              - string group;
+              - foreach (item; page.nav)
+                - if (item.group != group)
+                  - group = item.group;
+                  li.nav-item
+                    .app-nav-group #{group}
+                    .app-nav-divider
+                li(class=item.active ? "nav-item active" : "nav-item")
+                  a.nav-link(href=item.href, title=item.label)
+                    span.nav-link-icon.d-md-none.d-lg-inline-block
+                      i(class="ti ti-" ~ item.icon)
+                    span.nav-link-title #{item.label}
+              li.nav-item
+                .app-nav-group #{page.t("launchpad.group.admin")}
+                .app-nav-divider
+              li(class=page.pretitle == page.t("help.title") ? "nav-item active" : "nav-item")
+                a.nav-link(href="/ui/help", title=page.t("shell.help"))
+                  span.nav-link-icon.d-md-none.d-lg-inline-block
+                    i.ti.ti-help
+                  span.nav-link-title #{page.t("shell.help")}
+              - if (page.localLogin)
+                li(class=page.helpTopic == "password" ? "nav-item active" : "nav-item")
+                  a.nav-link(href="/ui/password", title=page.t("shell.changePassword"))
+                    span.nav-link-icon.d-md-none.d-lg-inline-block
+                      i.ti.ti-key
+                    span.nav-link-title #{page.t("shell.changePassword")}
+
+      //- ---- Right side panel -----------------------------------------------------------------------------
+      aside#app-panel.app-panel(aria-label=page.t("panel.title"))
+        .app-panel-header.d-flex.align-items-center.px-3.border-bottom
+          h3.m-0.flex-fill
+            i.ti.ti-info-circle.me-2
+            | #{page.t("panel.title")}
+          button.btn-close(type="button", data-ui-toggle="right", aria-controls="app-panel", aria-label=page.t("panel.close"))
+        .p-3
+          section.mb-4
+            .subheader.mb-2
+              i.ti.ti-help.me-1
+              | #{page.t("panel.help")}
+            h4.mb-2 #{page.t("help." ~ page.helpTopic ~ ".title")}
+            .app-help.text-secondary!= page.t("help." ~ page.helpTopic ~ ".body")
+            a.btn.btn-sm.btn-outline-primary.mt-3(href="/ui/help/" ~ page.helpTopic)
+              i.ti.ti-book.me-1
+              | #{page.t("panel.moreHelp")}
+          section.mb-4
+            .subheader.mb-2
+              i.ti.ti-bell.me-1
+              | #{page.t("alerts.title")}
+            div(hx-get="/ui/panel/alerts", hx-trigger="intersect once", hx-swap="innerHTML")
+              .text-secondary.small
+                span.spinner-border.spinner-border-sm.me-2(role="status")
+                | #{page.t("panel.loading")}
+          section
+            .subheader.mb-2
+              i.ti.ti-user-shield.me-1
+              | #{page.t("panel.session")}
+            .datagrid
+              .datagrid-item
+                .datagrid-title #{page.t("iam.user")}
+                .datagrid-content
+                  .d-flex.align-items-center
+                    span.avatar.avatar-xs.bg-primary-lt.me-2 #{page.initials}
+                    | #{page.displayName}
+                  .small.text-secondary #{page.userName}
+              .datagrid-item
+                .datagrid-title #{page.t("iam.roles")}
+                .datagrid-content
+                  - foreach (r; page.roles)
+                    span.badge.bg-blue-lt.me-1 #{r}
+              .datagrid-item
+                .datagrid-title #{page.t("iam.scopes")}
+                .datagrid-content #{page.scopes.length ? page.scopes : "—"}
+              .datagrid-item
+                .datagrid-title #{page.t("settings.language")}
+                .datagrid-content
+                  .btn-group.btn-group-sm(role="group", aria-label=page.t("settings.language"))
+                    - foreach (l; page.languages)
+                      a(class=l.value == page.lang ? "btn btn-primary" : "btn", href=page.languageHref(l.value), hreflang=l.value, aria-current=l.value == page.lang ? "true" : "false") #{l.label}
+              - if (page.sessionExpires.length)
+                .datagrid-item
+                  .datagrid-title #{page.t("panel.expires")}
+                  .datagrid-content.small.text-secondary
+                    i.ti.ti-clock.me-1
+                    | #{page.sessionExpires}
+
+      //- ---- Main area ------------------------------------------------------------------------------------
+      .page-wrapper
+        header.navbar.navbar-expand.sticky-top.d-print-none
+          .container-fluid
+            button.btn.btn-ghost-secondary.btn-icon.d-none.d-lg-inline-flex(type="button", data-ui-toggle="left", aria-controls="sidebar-menu", aria-expanded=page.leftCollapsed ? "false" : "true", title=page.t("nav.toggleLeft"), aria-label=page.t("nav.toggleLeft"))
+              i.ti.ti-layout-sidebar-left-collapse.app-when-expanded
+              i.ti.ti-layout-sidebar-left-expand.app-when-collapsed
+            .navbar-nav.flex-row.ms-auto.align-items-center.gap-1
+              a.btn.btn-ghost-secondary.btn-icon(href="/ui/help/" ~ page.helpTopic, title=page.t("shell.help"), aria-label=page.t("shell.help"))
+                i.ti.ti-help
+              .nav-item.dropdown
+                a.btn.btn-ghost-secondary(href="#", data-bs-toggle="dropdown", title=page.t("settings.language"), aria-label=page.t("settings.language"))
+                  i.ti.ti-language.me-1
+                  span.text-uppercase #{page.lang}
+                .dropdown-menu.dropdown-menu-end
+                  - foreach (l; page.languages)
+                    a(class=l.value == page.lang ? "dropdown-item active" : "dropdown-item", href=page.languageHref(l.value), hreflang=l.value)
+                      | #{l.label}
+              button.btn.btn-ghost-secondary.btn-icon(type="button", data-ui-toggle="right", aria-controls="app-panel", aria-expanded=page.rightCollapsed ? "false" : "true", title=page.t("nav.toggleRight"), aria-label=page.t("nav.toggleRight"))
+                i.ti.ti-layout-sidebar-right
+              .nav-item.dropdown.ms-2
+                a.nav-link.d-flex.lh-1.text-reset.p-0(href="#", data-bs-toggle="dropdown", aria-label=page.t("nav.userMenu"))
+                  span.avatar.avatar-sm.bg-primary-lt #{page.initials}
+                  .d-none.d-xl-block.ps-2
+                    div #{page.displayName}
+                    .mt-1.small.text-secondary #{page.roles.length ? page.roles[0] : ""}#{page.roles.length > 1 ? " +" : ""}
+                .dropdown-menu.dropdown-menu-end.dropdown-menu-arrow
+                  span.dropdown-header #{page.t("nav.signedInAs", page.userName)}
+                  - if (page.localLogin)
+                    a.dropdown-item(href="/ui/password")
+                      i.ti.ti-key.me-2
+                      | #{page.t("shell.changePassword")}
+                  a.dropdown-item(href="/ui/help")
+                    i.ti.ti-help.me-2
+                    | #{page.t("shell.help")}
+                  a.dropdown-item(href="/api/v1/openapi.json", target="_blank", rel="noopener")
+                    i.ti.ti-api.me-2
+                    | #{page.t("nav.api")}
+                  .dropdown-divider
+                  form(method="post", action="/ui/logout")
+                    input(type="hidden", name="_csrf", value=page.csrf)
+                    button.dropdown-item(type="submit")
+                      i.ti.ti-logout.me-2
+                      | #{page.t("shell.logout")}
+        .page-header.d-print-none
+          .container-xl
+            .row.g-2.align-items-center
+              .col
+                - if (page.pretitle.length)
+                  .page-pretitle #{page.pretitle}
+                h2.page-title #{page.title}
+              .col-auto.ms-auto.d-print-none
+                block actions
+        main#main.page-body
+          .container-xl
+            - if (page.flashType.length)
+              div(class="alert alert-dismissible alert-" ~ page.flashType, role="alert")
+                .d-flex
+                  div
+                    i(class=page.flashType == "success" ? "ti ti-check me-2" : "ti ti-alert-triangle me-2")
+                  div #{page.flashText}
+                a.btn-close(data-bs-dismiss="alert", aria-label=page.t("common.close"))
+            block content
+        footer.footer.footer-transparent.d-print-none
+          .container-xl
+            .text-secondary.small #{page.t("appTitle")} · #{page.t("nav.signedInAs", page.userName)}

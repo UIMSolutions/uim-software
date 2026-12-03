@@ -16,7 +16,7 @@ libs "crypto" "sqlite3"
 
 sourcePaths "source"
 importPaths "source"
-stringImportPaths "config"
+stringImportPaths "config" "views"
 
 buildRequirements "allowWarnings" "silenceDeprecations"
 

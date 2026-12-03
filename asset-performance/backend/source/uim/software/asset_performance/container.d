@@ -125,6 +125,18 @@ final class Container {
         new AuthController(authenticate, tokens, auth, config).registerRoutes(r);
         new UsersController(users, auth).registerRoutes(r);
         new SystemController(storage, metrics, auth, config).registerRoutes(r);
+
+        // Web UI (tabler.io, Diet templates) under /ui; menu order = registration order.
+        auto web = new WebController(authenticate, tokens, overview, config);
+        web.registerRoutes(r);
+        web.registerEntity!Equipment(r, equipment);
+        web.registerEntity!Model(r, models);
+        web.registerEntity!Location(r, locations);
+        web.registerEntity!Function(r, functions);
+        web.registerEntity!FailureMode(r, failureModes);
+        web.registerEntity!Assessment(r, assessments);
+        web.registerEntity!Instruction(r, instructions);
+        web.registerEntity!Indicator(r, indicators);
         if (config.http.serveFrontend) {
             auto fs = new HTTPFileServerSettings;
             fs.maxAge = 0.seconds;

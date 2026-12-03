@@ -1,0 +1,11 @@
+//- Language switch (dropdown). Expects page (WebPage).
+- import vibe.textfilter.urlencode : urlEncode;
+- import uim.software.asset_performance.presentation.web.i18n : webLanguages;
+.dropdown
+  a.btn.btn-ghost-secondary.btn-sm(href="#", data-bs-toggle="dropdown", aria-label=page.t("nav.language"), title=page.t("nav.language"))
+    i.ti.ti-language.me-1
+    | #{page.lang == "de" ? "DE" : "EN"}
+  .dropdown-menu.dropdown-menu-end
+    - foreach (l; webLanguages)
+      a.dropdown-item(href="/ui/language?lang=" ~ l ~ "&next=" ~ urlEncode(page.uri), class=l == page.lang ? "active" : "", lang=l, hreflang=l)
+        | #{page.t("lang." ~ l)}

@@ -1,0 +1,46 @@
+//- Sign-in page. Expects page (WebPage), username, next, error, info, localLogin.
+doctype html
+html(lang=page.lang)
+  head
+    include head
+    title #{page.t("login.title")} · #{page.t("app.name")}
+  body.d-flex.flex-column
+    .page.page-center
+      .container.container-tight.py-4
+        .d-flex.justify-content-end.mb-2
+          include language
+        .text-center.mb-4
+          span.h1
+            i.ti.ti-heart-rate-monitor.me-2.text-primary
+            | #{page.t("app.fullName")}
+        .card.card-md
+          .card-body
+            h2.h2.text-center.mb-4 #{page.t("login.heading")}
+            - if (error.length)
+              .alert.alert-danger(role="alert")
+                i.ti.ti-alert-circle.me-2
+                | #{error}
+            - if (info.length)
+              .alert.alert-info(role="status")
+                i.ti.ti-info-circle.me-2
+                | #{info}
+            - if (!localLogin)
+              .alert.alert-info #{page.t("login.disabled")}
+            - else
+              form(method="post", action="/ui/login", autocomplete="on")
+                input(type="hidden", name="_csrf", value=page.csrf)
+                input(type="hidden", name="next", value=next)
+                .mb-3
+                  label.form-label(for="username") #{page.t("login.username")}
+                  input#username.form-control(type="text", name="username", value=username, autocomplete="username", required, autofocus)
+                .mb-2
+                  label.form-label(for="password") #{page.t("login.password")}
+                  input#password.form-control(type="password", name="password", autocomplete="current-password", required)
+                .form-footer
+                  button.btn.btn-primary.w-100(type="submit")
+                    i.ti.ti-login.me-2
+                    | #{page.t("login.submit")}
+        .text-center.text-secondary.mt-3
+          a.text-secondary(href="/ui/help#sign-in")
+            i.ti.ti-help.me-1
+            | #{page.t("login.help")}

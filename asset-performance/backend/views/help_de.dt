@@ -1,0 +1,152 @@
+//- Deutscher Hilfetext.
+h3#sign-in An- und Abmelden
+p
+  | Melden Sie sich mit dem Benutzernamen und Kennwort an, die Sie von Ihrem Administrator erhalten haben.
+  |  Nach fünf Fehlversuchen wird das Konto für fünf Minuten gesperrt. Während Sie arbeiten, wird Ihre
+  |  Sitzung automatisch verlängert; nach einer längeren Pause müssen Sie sich erneut anmelden.
+p
+  | Zum Abmelden öffnen Sie das Benutzermenü oben rechts und wählen
+  strong  Abmelden
+  | .
+p.text-secondary
+  | Verwendet Ihre Organisation Single Sign-On (SAP XSUAA), ist die lokale Anmeldung deaktiviert und Sie melden sich über den Approuter an.
+
+h3#navigation.mt-4 Navigation
+p
+  | Die Seitenleiste links enthält alle Bereiche der Anwendung, gruppiert nach
+  em  Stammdaten
+  | ,
+  em  Zuverlässigkeit
+  |  und
+  em  Zustand
+  | . In der oberen Leiste finden Sie die Sprachauswahl und das Benutzermenü mit
+  em  Kennwort ändern
+  | ,
+  em  Hilfe
+  |  und
+  em  Abmelden
+  | .
+
+h3#overview.mt-4 Übersichtsseite
+p Die Übersicht fasst den Zustand Ihrer Anlagen zusammen:
+ul
+  li
+    strong Offene Bewertungen
+    |  – Bewertungen im Status Entwurf oder In Bearbeitung.
+  li
+    strong Überfällige Wartung
+    |  – Equipment, dessen nächster Wartungstermin in der Vergangenheit liegt (stillgelegtes Equipment wird nicht berücksichtigt).
+  li
+    strong Zustandswarnungen
+    |  – Indikatoren im Status Warnung oder Kritisch.
+  li
+    strong Hohe Risiken
+    |  – Fehlermodi mit der Risikoklasse Hoch.
+p
+  | Darunter sehen Sie die Anzahl der Objekte je Typ, die Verteilung des Equipments nach Kritikalität,
+  |  die fünf Fehlermodi mit der höchsten Risikoprioritätszahl, in den nächsten 30 Tagen fällige Wartungen
+  |  sowie fällige Überprüfungen von Bewertungen.
+
+h3#lists.mt-4 Listen und Objektseiten
+p
+  | Jeder Objekttyp hat eine Liste. Tippen Sie in das Suchfeld, um sofort zu filtern (alle Textfelder werden
+  |  durchsucht), schränken Sie die Liste mit dem Filter daneben ein und klicken Sie auf eine Spaltenüberschrift,
+  |  um zu sortieren; ein weiterer Klick kehrt die Reihenfolge um. Eine Seite zeigt 25 Einträge.
+p
+  | Ein Klick auf einen Eintrag öffnet die Objektseite. Verweise auf andere Objekte (Modell, Standort,
+  |  Equipment) sind Links. Verwaltungsdaten wie Anlage- und Änderungszeitpunkt stehen rechts.
+p.text-secondary
+  | Diese Weboberfläche dient der Anzeige. Objekte werden in der Fiori-App oder über die REST-API angelegt und geändert.
+
+h3#objects.mt-4 Objekttypen
+dl.row
+  dt.col-sm-3 Equipment
+  dd.col-sm-9 Physische Anlagen mit Seriennummer, Status, Kritikalität und Wartungsterminen.
+  dt.col-sm-3 Modelle
+  dd.col-sm-9 Equipmentklassen bzw. Vorlagen, die von vielen Equipments verwendet werden.
+  dt.col-sm-3 Standorte
+  dd.col-sm-9 Funktionale oder räumliche Standorte, optional über einen übergeordneten Standort verschachtelt.
+  dt.col-sm-3 Funktionen
+  dd.col-sm-9 Was eine Anlage leisten soll (RCM-Funktion), inklusive Leistungsstandard und Ausfalldefinition.
+  dt.col-sm-3 Fehlermodi
+  dd.col-sm-9 Arten, wie eine Anlage ausfallen kann (FMEA), mit Ursache, Auswirkung, Erkennung und Gegenmaßnahme.
+  dt.col-sm-3 Bewertungen
+  dd.col-sm-9 Risiko- & Kritikalitäts-, FMEA-, RCM- oder Checklisten-Bewertungen mit Überprüfungsterminen.
+  dt.col-sm-3 Anweisungen
+  dd.col-sm-9 Wartungs-, Inspektions- und Reparaturanweisungen mit Arbeitsschritten und Sicherheitshinweisen.
+  dt.col-sm-3 Indikatoren
+  dd.col-sm-9 Gemessene Zustandswerte (Temperatur, Vibration, Druck, …) mit Schwellenwerten.
+
+h3#risk.mt-4 Risikoprioritätszahl (RPZ)
+p Die RPZ eines Fehlermodus wird automatisch berechnet:
+p.text-center.fs-3
+  code RPZ = Schweregrad × Auftreten × Entdeckbarkeit
+p
+  | Auftreten und Entdeckbarkeit werden von 1 bis 10 bewertet. Der Schweregrad wird wie folgt gewichtet:
+  |  Kritisch 10, Schwer 8, Mäßig 5, Gering 3, Vernachlässigbar 1. Die Risikoklasse ergibt sich aus der RPZ:
+ul
+  li
+    span.badge.bg-red-lt Hoch
+    |  – RPZ ab 200.
+  li
+    span.badge.bg-yellow-lt Mittel
+    |  – RPZ ab 100 oder Schweregrad Kritisch.
+  li
+    span.badge.bg-green-lt Niedrig
+    |  – alle übrigen Fehlermodi.
+
+h3#condition.mt-4 Zustandsindikatoren
+p
+  | Der Status eines Indikators ergibt sich aus seinem letzten Wert und den Schwellenwerten: ab der kritischen
+  |  Schwelle ist er
+  span.badge.bg-red-lt.mx-1 Kritisch
+  | , ab der Warnschwelle
+  span.badge.bg-yellow-lt.mx-1 Warnung
+  | , sonst
+  span.badge.bg-green-lt.mx-1 Normal
+  | . Liegt die kritische Schwelle unter der Warnschwelle, ist die Skala umgekehrt (niedrigere Werte sind
+  |  schlechter, z. B. Durchfluss). Ohne numerischen Wert ist der Status Unbekannt.
+
+h3#roles.mt-4 Rollen und Berechtigungen
+table.table.table-sm
+  thead
+    tr
+      th Rolle
+      th Berechtigungen
+  tbody
+    tr
+      td Anzeigen
+      td Alle Objekte Ihres Mandanten ansehen.
+    tr
+      td Bearbeiten
+      td Zusätzlich Objekte anlegen, ändern und löschen (Fiori-App, API).
+    tr
+      td Administrator
+      td Zusätzlich Benutzer und Rollen verwalten.
+p.text-secondary Ihre Rollen werden in der oberen Leiste unter Ihrem Namen angezeigt. Jeder Mandant sieht nur seine eigenen Daten.
+
+h3#password.mt-4 Kennwort ändern
+p
+  | Wählen Sie im Benutzermenü
+  a(href="/ui/password")  Kennwort ändern
+  | . Geben Sie Ihr aktuelles Kennwort und zweimal das neue Kennwort ein. Das neue Kennwort muss mindestens
+  |  8 Zeichen lang sein und Buchstaben sowie Ziffern enthalten. Sie bleiben nach der Änderung angemeldet.
+p.text-secondary
+  | Kennwort vergessen? Bitten Sie einen Administrator, es zurückzusetzen. Benutzer mit Single Sign-On verwalten
+  |  ihr Kennwort beim Identity Provider.
+
+h3#language.mt-4 Sprache
+p
+  | Die Oberfläche ist auf Deutsch und Englisch verfügbar. Sie startet in der Sprache Ihres Browsers; wechseln können Sie jederzeit über die Schaltfläche
+  i.ti.ti-language.mx-1
+  | in der oberen Leiste. Ihre Auswahl bleibt bis zur Abmeldung erhalten.
+
+h3#api.mt-4 API und Fiori-App
+p
+  | Alle hier angezeigten Daten stehen auch über die REST-API unter
+  code /api/v1/asset-performance
+  |  zur Verfügung. Die
+  a(href="/api/v1/openapi.json", target="_blank", rel="noopener") OpenAPI-Beschreibung
+  |  dokumentiert alle Endpunkte. Die SAP-Fiori-App unter
+  a(href="/")  /
+  |  bietet die vollständige Bearbeitung.

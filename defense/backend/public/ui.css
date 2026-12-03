@@ -1,0 +1,97 @@
+/* Defense & Security web UI: collapsible left navigation and right side panel on top of tabler.io. */
+:root {
+  --app-left-mini: 4.5rem;
+  --app-panel-width: 21rem;
+  --app-transition: .2s ease;
+}
+
+/* ---- Left navigation ------------------------------------------------------------------------------------ */
+.app-nav-group {
+  font-size: .625rem;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  opacity: .55;
+  padding: 1rem 1rem .25rem;
+}
+.app-nav-divider { display: none; }
+
+@media (min-width: 992px) {
+  .navbar-vertical.navbar-expand-lg { transition: width var(--app-transition); overflow-x: hidden; }
+  .page-wrapper { transition: margin var(--app-transition); }
+
+  .page.sidebar-left-collapsed > .navbar-vertical.navbar-expand-lg { width: var(--app-left-mini); }
+  .page.sidebar-left-collapsed > .navbar-vertical.navbar-expand-lg ~ .page-wrapper { margin-left: var(--app-left-mini); }
+  .page.sidebar-left-collapsed .navbar-vertical .nav-link-title,
+  .page.sidebar-left-collapsed .navbar-vertical .app-brand-text,
+  .page.sidebar-left-collapsed .navbar-vertical .app-nav-group { display: none; }
+  .page.sidebar-left-collapsed .navbar-vertical .app-nav-divider {
+    display: block;
+    margin: .5rem .75rem;
+    border-top: 1px solid rgba(255, 255, 255, .12);
+  }
+  .page.sidebar-left-collapsed .navbar-vertical .navbar-brand,
+  .page.sidebar-left-collapsed .navbar-vertical .nav-link { justify-content: center; }
+  .page.sidebar-left-collapsed .navbar-vertical .nav-link { padding-left: 0; padding-right: 0; }
+  .page.sidebar-left-collapsed .navbar-vertical .nav-link-icon { margin: 0; }
+  .page.sidebar-left-collapsed .navbar-vertical .nav-link-icon .ti { font-size: 1.35rem; }
+}
+
+/* Icon of a toggle button follows the state. */
+.page .app-when-collapsed { display: none; }
+.page.sidebar-left-collapsed [data-ui-toggle="left"] .app-when-expanded { display: none; }
+.page.sidebar-left-collapsed [data-ui-toggle="left"] .app-when-collapsed { display: inline-block; }
+
+/* ---- Right side panel ----------------------------------------------------------------------------------- */
+.app-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--app-panel-width);
+  max-width: 90vw;
+  z-index: 1035;
+  overflow-y: auto;
+  background: var(--tblr-bg-surface);
+  border-left: var(--tblr-border-width) solid var(--tblr-border-color);
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform var(--app-transition), visibility 0s linear .2s;
+}
+.app-panel-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--tblr-bg-surface);
+  min-height: 3.5rem;
+}
+.page.panel-shown .app-panel {
+  transform: none;
+  visibility: visible;
+  box-shadow: var(--tblr-box-shadow-dropdown);
+  transition: transform var(--app-transition);
+}
+
+@media (min-width: 1200px) {
+  .page:not(.sidebar-right-collapsed) > .app-panel {
+    transform: none;
+    visibility: visible;
+    box-shadow: none;
+    z-index: 1020;
+    transition: transform var(--app-transition);
+  }
+  .page:not(.sidebar-right-collapsed) > .page-wrapper { margin-right: var(--app-panel-width); }
+}
+
+.app-help { font-size: .8125rem; }
+.app-help p:last-child, .app-help ul:last-child, .app-help ol:last-child { margin-bottom: 0; }
+.app-help ul, .app-help ol { padding-left: 1.1rem; }
+
+/* ---- Help page ------------------------------------------------------------------------------------------ */
+.app-help-body { max-width: 52rem; }
+.app-help-body table { width: auto; }
+.app-help-body li { margin-bottom: .35rem; }
+
+/* ---- Misc ----------------------------------------------------------------------------------------------- */
+.app-skip { position: absolute; left: -999px; }
+.app-skip:focus { left: 1rem; top: 1rem; z-index: 2000; }
+.htmx-request .app-hide-while-loading { opacity: .5; }

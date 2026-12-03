@@ -1,0 +1,52 @@
+extends layout
+//- Object page. Expects page (WebPage), v (DetailView).
+
+block actions
+  a.btn(href=v.basePath)
+    i.ti.ti-arrow-left.me-2
+    | #{page.t("action.backToList")}
+
+block content
+  .row.row-cards
+    .col-lg-8
+      .card
+        .card-header
+          h3.card-title
+            i(class="ti ti-" ~ v.icon ~ " me-2")
+            | #{page.t("detail.general")}
+        .card-body
+          .datagrid
+            - foreach (f; v.general)
+              - if (!f.multiline)
+                .datagrid-item
+                  .datagrid-title #{f.label}
+                  .datagrid-content
+                    - if (!f.text.length)
+                      span.text-secondary –
+                    - else if (f.badge.length)
+                      span(class="badge bg-" ~ f.badge ~ "-lt") #{f.text}
+                    - else if (f.href.length)
+                      a(href=f.href) #{f.text}
+                    - else
+                      | #{f.text}
+          - foreach (f; v.general)
+            - if (f.multiline && f.text.length)
+              .mt-4
+                .datagrid-title.mb-1 #{f.label}
+                div(style="white-space: pre-line") #{f.text}
+    .col-lg-4
+      .card
+        .card-header
+          h3.card-title
+            i.ti.ti-info-circle.me-2
+            | #{page.t("detail.administrative")}
+        .card-body
+          .datagrid
+            - foreach (f; v.admin)
+              .datagrid-item
+                .datagrid-title #{f.label}
+                .datagrid-content
+                  - if (f.text.length)
+                    | #{f.text}
+                  - else
+                    span.text-secondary –

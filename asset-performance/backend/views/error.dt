@@ -1,0 +1,12 @@
+extends layout
+//- Error page. Expects page (WebPage), status, title, text.
+
+block content
+  .empty
+    .empty-header #{status}
+    p.empty-title #{title}
+    p.empty-subtitle.text-secondary #{text}
+    .empty-action
+      a.btn.btn-primary(href="/ui/")
+        i.ti.ti-arrow-left.me-2
+        | #{page.t("action.backToOverview")}

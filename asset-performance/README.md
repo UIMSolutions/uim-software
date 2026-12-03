@@ -165,6 +165,22 @@ List endpoints accept `$search`, `$top` (≤ 1000), `$skip`, `$orderby=<field> [
 
 See [examples/curl-demo.sh](examples/curl-demo.sh) and `backend/docs/openapi.json`.
 
+## Web UI (tabler.io)
+
+A server-side rendered interface at **`/ui/`**, built from vibe.d Diet templates (`backend/views/`) with
+tabler.io and htmx. It is a driving adapter in `presentation/web/` and calls the same use cases as the REST API.
+
+- **Languages:** English and German. The UI starts in the browser's language (`Accept-Language`); the switch in
+  the top bar stores the choice in the session. Texts live in `presentation/web/i18n.d`; the help text is in
+  `views/help_en.dt` and `views/help_de.dt`.
+- **Pages:** sign-in, overview (KPIs, top risks, condition alerts, due maintenance and reviews), list and object
+  page for each entity set (search, filter, sorting and paging through htmx), **Help** (`/ui/help`, also
+  available without signing in) and **Change password** (`/ui/password`, local accounts only).
+- **Read-only:** objects are created and changed in the Fiori app or through the API.
+- **Security:** the JWT stays in a server-side session (`apm.session` cookie: HttpOnly, SameSite=Lax), every POST
+  carries a CSRF token, `next` redirects are limited to `/ui/`, and the token is renewed while the user is active.
+  Sessions are held in memory, so with several instances you need sticky sessions.
+
 ## Frontend (Fiori 3)
 
 OpenUI5 1.148 (LTS) with the Horizon theme (Quartz and high-contrast themes selectable in the profile):

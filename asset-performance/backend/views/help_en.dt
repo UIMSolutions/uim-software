@@ -1,0 +1,152 @@
+//- English help text.
+h3#sign-in Signing in and out
+p
+  | Sign in with the username and password your administrator gave you. After five failed attempts
+  |  the account is locked for five minutes. While you work, your session is renewed automatically;
+  |  after a longer break you are asked to sign in again.
+p
+  | To sign out, open the user menu at the top right and choose
+  strong  Sign out
+  | .
+p.text-secondary
+  | If your organization uses single sign-on (SAP XSUAA), local sign-in is disabled and you sign in through the approuter instead.
+
+h3#navigation.mt-4 Navigation
+p
+  | The sidebar on the left lists all areas of the application, grouped into
+  em  Master data
+  | ,
+  em  Reliability
+  |  and
+  em  Condition
+  | . The top bar holds the language switch and the user menu with
+  em  Change password
+  | ,
+  em  Help
+  |  and
+  em  Sign out
+  | .
+
+h3#overview.mt-4 Overview page
+p The overview summarizes the state of your assets:
+ul
+  li
+    strong Open assessments
+    |  – assessments in status Draft or In progress.
+  li
+    strong Overdue maintenance
+    |  – equipment whose next maintenance date is in the past (decommissioned equipment is ignored).
+  li
+    strong Condition alerts
+    |  – indicators in status Warning or Critical.
+  li
+    strong High risks
+    |  – failure modes with risk class High.
+p
+  | Below, you find the number of objects per type, the equipment distribution by criticality, the five
+  |  failure modes with the highest risk priority number, maintenance due within the next 30 days and
+  |  assessment reviews that are due.
+
+h3#lists.mt-4 Lists and object pages
+p
+  | Each object type has a list. Type in the search field to filter immediately (all text fields are
+  |  searched), narrow the list with the filter next to it, and click a column header to sort; click again
+  |  to reverse the order. Lists show 25 entries per page.
+p
+  | Click an entry to open its object page. References to other objects (model, location, equipment)
+  |  are links. Administrative data such as creation and change times is shown on the right.
+p.text-secondary
+  | This web interface is for viewing. Objects are created and changed in the Fiori app or through the REST API.
+
+h3#objects.mt-4 Object types
+dl.row
+  dt.col-sm-3 Equipment
+  dd.col-sm-9 Physical asset instances with serial number, status, criticality and maintenance dates.
+  dt.col-sm-3 Models
+  dd.col-sm-9 Equipment classes or templates shared by many equipment instances.
+  dt.col-sm-3 Locations
+  dd.col-sm-9 Functional or spatial locations, optionally nested via a parent location.
+  dt.col-sm-3 Functions
+  dd.col-sm-9 What an asset is supposed to do (RCM function), including performance standard and failure definition.
+  dt.col-sm-3 Failure modes
+  dd.col-sm-9 Ways an asset can fail (FMEA), with cause, effect, detection and mitigation.
+  dt.col-sm-3 Assessments
+  dd.col-sm-9 Risk & criticality, FMEA, RCM or checklist assessments with review dates.
+  dt.col-sm-3 Instructions
+  dd.col-sm-9 Maintenance, inspection and repair instructions with steps and safety notes.
+  dt.col-sm-3 Indicators
+  dd.col-sm-9 Measured condition values (temperature, vibration, pressure, …) with thresholds.
+
+h3#risk.mt-4 Risk priority number (RPN)
+p The RPN of a failure mode is calculated automatically:
+p.text-center.fs-3
+  code RPN = severity × occurrence × detectability
+p
+  | Occurrence and detectability are rated from 1 to 10. Severity is weighted as follows: Critical 10,
+  |  Major 8, Moderate 5, Minor 3, Negligible 1. The risk class follows from the RPN:
+ul
+  li
+    span.badge.bg-red-lt High
+    |  – RPN of 200 or more.
+  li
+    span.badge.bg-yellow-lt Medium
+    |  – RPN of 100 or more, or severity Critical.
+  li
+    span.badge.bg-green-lt Low
+    |  – all other failure modes.
+
+h3#condition.mt-4 Condition indicators
+p
+  | The status of an indicator is derived from its last value and its thresholds: at or above the
+  |  critical threshold it is
+  span.badge.bg-red-lt.mx-1 Critical
+  | , at or above the warning threshold it is
+  span.badge.bg-yellow-lt.mx-1 Warning
+  | , otherwise
+  span.badge.bg-green-lt.mx-1 Normal
+  | . If the critical threshold is lower than the warning threshold, the scale is inverted (lower values are
+  |  worse, e.g. flow rate). Without a numeric value the status is Unknown.
+
+h3#roles.mt-4 Roles and permissions
+table.table.table-sm
+  thead
+    tr
+      th Role
+      th Permissions
+  tbody
+    tr
+      td Display
+      td View all objects of your tenant.
+    tr
+      td Edit
+      td Additionally create, change and delete objects (Fiori app, API).
+    tr
+      td Administrator
+      td Additionally manage users and roles.
+p.text-secondary Your roles are shown under your name in the top bar. Each tenant only sees its own data.
+
+h3#password.mt-4 Changing your password
+p
+  | Choose
+  a(href="/ui/password")  Change password
+  |  in the user menu. Enter your current password and the new password twice. The new password must have
+  | at least 8 characters and contain letters and digits. You stay signed in after the change.
+p.text-secondary
+  | Forgotten your password? Ask an administrator to reset it. Users signed in through single sign-on manage their
+  |  password with their identity provider.
+
+h3#language.mt-4 Language
+p
+  | The interface is available in English and German. It starts in the language of your browser; switch at any time with the
+  i.ti.ti-language.mx-1
+  | button in the top bar. Your choice is kept until you sign out.
+
+h3#api.mt-4 API and Fiori app
+p
+  | Everything shown here is also available through the REST API under
+  code /api/v1/asset-performance
+  | . The
+  a(href="/api/v1/openapi.json", target="_blank", rel="noopener") OpenAPI description
+  |  documents all endpoints. The SAP Fiori app at
+  a(href="/")  /
+  |  offers full editing.

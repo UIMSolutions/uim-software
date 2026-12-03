@@ -1,0 +1,106 @@
+//- Application shell: tabler.io vertical layout with sidebar, top bar (language, user menu) and page header.
+//- Expects `page` (WebPage). Child templates fill `block actions` and `block content`.
+doctype html
+html(lang=page.lang)
+  head
+    include head
+    title #{page.title} · #{page.t("app.name")}
+  body
+    .page
+      aside.navbar.navbar-vertical.navbar-expand-lg(data-bs-theme="dark")
+        .container-fluid
+          button.navbar-toggler(type="button", data-bs-toggle="collapse", data-bs-target="#sidebar-menu", aria-controls="sidebar-menu", aria-expanded="false", aria-label=page.t("nav.toggle"))
+            span.navbar-toggler-icon
+          .navbar-brand.navbar-brand-autodark
+            a.text-reset.text-decoration-none(href="/ui/")
+              i.ti.ti-heart-rate-monitor.me-2
+              | #{page.t("app.name")}
+          #sidebar-menu.collapse.navbar-collapse
+            ul.navbar-nav.pt-lg-3
+              - if (page.userName.length)
+                li(class=page.isActive("/ui/") ? "nav-item active" : "nav-item")
+                  a.nav-link(href="/ui/")
+                    span.nav-link-icon.d-md-none.d-lg-inline-block
+                      i.ti.ti-layout-dashboard
+                    span.nav-link-title #{page.t("nav.overview")}
+                - string group;
+                - foreach (item; page.nav)
+                  - if (item.group != group)
+                    - group = item.group;
+                    li.nav-item.mt-3
+                      .nav-link.disabled.text-uppercase.small #{page.t(group)}
+                  li(class=item.active ? "nav-item active" : "nav-item")
+                    a.nav-link(href=item.href)
+                      span.nav-link-icon.d-md-none.d-lg-inline-block
+                        i(class="ti ti-" ~ item.icon)
+                      span.nav-link-title #{item.label}
+              li.nav-item.mt-3
+                .nav-link.disabled.text-uppercase.small #{page.t("nav.support")}
+              li(class=page.isActive("/ui/help") ? "nav-item active" : "nav-item")
+                a.nav-link(href="/ui/help")
+                  span.nav-link-icon.d-md-none.d-lg-inline-block
+                    i.ti.ti-help
+                  span.nav-link-title #{page.t("nav.help")}
+              - if (page.userName.length && page.localAccount)
+                li(class=page.isActive("/ui/password") ? "nav-item active" : "nav-item")
+                  a.nav-link(href="/ui/password")
+                    span.nav-link-icon.d-md-none.d-lg-inline-block
+                      i.ti.ti-key
+                    span.nav-link-title #{page.t("nav.password")}
+      header.navbar.navbar-expand-md.d-print-none
+        .container-xl
+          .navbar-nav.flex-row.order-md-last.ms-auto.align-items-center.gap-2
+            .nav-item
+              include language
+            - if (page.userName.length)
+              .nav-item.dropdown
+                a.nav-link.d-flex.lh-1.text-reset.p-0(href="#", data-bs-toggle="dropdown", aria-label=page.t("nav.userMenu"))
+                  span.avatar.avatar-sm.bg-primary-lt #{page.initials}
+                  .d-none.d-xl-block.ps-2
+                    div #{page.displayName}
+                    .mt-1.small.text-secondary #{page.roles}
+                .dropdown-menu.dropdown-menu-end.dropdown-menu-arrow
+                  span.dropdown-header #{page.userName}
+                  - if (page.localAccount)
+                    a.dropdown-item(href="/ui/password")
+                      i.ti.ti-key.me-2
+                      | #{page.t("nav.password")}
+                  a.dropdown-item(href="/ui/help")
+                    i.ti.ti-help.me-2
+                    | #{page.t("nav.help")}
+                  a.dropdown-item(href="/api/v1/openapi.json", target="_blank", rel="noopener")
+                    i.ti.ti-api.me-2
+                    | #{page.t("nav.api")}
+                  .dropdown-divider
+                  form(method="post", action="/ui/logout")
+                    input(type="hidden", name="_csrf", value=page.csrf)
+                    button.dropdown-item(type="submit")
+                      i.ti.ti-logout.me-2
+                      | #{page.t("nav.logout")}
+            - else
+              a.btn.btn-primary.btn-sm(href="/ui/login")
+                i.ti.ti-login.me-1
+                | #{page.t("login.submit")}
+      .page-wrapper
+        .page-header.d-print-none
+          .container-xl
+            .row.g-2.align-items-center
+              .col
+                - if (page.pretitle.length)
+                  .page-pretitle #{page.pretitle}
+                h2.page-title #{page.title}
+              .col-auto.ms-auto.d-print-none
+                block actions
+        .page-body
+          .container-xl
+            - if (page.flashType.length)
+              div(class="alert alert-dismissible alert-" ~ page.flashType, role="alert")
+                .d-flex
+                  div
+                    i(class=page.flashType == "success" ? "ti ti-check me-2" : "ti ti-alert-triangle me-2")
+                  div #{page.flashText}
+                a.btn-close(data-bs-dismiss="alert", aria-label="close")
+            block content
+        footer.footer.footer-transparent.d-print-none
+          .container-xl
+            .text-secondary.small #{page.t("app.footer", page.version_)}

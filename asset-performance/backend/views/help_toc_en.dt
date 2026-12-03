@@ -1,0 +1,12 @@
+nav.nav.nav-vertical
+  a.nav-link(href="#sign-in") Signing in and out
+  a.nav-link(href="#navigation") Navigation
+  a.nav-link(href="#overview") Overview page
+  a.nav-link(href="#lists") Lists and object pages
+  a.nav-link(href="#objects") Object types
+  a.nav-link(href="#risk") Risk priority number
+  a.nav-link(href="#condition") Condition indicators
+  a.nav-link(href="#roles") Roles and permissions
+  a.nav-link(href="#password") Changing your password
+  a.nav-link(href="#language") Language
+  a.nav-link(href="#api") API and Fiori app

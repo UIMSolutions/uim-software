@@ -1,0 +1,48 @@
+extends layout
+//- Overview: welcome, open alerts and one KPI card per business area, grouped like the launchpad.
+//- Expects page (WebPage), v (DashboardView).
+
+block actions
+  span.text-secondary.small
+    i.ti.ti-clock.me-1
+    | #{page.t("dashboard.asOf", v.generatedAt)}
+
+block content
+  p.text-secondary.mb-3 #{v.welcome}
+  - if (v.alerts.length == 0)
+    .alert.alert-success(role="status")
+      i.ti.ti-circle-check.me-2
+      | #{page.t("dashboard.noAlerts")}
+  - else
+    .row.row-cards.mb-3
+      - foreach (a; v.alerts)
+        .col-md-4
+          a.card.card-sm.card-link.text-reset.text-decoration-none(href=a.href)
+            .card-body
+              .row.align-items-center
+                .col-auto
+                  span(class="avatar text-white bg-" ~ a.color)
+                    i(class="ti ti-" ~ a.icon)
+                .col #{a.text}
+
+  - foreach (g; v.groups)
+    h3.mt-4.mb-3 #{g.label}
+    .row.row-cards
+      - foreach (t; g.tiles)
+        .col-sm-6.col-xl-3
+          a.card.card-link.text-reset.text-decoration-none.h-100(href=t.href)
+            .card-body
+              .d-flex.align-items-center.mb-2
+                span.avatar.avatar-sm.bg-primary-lt.me-2
+                  i(class="ti ti-" ~ t.icon)
+                .fw-bold #{t.label}
+                .ms-auto.h2.mb-0 #{t.total}
+              - if (t.description.length)
+                .text-secondary.small.mb-2 #{t.description}
+              - if (t.total > 0)
+                .progress.progress-separated.mb-2
+                  - foreach (s; t.byStatus)
+                    .progress-bar(class="bg-" ~ s.color, style="width: #{100.0 * s.count / t.total}%", role="progressbar", aria-label=s.label)
+              .d-flex.flex-wrap.gap-1
+                - foreach (s; t.byStatus)
+                  span(class="badge bg-" ~ s.color ~ "-lt") #{s.label} #{s.count}

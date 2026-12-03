@@ -1,0 +1,164 @@
+extends layout
+//- Overview. Expects page (WebPage), o (OverviewDto), tiles (KpiTile[]), alerts, highRisks, equipmentTotal.
+
+block content
+  - import std.conv : to;
+  - import uim.software.asset_performance.presentation.web.models : badgeColor;
+  - import vibe.textfilter.urlencode : urlEncode;
+
+  //- Headline KPIs
+  .row.row-deck.row-cards.mb-3
+    .col-sm-6.col-lg-3
+      .card.card-sm
+        .card-body.d-flex.align-items-center
+          span.avatar.bg-blue-lt.me-3
+            i.ti.ti-clipboard-list
+          div
+            .h2.mb-0 #{o.openAssessments}
+            .text-secondary #{page.t("dash.openAssessments")}
+    .col-sm-6.col-lg-3
+      .card.card-sm
+        .card-body.d-flex.align-items-center
+          span(class="avatar me-3 " ~ (o.overdueMaintenance.length ? "bg-red-lt" : "bg-green-lt"))
+            i.ti.ti-calendar-exclamation
+          div
+            .h2.mb-0 #{o.overdueMaintenance.length}
+            .text-secondary #{page.t("dash.overdue")}
+    .col-sm-6.col-lg-3
+      .card.card-sm
+        .card-body.d-flex.align-items-center
+          span(class="avatar me-3 " ~ (alerts ? "bg-yellow-lt" : "bg-green-lt"))
+            i.ti.ti-gauge
+          div
+            .h2.mb-0 #{alerts}
+            .text-secondary #{page.t("dash.alerts")}
+    .col-sm-6.col-lg-3
+      .card.card-sm
+        .card-body.d-flex.align-items-center
+          span(class="avatar me-3 " ~ (highRisks ? "bg-red-lt" : "bg-green-lt"))
+            i.ti.ti-alert-triangle
+          div
+            .h2.mb-0 #{highRisks}
+            .text-secondary #{page.t("dash.highRisks")}
+
+  //- Object counts
+  h3.mb-2 #{page.t("dash.objects")}
+  .row.row-cards.mb-3
+    - foreach (t; tiles)
+      .col-6.col-md-3.col-xl
+        a.card.card-link.card-sm(href=t.href)
+          .card-body.text-center
+            i(class="ti ti-" ~ t.icon ~ " fs-1 text-primary")
+            .h2.mb-0.mt-1 #{t.count}
+            .text-secondary.small #{t.label}
+
+  .row.row-cards
+    //- Equipment by criticality
+    .col-lg-4
+      .card
+        .card-header
+          h3.card-title #{page.t("dash.byCriticality")}
+        .card-body
+          - foreach (level; ["veryHigh", "high", "medium", "low"])
+            - auto n = o.equipmentByCriticality.get(level, 0);
+            - auto pct = equipmentTotal ? n * 100 / equipmentTotal : 0;
+            .mb-3
+              .d-flex.mb-1
+                span #{page.enumText(level)}
+                span.ms-auto.text-secondary #{n}
+              .progress.progress-sm
+                div(class="progress-bar bg-" ~ badgeColor(level), style="width: " ~ pct.to!string ~ "%", role="progressbar", aria-valuenow=pct.to!string, aria-valuemin="0", aria-valuemax="100")
+
+    //- Top risks
+    .col-lg-8
+      .card
+        .card-header
+          h3.card-title #{page.t("dash.topRisks")}
+        - if (!o.topRisks.length)
+          .card-body.text-secondary #{page.t("dash.none")}
+        - else
+          .table-responsive
+            table.table.table-vcenter.card-table
+              thead
+                tr
+                  th #{page.t("field.name")}
+                  th #{page.t("field.severity")}
+                  th.text-end #{page.t("field.riskPriorityNumber")}
+                  th #{page.t("field.riskClass")}
+              tbody
+                - foreach (f; o.topRisks)
+                  tr
+                    td
+                      a(href="/ui/failure-modes/" ~ urlEncode(f.id)) #{f.name}
+                    td #{page.enumText(f.severity.to!string)}
+                    td.text-end.fw-bold #{f.riskPriorityNumber}
+                    td
+                      span(class="badge bg-" ~ badgeColor(f.riskClass.to!string) ~ "-lt") #{page.enumText(f.riskClass.to!string)}
+
+    //- Condition alerts
+    .col-lg-6
+      .card
+        .card-header
+          h3.card-title #{page.t("dash.criticalIndicators")}
+        - if (!o.criticalIndicators.length)
+          .card-body.text-secondary #{page.t("dash.none")}
+        - else
+          .list-group.list-group-flush
+            - foreach (i; o.criticalIndicators)
+              a.list-group-item.list-group-item-action.d-flex.align-items-center(href="/ui/indicators/" ~ urlEncode(i.id))
+                span(class="status-dot status-dot-animated me-3 status-" ~ badgeColor(i.status.to!string))
+                .flex-fill
+                  div #{i.name}
+                  .small.text-secondary #{page.enumText(i.indicatorType.to!string)} · #{page.date(i.measuredAt)}
+                span.fw-bold #{i.value_} #{i.unit}
+
+    //- Maintenance
+    .col-lg-6
+      .card
+        .card-header
+          h3.card-title #{page.t("dash.overdueMaintenance")}
+        - if (!o.overdueMaintenance.length)
+          .card-body.text-secondary #{page.t("dash.none")}
+        - else
+          .list-group.list-group-flush
+            - foreach (e; o.overdueMaintenance)
+              a.list-group-item.list-group-item-action.d-flex(href="/ui/equipment/" ~ urlEncode(e.id))
+                span.flex-fill #{e.name}
+                span.badge.bg-red-lt #{page.date(e.nextMaintenanceDate)}
+      .card.mt-3
+        .card-header
+          h3.card-title #{page.t("dash.upcomingMaintenance")}
+        - if (!o.upcomingMaintenance.length)
+          .card-body.text-secondary #{page.t("dash.none")}
+        - else
+          .list-group.list-group-flush
+            - foreach (e; o.upcomingMaintenance)
+              a.list-group-item.list-group-item-action.d-flex(href="/ui/equipment/" ~ urlEncode(e.id))
+                span.flex-fill #{e.name}
+                span.text-secondary #{page.date(e.nextMaintenanceDate)}
+
+    //- Reviews
+    .col-12
+      .card
+        .card-header
+          h3.card-title #{page.t("dash.reviewsDue")}
+        - if (!o.reviewsDue.length)
+          .card-body.text-secondary #{page.t("dash.none")}
+        - else
+          .table-responsive
+            table.table.table-vcenter.card-table
+              thead
+                tr
+                  th #{page.t("field.name")}
+                  th #{page.t("field.assessmentType")}
+                  th #{page.t("field.status")}
+                  th #{page.t("field.nextReviewDate")}
+              tbody
+                - foreach (a; o.reviewsDue)
+                  tr
+                    td
+                      a(href="/ui/assessments/" ~ urlEncode(a.id)) #{a.name}
+                    td #{page.enumText(a.assessmentType.to!string)}
+                    td
+                      span(class="badge bg-" ~ badgeColor(a.status.to!string) ~ "-lt") #{page.enumText(a.status.to!string)}
+                    td #{page.date(a.nextReviewDate)}

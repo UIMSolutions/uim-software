@@ -51,6 +51,16 @@ Open <http://localhost:8130>. The backend also serves the Fiori app from `../fro
 - Demo users are created only when `DEFENSE_DEMO_PASSWORD` is set.
 - Demo business data is loaded from `backend/data/seed/demo.json` into empty stores. Set `DEFENSE_SEED_DEMO=false` to switch this off.
 
+### Web UI (tabler.io, server-rendered)
+
+Besides the Fiori app, the backend serves a server-rendered web UI at <http://localhost:8130/ui/> (vibe.d Diet templates in `backend/views/`, tabler.io + htmx, code in `presentation/web/`). It calls the same use cases as the REST API; the JWT stays in a server-side session (HttpOnly cookie, CSRF token on every form).
+
+- **English and German**: language switch in the top bar, on the sign-in page and in the side panel; remembered in the `ui.lang` cookie. Without a choice the browser language applies.
+- **Collapsible left navigation** (full width ↔ icon rail) and **collapsible right side panel** (help for the current page, alerts, session data). Their states are kept in the `ui.left` / `ui.right` cookies, so the server renders them without flicker. Below 1200 px the side panel opens as an overlay.
+- **Help** at `/ui/help`, with topics for every business area and a topic filter; the `?` button opens the topic of the current page.
+- **Change password** at `/ui/password` (user menu → *Change password*), with the configured password policy. Hidden in XSUAA mode.
+- Overview, list reports (search, status filter, sorting, paging via htmx) and object pages for all business entities; read-only for users without the *Edit* scope.
+
 ### Frontend only (UI5 tooling)
 
 ```bash
@@ -210,6 +220,7 @@ Errors use one shape:
 |-------|-------|
 | Frontend texts and help | `frontend/i18n/i18n.properties` (English), `i18n_en.properties`, `i18n_de.properties` (non-ASCII is `\u`-escaped) |
 | Backend messages | `backend/data/i18n/messages.properties`, `messages_de.properties`, embedded at compile time and parsed with `uim-framework:i18n` |
+| Web UI texts and help | `backend/data/i18n/ui.properties`, `ui_de.properties` (entity, field and enum texts mirror `frontend/i18n`; keep both in sync), merged into the backend catalogs |
 
 Users choose the language and theme (SAP Quartz Light or Dark, High Contrast Black or White) under **Settings** in the user menu. The language is also sent to the backend as `Accept-Language`.
 
