@@ -1,0 +1,43 @@
+//- Table and pager of a list report. Rendered inside list.dt and returned alone for htmx requests.
+//- Expects v (ListView).
+- import std.uni : toLower;
+- if (v.rows.length == 0)
+  .empty
+    .empty-icon
+      i(class="ti ti-" ~ v.icon)
+    p.empty-title No #{v.label.toLower} found
+    p.empty-subtitle.text-secondary Try a different search or status filter.
+- else
+  .table-responsive
+    table.table.table-vcenter.table-hover.card-table
+      thead
+        tr
+          - foreach (h; v.headers)
+            th
+              a.table-sort.text-reset.text-decoration-none(href=h.href, hx-get=h.href, hx-target="#rows", hx-push-url="true", class=h.indicator.length ? h.indicator : "")
+                | #{h.label}
+          th.w-1
+      tbody
+        - foreach (r; v.rows)
+          tr
+            - foreach (i, cell; r.cells)
+              td
+                - if (cell.badge.length)
+                  span(class="badge bg-" ~ cell.badge ~ "-lt") #{cell.text}
+                - else if (i == 0)
+                  a.fw-medium(href=r.href) #{cell.text.length ? cell.text : r.id}
+                - else if (cell.href.length)
+                  a.text-reset(href=cell.href) #{cell.text}
+                - else
+                  | #{cell.text}
+            td
+              a.btn.btn-sm.btn-ghost-secondary(href=r.href, aria-label="Open")
+                i.ti.ti-chevron-right
+.card-footer.d-flex.align-items-center
+  p.m-0.text-secondary
+    | Showing #{v.from}–#{v.to} of #{v.total}
+  - if (v.pages.length)
+    ul.pagination.m-0.ms-auto
+      - foreach (p; v.pages)
+        li(class="page-item" ~ (p.active ? " active" : "") ~ (p.disabled ? " disabled" : ""))
+          a.page-link(href=p.href, hx-get=p.href, hx-target="#rows", hx-push-url="true") #{p.label}

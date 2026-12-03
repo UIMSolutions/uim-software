@@ -8,4 +8,5 @@ module uim.platform.ewm.presentation;
 public {
     import uim.platform.ewm.presentation.http;
     import uim.platform.ewm.presentation.cli;
+    import uim.platform.ewm.presentation.web;
 }

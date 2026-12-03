@@ -226,6 +226,30 @@ The database stores read each collection once and then serve reads from the cach
 
 ---
 
+## Web UI (tabler.io)
+
+Besides the Fiori 3 / OpenUI5 frontend, the backend serves a server-side rendered UI at
+**`http://localhost:8132/ui/`**: [tabler.io](https://tabler.io) styling, [htmx](https://htmx.org) for
+live search / sorting / paging, and vibe.d Diet templates from `backend/views/`.
+
+| Page | Route |
+|---|---|
+| Sign in / sign out | `GET,POST /ui/login`, `POST /ui/logout` |
+| Overview (alerts, utilization, KPI tiles, deliveries due for goods issue) | `GET /ui/` |
+| List report per entity set (search, status filter, sort, pager) | `GET /ui/<entity-set>` |
+| Create | `GET,POST /ui/<entity-set>/new` |
+| Object page / change | `GET,POST /ui/<entity-set>/<id>` |
+| Delete | `POST /ui/<entity-set>/<id>/delete` |
+
+- **Adapter only:** `presentation/web/` calls the same use cases as the REST API; forms are generated
+  from the entity metadata, so new entity fields appear without template changes.
+- **Security:** the JWT stays in a server-side session (HttpOnly, SameSite=Strict cookie `ewm.session`),
+  is renewed 10 minutes before expiry, and every POST carries a per-session CSRF token. Scopes are
+  enforced by the use cases (Viewer: read-only; Edit for create/change/delete).
+- **Assets** (tabler core 1.0.0, tabler icons 3.19.0, htmx 2.0.4) load from `cdn.jsdelivr.net`, which
+  the page CSP allows. For air-gapped installs, vendor them and change `views/head.dt` / `views/layout.dt`.
+- Sessions are in memory: run one instance, or use sticky sessions, when scaling out.
+
 ## REST API
 
 The OpenAPI 3 description is at `/api/v1/openapi.json`. Send `Authorization: Bearer <token>` with every call, and `Accept-Language: de` to get German messages.

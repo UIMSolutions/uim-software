@@ -19,7 +19,7 @@ libs "crypto" platform="posix"
 // Source files
 sourcePaths "source"
 importPaths "source"
-stringImportPaths "data/i18n"
+stringImportPaths "data/i18n" "views"
 
 configuration "defaultRun" {
     targetType "executable"

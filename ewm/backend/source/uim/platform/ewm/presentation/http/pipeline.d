@@ -50,6 +50,20 @@ struct ApiContext {
 
 alias ApiHandler = void delegate(ref ApiContext ctx) @safe;
 
+/// Verifies a JWT and returns its principal (shared by the REST API and the web UI).
+/// Throws AuthenticationException when the token is invalid, expired or revoked.
+Principal authenticateToken(Container c, string token) {
+    auto p = c.tokens.verify(token);
+    // Local IAM: deactivated or locked users lose access immediately, not only at token expiry.
+    if (c.tokens.mode == "local") {
+        User u;
+        if (!c.users.tryFindById(p.userId, u) || !u.active
+                || (u.lockedUntil.length && u.lockedUntil > c.clock.nowIso()))
+            throw new AuthenticationException("error.tokenInvalid");
+    }
+    return p;
+}
+
 /// The API pipeline: security headers, CORS, language negotiation, JWT authentication,
 /// localized error mapping and request metrics around every API handler.
 class ApiPipeline {
@@ -104,15 +118,7 @@ class ApiPipeline {
     }
 
     private Principal authenticate(string token) {
-        auto p = c.tokens.verify(token);
-        // Local IAM: deactivated or locked users lose access immediately, not only at token expiry.
-        if (c.tokens.mode == "local") {
-            User u;
-            if (!c.users.tryFindById(p.userId, u) || !u.active
-                    || (u.lockedUntil.length && u.lockedUntil > c.clock.nowIso()))
-                throw new AuthenticationException("error.tokenInvalid");
-        }
-        return p;
+        return authenticateToken(c, token);
     }
 
     private string negotiateLanguage(HTTPServerRequest req) {

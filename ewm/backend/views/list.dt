@@ -1,0 +1,30 @@
+extends layout
+//- List report with search, status filter and htmx-driven table updates.
+//- Expects page (WebPage), v (ListView). The table itself is list_rows.dt (also served alone to htmx).
+
+block actions
+  - if (page.canEdit)
+    a.btn.btn-primary(href=v.basePath ~ "/new")
+      i.ti.ti-plus.me-2
+      | Create
+
+block content
+  - import uim.platform.ewm.presentation.web.models : humanize;
+  .card
+    .card-header
+      form#filters.d-flex.flex-wrap.gap-2.w-100(method="get", action=v.basePath, hx-get=v.basePath, hx-target="#rows", hx-push-url="true", hx-trigger="input changed delay:300ms from:#search, change from:#status, submit")
+        .input-icon.flex-grow-1(style="max-width: 24rem")
+          span.input-icon-addon
+            i.ti.ti-search
+          input#search.form-control(type="search", name="search", value=v.search, placeholder="Search…", aria-label="Search")
+        - if (v.statuses.length)
+          select#status.form-select.w-auto(name="status", aria-label="Status")
+            option(value="", selected=v.status == "") All statuses
+            - foreach (s; v.statuses)
+              option(value=s, selected=v.status == s) #{humanize(s)}
+        noscript
+          button.btn(type="submit") Filter
+        .ms-auto.d-flex.align-items-center
+          .spinner-border.spinner-border-sm.text-secondary.htmx-indicator(role="status")
+    #rows
+      include list_rows
