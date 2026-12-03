@@ -1,0 +1,34 @@
+/****************************************************************************************************************
+* Copyright: (c) 2018-2026 Ozan Nurettin Suel (aka UI-Manufaktur UG *R.I.P*)
+* License: Subject to the terms of the Apache 2.0 license, as written in the included LICENSE.txt file.
+* Authors: Ozan Nurettin Suel (aka UI-Manufaktur UG *R.I.P*)
+*****************************************************************************************************************/
+module uim.platform.alm.domain.entities.user;
+
+import uim.platform.alm.domain.types;
+
+@safe:
+
+/// Identity managed by the local identity & access management (IAM).
+/// With XSUAA the identities live in the SAP identity provider instead.
+struct User {
+    enum collection = "alm_users";
+
+    UserId id;
+    TenantId tenantId;
+    string username;
+    string displayName;
+    string email;
+    string language = "en";
+    string passwordHash;
+    string[] roles;
+    bool active = true;
+    long failedLogins;
+    string lockedUntil;
+    string lastLoginAt;
+    string passwordChangedAt;
+    UserId createdBy;
+    UserId modifiedBy;
+    string createdAt;
+    string modifiedAt;
+}
