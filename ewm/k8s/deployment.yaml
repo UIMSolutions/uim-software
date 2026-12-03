@@ -25,15 +25,17 @@ spec:
         envFrom:
         - configMapRef:
             name: ewm-config
+        - secretRef:
+            name: ewm-secrets
         livenessProbe:
           httpGet:
-            path: /health
+            path: /api/v1/health
             port: 8132
           initialDelaySeconds: 10
           periodSeconds: 30
         readinessProbe:
           httpGet:
-            path: /health
+            path: /api/v1/health
             port: 8132
           initialDelaySeconds: 5
           periodSeconds: 10

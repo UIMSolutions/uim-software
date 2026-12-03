@@ -1,0 +1,71 @@
+{
+  "warehouses": [
+    {"id": "WH-1710", "warehouseNumber": "1710", "name": "Hamburg Distribution Center", "plant": "1710", "street": "Am Hafen 12", "city": "Hamburg", "country": "DE", "timeZone": "Europe/Berlin", "manager": "supervisor", "description": "Main distribution center for northern Germany: high rack, bulk storage and fixed picking bins.", "status": "active"},
+    {"id": "WH-1720", "warehouseNumber": "1720", "name": "Munich Cross-Dock", "plant": "1720", "city": "Munich", "country": "DE", "timeZone": "Europe/Berlin", "manager": "supervisor", "status": "active"},
+    {"id": "WH-1730", "warehouseNumber": "1730", "name": "Rotterdam Overflow", "plant": "1730", "city": "Rotterdam", "country": "NL", "timeZone": "Europe/Amsterdam", "description": "Overflow capacity for the peak season, go-live planned for Q2.", "status": "planned"}
+  ],
+  "storage-bins": [
+    {"id": "BIN-GR01", "binCode": "GR-DOOR-01", "warehouseId": "WH-1710", "storageType": "9010", "category": "door", "status": "available"},
+    {"id": "BIN-GI01", "binCode": "GI-STAGE-01", "warehouseId": "WH-1710", "storageType": "9020", "category": "staging", "status": "available"},
+    {"id": "BIN-0101", "binCode": "0010-01-01-A", "warehouseId": "WH-1710", "storageType": "0010", "storageSection": "001", "aisle": "01", "stack": "01", "level": "A", "category": "rack", "maxQuantity": 500, "maxWeightKg": 1000, "status": "available"},
+    {"id": "BIN-0102", "binCode": "0010-01-01-B", "warehouseId": "WH-1710", "storageType": "0010", "storageSection": "001", "aisle": "01", "stack": "01", "level": "B", "category": "rack", "maxQuantity": 500, "maxWeightKg": 1000, "status": "available"},
+    {"id": "BIN-0103", "binCode": "0010-01-02-A", "warehouseId": "WH-1710", "storageType": "0010", "storageSection": "001", "aisle": "01", "stack": "02", "level": "A", "category": "rack", "maxQuantity": 500, "maxWeightKg": 1000, "status": "blockedPutaway", "blockReason": "Rack inspection after forklift impact"},
+    {"id": "BIN-0104", "binCode": "0010-01-02-B", "warehouseId": "WH-1710", "storageType": "0010", "storageSection": "001", "aisle": "01", "stack": "02", "level": "B", "category": "rack", "maxQuantity": 500, "maxWeightKg": 1000, "status": "available"},
+    {"id": "BIN-0201", "binCode": "0020-01-01", "warehouseId": "WH-1710", "storageType": "0020", "category": "bulk", "maxQuantity": 2000, "status": "available"},
+    {"id": "BIN-0202", "binCode": "0020-01-02", "warehouseId": "WH-1710", "storageType": "0020", "category": "bulk", "maxQuantity": 2000, "status": "available"},
+    {"id": "BIN-0301", "binCode": "0050-01-01", "warehouseId": "WH-1710", "storageType": "0050", "category": "fixedBin", "maxQuantity": 200, "status": "available", "lastCountDate": "2026-06-30"},
+    {"id": "BIN-M0101", "binCode": "0010-01-01", "warehouseId": "WH-1720", "storageType": "0010", "category": "rack", "maxQuantity": 400, "status": "available"},
+    {"id": "BIN-MGR01", "binCode": "GR-DOOR-01", "warehouseId": "WH-1720", "storageType": "9010", "category": "door", "status": "available"}
+  ],
+  "products": [
+    {"id": "PRD-1001", "productNumber": "FG-1001", "name": "Espresso Beans 1 kg", "productGroup": "COFFEE", "baseUnit": "EA", "grossWeightKg": 1.05, "batchManaged": true, "shelfLifeDays": 365, "putawayStorageType": "0010", "status": "active"},
+    {"id": "PRD-1002", "productNumber": "FG-1002", "name": "Oat Drink Barista 1 l", "productGroup": "DAIRY-ALT", "baseUnit": "EA", "grossWeightKg": 1.1, "batchManaged": true, "shelfLifeDays": 180, "putawayStorageType": "0020", "status": "active"},
+    {"id": "PRD-1003", "productNumber": "FG-1003", "name": "Stainless Thermo Mug", "productGroup": "MERCH", "baseUnit": "EA", "grossWeightKg": 0.4, "putawayStorageType": "0050", "status": "active"},
+    {"id": "PRD-1004", "productNumber": "FG-1004", "name": "Paper Cups 12 oz (carton of 1000)", "productGroup": "PACKAGING", "baseUnit": "CAR", "grossWeightKg": 6, "putawayStorageType": "0020", "status": "active"},
+    {"id": "PRD-1005", "productNumber": "FG-1005", "name": "Descaling Agent 5 l", "productGroup": "SERVICE", "baseUnit": "EA", "grossWeightKg": 5.4, "hazardous": true, "shelfLifeDays": 730, "putawayStorageType": "0010", "status": "active"}
+  ],
+  "stock-items": [
+    {"id": "STK-0001", "warehouseId": "WH-1710", "storageBinId": "BIN-0101", "productId": "PRD-1001", "batch": "B2026-41", "quantity": 240, "unit": "EA", "status": "unrestricted", "goodsReceiptDate": "2026-10-12", "bestBeforeDate": "2027-10-12"},
+    {"id": "STK-0002", "warehouseId": "WH-1710", "storageBinId": "BIN-0102", "productId": "PRD-1001", "batch": "B2026-45", "quantity": 180, "unit": "EA", "status": "unrestricted", "goodsReceiptDate": "2026-11-09", "bestBeforeDate": "2027-11-09"},
+    {"id": "STK-0003", "warehouseId": "WH-1710", "storageBinId": "BIN-0201", "productId": "PRD-1002", "batch": "OAT-1107", "quantity": 900, "unit": "EA", "status": "unrestricted", "goodsReceiptDate": "2026-11-07", "bestBeforeDate": "2026-12-20", "handlingUnitId": "HU-0002"},
+    {"id": "STK-0004", "warehouseId": "WH-1710", "storageBinId": "BIN-0202", "productId": "PRD-1004", "quantity": 100, "unit": "CAR", "status": "unrestricted", "goodsReceiptDate": "2026-09-30"},
+    {"id": "STK-0005", "warehouseId": "WH-1710", "storageBinId": "BIN-0301", "productId": "PRD-1003", "quantity": 75, "unit": "EA", "status": "unrestricted", "goodsReceiptDate": "2026-08-14"},
+    {"id": "STK-0006", "warehouseId": "WH-1710", "storageBinId": "BIN-0103", "productId": "PRD-1005", "quantity": 40, "unit": "EA", "status": "qualityInspection", "goodsReceiptDate": "2026-11-28", "bestBeforeDate": "2028-11-28"},
+    {"id": "STK-0007", "warehouseId": "WH-1720", "storageBinId": "BIN-M0101", "productId": "PRD-1001", "batch": "B2026-45", "quantity": 60, "unit": "EA", "status": "unrestricted", "goodsReceiptDate": "2026-11-10", "bestBeforeDate": "2027-11-10"},
+    {"id": "STK-0008", "warehouseId": "WH-1710", "storageBinId": "BIN-GI01", "productId": "PRD-1001", "batch": "B2026-41", "quantity": 100, "unit": "EA", "status": "unrestricted", "goodsReceiptDate": "2026-10-12", "bestBeforeDate": "2027-10-12", "handlingUnitId": "HU-0001"},
+    {"id": "STK-0009", "warehouseId": "WH-1710", "storageBinId": "BIN-GI01", "productId": "PRD-1003", "quantity": 10, "unit": "EA", "status": "unrestricted", "goodsReceiptDate": "2026-08-14"}
+  ],
+  "handling-units": [
+    {"id": "HU-0001", "huNumber": "340123450000000017", "warehouseId": "WH-1710", "storageBinId": "BIN-GI01", "packagingMaterial": "EUR pallet", "outboundDeliveryId": "OBD-0001", "grossWeightKg": 130, "maxWeightKg": 1000, "status": "packed"},
+    {"id": "HU-0002", "huNumber": "340123450000000024", "warehouseId": "WH-1710", "storageBinId": "BIN-0201", "packagingMaterial": "EUR pallet", "grossWeightKg": 990, "maxWeightKg": 1000, "status": "stored"},
+    {"id": "HU-0003", "huNumber": "340123450000000031", "warehouseId": "WH-1710", "storageBinId": "BIN-GI01", "packagingMaterial": "Carton L", "outboundDeliveryId": "OBD-0002", "grossWeightKg": 4, "maxWeightKg": 30, "status": "created"}
+  ],
+  "inbound-deliveries": [
+    {"id": "IBD-0001", "deliveryNumber": "ASN-4500012345", "warehouseId": "WH-1710", "supplier": "Hanseatic Coffee Roasters", "purchaseOrder": "4500012345", "productId": "PRD-1001", "batch": "B2026-49", "expectedQuantity": 300, "unit": "EA", "expectedDate": "2026-12-04", "doorBinId": "BIN-GR01", "carrier": "Nordfracht", "status": "planned"},
+    {"id": "IBD-0002", "deliveryNumber": "ASN-4500012377", "warehouseId": "WH-1710", "supplier": "Oatly Farms Europe", "purchaseOrder": "4500012377", "productId": "PRD-1002", "batch": "OAT-1201", "expectedQuantity": 600, "unit": "EA", "expectedDate": "2026-12-01", "doorBinId": "BIN-GR01", "carrier": "Elbe Logistics", "status": "arrived"},
+    {"id": "IBD-0003", "deliveryNumber": "ASN-4500012290", "warehouseId": "WH-1710", "supplier": "CupCo Packaging", "purchaseOrder": "4500012290", "productId": "PRD-1004", "expectedQuantity": 120, "receivedQuantity": 120, "unit": "CAR", "expectedDate": "2026-09-30", "doorBinId": "BIN-GR01", "status": "putawayCompleted", "goodsReceiptBy": "clerk", "goodsReceiptAt": "2026-09-30T07:42:00Z"}
+  ],
+  "outbound-deliveries": [
+    {"id": "OBD-0001", "deliveryNumber": "80001234", "warehouseId": "WH-1710", "customer": "Café Hafenblick", "salesOrder": "1000456", "productId": "PRD-1001", "requestedQuantity": 100, "pickedQuantity": 100, "unit": "EA", "plannedGoodsIssueDate": "2026-12-03", "route": "HH-CITY", "stagingBinId": "BIN-GI01", "priority": "high", "status": "packed"},
+    {"id": "OBD-0002", "deliveryNumber": "80001240", "warehouseId": "WH-1710", "customer": "Bistro Altona", "salesOrder": "1000461", "productId": "PRD-1003", "requestedQuantity": 30, "pickedQuantity": 10, "unit": "EA", "plannedGoodsIssueDate": "2026-12-02", "route": "HH-WEST", "stagingBinId": "BIN-GI01", "priority": "urgent", "status": "picking"},
+    {"id": "OBD-0003", "deliveryNumber": "80001251", "warehouseId": "WH-1710", "customer": "Kaffeehaus Eppendorf", "salesOrder": "1000470", "productId": "PRD-1002", "requestedQuantity": 200, "unit": "EA", "plannedGoodsIssueDate": "2026-12-08", "route": "HH-NORTH", "stagingBinId": "BIN-GI01", "priority": "medium", "status": "created"},
+    {"id": "OBD-0004", "deliveryNumber": "80001199", "warehouseId": "WH-1710", "customer": "Hotel Elbblick", "salesOrder": "1000430", "productId": "PRD-1004", "requestedQuantity": 20, "pickedQuantity": 20, "unit": "CAR", "plannedGoodsIssueDate": "2026-11-28", "route": "HH-CITY", "priority": "medium", "status": "goodsIssued", "goodsIssueBy": "supervisor", "goodsIssueAt": "2026-11-28T14:05:00Z"}
+  ],
+  "warehouse-tasks": [
+    {"id": "WT-0001", "warehouseId": "WH-1710", "processType": "internalMove", "productId": "PRD-1001", "batch": "B2026-41", "quantity": 40, "unit": "EA", "sourceBinId": "BIN-0101", "destinationBinId": "BIN-0104", "resourceId": "RES-02", "queue": "INTERNAL", "priority": "low", "status": "open"},
+    {"id": "WT-0002", "warehouseId": "WH-1710", "processType": "putaway", "productId": "PRD-1004", "quantity": 120, "unit": "CAR", "sourceBinId": "BIN-GR01", "destinationBinId": "BIN-0202", "inboundDeliveryId": "IBD-0003", "queue": "INBOUND", "status": "confirmed", "confirmedQuantity": 120, "confirmedBy": "clerk", "confirmedAt": "2026-09-30T09:10:00Z"},
+    {"id": "WT-0003", "warehouseId": "WH-1710", "processType": "picking", "productId": "PRD-1001", "batch": "B2026-41", "quantity": 100, "unit": "EA", "sourceBinId": "BIN-0101", "destinationBinId": "BIN-GI01", "outboundDeliveryId": "OBD-0001", "queue": "OUTBOUND", "priority": "high", "status": "confirmed", "confirmedQuantity": 100, "confirmedBy": "clerk", "confirmedAt": "2026-12-02T15:30:00Z"},
+    {"id": "WT-0004", "warehouseId": "WH-1710", "processType": "picking", "productId": "PRD-1003", "quantity": 10, "unit": "EA", "sourceBinId": "BIN-0301", "destinationBinId": "BIN-GI01", "outboundDeliveryId": "OBD-0002", "queue": "OUTBOUND", "priority": "urgent", "status": "confirmed", "confirmedQuantity": 10, "confirmedBy": "clerk", "confirmedAt": "2026-12-02T16:05:00Z"},
+    {"id": "WT-0005", "warehouseId": "WH-1710", "processType": "picking", "productId": "PRD-1003", "quantity": 20, "unit": "EA", "sourceBinId": "BIN-0301", "destinationBinId": "BIN-GI01", "outboundDeliveryId": "OBD-0002", "resourceId": "RES-01", "queue": "OUTBOUND", "priority": "urgent", "status": "inProcess"}
+  ],
+  "resources": [
+    {"id": "RES-01", "name": "Picker Team A", "warehouseId": "WH-1710", "resourceType": "worker", "queue": "OUTBOUND", "qualification": "RF picking", "assignedUser": "clerk", "status": "busy"},
+    {"id": "RES-02", "name": "Reach Truck RT-07", "warehouseId": "WH-1710", "resourceType": "reachTruck", "queue": "INTERNAL", "qualification": "High rack up to 10 m", "status": "available"},
+    {"id": "RES-03", "name": "Forklift FL-02", "warehouseId": "WH-1710", "resourceType": "forklift", "queue": "INBOUND", "status": "maintenance"},
+    {"id": "RES-04", "name": "Cross-Dock Crew", "warehouseId": "WH-1720", "resourceType": "worker", "queue": "INBOUND", "status": "available"}
+  ],
+  "physical-inventories": [
+    {"id": "PI-0001", "warehouseId": "WH-1710", "storageBinId": "BIN-0102", "productId": "PRD-1001", "batch": "B2026-45", "bookQuantity": 180, "countedQuantity": 176, "unit": "EA", "plannedDate": "2026-12-02", "counter": "clerk", "status": "counted", "countedBy": "clerk", "countedAt": "2026-12-02T11:20:00Z"},
+    {"id": "PI-0002", "warehouseId": "WH-1710", "storageBinId": "BIN-0301", "productId": "PRD-1003", "bookQuantity": 75, "unit": "EA", "plannedDate": "2026-12-10", "status": "planned"}
+  ]
+}

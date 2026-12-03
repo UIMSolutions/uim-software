@@ -9,3 +9,15 @@ metadata:
 data:
   EWM_HOST: "0.0.0.0"
   EWM_PORT: "8132"
+  EWM_LOG_LEVEL: "info"
+  # memory | file | postgres | mongodb
+  EWM_STORAGE: "mongodb"
+  EWM_MONGO_DB: "ewm"
+  EWM_SEED_DEMO: "false"
+  EWM_MIN_SUPPLY_COVERAGE: "95"
+---
+# Secrets: create with
+#   kubectl -n uim-platform create secret generic ewm-secrets \
+#     --from-literal=EWM_JWT_SECRET=$(openssl rand -hex 32) \
+#     --from-literal=EWM_ADMIN_PASSWORD='<initial admin password>' \
+#     --from-literal=EWM_MONGO_URL='mongodb://user:password@mongodb:27017'

@@ -1,0 +1,27 @@
+{
+  "xsappname": "ewm",
+  "tenant-mode": "dedicated",
+  "description": "Integrated Business Planning - authorization model",
+  "scopes": [
+    { "name": "$XSAPPNAME.Display", "description": "Read planning data" },
+    { "name": "$XSAPPNAME.Edit", "description": "Create, change and delete planning data" },
+    { "name": "$XSAPPNAME.Approve", "description": "Planning sign-off: approve plans, adopt scenarios, close S&OP cycles" },
+    { "name": "$XSAPPNAME.Admin", "description": "Identity and access management, metrics" }
+  ],
+  "role-templates": [
+    { "name": "Viewer", "description": "Reads all planning data", "scope-references": ["$XSAPPNAME.Display"] },
+    { "name": "Planner", "description": "Demand, supply, inventory and response planning, scenarios and collaboration", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit"] },
+    { "name": "PlanningManager", "description": "Planner plus planning sign-off", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit", "$XSAPPNAME.Approve"] },
+    { "name": "Administrator", "description": "Full access", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit", "$XSAPPNAME.Approve", "$XSAPPNAME.Admin"] }
+  ],
+  "role-collections": [
+    { "name": "EWM_Viewer", "role-template-references": ["$XSAPPNAME.Viewer"] },
+    { "name": "EWM_Planner", "role-template-references": ["$XSAPPNAME.Planner"] },
+    { "name": "EWM_PlanningManager", "role-template-references": ["$XSAPPNAME.PlanningManager"] },
+    { "name": "EWM_Administrator", "role-template-references": ["$XSAPPNAME.Administrator"] }
+  ],
+  "oauth2-configuration": {
+    "token-validity": 3600,
+    "redirect-uris": ["https://*.hana.ondemand.com/**", "http://localhost:5000/**"]
+  }
+}
