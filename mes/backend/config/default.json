@@ -1,0 +1,43 @@
+{
+  "server": {
+    "host": "0.0.0.0",
+    "port": 8132,
+    "frontendPath": "../frontend",
+    "corsOrigins": [
+      "http://localhost:8080"
+    ]
+  },
+  "log": {
+    "level": "info"
+  },
+  "storage": {
+    "type": "memory",
+    "path": "data/store",
+    "postgresUrl": "",
+    "mongoUrl": "mongodb://localhost:27017",
+    "mongoDatabase": "mes",
+    "cache": true
+  },
+  "auth": {
+    "mode": "local",
+    "issuer": "uim-mes",
+    "audience": "uim-mes",
+    "tokenTtlMinutes": 60,
+    "maxFailedLogins": 5,
+    "lockMinutes": 15,
+    "minPasswordLength": 10,
+    "passwordIterations": 100000,
+    "adminUsername": "admin",
+    "xsappname": "mes"
+  },
+  "seed": {
+    "demoData": true
+  },
+  "operations": {
+    "underdeliveryTolerance": 0,
+    "overconfirmationTolerance": 10,
+    "autoCreateOperations": true,
+    "createOutputBatch": true,
+    "autoNonconformance": true
+  }
+}

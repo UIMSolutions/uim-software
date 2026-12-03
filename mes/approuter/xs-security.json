@@ -1,0 +1,27 @@
+{
+  "xsappname": "mes",
+  "tenant-mode": "dedicated",
+  "description": "Manufacturing Execution System - authorization model",
+  "scopes": [
+    { "name": "$XSAPPNAME.Display", "description": "Read production data" },
+    { "name": "$XSAPPNAME.Edit", "description": "Maintain master data; start operations; post confirmations, consumptions, downtimes and inspection results" },
+    { "name": "$XSAPPNAME.Approve", "description": "Supervisor decisions: release and close orders, usage decisions, batch release, dispositions, reversals" },
+    { "name": "$XSAPPNAME.Admin", "description": "Identity and access management, metrics" }
+  ],
+  "role-templates": [
+    { "name": "Viewer", "description": "Reads all production data", "scope-references": ["$XSAPPNAME.Display"] },
+    { "name": "ProductionOperator", "description": "Shop floor execution: operations, confirmations, consumptions, downtimes, inspection results", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit"] },
+    { "name": "ProductionSupervisor", "description": "Operator plus approvals: order release and closing, usage decisions, batch release, dispositions, reversals", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit", "$XSAPPNAME.Approve"] },
+    { "name": "Administrator", "description": "Full access", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit", "$XSAPPNAME.Approve", "$XSAPPNAME.Admin"] }
+  ],
+  "role-collections": [
+    { "name": "MES_Viewer", "role-template-references": ["$XSAPPNAME.Viewer"] },
+    { "name": "MES_Operator", "role-template-references": ["$XSAPPNAME.ProductionOperator"] },
+    { "name": "MES_Supervisor", "role-template-references": ["$XSAPPNAME.ProductionSupervisor"] },
+    { "name": "MES_Administrator", "role-template-references": ["$XSAPPNAME.Administrator"] }
+  ],
+  "oauth2-configuration": {
+    "token-validity": 3600,
+    "redirect-uris": ["https://*.hana.ondemand.com/**", "http://localhost:5000/**"]
+  }
+}
