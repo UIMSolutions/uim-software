@@ -1,0 +1,58 @@
+{
+    "resources": [
+        {
+            "country": "NL",
+            "id": "WH-1730",
+            "timeZone": "Europe/Amsterdam",
+            "modifiedBy": "seed",
+            "modifiedAt": "2026-12-03T13:20:40Z",
+            "street": "",
+            "createdBy": "seed",
+            "name": "Rotterdam Overflow",
+            "manager": "",
+            "plant": "1730",
+            "createdAt": "2026-12-03T13:20:40Z",
+            "city": "Rotterdam",
+            "description": "Overflow capacity for the peak season, go-live planned for Q2.",
+            "tenantId": "default",
+            "status": "planned",
+            "warehouseNumber": "1730"
+        },
+        {
+            "country": "DE",
+            "id": "WH-1720",
+            "timeZone": "Europe/Berlin",
+            "modifiedBy": "seed",
+            "modifiedAt": "2026-12-03T13:20:40Z",
+            "street": "",
+            "createdBy": "seed",
+            "name": "Munich Cross-Dock",
+            "manager": "supervisor",
+            "plant": "1720",
+            "createdAt": "2026-12-03T13:20:40Z",
+            "city": "Munich",
+            "description": "",
+            "tenantId": "default",
+            "status": "active",
+            "warehouseNumber": "1720"
+        },
+        {
+            "country": "DE",
+            "id": "WH-1710",
+            "timeZone": "Europe/Berlin",
+            "modifiedBy": "seed",
+            "modifiedAt": "2026-12-03T13:20:40Z",
+            "street": "Am Hafen 12",
+            "createdBy": "seed",
+            "name": "Hamburg Distribution Center",
+            "manager": "supervisor",
+            "plant": "1710",
+            "createdAt": "2026-12-03T13:20:40Z",
+            "city": "Hamburg",
+            "description": "Main distribution center for northern Germany: high rack, bulk storage and fixed picking bins.",
+            "tenantId": "default",
+            "status": "active",
+            "warehouseNumber": "1710"
+        }
+    ]
+}

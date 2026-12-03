@@ -4,11 +4,11 @@
     "entitySets": [
         {
             "key": "id",
-            "entity": "PlanningArea",
-            "entitySet": "planning-areas",
-            "statusEnum": "PlanningAreaStatus",
-            "icon": "sap-icon://map-2",
-            "path": "/api/v1/ewm/planning-areas",
+            "entity": "Warehouse",
+            "entitySet": "warehouses",
+            "statusEnum": "WarehouseStatus",
+            "icon": "sap-icon://factory",
+            "path": "/api/v1/ewm/warehouses",
             "fields": [
                 {
                     "type": "string",
@@ -29,7 +29,7 @@
                     "column": true,
                     "system": false,
                     "required": true,
-                    "name": "code"
+                    "name": "warehouseNumber"
                 },
                 {
                     "type": "string",
@@ -37,6 +37,50 @@
                     "system": false,
                     "required": true,
                     "name": "name"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "plant"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "street"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "city"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "length": 2,
+                    "system": false,
+                    "required": false,
+                    "name": "country"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "default": "UTC",
+                    "system": false,
+                    "required": false,
+                    "name": "timeZone"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "manager"
                 },
                 {
                     "type": "text",
@@ -49,38 +93,255 @@
                     "column": true,
                     "system": false,
                     "required": false,
-                    "default": "draft",
+                    "default": "planned",
                     "values": [
-                        "draft",
+                        "planned",
                         "active",
-                        "locked",
-                        "retired"
+                        "blocked",
+                        "closed"
                     ],
                     "name": "status",
-                    "enum": "PlanningAreaStatus",
+                    "enum": "WarehouseStatus",
                     "type": "enum"
                 },
                 {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "StorageBin",
+            "entitySet": "storage-bins",
+            "statusEnum": "BinStatus",
+            "icon": "sap-icon://grid",
+            "path": "/api/v1/ewm/storage-bins",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
                     "column": true,
                     "system": false,
-                    "required": false,
-                    "default": "month",
-                    "values": [
-                        "day",
-                        "week",
-                        "month",
-                        "quarter"
-                    ],
-                    "name": "timeBucket",
-                    "enum": "TimeBucket",
-                    "type": "enum"
+                    "required": true,
+                    "name": "binCode"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "ref": "warehouses",
+                    "name": "warehouseId"
                 },
                 {
                     "type": "string",
                     "column": true,
                     "system": false,
                     "required": false,
-                    "name": "owner"
+                    "name": "storageType"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "storageSection"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "aisle"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "stack"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "level"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "rack",
+                    "values": [
+                        "rack",
+                        "bulk",
+                        "fixedBin",
+                        "staging",
+                        "door"
+                    ],
+                    "name": "category",
+                    "enum": "BinCategory",
+                    "type": "enum"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 1000000000,
+                    "name": "maxQuantity",
+                    "type": "number"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 10000000,
+                    "name": "maxWeightKg",
+                    "type": "number"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "available",
+                    "values": [
+                        "available",
+                        "blockedPutaway",
+                        "blockedRemoval",
+                        "blocked",
+                        "inactive"
+                    ],
+                    "name": "status",
+                    "enum": "BinStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "blockReason"
+                },
+                {
+                    "type": "date",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "lastCountDate"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "Product",
+            "entitySet": "products",
+            "statusEnum": "ProductStatus",
+            "icon": "sap-icon://product",
+            "path": "/api/v1/ewm/products",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "productNumber"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "productGroup"
                 },
                 {
                     "type": "string",
@@ -92,152 +353,56 @@
                 },
                 {
                     "column": false,
-                    "length": 3,
                     "system": false,
                     "required": false,
-                    "default": "EUR",
-                    "name": "currency",
-                    "type": "string"
+                    "min": 0,
+                    "max": 1000000,
+                    "name": "grossWeightKg",
+                    "type": "number"
                 },
                 {
-                    "type": "date",
+                    "type": "boolean",
                     "column": false,
                     "system": false,
                     "required": false,
-                    "name": "horizonStart"
+                    "name": "batchManaged"
                 },
                 {
-                    "type": "date",
-                    "column": true,
+                    "type": "boolean",
+                    "column": false,
                     "system": false,
                     "required": false,
-                    "name": "horizonEnd"
+                    "name": "hazardous"
                 },
                 {
-                    "type": "string",
                     "column": false,
-                    "system": true,
+                    "system": false,
                     "required": false,
-                    "name": "createdBy"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedBy"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdAt"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedAt"
-                }
-            ]
-        },
-        {
-            "key": "id",
-            "entity": "SopCycle",
-            "entitySet": "sop-cycles",
-            "statusEnum": "SopStep",
-            "icon": "sap-icon://synchronize",
-            "path": "/api/v1/ewm/sop-cycles",
-            "fields": [
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "id"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "tenantId"
+                    "min": 0,
+                    "max": 36500,
+                    "name": "shelfLifeDays",
+                    "type": "integer"
                 },
                 {
                     "type": "string",
                     "column": true,
                     "system": false,
-                    "required": true,
-                    "name": "name"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "ref": "planning-areas",
-                    "name": "planningAreaId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "name": "cyclePeriod"
+                    "required": false,
+                    "name": "putawayStorageType"
                 },
                 {
                     "column": true,
                     "system": false,
                     "required": false,
-                    "default": "productReview",
+                    "default": "active",
                     "values": [
-                        "productReview",
-                        "demandReview",
-                        "supplyReview",
-                        "reconciliation",
-                        "executiveReview",
-                        "closed"
+                        "active",
+                        "blocked",
+                        "discontinued"
                     ],
                     "name": "status",
-                    "enum": "SopStep",
+                    "enum": "ProductStatus",
                     "type": "enum"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "name": "owner"
-                },
-                {
-                    "type": "date",
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "name": "executiveMeeting"
-                },
-                {
-                    "type": "text",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "decisions"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "signedOffBy"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "signedOffAt"
                 },
                 {
                     "type": "string",
@@ -271,383 +436,11 @@
         },
         {
             "key": "id",
-            "entity": "DemandPlan",
-            "entitySet": "demand-plans",
-            "statusEnum": "PlanStatus",
-            "icon": "sap-icon://trend-up",
-            "path": "/api/v1/ewm/demand-plans",
-            "fields": [
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "id"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "tenantId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "name": "name"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "ref": "planning-areas",
-                    "name": "planningAreaId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "ref": "sop-cycles",
-                    "name": "sopCycleId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "name": "productId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "name": "location"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "customerRegion"
-                },
-                {
-                    "type": "date",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "periodStart"
-                },
-                {
-                    "type": "date",
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "name": "periodEnd"
-                },
-                {
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "min": 0,
-                    "max": 1000000000000,
-                    "name": "statisticalForecast",
-                    "type": "number"
-                },
-                {
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "min": 0,
-                    "max": 1000000000000,
-                    "name": "salesForecast",
-                    "type": "number"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "min": 0,
-                    "max": 1000000000000,
-                    "name": "consensusQuantity",
-                    "type": "number"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "default": "EA",
-                    "system": false,
-                    "required": false,
-                    "name": "unit"
-                },
-                {
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "min": 0,
-                    "max": 100,
-                    "name": "forecastAccuracy",
-                    "type": "number"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "default": "draft",
-                    "values": [
-                        "draft",
-                        "inReview",
-                        "approved",
-                        "released",
-                        "archived"
-                    ],
-                    "name": "status",
-                    "enum": "PlanStatus",
-                    "type": "enum"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "name": "planner"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "approvedBy"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "approvedAt"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdBy"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedBy"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdAt"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedAt"
-                }
-            ]
-        },
-        {
-            "key": "id",
-            "entity": "SupplyPlan",
-            "entitySet": "supply-plans",
-            "statusEnum": "PlanStatus",
-            "icon": "sap-icon://supplier",
-            "path": "/api/v1/ewm/supply-plans",
-            "fields": [
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "id"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "tenantId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "name": "name"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": true,
-                    "ref": "planning-areas",
-                    "name": "planningAreaId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "ref": "demand-plans",
-                    "name": "demandPlanId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "name": "productId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "name": "location"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "default": "production",
-                    "values": [
-                        "production",
-                        "procurement",
-                        "transfer",
-                        "subcontracting"
-                    ],
-                    "name": "supplyType",
-                    "enum": "SupplyType",
-                    "type": "enum"
-                },
-                {
-                    "type": "date",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "periodStart"
-                },
-                {
-                    "type": "date",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "periodEnd"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "min": 0,
-                    "max": 1000000000000,
-                    "name": "plannedQuantity",
-                    "type": "number"
-                },
-                {
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "min": 0,
-                    "max": 1000000000000,
-                    "name": "availableCapacity",
-                    "type": "number"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "default": "EA",
-                    "system": false,
-                    "required": false,
-                    "name": "unit"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "default": "draft",
-                    "values": [
-                        "draft",
-                        "inReview",
-                        "approved",
-                        "released",
-                        "archived"
-                    ],
-                    "name": "status",
-                    "enum": "PlanStatus",
-                    "type": "enum"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "planner"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "approvedBy"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "approvedAt"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdBy"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedBy"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdAt"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedAt"
-                }
-            ]
-        },
-        {
-            "key": "id",
-            "entity": "InventoryPlan",
-            "entitySet": "inventory-plans",
-            "statusEnum": "PlanStatus",
+            "entity": "StockItem",
+            "entitySet": "stock-items",
+            "statusEnum": "StockStatus",
             "icon": "sap-icon://inventory",
-            "path": "/api/v1/ewm/inventory-plans",
+            "path": "/api/v1/ewm/stock-items",
             "fields": [
                 {
                     "type": "string",
@@ -668,29 +461,31 @@
                     "column": true,
                     "system": false,
                     "required": true,
-                    "name": "name"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": true,
-                    "ref": "planning-areas",
-                    "name": "planningAreaId"
+                    "ref": "warehouses",
+                    "name": "warehouseId"
                 },
                 {
                     "type": "string",
                     "column": true,
                     "system": false,
                     "required": true,
+                    "ref": "storage-bins",
+                    "name": "storageBinId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "ref": "products",
                     "name": "productId"
                 },
                 {
                     "type": "string",
                     "column": true,
                     "system": false,
-                    "required": true,
-                    "name": "location"
+                    "required": false,
+                    "name": "batch"
                 },
                 {
                     "column": true,
@@ -698,43 +493,7 @@
                     "required": false,
                     "min": 0,
                     "max": 1000000000000,
-                    "name": "safetyStock",
-                    "type": "number"
-                },
-                {
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "min": 0,
-                    "max": 1000000000000,
-                    "name": "reorderPoint",
-                    "type": "number"
-                },
-                {
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "min": 0,
-                    "max": 1000000000000,
-                    "name": "targetStock",
-                    "type": "number"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "min": -1000000000000,
-                    "max": 1000000000000,
-                    "name": "projectedStock",
-                    "type": "number"
-                },
-                {
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "min": 0,
-                    "max": 100,
-                    "name": "serviceLevel",
+                    "name": "quantity",
                     "type": "number"
                 },
                 {
@@ -749,16 +508,15 @@
                     "column": true,
                     "system": false,
                     "required": false,
-                    "default": "draft",
+                    "default": "unrestricted",
                     "values": [
-                        "draft",
-                        "inReview",
-                        "approved",
-                        "released",
-                        "archived"
+                        "unrestricted",
+                        "qualityInspection",
+                        "blocked",
+                        "inTransit"
                     ],
                     "name": "status",
-                    "enum": "PlanStatus",
+                    "enum": "StockStatus",
                     "type": "enum"
                 },
                 {
@@ -766,21 +524,22 @@
                     "column": false,
                     "system": false,
                     "required": false,
-                    "name": "planner"
+                    "ref": "handling-units",
+                    "name": "handlingUnitId"
                 },
                 {
-                    "type": "string",
+                    "type": "date",
                     "column": false,
                     "system": false,
                     "required": false,
-                    "name": "approvedBy"
+                    "name": "goodsReceiptDate"
                 },
                 {
-                    "type": "datetime",
-                    "column": false,
+                    "type": "date",
+                    "column": true,
                     "system": false,
                     "required": false,
-                    "name": "approvedAt"
+                    "name": "bestBeforeDate"
                 },
                 {
                     "type": "string",
@@ -814,11 +573,11 @@
         },
         {
             "key": "id",
-            "entity": "ResponsePlan",
-            "entitySet": "response-plans",
-            "statusEnum": "ResponseStatus",
-            "icon": "sap-icon://sales-order",
-            "path": "/api/v1/ewm/response-plans",
+            "entity": "HandlingUnit",
+            "entitySet": "handling-units",
+            "statusEnum": "HandlingUnitStatus",
+            "icon": "sap-icon://tag",
+            "path": "/api/v1/ewm/handling-units",
             "fields": [
                 {
                     "type": "string",
@@ -839,7 +598,322 @@
                     "column": true,
                     "system": false,
                     "required": true,
-                    "name": "orderNumber"
+                    "name": "huNumber"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "ref": "warehouses",
+                    "name": "warehouseId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "ref": "storage-bins",
+                    "name": "storageBinId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "packagingMaterial"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "inbound-deliveries",
+                    "name": "inboundDeliveryId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "ref": "outbound-deliveries",
+                    "name": "outboundDeliveryId"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 100000,
+                    "name": "grossWeightKg",
+                    "type": "number"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 100000,
+                    "name": "maxWeightKg",
+                    "type": "number"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "created",
+                    "values": [
+                        "created",
+                        "packed",
+                        "stored",
+                        "loaded",
+                        "shipped"
+                    ],
+                    "name": "status",
+                    "enum": "HandlingUnitStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "InboundDelivery",
+            "entitySet": "inbound-deliveries",
+            "statusEnum": "InboundStatus",
+            "icon": "sap-icon://inbox",
+            "path": "/api/v1/ewm/inbound-deliveries",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "deliveryNumber"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "ref": "warehouses",
+                    "name": "warehouseId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "supplier"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "purchaseOrder"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "ref": "products",
+                    "name": "productId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "batch"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 1000000000000,
+                    "name": "expectedQuantity",
+                    "type": "number"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 1000000000000,
+                    "name": "receivedQuantity",
+                    "type": "number"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "default": "EA",
+                    "system": false,
+                    "required": false,
+                    "name": "unit"
+                },
+                {
+                    "type": "date",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "expectedDate"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "storage-bins",
+                    "name": "doorBinId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "carrier"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "planned",
+                    "values": [
+                        "planned",
+                        "arrived",
+                        "unloading",
+                        "received",
+                        "putawayCompleted",
+                        "cancelled"
+                    ],
+                    "name": "status",
+                    "enum": "InboundStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "goodsReceiptBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "goodsReceiptAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "OutboundDelivery",
+            "entitySet": "outbound-deliveries",
+            "statusEnum": "OutboundStatus",
+            "icon": "sap-icon://shipping-status",
+            "path": "/api/v1/ewm/outbound-deliveries",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "deliveryNumber"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "ref": "warehouses",
+                    "name": "warehouseId"
                 },
                 {
                     "type": "string",
@@ -852,23 +926,15 @@
                     "type": "string",
                     "column": false,
                     "system": false,
-                    "required": true,
-                    "ref": "planning-areas",
-                    "name": "planningAreaId"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
                     "required": false,
-                    "ref": "supply-plans",
-                    "name": "supplyPlanId"
+                    "name": "salesOrder"
                 },
                 {
                     "type": "string",
                     "column": true,
                     "system": false,
-                    "required": true,
+                    "required": false,
+                    "ref": "products",
                     "name": "productId"
                 },
                 {
@@ -886,7 +952,7 @@
                     "required": false,
                     "min": 0,
                     "max": 1000000000000,
-                    "name": "confirmedQuantity",
+                    "name": "pickedQuantity",
                     "type": "number"
                 },
                 {
@@ -902,17 +968,234 @@
                     "column": true,
                     "system": false,
                     "required": false,
-                    "name": "requestedDate"
+                    "name": "plannedGoodsIssueDate"
                 },
                 {
-                    "type": "date",
+                    "type": "string",
                     "column": false,
                     "system": false,
                     "required": false,
-                    "name": "confirmedDate"
+                    "name": "route"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "storage-bins",
+                    "name": "stagingBinId"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "default": "medium",
+                    "values": [
+                        "low",
+                        "medium",
+                        "high",
+                        "urgent"
+                    ],
+                    "name": "priority",
+                    "enum": "Priority",
+                    "type": "enum"
                 },
                 {
                     "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "created",
+                    "values": [
+                        "created",
+                        "picking",
+                        "picked",
+                        "packed",
+                        "loaded",
+                        "goodsIssued",
+                        "cancelled"
+                    ],
+                    "name": "status",
+                    "enum": "OutboundStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "goodsIssueBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "goodsIssueAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "WarehouseTask",
+            "entitySet": "warehouse-tasks",
+            "statusEnum": "TaskStatus",
+            "icon": "sap-icon://task",
+            "path": "/api/v1/ewm/warehouse-tasks",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "ref": "warehouses",
+                    "name": "warehouseId"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "putaway",
+                    "values": [
+                        "putaway",
+                        "picking",
+                        "replenishment",
+                        "internalMove"
+                    ],
+                    "name": "processType",
+                    "enum": "ProcessType",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "ref": "products",
+                    "name": "productId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "batch"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 1000000000000,
+                    "name": "quantity",
+                    "type": "number"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "default": "EA",
+                    "system": false,
+                    "required": false,
+                    "name": "unit"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "ref": "storage-bins",
+                    "name": "sourceBinId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "ref": "storage-bins",
+                    "name": "destinationBinId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "handling-units",
+                    "name": "handlingUnitId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "inbound-deliveries",
+                    "name": "inboundDeliveryId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "outbound-deliveries",
+                    "name": "outboundDeliveryId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "resources",
+                    "name": "resourceId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "queue"
+                },
+                {
+                    "column": false,
                     "system": false,
                     "required": false,
                     "default": "medium",
@@ -933,15 +1216,22 @@
                     "default": "open",
                     "values": [
                         "open",
-                        "simulated",
+                        "inProcess",
                         "confirmed",
-                        "partiallyConfirmed",
-                        "rejected",
-                        "released"
+                        "cancelled"
                     ],
                     "name": "status",
-                    "enum": "ResponseStatus",
+                    "enum": "TaskStatus",
                     "type": "enum"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 1000000000000,
+                    "name": "confirmedQuantity",
+                    "type": "number"
                 },
                 {
                     "type": "string",
@@ -951,11 +1241,11 @@
                     "name": "confirmedBy"
                 },
                 {
-                    "type": "text",
+                    "type": "datetime",
                     "column": false,
                     "system": false,
                     "required": false,
-                    "name": "notes"
+                    "name": "confirmedAt"
                 },
                 {
                     "type": "string",
@@ -989,11 +1279,11 @@
         },
         {
             "key": "id",
-            "entity": "Scenario",
-            "entitySet": "scenarios",
-            "statusEnum": "ScenarioStatus",
-            "icon": "sap-icon://simulate",
-            "path": "/api/v1/ewm/scenarios",
+            "entity": "Resource",
+            "entitySet": "resources",
+            "statusEnum": "ResourceStatus",
+            "icon": "sap-icon://machine",
+            "path": "/api/v1/ewm/resources",
             "fields": [
                 {
                     "type": "string",
@@ -1021,83 +1311,23 @@
                     "column": true,
                     "system": false,
                     "required": true,
-                    "ref": "planning-areas",
-                    "name": "planningAreaId"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "ref": "demand-plans",
-                    "name": "baseDemandPlanId"
-                },
-                {
-                    "type": "text",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "assumptions"
+                    "ref": "warehouses",
+                    "name": "warehouseId"
                 },
                 {
                     "column": true,
                     "system": false,
                     "required": false,
-                    "min": -100,
-                    "max": 500,
-                    "name": "demandChangePercent",
-                    "type": "number"
-                },
-                {
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "min": -100,
-                    "max": 500,
-                    "name": "supplyChangePercent",
-                    "type": "number"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "min": -1000000000000,
-                    "max": 1000000000000,
-                    "name": "revenueImpact",
-                    "type": "number"
-                },
-                {
-                    "column": false,
-                    "length": 3,
-                    "system": false,
-                    "required": false,
-                    "default": "EUR",
-                    "name": "currency",
-                    "type": "string"
-                },
-                {
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "min": 0,
-                    "max": 100,
-                    "name": "projectedServiceLevel",
-                    "type": "number"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "default": "draft",
+                    "default": "worker",
                     "values": [
-                        "draft",
-                        "simulated",
-                        "underReview",
-                        "adopted",
-                        "discarded"
+                        "worker",
+                        "forklift",
+                        "reachTruck",
+                        "pickingCart",
+                        "conveyor"
                     ],
-                    "name": "status",
-                    "enum": "ScenarioStatus",
+                    "name": "resourceType",
+                    "enum": "ResourceType",
                     "type": "enum"
                 },
                 {
@@ -1105,21 +1335,36 @@
                     "column": true,
                     "system": false,
                     "required": false,
-                    "name": "owner"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "simulatedAt"
+                    "name": "queue"
                 },
                 {
                     "type": "string",
                     "column": false,
                     "system": false,
                     "required": false,
-                    "name": "adoptedBy"
+                    "name": "qualification"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "assignedUser"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "available",
+                    "values": [
+                        "available",
+                        "busy",
+                        "offline",
+                        "maintenance"
+                    ],
+                    "name": "status",
+                    "enum": "ResourceStatus",
+                    "type": "enum"
                 },
                 {
                     "type": "string",
@@ -1153,11 +1398,11 @@
         },
         {
             "key": "id",
-            "entity": "Workspace",
-            "entitySet": "workspaces",
-            "statusEnum": "WorkspaceStatus",
-            "icon": "sap-icon://collaborate",
-            "path": "/api/v1/ewm/workspaces",
+            "entity": "PhysicalInventory",
+            "entitySet": "physical-inventories",
+            "statusEnum": "CountStatus",
+            "icon": "sap-icon://checklist-item",
+            "path": "/api/v1/ewm/physical-inventories",
             "fields": [
                 {
                     "type": "string",
@@ -1178,95 +1423,121 @@
                     "column": true,
                     "system": false,
                     "required": true,
-                    "name": "title"
+                    "ref": "warehouses",
+                    "name": "warehouseId"
                 },
                 {
                     "type": "string",
-                    "column": false,
+                    "column": true,
                     "system": false,
                     "required": true,
-                    "ref": "planning-areas",
-                    "name": "planningAreaId"
+                    "ref": "storage-bins",
+                    "name": "storageBinId"
                 },
                 {
                     "type": "string",
                     "column": true,
                     "system": false,
-                    "required": false,
-                    "ref": "sop-cycles",
-                    "name": "sopCycleId"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "default": "internal",
-                    "values": [
-                        "internal",
-                        "supplier",
-                        "customer",
-                        "logistics"
-                    ],
-                    "name": "partnerType",
-                    "enum": "PartnerType",
-                    "type": "enum"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "name": "partner"
+                    "required": true,
+                    "ref": "products",
+                    "name": "productId"
                 },
                 {
                     "type": "string",
                     "column": false,
                     "system": false,
                     "required": false,
-                    "name": "participants"
+                    "name": "batch"
                 },
                 {
-                    "type": "text",
                     "column": false,
-                    "system": false,
+                    "system": true,
                     "required": false,
-                    "name": "topic"
+                    "min": 0,
+                    "max": 1000000000000,
+                    "name": "bookQuantity",
+                    "type": "number"
                 },
                 {
-                    "type": "text",
-                    "column": false,
+                    "column": true,
                     "system": false,
                     "required": false,
-                    "name": "decision"
+                    "min": 0,
+                    "max": 1000000000000,
+                    "name": "countedQuantity",
+                    "type": "number"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "default": "EA",
+                    "system": false,
+                    "required": false,
+                    "name": "unit"
                 },
                 {
                     "type": "date",
                     "column": true,
                     "system": false,
                     "required": false,
-                    "name": "dueDate"
+                    "name": "plannedDate"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "counter"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "differenceReason"
                 },
                 {
                     "column": true,
                     "system": false,
                     "required": false,
-                    "default": "open",
+                    "default": "planned",
                     "values": [
-                        "open",
-                        "inDiscussion",
-                        "agreed",
-                        "closed"
+                        "planned",
+                        "counted",
+                        "posted",
+                        "cancelled"
                     ],
                     "name": "status",
-                    "enum": "WorkspaceStatus",
+                    "enum": "CountStatus",
                     "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "countedBy"
                 },
                 {
                     "type": "datetime",
                     "column": false,
                     "system": false,
                     "required": false,
-                    "name": "resolvedAt"
+                    "name": "countedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "postedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "postedAt"
                 },
                 {
                     "type": "string",

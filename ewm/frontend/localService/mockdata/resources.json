@@ -1,0 +1,64 @@
+{
+    "resources": [
+        {
+            "qualification": "",
+            "warehouseId": "WH-1720",
+            "id": "RES-04",
+            "modifiedBy": "seed",
+            "queue": "INBOUND",
+            "modifiedAt": "2026-12-03T13:20:40Z",
+            "createdBy": "seed",
+            "createdAt": "2026-12-03T13:20:40Z",
+            "name": "Cross-Dock Crew",
+            "assignedUser": "",
+            "resourceType": "worker",
+            "tenantId": "default",
+            "status": "available"
+        },
+        {
+            "qualification": "",
+            "warehouseId": "WH-1710",
+            "id": "RES-03",
+            "modifiedBy": "seed",
+            "queue": "INBOUND",
+            "modifiedAt": "2026-12-03T13:20:40Z",
+            "createdBy": "seed",
+            "createdAt": "2026-12-03T13:20:40Z",
+            "name": "Forklift FL-02",
+            "assignedUser": "",
+            "resourceType": "forklift",
+            "tenantId": "default",
+            "status": "maintenance"
+        },
+        {
+            "qualification": "High rack up to 10 m",
+            "warehouseId": "WH-1710",
+            "id": "RES-02",
+            "modifiedBy": "seed",
+            "queue": "INTERNAL",
+            "modifiedAt": "2026-12-03T13:20:40Z",
+            "createdBy": "seed",
+            "createdAt": "2026-12-03T13:20:40Z",
+            "name": "Reach Truck RT-07",
+            "assignedUser": "",
+            "resourceType": "reachTruck",
+            "tenantId": "default",
+            "status": "available"
+        },
+        {
+            "qualification": "RF picking",
+            "warehouseId": "WH-1710",
+            "id": "RES-01",
+            "modifiedBy": "seed",
+            "queue": "OUTBOUND",
+            "modifiedAt": "2026-12-03T13:20:40Z",
+            "createdBy": "seed",
+            "createdAt": "2026-12-03T13:20:40Z",
+            "name": "Picker Team A",
+            "assignedUser": "clerk",
+            "resourceType": "worker",
+            "tenantId": "default",
+            "status": "busy"
+        }
+    ]
+}

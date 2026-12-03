@@ -1,0 +1,55 @@
+{
+    "resources": [
+        {
+            "warehouseId": "WH-1710",
+            "outboundDeliveryId": "OBD-0002",
+            "id": "HU-0003",
+            "maxWeightKg": 30,
+            "modifiedBy": "seed",
+            "packagingMaterial": "Carton L",
+            "modifiedAt": "2026-12-03T13:20:40Z",
+            "createdBy": "seed",
+            "createdAt": "2026-12-03T13:20:40Z",
+            "storageBinId": "BIN-GI01",
+            "huNumber": "340123450000000031",
+            "inboundDeliveryId": "",
+            "tenantId": "default",
+            "grossWeightKg": 4,
+            "status": "created"
+        },
+        {
+            "warehouseId": "WH-1710",
+            "outboundDeliveryId": "",
+            "id": "HU-0002",
+            "maxWeightKg": 1000,
+            "modifiedBy": "seed",
+            "packagingMaterial": "EUR pallet",
+            "modifiedAt": "2026-12-03T13:20:40Z",
+            "createdBy": "seed",
+            "createdAt": "2026-12-03T13:20:40Z",
+            "storageBinId": "BIN-0201",
+            "huNumber": "340123450000000024",
+            "inboundDeliveryId": "",
+            "tenantId": "default",
+            "grossWeightKg": 990,
+            "status": "stored"
+        },
+        {
+            "warehouseId": "WH-1710",
+            "outboundDeliveryId": "OBD-0001",
+            "id": "HU-0001",
+            "maxWeightKg": 1000,
+            "modifiedBy": "seed",
+            "packagingMaterial": "EUR pallet",
+            "modifiedAt": "2026-12-03T13:20:40Z",
+            "createdBy": "seed",
+            "createdAt": "2026-12-03T13:20:40Z",
+            "storageBinId": "BIN-GI01",
+            "huNumber": "340123450000000017",
+            "inboundDeliveryId": "",
+            "tenantId": "default",
+            "grossWeightKg": 130,
+            "status": "packed"
+        }
+    ]
+}

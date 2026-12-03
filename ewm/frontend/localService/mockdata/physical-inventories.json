@@ -1,0 +1,50 @@
+{
+    "resources": [
+        {
+            "countedBy": "",
+            "warehouseId": "WH-1710",
+            "counter": "",
+            "bookQuantity": 75,
+            "id": "PI-0002",
+            "postedBy": "",
+            "batch": "",
+            "postedAt": "",
+            "modifiedBy": "seed",
+            "productId": "PRD-1003",
+            "modifiedAt": "2026-12-03T13:20:40Z",
+            "createdBy": "seed",
+            "createdAt": "2026-12-03T13:20:40Z",
+            "storageBinId": "BIN-0301",
+            "plannedDate": "2026-12-10",
+            "countedAt": "",
+            "countedQuantity": 0,
+            "differenceReason": "",
+            "unit": "EA",
+            "tenantId": "default",
+            "status": "planned"
+        },
+        {
+            "countedBy": "clerk",
+            "warehouseId": "WH-1710",
+            "counter": "clerk",
+            "bookQuantity": 180,
+            "id": "PI-0001",
+            "postedBy": "",
+            "batch": "B2026-45",
+            "postedAt": "",
+            "modifiedBy": "seed",
+            "productId": "PRD-1001",
+            "modifiedAt": "2026-12-03T13:20:40Z",
+            "createdBy": "seed",
+            "createdAt": "2026-12-03T13:20:40Z",
+            "storageBinId": "BIN-0102",
+            "plannedDate": "2026-12-02",
+            "countedAt": "2026-12-02T11:20:00Z",
+            "countedQuantity": 176,
+            "differenceReason": "",
+            "unit": "EA",
+            "tenantId": "default",
+            "status": "counted"
+        }
+    ]
+}
