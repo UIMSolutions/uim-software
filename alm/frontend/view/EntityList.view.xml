@@ -1,0 +1,69 @@
+<mvc:View
+    controllerName="uim.alm.controller.EntityList"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:f="sap.f"
+    xmlns:core="sap.ui.core">
+    <!-- Fiori list report: dynamic page with filter header and responsive table -->
+    <f:DynamicPage id="listPage" toggleHeaderOnTitleClick="true" fitContent="false" showFooter="false">
+        <f:title>
+            <f:DynamicPageTitle>
+                <f:heading>
+                    <Title text="{list>/title}" wrapping="true"/>
+                </f:heading>
+                <f:expandedContent>
+                    <Text text="{list>/description}"/>
+                </f:expandedContent>
+                <f:actions>
+                    <Button text="{i18n>common.create}" type="Emphasized" icon="sap-icon://add" press=".onCreate" visible="{session>/can/edit}"/>
+                    <Button icon="sap-icon://sys-help" tooltip="{i18n>shell.help}" press=".onHelp" type="Transparent"/>
+                </f:actions>
+            </f:DynamicPageTitle>
+        </f:title>
+        <f:header>
+            <f:DynamicPageHeader pinnable="true">
+                <FlexBox wrap="Wrap" alignItems="End" class="almFilterBar">
+                    <VBox class="sapUiSmallMarginEnd">
+                        <Label text="{i18n>list.search}" labelFor="searchField"/>
+                        <SearchField id="searchField" value="{list>/search}" search=".onSearch" liveChange=".onLiveSearch" width="18rem"/>
+                    </VBox>
+                    <VBox class="sapUiSmallMarginEnd" visible="{= ${list>/statusOptions}.length > 1 }">
+                        <Label text="{i18n>field.status}" labelFor="statusFilter"/>
+                        <Select id="statusFilter" selectedKey="{list>/status}" change=".onSearch" items="{list>/statusOptions}" width="12rem">
+                            <core:Item key="{list>key}" text="{list>text}"/>
+                        </Select>
+                    </VBox>
+                    <VBox class="sapUiSmallMarginEnd">
+                        <Label text="{i18n>list.sortBy}" labelFor="sortField"/>
+                        <HBox>
+                            <Select id="sortField" selectedKey="{list>/orderBy}" change=".onSearch" items="{list>/sortOptions}" width="12rem">
+                                <core:Item key="{list>key}" text="{list>text}"/>
+                            </Select>
+                            <ToggleButton icon="sap-icon://sort-descending" pressed="{list>/descending}" press=".onSearch" tooltip="{i18n>list.descending}"/>
+                        </HBox>
+                    </VBox>
+                    <Button text="{i18n>list.reset}" press=".onReset" type="Transparent"/>
+                </FlexBox>
+            </f:DynamicPageHeader>
+        </f:header>
+        <f:content>
+            <Table id="table"
+                growing="true"
+                growingThreshold="25"
+                growingScrollToLoad="true"
+                sticky="ColumnHeaders,HeaderToolbar"
+                noDataText="{list>/noDataText}"
+                busyIndicatorDelay="0"
+                popinLayout="GridSmall">
+                <headerToolbar>
+                    <OverflowToolbar>
+                        <Title text="{list>/countText}" level="H2"/>
+                        <ToolbarSpacer/>
+                        <OverflowToolbarButton icon="sap-icon://refresh" text="{i18n>common.refresh}" tooltip="{i18n>common.refresh}" press=".onSearch"/>
+                        <OverflowToolbarButton icon="sap-icon://excel-attachment" text="{i18n>list.export}" tooltip="{i18n>list.export}" press=".onExport"/>
+                    </OverflowToolbar>
+                </headerToolbar>
+            </Table>
+        </f:content>
+    </f:DynamicPage>
+</mvc:View>

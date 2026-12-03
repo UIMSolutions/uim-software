@@ -1,0 +1,96 @@
+<mvc:View
+    controllerName="uim.alm.controller.Users"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:f="sap.f"
+    xmlns:core="sap.ui.core">
+    <!-- Identity & access management: users, role catalog, security audit log -->
+    <f:DynamicPage id="usersPage" toggleHeaderOnTitleClick="false">
+        <f:title>
+            <f:DynamicPageTitle>
+                <f:heading>
+                    <Title text="{i18n>iam.title}"/>
+                </f:heading>
+                <f:expandedContent>
+                    <Text text="{i18n>iam.subtitle}"/>
+                </f:expandedContent>
+                <f:actions>
+                    <Button text="{i18n>iam.createUser}" icon="sap-icon://add-employee" type="Emphasized" press=".onCreate"
+                        visible="{session>/localLogin}"/>
+                    <Button icon="sap-icon://sys-help" tooltip="{i18n>shell.help}" press=".onHelp" type="Transparent"/>
+                </f:actions>
+            </f:DynamicPageTitle>
+        </f:title>
+        <f:content>
+            <IconTabBar id="iamTabs" expandable="false" stretchContentHeight="false" select=".onTabSelect" class="sapUiResponsiveContentPadding">
+                <items>
+                    <IconTabFilter key="users" icon="sap-icon://group" text="{i18n>iam.tab.users}" count="{= ${iam>/users}.length }">
+                        <MessageStrip text="{i18n>iam.xsuaaInfo}" visible="{= !${session>/localLogin} }" showIcon="true" class="sapUiSmallMarginBottom"/>
+                        <Table id="usersTable" items="{iam>/users}" growing="true" growingThreshold="50" sticky="ColumnHeaders" popinLayout="GridSmall">
+                            <columns>
+                                <Column><Text text="{i18n>iam.user}"/></Column>
+                                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>iam.roles}"/></Column>
+                                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>iam.state}"/></Column>
+                                <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>iam.lastLogin}"/></Column>
+                                <Column hAlign="End" width="8rem"><Text text=""/></Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem type="Active" press=".onEdit">
+                                    <cells>
+                                        <HBox alignItems="Center">
+                                            <f:Avatar initials="{path: 'iam>displayName', formatter: '.formatter.initials'}" displaySize="XS" class="sapUiSmallMarginEnd"/>
+                                            <ObjectIdentifier title="{iam>displayName}" text="{iam>username}"/>
+                                        </HBox>
+                                        <Text text="{path: 'iam>roles', formatter: '.formatter.rolesText'}"/>
+                                        <ObjectStatus
+                                            text="{= ${iam>locked} ? ${i18n>iam.locked} : (${iam>active} ? ${i18n>iam.active} : ${i18n>iam.inactive}) }"
+                                            state="{= ${iam>locked} ? 'Error' : (${iam>active} ? 'Success' : 'Warning') }"
+                                            icon="{= ${iam>locked} ? 'sap-icon://locked' : '' }"/>
+                                        <Text text="{path: 'iam>lastLoginAt', formatter: '.formatter.dateTime'}"/>
+                                        <HBox justifyContent="End">
+                                            <Button icon="sap-icon://unlocked" tooltip="{i18n>iam.unlock}" type="Transparent" visible="{iam>locked}" press=".onUnlock"/>
+                                            <Button icon="sap-icon://delete" tooltip="{i18n>common.delete}" type="Transparent" press=".onDelete"/>
+                                        </HBox>
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+                    </IconTabFilter>
+                    <IconTabFilter key="roles" icon="sap-icon://role" text="{i18n>iam.tab.roles}">
+                        <List items="{iam>/roles}">
+                            <CustomListItem>
+                                <VBox class="sapUiSmallMargin">
+                                    <Title text="{iam>name}" level="H3" titleStyle="H6"/>
+                                    <Text text="{parts: ['iam>name'], formatter: '.roleDescription'}"/>
+                                    <Text text="{parts: ['iam>scopes'], formatter: '.scopesText'}" class="almMuted sapUiTinyMarginTop"/>
+                                </VBox>
+                            </CustomListItem>
+                        </List>
+                    </IconTabFilter>
+                    <IconTabFilter key="audit" icon="sap-icon://history" text="{i18n>iam.tab.audit}">
+                        <Table items="{iam>/audit}" growing="true" growingThreshold="50" sticky="ColumnHeaders" popinLayout="GridSmall">
+                            <columns>
+                                <Column width="12rem"><Text text="{i18n>iam.audit.time}"/></Column>
+                                <Column><Text text="{i18n>iam.audit.action}"/></Column>
+                                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>iam.audit.actor}"/></Column>
+                                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>iam.audit.target}"/></Column>
+                                <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>iam.audit.detail}"/></Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem highlight="{= ${iam>success} ? 'None' : 'Error' }">
+                                    <cells>
+                                        <Text text="{path: 'iam>timestamp', formatter: '.formatter.dateTime'}"/>
+                                        <ObjectStatus text="{iam>action}" state="{= ${iam>success} ? 'None' : 'Error' }" icon="{= ${iam>success} ? '' : 'sap-icon://error' }"/>
+                                        <Text text="{iam>actor}"/>
+                                        <Text text="{iam>target}"/>
+                                        <Text text="{iam>detail}"/>
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+                    </IconTabFilter>
+                </items>
+            </IconTabBar>
+        </f:content>
+    </f:DynamicPage>
+</mvc:View>
