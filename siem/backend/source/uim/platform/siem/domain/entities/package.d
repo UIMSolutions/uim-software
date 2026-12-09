@@ -9,18 +9,17 @@ import std.meta : AliasSeq;
 
 public {
     import uim.platform.siem.domain.entities.base;
-    import uim.platform.siem.domain.entities.plant;
-    import uim.platform.siem.domain.entities.storage_location;
-    import uim.platform.siem.domain.entities.material;
-    import uim.platform.siem.domain.entities.vendor;
-    import uim.platform.siem.domain.entities.purchasing_info_record;
-    import uim.platform.siem.domain.entities.purchase_requisition;
-    import uim.platform.siem.domain.entities.purchase_order;
-    import uim.platform.siem.domain.entities.goods_receipt;
-    import uim.platform.siem.domain.entities.stock_item;
+    import uim.platform.siem.domain.entities.asset;
+    import uim.platform.siem.domain.entities.threat_indicator;
+    import uim.platform.siem.domain.entities.correlation_rule;
+    import uim.platform.siem.domain.entities.security_event;
+    import uim.platform.siem.domain.entities.alert;
+    import uim.platform.siem.domain.entities.incident;
     import uim.platform.siem.domain.entities.user;
+    import uim.platform.siem.domain.entities.role;
+    import uim.platform.siem.domain.entities.tenant;
+    import uim.platform.siem.domain.entities.notification;
 }
 
-/// All business entities, in launchpad order (organization → master data → procurement → inventory).
-alias BusinessEntities = AliasSeq!(Plant, StorageLocation, Material, Vendor, PurchasingInfoRecord,
-    PurchaseRequisition, PurchaseOrder, GoodsReceipt, StockItem);
+/// All business entities, in launchpad order (response → detection → evidence → context).
+alias BusinessEntities = AliasSeq!(Incident, Alert, SecurityEvent, CorrelationRule, ThreatIndicator, Asset);

@@ -1,17 +1,30 @@
-FROM alpine:3.20 AS base
-RUN apk add --no-cache ldc dub gcc musl-dev
-
-FROM base AS build
-WORKDIR /build
-COPY dub.sdl dub.selections.json ./
-COPY source/ source/
-RUN dub build --compiler=ldc2 -b release
+# Materials Management - backend (D / vibe.d) serving the Fiori 3 frontend and the /ui web UI.
+# Build from the project root:  docker build -t uim-platform/siem .
+FROM alpine:3.20 AS build
+RUN apk add --no-cache ldc dub gcc musl-dev openssl-dev zlib-dev
+WORKDIR /build/backend
+COPY backend/dub.sdl backend/dub.selections.json ./
+COPY backend/source/ source/
+# String imports: i18n catalogs and Diet templates are compiled into the binary.
+COPY backend/data/i18n/ data/i18n/
+COPY backend/views/ views/
+RUN dub build --compiler=ldc2 --config=defaultRun --build=release
 
 FROM alpine:3.20
-RUN apk add --no-cache libgcc
-WORKDIR /app
-COPY --from=build /build/uim-siem-platform-service .
-EXPOSE 8125
-ENV SIEM_HOST=0.0.0.0
-ENV SIEM_PORT=8125
-CMD ["./uim-siem-platform-service"]
+RUN apk add --no-cache libgcc openssl zlib && adduser -D -H siem
+WORKDIR /app/backend
+COPY --from=build /build/backend/build/uim-siem-platform-service ./build/
+COPY backend/config/ config/
+COPY backend/data/seed/ data/seed/
+COPY frontend/ /app/frontend/
+RUN rm -rf /app/frontend/test /app/frontend/node_modules && mkdir -p data/store && chown -R siem data
+USER siem
+EXPOSE 8150
+# Secrets (SIEM_JWT_SECRET, SIEM_ADMIN_PASSWORD, SIEM_POSTGRES_URL, SIEM_MONGO_URL) are injected at runtime.
+ENV SIEM_HOST=0.0.0.0 \
+    SIEM_PORT=8150 \
+    SIEM_STORAGE=file \
+    SIEM_STORAGE_PATH=data/store \
+    SIEM_FRONTEND_PATH=/app/frontend
+HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:8150/api/v1/health || exit 1
+CMD ["./build/uim-siem-platform-service"]

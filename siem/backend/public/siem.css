@@ -1,0 +1,114 @@
+/* SIEM web UI shell: collapsible left navigation, collapsible right help panel, top bar.
+   Embedded into the binary (dub stringImportPaths "public") and served at /ui/assets/siem.css.
+   State classes live on <html> and are set by siem.js before the first paint:
+     .siem-left-collapsed   left navigation shows icons only (desktop)
+     .siem-right-open       right help panel is visible                                                     */
+
+:root {
+  --siem-left-width: 15rem;
+  --siem-left-collapsed-width: 4.5rem;
+  --siem-right-width: 22rem;
+  --siem-transition: .2s ease;
+}
+
+/* ---------------------------------------------------------------- left sidebar (desktop) */
+@media (min-width: 992px) {
+  html { --siem-left: var(--siem-left-width); --siem-right: 0rem; }
+  html.siem-left-collapsed { --siem-left: var(--siem-left-collapsed-width); }
+  html.siem-right-open { --siem-right: var(--siem-right-width); }
+
+  .page > .navbar-vertical.navbar-expand-lg {
+    width: var(--siem-left);
+    transition: width var(--siem-transition);
+    overflow-x: hidden;
+  }
+  .page > .navbar-vertical.navbar-expand-lg ~ .navbar,
+  .page > .navbar-vertical.navbar-expand-lg ~ .page-wrapper {
+    margin-left: var(--siem-left);
+    margin-right: var(--siem-right);
+    transition: margin var(--siem-transition);
+  }
+
+  html.siem-left-collapsed .navbar-vertical .nav-link-title,
+  html.siem-left-collapsed .navbar-vertical .siem-nav-group,
+  html.siem-left-collapsed .navbar-vertical .siem-brand-text { display: none !important; }
+  html.siem-left-collapsed .navbar-vertical .nav-link { justify-content: center; padding-left: 0; padding-right: 0; }
+  html.siem-left-collapsed .navbar-vertical .nav-link-icon { margin-right: 0; }
+  html.siem-left-collapsed .navbar-vertical .siem-nav-separator { display: block; }
+  html.siem-left-collapsed .navbar-vertical .navbar-brand { justify-content: center; width: 100%; }
+  html.siem-left-collapsed .navbar-vertical .navbar-brand .ti { margin-right: 0 !important; }
+}
+
+.navbar-vertical .siem-nav-separator {
+  display: none;
+  margin: .5rem 1rem;
+  border-top: 1px solid rgba(255, 255, 255, .12);
+}
+.navbar-vertical .nav-link { white-space: nowrap; }
+.navbar-vertical .siem-collapse-btn { color: inherit; opacity: .7; }
+.navbar-vertical .siem-collapse-btn:hover { opacity: 1; }
+html.siem-left-collapsed .siem-collapse-btn .ti { transform: rotate(180deg); }
+
+/* ---------------------------------------------------------------- right sidebar (help panel) */
+.siem-sidebar-right {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1031;
+  width: min(var(--siem-right-width), 100vw);
+  display: flex;
+  flex-direction: column;
+  background: var(--tblr-bg-surface);
+  border-left: 1px solid var(--tblr-border-color);
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform var(--siem-transition), visibility var(--siem-transition);
+}
+html.siem-right-open .siem-sidebar-right { transform: none; visibility: visible; }
+.siem-sidebar-right .siem-sidebar-header {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .75rem 1rem;
+  border-bottom: 1px solid var(--tblr-border-color);
+  min-height: 3.5rem;
+}
+.siem-sidebar-right .siem-sidebar-body { flex: 1 1 auto; overflow-y: auto; padding: 1rem; }
+.siem-sidebar-right .siem-sidebar-footer { padding: .75rem 1rem; border-top: 1px solid var(--tblr-border-color); }
+.siem-sidebar-right p { font-size: .8125rem; }
+
+/* On small screens the help panel overlays the page with a backdrop. */
+.siem-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1030;
+  background: rgba(0, 0, 0, .35);
+  display: none;
+}
+@media (max-width: 991.98px) {
+  html.siem-right-open .siem-backdrop { display: block; }
+}
+
+/* ---------------------------------------------------------------- top bar */
+.siem-topbar .siem-search { flex: 1 1 auto; max-width: 32rem; }
+.siem-topbar .siem-search kbd { font-size: .6875rem; }
+.siem-topbar .siem-badge { position: absolute; top: .1rem; right: -.1rem; font-size: .625rem; padding: .2em .45em; line-height: 1; }
+.siem-topbar .siem-user-header { text-transform: none; letter-spacing: normal; }
+.siem-topbar .dropdown-menu-card { min-width: 20rem; }
+.siem-topbar .siem-notifications { max-height: 24rem; overflow-y: auto; }
+.siem-topbar .dropdown-item .siem-check { visibility: hidden; }
+.siem-topbar .dropdown-item.active .siem-check { visibility: visible; }
+
+kbd.siem-kbd {
+  background: var(--tblr-bg-surface-secondary);
+  color: var(--tblr-secondary);
+  border: 1px solid var(--tblr-border-color);
+  box-shadow: none;
+  padding: .05rem .35rem;
+}
+
+@media print {
+  .siem-sidebar-right, .siem-backdrop { display: none !important; }
+  .page > .navbar-vertical ~ .page-wrapper { margin: 0 !important; }
+}

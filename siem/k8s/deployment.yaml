@@ -7,7 +7,11 @@ metadata:
     app: siem
     part-of: uim-platform
 spec:
+  # File storage keeps state in one volume: run a single replica. Use postgres or mongodb to scale out
+  # (SIEM_JWT_SECRET must then be identical on all replicas, which the shared secret guarantees).
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: siem
@@ -16,25 +20,33 @@ spec:
       labels:
         app: siem
     spec:
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 1000
       containers:
       - name: siem
         image: uim-platform/siem:latest
         ports:
-        - containerPort: 8125
+        - containerPort: 8150
           protocol: TCP
         envFrom:
         - configMapRef:
             name: siem-config
+        - secretRef:
+            name: siem-secrets
+        volumeMounts:
+        - name: store
+          mountPath: /app/backend/data/store
         livenessProbe:
           httpGet:
-            path: /api/v1/health
-            port: 8125
+            path: /health
+            port: 8150
           initialDelaySeconds: 10
           periodSeconds: 30
         readinessProbe:
           httpGet:
             path: /api/v1/health
-            port: 8125
+            port: 8150
           initialDelaySeconds: 5
           periodSeconds: 10
         resources:
@@ -44,3 +56,21 @@ spec:
           limits:
             memory: "256Mi"
             cpu: "500m"
+      volumes:
+      - name: store
+        persistentVolumeClaim:
+          claimName: siem-store
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: siem-store
+  namespace: uim-platform
+  labels:
+    app: siem
+    part-of: uim-platform
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi

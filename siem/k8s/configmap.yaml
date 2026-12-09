@@ -8,4 +8,22 @@ metadata:
     part-of: uim-platform
 data:
   SIEM_HOST: "0.0.0.0"
-  SIEM_PORT: "8125"
+  SIEM_PORT: "8150"
+  SIEM_LOG_LEVEL: "info"
+  # memory | file | postgres | mongodb
+  SIEM_STORAGE: "file"
+  SIEM_STORAGE_PATH: "data/store"
+  SIEM_STORAGE_CACHE: "true"
+  SIEM_AUTH_MODE: "local"
+  SIEM_TOKEN_TTL_MINUTES: "60"
+  SIEM_SEED_DEMO: "false"
+  SIEM_OVERDELIVERY_TOLERANCE: "10"
+  SIEM_REQUIRE_RELEASED_REQUISITION: "true"
+  SIEM_REQUIRE_INFO_RECORD: "false"
+  SIEM_CLOSE_REQUISITION_WITH_ORDER: "true"
+---
+# Create the secret out of band, e.g.
+#   kubectl -n uim-platform create secret generic siem-secrets \
+#     --from-literal=SIEM_JWT_SECRET=$(openssl rand -hex 32) \
+#     --from-literal=SIEM_ADMIN_PASSWORD='<initial admin password>'
+# Optional keys: SIEM_POSTGRES_URL, SIEM_MONGO_URL

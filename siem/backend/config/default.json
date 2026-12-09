@@ -1,0 +1,42 @@
+{
+  "server": {
+    "host": "0.0.0.0",
+    "port": 8150,
+    "frontendPath": "../frontend",
+    "corsOrigins": [
+      "http://localhost:8080"
+    ]
+  },
+  "log": {
+    "level": "info"
+  },
+  "storage": {
+    "type": "memory",
+    "path": "data/store",
+    "postgresUrl": "",
+    "mongoUrl": "mongodb://localhost:27017",
+    "mongoDatabase": "siem",
+    "cache": true
+  },
+  "auth": {
+    "mode": "local",
+    "issuer": "uim-siem",
+    "audience": "uim-siem",
+    "tokenTtlMinutes": 60,
+    "maxFailedLogins": 5,
+    "lockMinutes": 15,
+    "minPasswordLength": 10,
+    "passwordIterations": 100000,
+    "adminUsername": "admin",
+    "xsappname": "siem"
+  },
+  "seed": {
+    "demoData": true
+  },
+  "procurement": {
+    "overdeliveryTolerance": 10,
+    "requireReleasedRequisition": true,
+    "requireInfoRecord": false,
+    "closeRequisitionWithOrder": true
+  }
+}
