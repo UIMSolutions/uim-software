@@ -1,0 +1,16 @@
+{
+  "name": "uim-mm-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Manufacturing Execution System - SAP Fiori 3 / OpenUI5 frontend",
+  "scripts": {
+    "start": "ui5 serve --port 8080 --open index.html",
+    "start:mock": "ui5 serve --port 8080 --open \"index.html?mock=true\"",
+    "test": "ui5 serve --port 8081 --open test/unit/unitTests.qunit.html",
+    "build": "ui5 build --clean-dest --dest dist"
+  },
+  "devDependencies": {
+    "@ui5/cli": "^4.0.0",
+    "ui5-middleware-simpleproxy": "^3.0.0"
+  }
+}
