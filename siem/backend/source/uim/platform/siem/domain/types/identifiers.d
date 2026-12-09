@@ -7,17 +7,20 @@ module uim.platform.siem.domain.types.identifiers;
 
 @safe:
 
-alias PlantId = string;
-alias StorageLocationId = string;
-alias MaterialId = string;
-alias VendorId = string;
-alias InfoRecordId = string;
-alias RequisitionId = string;
-alias PurchaseOrderId = string;
-alias GoodsReceiptId = string;
-alias StockItemId = string;
+alias AssetId = string;
+alias ThreatIndicatorId = string;
+alias CorrelationRuleId = string;
+alias SecurityEventId = string;
+alias AlertId = string;
+alias IncidentId = string;
+alias NotificationId = string;
+alias RoleId = string;
 alias TenantId = string;
 alias UserId = string;
 
-/// Tenant used for local development and bootstrap data.
+/// Tenant used for local development and bootstrap data; also the provider tenant that operates the platform
+/// (tenant administration) unless configured otherwise.
 enum TenantId defaultTenant = "default";
+
+/// Username of system postings (correlation engine, housekeeping).
+enum string systemActor = "system";

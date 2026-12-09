@@ -7,90 +7,175 @@ module uim.platform.siem.domain.enumerations.statuses;
 
 @safe:
 
-/// Plant (organizational unit for procurement and inventory). Inactive plants take no new documents.
-enum PlantStatus {
-    active,
-    inactive
-}
-
-/// Storage location of a plant. Blocked locations take no goods receipts.
-enum StorageLocationStatus {
-    active,
-    blocked
-}
-
-/// Material type (SAP SIEM material types ROH, HALB, FERT, HIBE, HAWA, VERP).
-enum MaterialType {
-    rawMaterial,
-    semiFinished,
-    finished,
-    consumable,
-    tradingGoods,
-    packaging
-}
-
-/// Material master status. Blocked materials cannot be requested or ordered; discontinued is final.
-enum MaterialStatus {
-    active,
-    blocked,
-    discontinued
-}
-
-/// Vendor (supplier) master status. Blocked vendors cannot receive purchase orders; archived is final.
-enum VendorStatus {
-    active,
-    blocked,
-    archived
-}
-
-/// Purchasing info record: the agreed price of a material from a vendor.
-enum InfoRecordStatus {
-    active,
-    expired
-}
-
-/// Purchase requisition: open → released (Approve) → converted (into a purchase order) → closed.
-enum RequisitionStatus {
-    open,
-    released,
-    converted,
-    closed,
-    cancelled
-}
-
-/// Purchase order: created → released (Approve) → partiallyReceived → received → closed (Approve).
-/// The receipt states are set by the system from the posted goods receipts.
-enum PurchaseOrderStatus {
-    created,
-    released,
-    partiallyReceived,
-    received,
-    closed,
-    cancelled
-}
-
-/// Movement type of a goods movement referencing a purchase order (SAP 101 / 122).
-enum MovementType {
-    goodsReceipt,
-    returnToVendor
-}
-
-/// Stock type a goods receipt posts into.
-enum StockType {
-    unrestricted,
-    qualityInspection,
-    blocked
-}
-
-/// Goods receipt (material document). A reversal requires the Approve scope.
-enum GoodsReceiptStatus {
-    posted,
-    reversed
-}
-
-enum Priority {
+/// One severity scale for events, alerts, incidents, rules and indicators (ordered: compare with < / >).
+enum Severity {
+    informational,
     low,
     medium,
     high,
-    urgent
+    critical
+}
+
+// --- Assets ---------------------------------------------------------------------------------------------------
+
+enum AssetType {
+    server,
+    workstation,
+    networkDevice,
+    cloudInstance,
+    container,
+    iot,
+    mobile,
+    application
+}
+
+/// Business criticality of an asset (raises the risk of alerts on it).
+enum AssetCriticality {
+    low,
+    medium,
+    high,
+    critical
+}
+
+/// Monitored asset: active → maintenance ↔ active → decommissioned (final, Approve).
+enum AssetStatus {
+    active,
+    maintenance,
+    decommissioned
+}
+
+// --- Threat intelligence --------------------------------------------------------------------------------------
+
+/// Indicator of compromise (IOC) type: what part of an event is compared with the value.
+enum IndicatorType {
+    ip,
+    domain,
+    url,
+    fileHash,
+    email,
+    fileName,
+    userAgent
+}
+
+enum Confidence {
+    low,
+    medium,
+    high
+}
+
+/// Traffic Light Protocol 2.0: how far the indicator may be shared.
+enum TlpLevel {
+    clear,
+    green,
+    amber,
+    red
+}
+
+/// active (matched against events) → expired (validity passed) ↔ active; revoked (final, Approve).
+enum IndicatorStatus {
+    active,
+    expired,
+    revoked
+}
+
+// --- Detection ------------------------------------------------------------------------------------------------
+
+enum RuleType {
+    singleEvent,       /// every matching event raises (or extends) an alert
+    threshold,         /// N matching events of one group within the time window
+    threatIntel        /// events matching an active threat indicator (the rule only sets severity / MITRE)
+}
+
+/// Comparison of the rule's field condition.
+enum MatchOperator {
+    equals,
+    notEquals,
+    contains,
+    startsWith,
+    endsWith
+}
+
+/// Event attribute that groups threshold counting and alert de-duplication.
+enum GroupBy {
+    none,
+    sourceIp,
+    destinationIp,
+    username,
+    hostname,
+    assetId
+}
+
+/// draft → testing → enabled (Approve) ↔ disabled → retired (final). Testing rules count hits but raise no alerts.
+enum RuleStatus {
+    draft,
+    testing,
+    enabled,
+    disabled,
+    retired
+}
+
+// --- Events ---------------------------------------------------------------------------------------------------
+
+enum EventSource {
+    syslog,
+    cef,
+    leef,
+    json,
+    windows,
+    linux,
+    cloud,
+    firewall,
+    endpoint,
+    application
+}
+
+enum EventOutcome {
+    unknown,
+    success,
+    failure
+}
+
+/// received → processed (no detection) / correlated (part of an alert); suppressed and archived by analysts.
+/// Events are evidence: apart from the status and the suppression reason they never change.
+enum EventStatus {
+    received,
+    processed,
+    correlated,
+    suppressed,
+    archived
+}
+
+// --- Alerts and incidents -------------------------------------------------------------------------------------
+
+/// open → acknowledged → investigating → resolved | falsePositive; escalated into an incident (resolved when the
+/// incident closes). Resolved alerts can be reopened; false positives are final.
+enum AlertStatus {
+    open,
+    acknowledged,
+    investigating,
+    escalated,
+    resolved,
+    falsePositive
+}
+
+/// NIST SP 800-61 phases: open → investigating → contained → eradicated → recovered → closed (Approve, final).
+enum IncidentStatus {
+    open,
+    investigating,
+    contained,
+    eradicated,
+    recovered,
+    closed
+}
+
+enum IncidentCategory {
+    malware,
+    phishing,
+    unauthorizedAccess,
+    dataExfiltration,
+    denialOfService,
+    insiderThreat,
+    policyViolation,
+    vulnerabilityExploit,
+    other
 }
