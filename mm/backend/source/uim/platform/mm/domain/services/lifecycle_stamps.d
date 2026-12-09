@@ -11,90 +11,56 @@ import uim.platform.mm.domain.types;
 
 @safe:
 
-/// Facts that follow from a status change and are recorded by the system, not typed by users (electronic
-/// batch record): who released the order and when production actually started and ended, who started and
-/// completed an operation, who posted a confirmation or consumption, who recorded an inspection result and
-/// who took the usage decision, who released a batch, who dispositioned and closed a nonconformance.
+/// Facts that follow from a status change and are recorded by the system, not typed by users (audit trail of
+/// purchasing decisions): who released a requisition or purchase order and when, who posted a goods receipt.
 /// `before` is T.init for new objects.
 void applyLifecycleStamps(T)(ref T item, const ref T before, const ref Principal actor, string nowIso) if (isEntity!T) {
     static if (__traits(hasMember, T, "status"))
         immutable entered = item.status != before.status || before.id.length == 0;
 
-    static if (is(T == ProductionOrder)) {
-        if (entered && item.status == OrderStatus.released) {
+    static if (is(T == PurchaseRequisition)) {
+        if (entered && item.status == RequisitionStatus.released) {
             item.releasedBy = actor.username;
             item.releasedAt = nowIso;
         }
-        if (entered && item.status == OrderStatus.inProcess && !item.actualStart.length)
-            item.actualStart = nowIso;
-        if (entered && item.status == OrderStatus.completed)
-            item.actualEnd = nowIso;
-    } else static if (is(T == Operation)) {
-        if (entered && item.status == OperationStatus.active && !item.startedAt.length) {
-            item.startedBy = actor.username;
-            item.startedAt = nowIso;
+    } else static if (is(T == PurchaseOrder)) {
+        if (entered && item.status == PurchaseOrderStatus.released && !item.releasedAt.length) {
+            item.releasedBy = actor.username;
+            item.releasedAt = nowIso;
         }
-        if (entered && item.status == OperationStatus.completed) {
-            item.completedBy = actor.username;
-            item.completedAt = nowIso;
-        }
-    } else static if (is(T == ProductionConfirmation) || is(T == MaterialConsumption)) {
+    } else static if (is(T == GoodsReceipt)) {
         if (before.id.length == 0) {
             item.postedBy = actor.username;
             item.postedAt = nowIso;
-        }
-    } else static if (is(T == Batch)) {
-        if (entered && item.status == BatchStatus.released) {
-            item.releasedBy = actor.username;
-            item.releasedAt = nowIso;
-        }
-    } else static if (is(T == QualityInspection)) {
-        if (entered && item.status == InspectionStatus.recorded) {
-            item.inspectedBy = actor.username;
-            item.inspectedAt = nowIso;
-        }
-        if (entered && (item.status == InspectionStatus.accepted || item.status == InspectionStatus.rejected)) {
-            item.decisionBy = actor.username;
-            item.decisionAt = nowIso;
-        }
-    } else static if (is(T == Nonconformance)) {
-        if (entered && item.status == NonconformanceStatus.dispositioned) {
-            item.dispositionBy = actor.username;
-            item.dispositionAt = nowIso;
-        }
-        if (entered && item.status == NonconformanceStatus.closed) {
-            item.closedBy = actor.username;
-            item.closedAt = nowIso;
         }
     }
 }
 
 unittest {
     Principal p;
-    p.username = "supervisor";
-    ProductionOrder before, after;
+    p.username = "manager";
+    PurchaseOrder before, after;
     before.id = "PO-1";
     after = before;
-    after.status = OrderStatus.released;
+    after.status = PurchaseOrderStatus.released;
     applyLifecycleStamps(after, before, p, "2026-12-03T06:00:00Z");
-    assert(after.releasedBy == "supervisor" && after.releasedAt == "2026-12-03T06:00:00Z");
+    assert(after.releasedBy == "manager" && after.releasedAt == "2026-12-03T06:00:00Z");
 
-    Operation o0, o1;
-    o0.id = "OP-1";
-    o0.status = OperationStatus.onHold;
-    o0.startedAt = "2026-12-03T06:10:00Z";
+    // Back to released after the last return keeps the first release.
+    PurchaseOrder o0 = after, o1;
+    o0.status = PurchaseOrderStatus.partiallyReceived;
     o1 = o0;
-    o1.status = OperationStatus.active;            // resume keeps the first start
-    applyLifecycleStamps(o1, o0, p, "2026-12-03T08:00:00Z");
-    assert(o1.startedAt == "2026-12-03T06:10:00Z");
+    o1.status = PurchaseOrderStatus.released;
+    applyLifecycleStamps(o1, o0, p, "2026-12-04T08:00:00Z");
+    assert(o1.releasedAt == "2026-12-03T06:00:00Z");
 
-    ProductionConfirmation c0, c1;
-    applyLifecycleStamps(c1, c0, p, "2026-12-03T09:00:00Z");
-    assert(c1.postedBy == "supervisor");
+    GoodsReceipt r0, r1;
+    applyLifecycleStamps(r1, r0, p, "2026-12-03T09:00:00Z");
+    assert(r1.postedBy == "manager" && r1.postedAt == "2026-12-03T09:00:00Z");
 
-    QualityInspection q0, q1;
-    q0.id = "QI-1";
+    PurchaseRequisition q0, q1;
+    q0.id = "PR-1";
     q1 = q0;
     applyLifecycleStamps(q1, q0, p, "2026-12-03T09:00:00Z");   // no status change
-    assert(q1.inspectedBy == "");
+    assert(q1.releasedBy == "");
 }

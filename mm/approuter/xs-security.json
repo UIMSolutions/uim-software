@@ -1,0 +1,29 @@
+{
+  "xsappname": "mm",
+  "tenant-mode": "dedicated",
+  "description": "Materials Management - authorization model",
+  "scopes": [
+    { "name": "$XSAPPNAME.Display", "description": "Read materials management data" },
+    { "name": "$XSAPPNAME.Edit", "description": "Maintain master data, requisitions and purchase orders; post goods receipts and returns; maintain stock" },
+    { "name": "$XSAPPNAME.Approve", "description": "Purchasing decisions: release requisitions and purchase orders, close orders, reverse goods receipts" },
+    { "name": "$XSAPPNAME.Admin", "description": "Identity and access management, metrics" }
+  ],
+  "role-templates": [
+    { "name": "Viewer", "description": "Reads all materials management data", "scope-references": ["$XSAPPNAME.Display"] },
+    { "name": "WarehouseClerk", "description": "Goods receipts, returns to vendor, stock and storage locations", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit"] },
+    { "name": "Buyer", "description": "Master data, purchase requisitions, purchase orders and info records", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit"] },
+    { "name": "PurchasingManager", "description": "Buyer plus approvals: release of requisitions and orders, closing, reversals", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit", "$XSAPPNAME.Approve"] },
+    { "name": "Administrator", "description": "Full access", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit", "$XSAPPNAME.Approve", "$XSAPPNAME.Admin"] }
+  ],
+  "role-collections": [
+    { "name": "MM_Viewer", "role-template-references": ["$XSAPPNAME.Viewer"] },
+    { "name": "MM_WarehouseClerk", "role-template-references": ["$XSAPPNAME.WarehouseClerk"] },
+    { "name": "MM_Buyer", "role-template-references": ["$XSAPPNAME.Buyer"] },
+    { "name": "MM_PurchasingManager", "role-template-references": ["$XSAPPNAME.PurchasingManager"] },
+    { "name": "MM_Administrator", "role-template-references": ["$XSAPPNAME.Administrator"] }
+  ],
+  "oauth2-configuration": {
+    "token-validity": 3600,
+    "redirect-uris": ["https://*.hana.ondemand.com/**", "http://localhost:5000/**"]
+  }
+}

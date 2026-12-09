@@ -217,26 +217,28 @@ private bool decodeValue(F)(Json j, ref F target) {
 unittest {
     import vibe.data.json : parseJsonString;
 
-    ProductionOrder t;
-    auto errors = applyJson(t, parseJsonString(`{"id":"X","materialId":"MAT-1","plannedQuantity":"120",
-        "status":"released","priority":"bogus","workCenterId":3.5}`));
+    PurchaseOrder t;
+    auto errors = applyJson(t, parseJsonString(`{"id":"X","materialId":"MAT-1","quantity":"120",
+        "status":"released","currency":"bogus","vendorId":3.5,"receivedQuantity":99}`));
     assert(t.id == "");                 // system field ignored
     assert(t.materialId == "MAT-1");
-    assert(t.plannedQuantity == 120);
-    assert(t.status == OrderStatus.released);
-    assert(errors.length == 1);         // priority (3.5 is converted to a string)
-    assert(t.workCenterId == "3.5");
+    assert(t.quantity == 120);
+    assert(t.status == PurchaseOrderStatus.released);
+    assert(t.receivedQuantity == 0);    // system-determined
+    assert(errors.length == 0);         // codes are checked by the validator, 3.5 is converted to a string
+    assert(t.vendorId == "3.5");
 
     auto j = toJson(t);
     assert(j["status"].get!string == "released");
-    auto back = fromRecord!ProductionOrder(j);
+    auto back = fromRecord!PurchaseOrder(j);
     assert(back == t);
 
     Material p;
-    assert(applyJson(p, parseJsonString(`{"scrapAllowancePercent":2.5,"batchManaged":"no","shelfLifeDays":365,"status":"blocked"}`)).length == 0);
-    assert(p.scrapAllowancePercent == 2.5 && !p.batchManaged && p.shelfLifeDays == 365 && p.status == MaterialStatus.blocked);
+    assert(applyJson(p, parseJsonString(`{"reorderPoint":2.5,"status":"blocked"}`)).length == 0);
+    assert(p.reorderPoint == 2.5 && p.status == MaterialStatus.blocked);
+    assert(applyJson(p, parseJsonString(`{"materialType":"bogus"}`)).length == 1);
 
-    ProductionConfirmation c;
+    GoodsReceipt c;
     applyJson(c, parseJsonString(`{"postedBy":"mallory"}`));
     assert(c.postedBy == "");           // system-determined
 

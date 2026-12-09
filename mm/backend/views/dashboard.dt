@@ -1,0 +1,166 @@
+extends layout
+//- Overview (shop floor monitor): exceptions, today's output and OEE, orders due with their completion readiness,
+//- KPI tiles per entity set. Expects page (WebPage), v (DashboardView).
+
+block actions
+  span.text-secondary.small
+    i.ti.ti-clock.me-1
+    | #{page.t("ui.asOf", v.generatedAt.length >= 16 ? v.generatedAt[0 .. 10] ~ " " ~ v.generatedAt[11 .. 16] : v.generatedAt)}
+
+block content
+  - import std.conv : to;
+  .row.row-deck.row-cards
+    - foreach (a; v.alerts)
+      .col-sm-6.col-lg-3
+        a.card.card-sm.card-link.text-reset.text-decoration-none(href=a.href)
+          .card-body
+            .row.align-items-center
+              .col-auto
+                span(class="avatar text-white bg-" ~ a.color)
+                  i(class="ti ti-" ~ a.icon)
+              .col
+                .h2.mb-0 #{a.count}
+                .text-secondary #{a.label}
+
+    .col-lg-4
+      .card
+        .card-header
+          h3.card-title
+            i.ti.ti-gauge.me-2
+            | #{page.t("dashboard.performance")}
+        .card-body
+          .d-flex.mb-2
+            div #{page.t("dashboard.oee")}
+            .ms-auto.fw-bold #{v.oee}%
+          .progress.progress-sm.mb-3
+            .progress-bar(class=v.oee >= 85 ? "bg-green" : (v.oee >= 60 ? "bg-yellow" : "bg-red"), style="width: #{v.oee}%", role="progressbar", aria-valuenow=v.oee, aria-valuemin="0", aria-valuemax="100", aria-label=page.t("dashboard.oee"))
+          .datagrid
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.availability")}
+              .datagrid-content #{v.availability}%
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.performanceRate")}
+              .datagrid-content #{v.performance}%
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.quality")}
+              .datagrid-content #{v.quality}%
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.firstPassYield")}
+              .datagrid-content #{v.firstPassYield}%
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.yieldToday")}
+              .datagrid-content #{v.yieldToday}
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.scrapToday")}
+              .datagrid-content #{v.scrapToday}
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.confirmationsToday")}
+              .datagrid-content #{v.confirmationsToday}
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.downtimeToday")}
+              .datagrid-content #{v.downtimeMinutes} min
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.ordersInProcess")}
+              .datagrid-content #{v.ordersInProcess}
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.ordersCompletedToday")}
+              .datagrid-content #{v.ordersCompletedToday}
+
+    .col-lg-8
+      .card
+        .card-header
+          h3.card-title
+            i.ti.ti-clipboard-list.me-2
+            | #{page.t("dashboard.ordersDue")}
+          .card-actions
+            a.btn.btn-sm(href="/ui/production-orders") #{page.t("dashboard.allOrders")}
+        - if (v.orders.length == 0)
+          .card-body.text-secondary #{page.t("dashboard.noOrders")}
+        - else
+          .table-responsive
+            table.table.table-vcenter.card-table
+              thead
+                tr
+                  th #{page.field("orderNumber")}
+                  th #{page.field("materialId")}
+                  th #{page.field("plannedEnd")}
+                  th #{page.field("status")}
+                  th #{page.field("confirmedQuantity")}
+                  th #{page.t("dashboard.completion")}
+              tbody
+                - foreach (d; v.orders)
+                  tr
+                    td
+                      a(href=d.href) #{d.number}
+                      div
+                        span(class="badge bg-" ~ d.priorityColor ~ "-lt") #{d.priority}
+                    td #{d.material}
+                    td.text-nowrap #{d.date}
+                    td
+                      span(class="badge bg-" ~ d.statusColor ~ "-lt") #{d.status}
+                    td(style="min-width: 9rem")
+                      .small.mb-1 #{d.quantity}
+                      .progress.progress-sm
+                        .progress-bar(style="width: #{d.confirmedPercent}%", role="progressbar", aria-label=page.field("confirmedQuantity"))
+                    td
+                      - if (d.ready)
+                        span.badge.bg-green-lt
+                          i.ti.ti-check.me-1
+                          | #{page.t("dashboard.ready")}
+                      - else
+                        span.badge.bg-orange-lt(title=d.blockers)
+                          i.ti.ti-hourglass.me-1
+                          | #{page.t("dashboard.blocked")}
+
+    - if (v.workCenters.length)
+      .col-12
+        .card
+          .card-header
+            h3.card-title
+              i.ti.ti-building-factory-2.me-2
+              | #{page.t("dashboard.workCenterOee")}
+          .table-responsive
+            table.table.table-vcenter.card-table
+              thead
+                tr
+                  th #{page.entityOne("work-centers")}
+                  th #{page.field("status")}
+                  th #{page.t("dashboard.availability")}
+                  th #{page.t("dashboard.performanceRate")}
+                  th #{page.t("dashboard.quality")}
+                  th #{page.t("dashboard.oee")}
+              tbody
+                - foreach (x; v.workCenters)
+                  tr
+                    td
+                      a(href=x.href) #{x.code}
+                      .small.text-secondary #{x.name}
+                    td
+                      span(class="badge bg-" ~ x.statusColor ~ "-lt") #{x.status}
+                    td #{x.availability}%
+                    td #{x.performance}%
+                    td #{x.quality}%
+                    td(style="min-width: 8rem")
+                      .d-flex.align-items-center
+                        .progress.progress-sm.flex-grow-1.me-2
+                          .progress-bar(class=x.oee >= 85 ? "bg-green" : (x.oee >= 60 ? "bg-yellow" : "bg-red"), style="width: #{x.oee}%", role="progressbar", aria-label=page.t("dashboard.oee"))
+                        span.small.fw-bold #{x.oee}%
+
+    .col-12
+      .row.row-cards
+        - foreach (t; v.tiles)
+          .col-sm-6.col-lg-4.col-xl-3
+            a.card.card-link.text-reset.text-decoration-none(href=t.href)
+              .card-body
+                .d-flex.align-items-center.mb-2
+                  span.avatar.avatar-sm.bg-primary-lt.me-2
+                    i(class="ti ti-" ~ t.icon)
+                  .fw-bold #{t.label}
+                  .ms-auto.h2.mb-0 #{t.total}
+                - if (t.total > 0)
+                  .progress.progress-separated.mb-2
+                    - foreach (s; t.byStatus)
+                      .progress-bar(class="bg-" ~ s.color, style="width: #{100.0 * s.count / t.total}%", role="progressbar", aria-label=s.label)
+                .d-flex.flex-wrap.gap-1
+                  - foreach (s; t.byStatus)
+                    span(class="badge bg-" ~ s.color ~ "-lt") #{s.label} #{s.count}

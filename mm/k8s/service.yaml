@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: mm
+  namespace: uim-platform
+  labels:
+    app: mm
+    part-of: uim-platform
+spec:
+  type: ClusterIP
+  selector:
+    app: mm
+  ports:
+  - name: http
+    port: 8150
+    targetPort: 8150
+    protocol: TCP

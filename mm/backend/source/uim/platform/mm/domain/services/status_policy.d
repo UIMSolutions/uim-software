@@ -15,123 +15,75 @@ import uim.platform.mm.domain.types;
 
 @safe:
 
-/// Objects that are frozen once they reached a terminal state (closed orders, completed operations,
-/// decided inspections, closed nonconformances and downtimes, reversed postings).
-enum isSealable(T) = is(T == ProductionOrder) || is(T == Operation) || is(T == ProductionConfirmation)
-    || is(T == MaterialConsumption) || is(T == QualityInspection) || is(T == Nonconformance) || is(T == DowntimeEvent);
+/// Documents that are frozen once they reached a terminal state (closed / cancelled requisitions and orders,
+/// reversed goods receipts).
+enum isSealable(T) = is(T == PurchaseRequisition) || is(T == PurchaseOrder) || is(T == GoodsReceipt);
 
 /// Posting documents: once posted, only the reversal (status and reason) may change.
-enum isPosting(T) = is(T == ProductionConfirmation) || is(T == MaterialConsumption);
+enum isPosting(T) = is(T == GoodsReceipt);
 
 /// Lifecycle rules: which status changes are allowed and which require the Approve scope.
-/// Orders, operations, inspections, nonconformances, postings and downtimes follow explicit state machines;
-/// work centers, materials and batches move freely between their states until they reach a terminal state.
+/// Requisitions, purchase orders and goods receipts follow explicit state machines; plants, storage locations,
+/// materials, vendors and info records move freely between their states until they reach a terminal state.
 struct StatusPolicy {
-    /// created → released → inProcess → completed → closed; hold and resume; cancel before production starts.
-    static bool allowed(OrderStatus from, OrderStatus to) pure {
+    /// open → released → converted → closed; a released requisition can be sent back; cancel before conversion.
+    static bool allowed(RequisitionStatus from, RequisitionStatus to) pure {
         if (from == to) return true;
-        with (OrderStatus) final switch (from) {
-        case created:   return [released, cancelled].canFind(to);
-        case released:  return [inProcess, onHold, created, cancelled].canFind(to);
-        case inProcess: return [onHold, completed].canFind(to);
-        case onHold:    return [released, inProcess, cancelled].canFind(to);
-        case completed: return [closed].canFind(to);
+        with (RequisitionStatus) final switch (from) {
+        case open:      return [released, cancelled].canFind(to);
+        case released:  return [converted, open, cancelled].canFind(to);
+        case converted: return [closed].canFind(to);
         case closed:    return false;
         case cancelled: return false;
         }
     }
 
-    /// queued → active ⇄ onHold → completed; cancel while nothing is produced.
-    static bool allowed(OperationStatus from, OperationStatus to) pure {
+    /// created → released → partiallyReceived → received → closed; cancel before the first receipt.
+    /// The receipt states are normally set by the goods receipt postings.
+    static bool allowed(PurchaseOrderStatus from, PurchaseOrderStatus to) pure {
         if (from == to) return true;
-        with (OperationStatus) final switch (from) {
-        case queued:    return [active, cancelled].canFind(to);
-        case active:    return [onHold, completed].canFind(to);
-        case onHold:    return [active, cancelled].canFind(to);
-        case completed: return false;
-        case cancelled: return false;
+        with (PurchaseOrderStatus) final switch (from) {
+        case created:           return [released, cancelled].canFind(to);
+        case released:          return [partiallyReceived, received, created, cancelled].canFind(to);
+        case partiallyReceived: return [received, closed].canFind(to);
+        case received:          return [partiallyReceived, closed].canFind(to);
+        case closed:            return false;
+        case cancelled:         return false;
         }
     }
 
-    /// planned → inInspection → recorded → accepted / rejected; a recorded result can be measured again.
-    static bool allowed(InspectionStatus from, InspectionStatus to) pure {
-        if (from == to) return true;
-        with (InspectionStatus) final switch (from) {
-        case planned:      return [inInspection, recorded, cancelled].canFind(to);
-        case inInspection: return [recorded, planned, cancelled].canFind(to);
-        case recorded:     return [accepted, rejected, inInspection].canFind(to);
-        case accepted:     return false;
-        case rejected:     return false;
-        case cancelled:    return false;
-        }
-    }
-
-    /// open → underReview → dispositioned → closed; the disposition can be sent back for review.
-    static bool allowed(NonconformanceStatus from, NonconformanceStatus to) pure {
-        if (from == to) return true;
-        with (NonconformanceStatus) final switch (from) {
-        case open:          return [underReview, dispositioned, cancelled].canFind(to);
-        case underReview:   return [dispositioned, open, cancelled].canFind(to);
-        case dispositioned: return [closed, underReview].canFind(to);
-        case closed:        return false;
-        case cancelled:     return false;
-        }
-    }
-
-    static bool allowed(ConfirmationStatus from, ConfirmationStatus to) pure {
-        return from == to || (from == ConfirmationStatus.posted && to == ConfirmationStatus.reversed);
-    }
-
-    static bool allowed(ConsumptionStatus from, ConsumptionStatus to) pure {
-        return from == to || (from == ConsumptionStatus.posted && to == ConsumptionStatus.reversed);
-    }
-
-    static bool allowed(DowntimeStatus from, DowntimeStatus to) pure {
-        return from == to || (from == DowntimeStatus.open && to == DowntimeStatus.closed);
+    static bool allowed(GoodsReceiptStatus from, GoodsReceiptStatus to) pure {
+        return from == to || (from == GoodsReceiptStatus.posted && to == GoodsReceiptStatus.reversed);
     }
 
     /// Terminal states.
     static bool isTerminal(Q)(Q status) pure {
         alias E = Unqual!Q;
-        static if (is(E == WorkCenterStatus))
-            return status == E.retired;
-        else static if (is(E == MaterialStatus))
+        static if (is(E == MaterialStatus))
             return status == E.discontinued;
-        else static if (is(E == BatchStatus))
-            return status == E.consumed;
-        else static if (is(E == OrderStatus))
+        else static if (is(E == VendorStatus))
+            return status == E.archived;
+        else static if (is(E == RequisitionStatus))
             return status == E.closed || status == E.cancelled;
-        else static if (is(E == OperationStatus))
-            return status == E.completed || status == E.cancelled;
-        else static if (is(E == ConfirmationStatus))
-            return status == E.reversed;
-        else static if (is(E == ConsumptionStatus))
-            return status == E.reversed;
-        else static if (is(E == InspectionStatus))
-            return status == E.accepted || status == E.rejected || status == E.cancelled;
-        else static if (is(E == NonconformanceStatus))
+        else static if (is(E == PurchaseOrderStatus))
             return status == E.closed || status == E.cancelled;
-        else static if (is(E == DowntimeStatus))
-            return status == E.closed;
+        else static if (is(E == GoodsReceiptStatus))
+            return status == E.reversed;
         else
             return false;
     }
 
-    /// Status values that may only be set by a principal with the Approve scope (supervisor decisions).
+    /// Status values that may only be set by a principal with the Approve scope (purchasing decisions).
     static bool needsApproval(Q)(Q status) pure {
         alias E = Unqual!Q;
-        static if (is(E == OrderStatus))
-            return status == E.released || status == E.closed;
-        else static if (is(E == InspectionStatus))
-            return status == E.accepted || status == E.rejected;
-        else static if (is(E == BatchStatus))
+        static if (is(E == RequisitionStatus))
             return status == E.released;
-        else static if (is(E == NonconformanceStatus))
-            return status == E.dispositioned;
-        else static if (is(E == ConfirmationStatus))
+        else static if (is(E == PurchaseOrderStatus))
+            return status == E.released || status == E.closed;
+        else static if (is(E == GoodsReceiptStatus))
             return status == E.reversed;
-        else static if (is(E == ConsumptionStatus))
-            return status == E.reversed;
+        else static if (is(E == VendorStatus))
+            return status == E.blocked || status == E.archived;
         else
             return false;
     }
@@ -188,71 +140,68 @@ struct StatusPolicy {
 }
 
 unittest {
-    assert(StatusPolicy.allowed(OrderStatus.created, OrderStatus.released));
-    assert(!StatusPolicy.allowed(OrderStatus.created, OrderStatus.completed));        // no skipping
-    assert(!StatusPolicy.allowed(OrderStatus.inProcess, OrderStatus.cancelled));      // production started
-    assert(StatusPolicy.allowed(OrderStatus.onHold, OrderStatus.inProcess));          // resume
-    assert(StatusPolicy.allowed(OperationStatus.active, OperationStatus.completed));
-    assert(!StatusPolicy.allowed(OperationStatus.completed, OperationStatus.active));
-    assert(StatusPolicy.allowed(InspectionStatus.recorded, InspectionStatus.inInspection));
-    assert(!StatusPolicy.allowed(ConfirmationStatus.reversed, ConfirmationStatus.posted));
-    assert(StatusPolicy.isTerminal(BatchStatus.consumed));
-    assert(!StatusPolicy.isTerminal(BatchStatus.blocked));
-    assert(StatusPolicy.needsApproval(OrderStatus.released));
-    assert(StatusPolicy.needsApproval(InspectionStatus.rejected));
-    assert(StatusPolicy.needsApproval(BatchStatus.released));
+    assert(StatusPolicy.allowed(RequisitionStatus.open, RequisitionStatus.released));
+    assert(!StatusPolicy.allowed(RequisitionStatus.open, RequisitionStatus.converted));       // release first
+    assert(StatusPolicy.allowed(PurchaseOrderStatus.created, PurchaseOrderStatus.released));
+    assert(!StatusPolicy.allowed(PurchaseOrderStatus.partiallyReceived, PurchaseOrderStatus.cancelled));
+    assert(!StatusPolicy.allowed(PurchaseOrderStatus.created, PurchaseOrderStatus.received));
+    assert(!StatusPolicy.allowed(GoodsReceiptStatus.reversed, GoodsReceiptStatus.posted));
+    assert(StatusPolicy.isTerminal(VendorStatus.archived) && !StatusPolicy.isTerminal(VendorStatus.blocked));
+    assert(StatusPolicy.needsApproval(PurchaseOrderStatus.released) && StatusPolicy.needsApproval(PurchaseOrderStatus.closed));
+    assert(!StatusPolicy.needsApproval(PurchaseOrderStatus.partiallyReceived));
 
-    Principal operator;
-    operator.userId = "u1";
-    operator.scopes = [Scope.Display, Scope.Edit];
-    ProductionOrder a, b;
-    a.status = OrderStatus.created;
-    b.status = OrderStatus.released;
+    Principal buyer;
+    buyer.userId = "u1";
+    buyer.scopes = [Scope.Display, Scope.Edit];
+    PurchaseOrder a, b;
+    a.status = PurchaseOrderStatus.created;
+    b.status = PurchaseOrderStatus.released;
     bool denied;
-    try StatusPolicy.check(a, b, operator); catch (AccessDeniedException) denied = true;
+    try StatusPolicy.check(a, b, buyer); catch (AccessDeniedException) denied = true;
     assert(denied);
+    Principal manager = buyer;
+    manager.scopes ~= Scope.Approve;
+    StatusPolicy.check(a, b, manager);
 
-    // A posted confirmation can only be reversed.
-    ProductionConfirmation c1, c2;
-    c1.id = "CNF-1";
-    c1.yieldQuantity = 10;
-    c2 = c1;
-    c2.yieldQuantity = 12;
+    // A posted goods receipt can only be reversed, and only by a manager.
+    GoodsReceipt r1, r2;
+    r1.id = "GR-1";
+    r1.quantity = 10;
+    r2 = r1;
+    r2.quantity = 12;
     bool sealed;
-    try StatusPolicy.check(c1, c2, operator); catch (ConflictException) sealed = true;
+    try StatusPolicy.check(r1, r2, buyer); catch (ConflictException) sealed = true;
     assert(sealed);
-    c2 = c1;
-    c2.status = ConfirmationStatus.reversed;
-    c2.reversalReason = "wrong operation";
+    r2 = r1;
+    r2.status = GoodsReceiptStatus.reversed;
+    r2.reversalReason = "wrong order";
     denied = false;
-    try StatusPolicy.check(c1, c2, operator); catch (AccessDeniedException) denied = true;
-    assert(denied);                                    // reversal needs Approve
-    Principal supervisor = operator;
-    supervisor.scopes ~= Scope.Approve;
-    StatusPolicy.check(c1, c2, supervisor);
+    try StatusPolicy.check(r1, r2, buyer); catch (AccessDeniedException) denied = true;
+    assert(denied);
+    StatusPolicy.check(r1, r2, manager);
 
-    // Completed operations are sealed, an unchanged re-save is fine.
-    Operation o1, o2;
-    o1.id = "OP-1";
-    o1.status = OperationStatus.completed;
-    o2 = o1;
-    StatusPolicy.check(o1, o2, operator);
-    o2.name = "renamed";
+    // Closed orders are sealed, an unchanged re-save is fine.
+    PurchaseOrder c1, c2;
+    c1.id = "PO-1";
+    c1.status = PurchaseOrderStatus.closed;
+    c2 = c1;
+    StatusPolicy.check(c1, c2, buyer);
+    c2.notes = "changed";
     sealed = false;
-    try StatusPolicy.check(o1, o2, operator); catch (ConflictException) sealed = true;
+    try StatusPolicy.check(c1, c2, buyer); catch (ConflictException) sealed = true;
     assert(sealed);
 
-    WorkCenter w1, w2;
-    w1.status = WorkCenterStatus.retired;
-    w2.status = WorkCenterStatus.active;
+    Material m1, m2;
+    m1.status = MaterialStatus.discontinued;
+    m2.status = MaterialStatus.active;
     bool conflict;
-    try StatusPolicy.check(w1, w2, operator); catch (ConflictException) conflict = true;
+    try StatusPolicy.check(m1, m2, manager); catch (ConflictException) conflict = true;
     assert(conflict);
 
-    // New objects cannot be created in a terminal state.
-    Operation done;
-    done.status = OperationStatus.completed;
+    // New documents cannot be created in a terminal state.
+    PurchaseRequisition done;
+    done.status = RequisitionStatus.closed;
     conflict = false;
-    try StatusPolicy.checkInitial(done, supervisor); catch (ConflictException) conflict = true;
+    try StatusPolicy.checkInitial(done, manager); catch (ConflictException) conflict = true;
     assert(conflict);
 }

@@ -1,0 +1,108 @@
+extends layout
+//- Object page: create / change form generated from the entity metadata, plus the audit trail.
+//- Expects page (WebPage), v (FormView).
+
+block actions
+  .btn-list
+    a.btn(href=v.basePath)
+      i.ti.ti-arrow-left.me-2
+      | #{page.t("ui.back")}
+    - if (!v.isNew && page.canEdit)
+      button.btn.btn-outline-danger(type="button", data-bs-toggle="modal", data-bs-target="#delete-modal")
+        i.ti.ti-trash.me-2
+        | #{page.t("ui.delete")}
+
+block content
+  - if (v.errors.length)
+    .alert.alert-danger(role="alert")
+      .d-flex
+        div
+          i.ti.ti-alert-circle.me-2
+        div
+          - foreach (e; v.errors)
+            div #{e}
+  .row.row-cards
+    .col-lg-8
+      form.card(method="post", action=v.action)
+        input(type="hidden", name="_csrf", value=page.csrf)
+        .card-header
+          h3.card-title
+            i(class="ti ti-" ~ v.icon ~ " me-2")
+            | #{v.heading}
+          - if (v.status.length)
+            .card-actions
+              span(class="badge bg-" ~ v.statusColor ~ "-lt") #{v.status}
+        .card-body
+          .row
+            - foreach (f; v.fields)
+              - auto wide = f.type == "text" || f.type == "json";
+              div(class=wide ? "col-12 mb-3" : "col-md-6 mb-3")
+                - if (f.type == "boolean")
+                  label.form-check.form-switch.mt-md-4
+                    input.form-check-input(type="checkbox", name=f.name, value="true", checked=f.value == "true", disabled=f.readonly)
+                    span.form-check-label #{f.label}
+                - else
+                  label(class=f.required ? "form-label required" : "form-label", for="f-" ~ f.name) #{f.label}
+                  - auto cls = "form-control" ~ (f.error.length ? " is-invalid" : "");
+                  - auto selectCls = "form-select" ~ (f.error.length ? " is-invalid" : "");
+                  - if (f.type == "enum")
+                    select(id="f-" ~ f.name, name=f.name, class=selectCls, disabled=f.readonly)
+                      - foreach (opt; f.values)
+                        option(value=opt, selected=f.value == opt) #{page.value(opt)}
+                  - else if (f.type == "ref")
+                    select(id="f-" ~ f.name, name=f.name, class=selectCls, required=f.required, disabled=f.readonly)
+                      option(value="", selected=f.value == "") —
+                      - foreach (opt; f.options)
+                        option(value=opt.value, selected=f.value == opt.value) #{opt.label}
+                  - else if (f.type == "text" || f.type == "json")
+                    textarea(id="f-" ~ f.name, name=f.name, class=cls, rows="3", required=f.required, readonly=f.readonly) #{f.value}
+                  - else if (f.type == "integer" || f.type == "number")
+                    input(id="f-" ~ f.name, name=f.name, class=cls, type="number", step=f.type == "integer" ? "1" : "any", value=f.value, min=f.min, max=f.max, required=f.required, readonly=f.readonly)
+                  - else if (f.type == "date")
+                    input(id="f-" ~ f.name, name=f.name, class=cls, type="date", value=f.value, required=f.required, readonly=f.readonly)
+                  - else if (f.type == "datetime")
+                    - auto local = f.value.length >= 16 ? f.value[0 .. 16] : f.value;
+                    input(id="f-" ~ f.name, name=f.name, class=cls, type="datetime-local", value=local, required=f.required, readonly=f.readonly)
+                  - else
+                    input(id="f-" ~ f.name, name=f.name, class=cls, type="text", value=f.value, maxlength=f.maxLength, required=f.required, readonly=f.readonly)
+                  - if (f.error.length)
+                    .invalid-feedback #{f.error}
+        - if (v.editable)
+          .card-footer.text-end
+            a.btn.btn-link(href=v.isNew ? v.basePath : v.action) #{page.t("ui.cancel")}
+            button.btn.btn-primary(type="submit")
+              i.ti.ti-device-floppy.me-2
+              | #{page.t(v.isNew ? "ui.create" : "ui.save")}
+    - if (!v.isNew)
+      .col-lg-4
+        .card
+          .card-header
+            h3.card-title
+              i.ti.ti-history.me-2
+              | #{page.t("ui.administrativeData")}
+          .card-body
+            .datagrid
+              - foreach (f; v.systemFields)
+                .datagrid-item
+                  .datagrid-title #{f.label}
+                  .datagrid-content.text-break #{f.value.length ? f.value : "—"}
+
+  - if (!v.isNew && page.canEdit)
+    #delete-modal.modal.modal-blur.fade(tabindex="-1", role="dialog", aria-hidden="true")
+      .modal-dialog.modal-sm.modal-dialog-centered(role="document")
+        .modal-content
+          button.btn-close(type="button", data-bs-dismiss="modal", aria-label=page.t("ui.close"))
+          .modal-status.bg-danger
+          .modal-body.text-center.py-4
+            i.ti.ti-alert-triangle.text-danger.mb-2(style="font-size: 2.5rem")
+            h3 #{page.t("ui.deleteQuestion", v.heading)}
+            .text-secondary #{page.t("ui.cannotUndo")}
+          .modal-footer
+            .w-100
+              .row
+                .col
+                  button.btn.w-100(type="button", data-bs-dismiss="modal") #{page.t("ui.cancel")}
+                .col
+                  form(method="post", action=v.action ~ "/delete")
+                    input(type="hidden", name="_csrf", value=page.csrf)
+                    button.btn.btn-danger.w-100(type="submit") #{page.t("ui.delete")}

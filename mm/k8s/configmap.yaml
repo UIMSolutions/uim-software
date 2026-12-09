@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mm-config
+  namespace: uim-platform
+  labels:
+    app: mm
+    part-of: uim-platform
+data:
+  MM_HOST: "0.0.0.0"
+  MM_PORT: "8150"
+  MM_LOG_LEVEL: "info"
+  # memory | file | postgres | mongodb
+  MM_STORAGE: "file"
+  MM_STORAGE_PATH: "data/store"
+  MM_STORAGE_CACHE: "true"
+  MM_AUTH_MODE: "local"
+  MM_TOKEN_TTL_MINUTES: "60"
+  MM_SEED_DEMO: "false"
+  MM_UNDERDELIVERY_TOLERANCE: "0"
+  MM_OVERCONFIRMATION_TOLERANCE: "10"
+  MM_AUTO_OPERATIONS: "true"
+  MM_OUTPUT_BATCH: "true"
+  MM_AUTO_NONCONFORMANCE: "true"
+---
+# Create the secret out of band, e.g.
+#   kubectl -n uim-platform create secret generic mm-secrets \
+#     --from-literal=MM_JWT_SECRET=$(openssl rand -hex 32) \
+#     --from-literal=MM_ADMIN_PASSWORD='<initial admin password>'
+# Optional keys: MM_POSTGRES_URL, MM_MONGO_URL

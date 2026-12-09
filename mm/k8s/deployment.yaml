@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mm
+  namespace: uim-platform
+  labels:
+    app: mm
+    part-of: uim-platform
+spec:
+  # File storage keeps state in one volume: run a single replica. Use postgres or mongodb to scale out
+  # (MM_JWT_SECRET must then be identical on all replicas, which the shared secret guarantees).
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: mm
+  template:
+    metadata:
+      labels:
+        app: mm
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 1000
+      containers:
+      - name: mm
+        image: uim-platform/mm:latest
+        ports:
+        - containerPort: 8150
+          protocol: TCP
+        envFrom:
+        - configMapRef:
+            name: mm-config
+        - secretRef:
+            name: mm-secrets
+        volumeMounts:
+        - name: store
+          mountPath: /app/backend/data/store
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8150
+          initialDelaySeconds: 10
+          periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /api/v1/health
+            port: 8150
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "500m"
+      volumes:
+      - name: store
+        persistentVolumeClaim:
+          claimName: mm-store
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mm-store
+  namespace: uim-platform
+  labels:
+    app: mm
+    part-of: uim-platform
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi

@@ -77,6 +77,40 @@ Json entityMetadata(T)() if (isEntity!T) {
     return j;
 }
 
+/// Label of an object in value helps, search hits and reference columns: its first mandatory column
+/// (e.g. the order number), followed by its name or description when it has one.
+string objectLabel(Json meta, Json item) @trusted {
+    string primary;
+    foreach (f; meta["fields"].byValue) {
+        if (isTrue(f, "required") && isTrue(f, "column") && !isTrue(f, "system") && text(f, "type") == "string"
+                && !("ref" in f)) {
+            primary = text(item, text(f, "name"));
+            if (primary.length) break;
+        }
+    }
+    string secondary;
+    foreach (key; ["name", "description"])
+        if (key in item) {
+            secondary = text(item, key);
+            if (secondary.length) break;
+        }
+    if (!primary.length) primary = text(item, "id");
+    if (secondary.length && secondary != primary && secondary.length <= 60)
+        return primary ~ " · " ~ secondary;
+    return primary;
+}
+
+private string text(Json j, string key) @trusted {
+    auto p = key in j;
+    if (p is null || p.type == Json.Type.null_ || p.type == Json.Type.undefined) return "";
+    return p.type == Json.Type.string ? p.get!string : p.toString;
+}
+
+private bool isTrue(Json j, string key) @trusted {
+    auto p = key in j;
+    return p !is null && p.type == Json.Type.bool_ && p.get!bool;
+}
+
 private template fieldIndex(T, string name) {
     enum fieldIndex = () {
         foreach (i, n; FieldNameTuple!T)
@@ -86,22 +120,22 @@ private template fieldIndex(T, string name) {
 }
 
 unittest {
-    auto m = entityMetadata!WorkCenter();
-    assert(m["entitySet"].get!string == "work-centers");
-    assert(m["path"].get!string == "/api/v1/mm/work-centers");
+    auto m = entityMetadata!Vendor();
+    assert(m["entitySet"].get!string == "vendors");
+    assert(m["path"].get!string == "/api/v1/mm/vendors");
     bool sawKey, sawEnum;
     foreach (f; m["fields"].byValue) {
-        if (f["name"].get!string == "workCenterCode")
+        if (f["name"].get!string == "vendorNumber")
             sawKey = f["required"].get!bool;
         if (f["name"].get!string == "status")
-            sawEnum = f["default"].get!string == "active" && f["values"].length == 4;
+            sawEnum = f["default"].get!string == "active" && f["values"].length == 3;
     }
     assert(sawKey && sawEnum);
 
-    auto t = entityMetadata!ProductionConfirmation();
+    auto t = entityMetadata!GoodsReceipt();
     bool sawRef;
     foreach (f; t["fields"].byValue)
-        if (f["name"].get!string == "productionOrderId")
-            sawRef = f["ref"].get!string == "production-orders" && !f["required"].get!bool;
+        if (f["name"].get!string == "storageLocationId")
+            sawRef = f["ref"].get!string == "storage-locations" && !f["required"].get!bool;
     assert(sawRef);
 }
