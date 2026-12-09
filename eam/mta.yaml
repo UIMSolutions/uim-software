@@ -1,0 +1,117 @@
+_schema-version: "3.2"
+ID: uim-eam
+version: 1.0.0
+description: Enterprise Asset Management - vibe.d backend, SAP Fiori 3 frontend, approuter with XSUAA; multi-tenant SaaS
+
+parameters:
+  enable-parallel-deployments: true
+
+build-parameters:
+  before-all:
+    - builder: custom
+      commands:
+        - dub build --root backend --config=defaultRun --build=release --compiler=ldc2
+
+modules:
+  # D / vibe.d backend (binary buildpack). Build on a cflinuxfs4-compatible system (Ubuntu 22.04, OpenSSL 3).
+  - name: eam-backend
+    type: custom
+    path: backend
+    build-parameters:
+      builder: custom
+      commands: []
+      ignore: ["source/", "tests/", ".dub/", "data/store/"]
+    parameters:
+      buildpack: binary_buildpack
+      command: ./build/uim-eam-platform-service
+      memory: 256M
+      disk-quota: 512M
+      health-check-type: http
+      health-check-http-endpoint: /api/v1/health
+    properties:
+      EAM_SEED_DEMO: "false"
+      EAM_LOG_LEVEL: info
+      EAM_PROVIDER_NAME: Provider
+      # EAM_PROVIDER_TENANT defaults to the zone id of the provider subaccount (VCAP_SERVICES xsuaa.zoneid)
+    requires:
+      - name: eam-xsuaa
+      - name: eam-db
+    provides:
+      - name: eam-backend-api
+        properties:
+          url: ${default-url}
+
+  # Approuter: login, session, CSRF and routing; serves the Fiori app from resources/
+  - name: eam-approuter
+    type: approuter.nodejs
+    path: approuter
+    build-parameters:
+      builder: custom
+      commands:
+        - rm -rf resources
+        - cp -r ../frontend resources
+        - rm -rf resources/test resources/localService resources/node_modules
+        - npm install --omit=dev
+    parameters:
+      memory: 256M
+      disk-quota: 512M
+      # consumer tenants reach the app at https://<subdomain>-<approuter host>; map their routes after subscription
+      keep-existing-routes: true
+    properties:
+      TENANT_HOST_PATTERN: "^(.*)-${default-host}.${default-domain}"
+    provides:
+      - name: eam-approuter-url
+        properties:
+          url: ${default-url}
+    requires:
+      - name: eam-xsuaa
+      - name: eam-backend-api
+        group: destinations
+        properties:
+          name: eam-backend
+          url: ~{url}
+          forwardAuthToken: true
+
+resources:
+  - name: eam-xsuaa
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: xsuaa
+      service-plan: application
+      path: approuter/xs-security.json
+      # one application per space, so several spaces (dev, test, prod) can be subscribed side by side
+      xsuaa-app: eam-${space}
+      config:
+        xsappname: ${xsuaa-app}
+    properties:
+      xsappname: ${xsuaa-app}
+
+  # SaaS provisioning: consumer subaccounts subscribe in the BTP cockpit; the registry calls the backend's
+  # callbacks (PUT/DELETE /callback/v1.0/tenants/{tenantId}) with a token holding the Platform scope.
+  - name: eam-registry
+    type: org.cloudfoundry.managed-service
+    requires:
+      - name: eam-xsuaa
+      - name: eam-backend-api
+    parameters:
+      service: saas-registry
+      service-plan: application
+      config:
+        xsappname: ~{eam-xsuaa/xsappname}
+        appName: uim-eam
+        displayName: Enterprise Asset Management
+        description: Plant maintenance - technical objects, notifications, orders and preventive maintenance
+        category: UIM Platform
+        appUrls:
+          onSubscription: ~{eam-backend-api/url}/callback/v1.0/tenants/{tenantId}
+          getDependencies: ~{eam-backend-api/url}/callback/v1.0/dependencies
+          onSubscriptionAsync: false
+          onUnSubscriptionAsync: false
+
+  # PostgreSQL on SAP BTP (storage.type=postgres is selected automatically from VCAP_SERVICES).
+  # Replace with a MongoDB service or remove for file/memory storage.
+  - name: eam-db
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: postgresql-db
+      service-plan: development

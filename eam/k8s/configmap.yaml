@@ -9,3 +9,24 @@ metadata:
 data:
   EAM_HOST: "0.0.0.0"
   EAM_PORT: "8120"
+  EAM_LOG_LEVEL: "info"
+  # memory | file | postgres | mongodb
+  EAM_STORAGE: "file"
+  EAM_STORAGE_PATH: "data/store"
+  EAM_STORAGE_CACHE: "true"
+  EAM_AUTH_MODE: "local"
+  EAM_TOKEN_TTL_MINUTES: "60"
+  EAM_SEED_DEMO: "false"
+  EAM_EQUIPMENT_DOWN_DURING_REPAIR: "true"
+  EAM_COMPLETE_NOTIFICATION_WITH_ORDER: "true"
+  EAM_REQUIRE_WORK_CENTER_ON_RELEASE: "true"
+  EAM_WARRANTY_WARNING_DAYS: "60"
+  # Multi-tenancy: key and display name of the provider tenant (platform administrators live there)
+  EAM_PROVIDER_TENANT: "default"
+  EAM_PROVIDER_NAME: "Provider"
+---
+# Create the secret out of band, e.g.
+#   kubectl -n uim-platform create secret generic eam-secrets \
+#     --from-literal=EAM_JWT_SECRET=$(openssl rand -hex 32) \
+#     --from-literal=EAM_ADMIN_PASSWORD='<initial admin password>'
+# Optional keys: EAM_POSTGRES_URL, EAM_MONGO_URL

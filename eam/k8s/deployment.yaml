@@ -7,7 +7,11 @@ metadata:
     app: eam
     part-of: uim-platform
 spec:
+  # File storage keeps state in one volume: run a single replica. Use postgres or mongodb to scale out
+  # (EAM_JWT_SECRET must then be identical on all replicas, which the shared secret guarantees).
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: eam
@@ -16,6 +20,9 @@ spec:
       labels:
         app: eam
     spec:
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 1000
       containers:
       - name: eam
         image: uim-platform/eam:latest
@@ -25,6 +32,11 @@ spec:
         envFrom:
         - configMapRef:
             name: eam-config
+        - secretRef:
+            name: eam-secrets
+        volumeMounts:
+        - name: store
+          mountPath: /app/backend/data/store
         livenessProbe:
           httpGet:
             path: /health
@@ -33,7 +45,7 @@ spec:
           periodSeconds: 30
         readinessProbe:
           httpGet:
-            path: /health
+            path: /api/v1/health
             port: 8120
           initialDelaySeconds: 5
           periodSeconds: 10
@@ -44,3 +56,21 @@ spec:
           limits:
             memory: "256Mi"
             cpu: "500m"
+      volumes:
+      - name: store
+        persistentVolumeClaim:
+          claimName: eam-store
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: eam-store
+  namespace: uim-platform
+  labels:
+    app: eam
+    part-of: uim-platform
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
