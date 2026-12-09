@@ -1,0 +1,22 @@
+/* IBP - small additions on top of the SAP Fiori 3 (Quartz) theme. Uses theme parameters only. */
+.siemShell { background: var(--sapBackgroundColor); }
+
+.siemLogin .sapMPageEnableScrolling { background: var(--sapShell_Background, var(--sapBackgroundColor)); }
+.siemLoginCard {
+    background: var(--sapGroup_ContentBackground);
+    border-radius: var(--sapElement_BorderCornerRadius, 0.75rem);
+    box-shadow: var(--sapContent_Shadow2);
+    max-width: calc(100vw - 2rem);
+}
+.siemMuted { color: var(--sapContent_LabelColor); font-size: var(--sapFontSmallSize); }
+
+.siemTiles .sapMGT { margin-right: 0.5rem; margin-bottom: 0.5rem; }
+.siemFilterBar > .sapMVBox { margin-bottom: 0.5rem; }
+
+.siemHelpText { max-width: 60rem; line-height: 1.5; }
+.siemHelpText table { border-collapse: collapse; margin: 0.5rem 0; }
+.siemHelpText th, .siemHelpText td { border: 1px solid var(--sapList_BorderColor); padding: 0.25rem 0.75rem; text-align: left; }
+.siemHelpText kbd {
+    border: 1px solid var(--sapField_BorderColor); border-radius: 0.25rem; padding: 0 0.25rem;
+    font-family: var(--sapFontFamily); background: var(--sapField_Background);
+}

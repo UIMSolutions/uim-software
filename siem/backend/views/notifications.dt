@@ -1,0 +1,25 @@
+//- htmx fragment of the notification dropdown (top bar), polled every 60 s. Also replaces the bell badge
+//- out of band. Expects page (WebPage), v (NotificationsView).
+- import std.conv : to;
+- if (v.total > 0)
+  span#siem-notif-badge.badge.bg-red.text-white.badge-pill.siem-badge(hx-swap-oob="true", aria-label=page.t("ui.notificationsCount", v.total.to!string)) #{v.total > 99 ? "99+" : v.total.to!string}
+- else
+  span#siem-notif-badge(hx-swap-oob="true")
+- if (v.items.length == 0)
+  .card-body.text-center.text-secondary
+    i.ti.ti-bell-check.d-block.mb-2(style="font-size: 2rem")
+    | #{page.t("ui.noNotifications")}
+- else
+  .list-group.list-group-flush.list-group-hoverable
+    - foreach (a; v.items)
+      a.list-group-item.list-group-item-action(href=a.href)
+        .row.align-items-center
+          .col-auto
+            span(class="avatar avatar-sm text-white bg-" ~ a.color)
+              i(class="ti ti-" ~ a.icon)
+          .col.text-truncate
+            .text-body #{a.label}
+          .col-auto
+            span(class="badge bg-" ~ a.color ~ "-lt") #{a.count}
+  .card-footer.text-center
+    a(href="/ui/") #{page.t("ui.backToOverview")}

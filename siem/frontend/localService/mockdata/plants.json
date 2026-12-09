@@ -1,0 +1,52 @@
+{
+ "resources": [
+  {
+   "country": "DE",
+   "purchasingOrg": "P100",
+   "id": "PL-1900",
+   "modifiedBy": "seed",
+   "modifiedAt": "2026-12-09T08:03:13Z",
+   "createdBy": "seed",
+   "createdAt": "2026-12-09T08:03:13Z",
+   "name": "Bremen site (closed)",
+   "companyCode": "1000",
+   "city": "Bremen",
+   "description": "",
+   "plantCode": "1900",
+   "tenantId": "default",
+   "status": "inactive"
+  },
+  {
+   "country": "DE",
+   "purchasingOrg": "P100",
+   "id": "PL-1100",
+   "modifiedBy": "seed",
+   "modifiedAt": "2026-12-09T08:03:13Z",
+   "createdBy": "seed",
+   "createdAt": "2026-12-09T08:03:13Z",
+   "name": "Munich plant",
+   "companyCode": "1000",
+   "city": "Munich",
+   "description": "Assembly and coating.",
+   "plantCode": "1100",
+   "tenantId": "default",
+   "status": "active"
+  },
+  {
+   "country": "DE",
+   "purchasingOrg": "P100",
+   "id": "PL-1000",
+   "modifiedBy": "seed",
+   "modifiedAt": "2026-12-09T08:03:13Z",
+   "createdBy": "seed",
+   "createdAt": "2026-12-09T08:03:13Z",
+   "name": "Hamburg plant",
+   "companyCode": "1000",
+   "city": "Hamburg",
+   "description": "Main production plant with raw material and finished goods warehouse.",
+   "plantCode": "1000",
+   "tenantId": "default",
+   "status": "active"
+  }
+ ]
+}

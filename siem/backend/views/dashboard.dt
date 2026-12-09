@@ -1,0 +1,144 @@
+extends layout
+//- Overview (procurement and inventory monitor): exceptions, procurement figures, deliveries due, materials to
+//- reorder, KPI tiles per entity set. Expects page (WebPage), v (DashboardView).
+
+block actions
+  span.text-secondary.small
+    i.ti.ti-clock.me-1
+    | #{page.t("ui.asOf", v.generatedAt.length >= 16 ? v.generatedAt[0 .. 10] ~ " " ~ v.generatedAt[11 .. 16] : v.generatedAt)}
+
+block content
+  - import std.conv : to;
+  .row.row-deck.row-cards
+    - foreach (a; v.alerts)
+      .col-sm-6.col-lg-3
+        a.card.card-sm.card-link.text-reset.text-decoration-none(href=a.href)
+          .card-body
+            .row.align-items-center
+              .col-auto
+                span(class="avatar text-white bg-" ~ a.color)
+                  i(class="ti ti-" ~ a.icon)
+              .col
+                .h2.mb-0 #{a.count}
+                .text-secondary #{a.label}
+
+    .col-lg-4
+      .card
+        .card-header
+          h3.card-title
+            i.ti.ti-chart-bar.me-2
+            | #{page.t("dashboard.procurement")}
+        .card-body
+          .d-flex.mb-2
+            div #{page.t("dashboard.onTimeDelivery")}
+            .ms-auto.fw-bold #{v.onTimeDelivery}%
+          .progress.progress-sm.mb-3
+            .progress-bar(class=v.onTimeDelivery >= 95 ? "bg-green" : (v.onTimeDelivery >= 80 ? "bg-yellow" : "bg-red"), style="width: #{v.onTimeDelivery}%", role="progressbar", aria-valuenow=v.onTimeDelivery, aria-valuemin="0", aria-valuemax="100", aria-label=page.t("dashboard.onTimeDelivery"))
+          .datagrid
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.openOrders")}
+              .datagrid-content #{v.openOrders}
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.openOrderValue")}
+              .datagrid-content #{v.openOrderValue}
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.requisitionsOpen")}
+              .datagrid-content #{v.requisitionsOpen}
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.receiptsToday")}
+              .datagrid-content #{v.receiptsToday}
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.returnsToday")}
+              .datagrid-content #{v.returnsToday}
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.stockItems")}
+              .datagrid-content #{v.stockItems}
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.stockValue")}
+              .datagrid-content #{v.stockValue}
+
+    .col-lg-8
+      .card
+        .card-header
+          h3.card-title
+            i.ti.ti-truck.me-2
+            | #{page.t("dashboard.deliveriesDue")}
+          .card-actions
+            a.btn.btn-sm(href="/ui/purchase-orders") #{page.t("dashboard.allOrders")}
+        - if (v.deliveries.length == 0)
+          .card-body.text-secondary #{page.t("dashboard.noDeliveries")}
+        - else
+          .table-responsive
+            table.table.table-vcenter.card-table
+              thead
+                tr
+                  th #{page.field("orderNumber")}
+                  th #{page.field("vendorId")}
+                  th #{page.field("materialId")}
+                  th #{page.field("deliveryDate")}
+                  th #{page.field("status")}
+                  th #{page.field("receivedQuantity")}
+              tbody
+                - foreach (d; v.deliveries)
+                  tr
+                    td
+                      a(href=d.href) #{d.number}
+                    td #{d.vendor}
+                    td #{d.material}
+                    td.text-nowrap
+                      | #{d.date}
+                      - if (d.overdue)
+                        div
+                          span.badge.bg-red-lt
+                            i.ti.ti-calendar-due.me-1
+                            | #{page.t("dashboard.overdue")}
+                    td
+                      span(class="badge bg-" ~ d.statusColor ~ "-lt") #{d.status}
+                    td(style="min-width: 9rem")
+                      .small.mb-1 #{d.quantity}
+                      .progress.progress-sm
+                        .progress-bar(style="width: #{d.receivedPercent}%", role="progressbar", aria-label=page.field("receivedQuantity"))
+
+    - if (v.reorder.length)
+      .col-12
+        .card
+          .card-header
+            h3.card-title
+              i.ti.ti-alert-triangle.me-2.text-red
+              | #{page.t("dashboard.reorder")}
+          .table-responsive
+            table.table.table-vcenter.card-table
+              thead
+                tr
+                  th #{page.entityOne("materials")}
+                  th #{page.field("unrestrictedQuantity")}
+                  th #{page.field("reorderPoint")}
+                  th #{page.t("dashboard.openOrderQuantity")}
+              tbody
+                - foreach (r; v.reorder)
+                  tr
+                    td
+                      a(href=r.href) #{r.number}
+                      .small.text-secondary #{r.name}
+                    td.text-red.fw-bold #{r.stock}
+                    td #{r.reorderPoint}
+                    td #{r.openOrders}
+
+    .col-12
+      .row.row-cards
+        - foreach (t; v.tiles)
+          .col-sm-6.col-lg-4.col-xl-3
+            a.card.card-link.text-reset.text-decoration-none(href=t.href)
+              .card-body
+                .d-flex.align-items-center.mb-2
+                  span.avatar.avatar-sm.bg-primary-lt.me-2
+                    i(class="ti ti-" ~ t.icon)
+                  .fw-bold #{t.label}
+                  .ms-auto.h2.mb-0 #{t.total}
+                - if (t.total > 0)
+                  .progress.progress-separated.mb-2
+                    - foreach (s; t.byStatus)
+                      .progress-bar(class="bg-" ~ s.color, style="width: #{100.0 * s.count / t.total}%", role="progressbar", aria-label=s.label)
+                .d-flex.flex-wrap.gap-1
+                  - foreach (s; t.byStatus)
+                    span(class="badge bg-" ~ s.color ~ "-lt") #{s.label} #{s.count}

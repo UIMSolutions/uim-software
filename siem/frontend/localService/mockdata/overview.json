@@ -1,0 +1,96 @@
+{
+ "reorder": [
+  {
+   "reorderPoint": 2000,
+   "id": "MAT-STEEL",
+   "name": "Steel sheet 2 siem",
+   "openOrderQuantity": 0,
+   "unrestrictedQuantity": 1450,
+   "materialNumber": "RM-1000",
+   "safetyStock": 500,
+   "unit": "KG"
+  },
+  {
+   "reorderPoint": 20,
+   "id": "MAT-MOTOR",
+   "name": "Electric motor 1.5 kW",
+   "openOrderQuantity": 6,
+   "unrestrictedQuantity": 4,
+   "materialNumber": "TG-2000",
+   "safetyStock": 5,
+   "unit": "EA"
+  }
+ ],
+ "performance": {
+  "onTimeDelivery": 75,
+  "stockValue": [
+   {
+    "currency": "EUR",
+    "value": 7004.5
+   }
+  ],
+  "receiptsToday": 0,
+  "returnsToday": 0,
+  "stockItems": 6,
+  "requisitionsOpen": 3,
+  "openOrderValue": [
+   {
+    "currency": "EUR",
+    "value": 7946
+   }
+  ],
+  "openOrders": 4
+ },
+ "deliveries": [
+  {
+   "status": "partiallyReceived",
+   "receivedPercent": 40,
+   "id": "PO-4502",
+   "orderNumber": "4500000102",
+   "quantity": 10,
+   "materialId": "MAT-MOTOR",
+   "receivedQuantity": 4,
+   "vendorId": "VEN-ELMO",
+   "unit": "EA",
+   "deliveryDate": "2026-12-01",
+   "overdue": true
+  },
+  {
+   "status": "released",
+   "receivedPercent": 0,
+   "id": "PO-4504",
+   "orderNumber": "4500000104",
+   "quantity": 80,
+   "materialId": "MAT-PAINT",
+   "receivedQuantity": 0,
+   "vendorId": "VEN-COAT",
+   "unit": "KG",
+   "deliveryDate": "2026-12-05",
+   "overdue": true
+  },
+  {
+   "status": "released",
+   "receivedPercent": 0,
+   "id": "PO-4503",
+   "orderNumber": "4500000103",
+   "quantity": 10000,
+   "materialId": "MAT-BOLT",
+   "receivedQuantity": 0,
+   "vendorId": "VEN-FAST",
+   "unit": "PC",
+   "deliveryDate": "2026-12-18",
+   "overdue": false
+  }
+ ],
+ "alerts": {
+  "belowReorderPoint": 2,
+  "stockInQualityInspection": 1,
+  "blockedVendors": 1,
+  "overdueDeliveries": 2,
+  "requisitionsToConvert": 1,
+  "ordersToRelease": 1,
+  "requisitionsToRelease": 2,
+  "expiredInfoRecords": 1,
+  "blockedStock": 1
+ }
+}

@@ -1,0 +1,50 @@
+extends layout
+//- User settings: language and color theme. Sidebar layout is kept in the browser (siem.js).
+//- Expects page (WebPage), v (SettingsView).
+
+block content
+  .row.row-cards
+    .col-lg-8
+      form.card(method="post", action="/ui/settings")
+        input(type="hidden", name="_csrf", value=page.csrf)
+        .card-header
+          h3.card-title
+            i.ti.ti-settings.me-2
+            | #{page.t("ui.settings")}
+        .card-body
+          .mb-4
+            label.form-label(for="s-language") #{page.t("ui.language")}
+            select#s-language.form-select(name="language")
+              option(value="", selected=v.language == "") #{page.t("ui.browserLanguage")}
+              option(value="en", selected=v.language == "en", lang="en") English
+              option(value="de", selected=v.language == "de", lang="de") Deutsch
+            .form-hint #{page.t("ui.languageHint")}
+          .mb-2
+            .form-label #{page.t("ui.theme")}
+            .form-selectgroup
+              - foreach (t; [["light", "sun"], ["dark", "moon"], ["auto", "device-desktop"]])
+                label.form-selectgroup-item
+                  input.form-selectgroup-input(type="radio", name="theme", value=t[0], checked=v.theme == t[0])
+                  span.form-selectgroup-label
+                    i(class="ti ti-" ~ t[1] ~ " me-2")
+                    | #{page.t("ui.theme." ~ t[0])}
+        .card-footer.text-end
+          a.btn.btn-link(href="/ui/") #{page.t("ui.cancel")}
+          button.btn.btn-primary(type="submit")
+            i.ti.ti-device-floppy.me-2
+            | #{page.t("ui.save")}
+    .col-lg-4
+      .card
+        .card-header
+          h3.card-title
+            i.ti.ti-layout-sidebar.me-2
+            | #{page.t("ui.layout")}
+        .card-body
+          p.text-secondary.small #{page.t("ui.layoutHint")}
+          .btn-list
+            button.btn(type="button", data-siem-toggle="left")
+              i.ti.ti-layout-sidebar-left-collapse.me-2
+              | #{page.t("ui.toggleNavigation")}
+            button.btn(type="button", data-siem-toggle="right")
+              i.ti.ti-layout-sidebar-right.me-2
+              | #{page.t("ui.helpPanel")}
