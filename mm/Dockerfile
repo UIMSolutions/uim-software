@@ -1,4 +1,4 @@
-# Manufacturing Execution System - backend (D / vibe.d) serving the Fiori 3 frontend and the /ui web UI.
+# Materials Management - backend (D / vibe.d) serving the Fiori 3 frontend and the /ui web UI.
 # Build from the project root:  docker build -t uim-platform/mm .
 FROM alpine:3.20 AS build
 RUN apk add --no-cache ldc dub gcc musl-dev openssl-dev zlib-dev

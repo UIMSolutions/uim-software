@@ -33,11 +33,10 @@
   "seed": {
     "demoData": true
   },
-  "operations": {
-    "underdeliveryTolerance": 0,
-    "overconfirmationTolerance": 10,
-    "autoCreateOperations": true,
-    "createOutputBatch": true,
-    "autoNonconformance": true
+  "procurement": {
+    "overdeliveryTolerance": 10,
+    "requireReleasedRequisition": true,
+    "requireInfoRecord": false,
+    "closeRequisitionWithOrder": true
   }
 }

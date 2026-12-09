@@ -1,20 +1,17 @@
-# Manufacturing Execution System (MM) Service
+# Materials Management (MM) Service
 
 <!-- markdownlint-disable MD013 MD033 MD060 -->
 
-A cloud-native manufacturing execution service modelled on the main process areas of a shop floor MM:
+A cloud-native materials management service for procurement and inventory:
 
-- master data: work centers (with shift capacity and ideal rate) and materials (with shelf life and scrap allowance)
-- production orders with release, execution, hold, completion and closing
-- operations (routing steps) dispatched to work centers
-- production confirmations of yield and scrap, with roll-up to the order
-- material consumption from batches, and output batches created at completion
-- batch genealogy (where-from and where-used)
-- quality inspections with results, tolerance checks and usage decisions
-- nonconformances with disposition
-- downtime events and OEE (availability × performance × quality) per work center and day
+- organization and master data: plants, storage locations, materials (with reorder point and safety stock), vendors
+- purchasing info records with agreed net price, lead time and minimum order quantity per vendor and material
+- purchase requisitions with release and conversion into purchase orders
+- purchase orders with release, receipt tracking and closing
+- goods receipts and returns to vendor, posted into unrestricted, quality-inspection or blocked stock, with reversal
+- stock per material and storage location, reorder monitoring and stock value
 
-Production supervisors can see at any time which orders can be completed and what stands in the way.
+Buyers and warehouse clerks see at any time which deliveries are overdue, which materials must be reordered and which documents wait for a decision.
 
 | Part | Technology | Folder |
 |------|------------|--------|
@@ -24,7 +21,7 @@ Production supervisors can see at any time which orders can be completed and wha
 | Entry point on SAP BTP | SAP approuter with XSUAA | [`approuter/`](approuter/) |
 | Deployment | Multi-target application, container image, Kubernetes | [`mta.yaml`](mta.yaml), [`Dockerfile`](Dockerfile), [`k8s/`](k8s/) |
 
-Related documents: [uml.md](uml.md) (diagrams) · [nafv4.md](nafv4.md) (NATO Architecture Framework v4 views).
+Related documents: [uml.md](uml.md) (diagrams) · [nafv4.md](nafv4.md) (NATO Architecture Framework v4 views) · [user guide](backend/docs/user-guide.md) · [administration guide](backend/docs/administration.md).
 
 ---
 
@@ -32,17 +29,15 @@ Related documents: [uml.md](uml.md) (diagrams) · [nafv4.md](nafv4.md) (NATO Arc
 
 | Area | What you get |
 |------|--------------|
-| **Business objects** | Work centers, materials, production orders, operations, production confirmations, material consumptions, batches, quality inspections, nonconformances, downtime events |
-| **Fiori 3 UI** | <ul><li>Shell bar with notifications (overdue orders, orders on hold, inspections to decide, open nonconformances, batches on hold, open downtimes, unavailable work centers) and user menu</li><li>Launchpad (shop floor monitor): attention strips; orders due with completion readiness; KPI tiles for today's OEE, confirmations, first pass yield and orders in process; tiles grouped as *Master Data*, *Execution* and *Quality*</li><li>List reports: search, status filter, sorting, CSV export, deep links such as `#/operations?status=active`; quantities with unit, minutes and percentages formatted, scrap highlighted</li><li>Object pages: display, edit and create; quick actions (*Release*, *Start*, *Hold*, *Resume*, *Complete*, *Close*, *Record Result*, *Accept*, *Reject*, *Review*, *Reverse*, *End Downtime*, *Block*, *Unblock*, ...) with a reason dialog where needed; completion gate panel; genealogy panel for batches; related objects; value help for references; date-time pickers; field-level validation messages</li><li>Help, sign-in, password change and user administration views</li><li>Responsive phone layout, SAP Quartz Light / Dark and High Contrast themes</li></ul> |
-| **Production processes** | Status changes trigger system postings: <ul><li>**Release** (order → *released*): a default operation `0010` is created on the order's work center if the order has none.</li><li>**Operation start**: the order moves to *inProcess* and gets its actual start.</li><li>**Confirmation**: yield and scrap roll up to the operation and the order. The order's confirmed quantity is the yield of its last operation; scrap is summed over all operations. A final confirmation completes the operation.</li><li>**Consumption**: the quantity is taken from the batch; a batch at zero becomes *consumed*. Reversals give it back.</li><li>**Completion**: an output batch is created on *qualityHold* with the order number as batch number and an expiry date from the material's shelf life.</li><li>**Rejected inspection**: the batch is blocked and a major nonconformance is opened.</li><li>**Downtime end**: the duration in minutes is derived from start and end.</li></ul> |
-| **Completion gate** | An order can be completed only when: <ul><li>it has operations and all of them are completed or cancelled;</li><li>yield is confirmed, and at least the planned quantity minus the under-delivery tolerance;</li><li>no inspection is waiting for a usage decision;</li><li>no major or critical nonconformance is open.</li></ul> Partial delivery within the tolerance, scrap above the material's allowance, rejected inspections, open minor nonconformances and a missing final inspection are reported as warnings. The object page and the launchpad show the gate result, blockers and warnings. |
-| **OEE** | Per work center and day: planned minutes from shifts × hours, downtime from downtime events, ideal rate from the work center, yield and scrap from posted confirmations. Availability, performance, quality and OEE are returned per work center and in total. |
-| **Batch genealogy** | Where-from (which input batches went into an output batch, through consumptions of its order) and where-used (which orders consumed a batch and which output batches came out), across several levels. |
-| **Business rules** | <ul><li>State machines: orders *created → released → inProcess ⇄ onHold → completed → closed*; operations *queued → active ⇄ onHold → completed*; inspections *planned → inInspection → recorded → accepted / rejected*; nonconformances *open → underReview → dispositioned → closed*; confirmations and consumptions *posted → reversed*; downtimes *open → closed*. Terminal states cannot be reopened.</li><li>Sealed objects (closed orders, completed operations, reversed postings, decided inspections) cannot be changed, and derived values are not recomputed.</li><li>Supervisor decisions need the *Approve* scope (separation of duties): releasing and closing orders, usage decisions, batch release, dispositions and reversals.</li><li>Unique keys per tenant: work center code, material number, order number; operation number per order; batch number per material.</li><li>Blocked or discontinued materials cannot be released. Operations start only on a released order and an active work center. Confirmations need an active operation and stay within the over-confirmation tolerance. Consumptions need a released, unexpired batch with enough quantity, and an order cannot consume its own output.</li><li>Referential integrity within a tenant.</li><li>Derived values: unit of measure from the material, work center from the operation, material of an inspection, within-tolerance flag, downtime duration. Automatic stamps record who released, posted, decided or dispositioned something and when.</li></ul> |
-| **Integrations** | Domain events fire on real status transitions: confirmation → `s4-production-confirmation`, consumption → `s4-goods-issue`, completion → `s4-goods-receipt`, rejected inspection → `s4-quality-notification`. The default gateway logs each trigger; plug in an HTTP client for SAP S/4HANA. |
+| **Business objects** | Plants, storage locations, materials, vendors, purchasing info records, purchase requisitions, purchase orders, goods receipts, stock items |
+| **Fiori 3 shell** | <ul><li>**Central search** in the shell bar over all objects the user may display, with suggestions while typing and a grouped result page (`#/search/<text>`)</li><li>**Notifications** (bell with counter, refreshed every minute): overdue deliveries, materials below reorder point, orders and requisitions to release, requisitions to order, stock in quality inspection or blocked, expired info records</li><li>**User menu**: name and roles, direct **language switch EN / DE**, *My Profile* (display name, e-mail, language; roles and authorizations read-only), *Settings* (language, theme), *Change Password*, *Users and Roles* (administrators), *Help*, *Sign Out*</li></ul> |
+| **Fiori 3 pages** | <ul><li>Launchpad (procurement and inventory monitor): attention strips; KPI tiles for on-time delivery, open purchase orders and their value, today's goods receipts and returns, stock value; deliveries due with receipt progress; materials below reorder point; tiles grouped as *Master Data*, *Procurement* and *Inventory*</li><li>List reports: search, status filter, sorting, CSV export, deep links such as `#/purchase-orders?status=created`; quantities with unit, amounts with currency</li><li>Object pages: display, edit and create; quick actions (*Release*, *Create Purchase Order*, *Post Goods Receipt*, *Reset*, *Close*, *Cancel*, *Reverse*, *Block*, *Unblock*, *Archive*, *Expire*, ...) with a reason dialog where needed; stock overview per storage location for materials; delivery progress for purchase orders; related objects; value help for references</li><li>Sign-in, help (18 topics, context-sensitive), password change and user administration</li><li>Responsive phone layout, SAP Quartz Light / Dark and High Contrast themes</li></ul> |
+| **Procurement processes** | <ul><li>**Requisition → order**: a released requisition is converted with one action (`POST purchase-requisitions/{id}/convert`). The vendor comes from the request, the desired vendor or the only valid info record; price, currency, purchasing organization and delivery date are proposed from the info record and the plant; the net value is calculated. The requisition becomes *converted*; cancelling the order releases it again.</li><li>**Goods receipt**: posts into a storage location of the order's plant and a stock type; material, plant and unit come from the order. The order's received quantity and status (*partiallyReceived*, *received*) follow automatically, the stock item is created or updated. Deliveries may exceed the order only within the over-delivery tolerance.</li><li>**Return to vendor** takes stock back out and reduces the received quantity; **reversal** (with reason) undoes a posting as long as the stock is still there.</li><li>**Closing** an order closes its requisition.</li></ul> |
+| **Business rules** | <ul><li>State machines: requisitions *open → released → converted → closed* (cancel before ordering); orders *created → released → partiallyReceived → received → closed* (cancel before the first receipt, reset to created before receipt); goods receipts *posted → reversed*. Terminal states are sealed; postings cannot be changed, only reversed.</li><li>Purchasing decisions need the *Approve* scope (separation of duties): releasing requisitions and orders, closing orders, reversing goods receipts, blocking and archiving vendors.</li><li>Unique keys per tenant: plant code, storage location code per plant, material number, vendor number, requisition, order and document numbers; one stock item per material and storage location.</li><li>Blocked or discontinued materials, blocked vendors, inactive plants and blocked storage locations take no new documents; optionally a valid info record is required for ordering.</li><li>Field rules: positive quantities and prices, safety stock ≤ reorder point, posting date ≥ document date, reversal reason required; stock may not become negative.</li><li>Referential integrity within a tenant; automatic stamps record who released or posted and when.</li></ul> |
+| **Integrations** | Domain events fire on real status transitions: goods receipt → `erp-material-document`, reversal → `erp-material-document-reversal`, order release → `vendor-order-transmission`. The default gateway logs each trigger; plug in an HTTP client for SAP S/4HANA or a supplier network. |
 | **Sign-in and JWT** | Local sign-in issues HS256 JWTs. XSUAA tokens (RS256) are verified on SAP BTP. Tokens refresh automatically and are revoked on logout or refresh. A deactivated or locked user loses access immediately. |
-| **Identity and access management** | <ul><li>Users, roles (Viewer, Production Operator, Production Supervisor, Administrator) and scopes</li><li>PBKDF2-SHA256 password hashing and a password policy</li><li>Lockout after failed sign-ins; unlock and reset</li><li>A security audit log</li><li>Guards against self-lockout and against removing the last administrator</li></ul> |
-| **Help** | Bilingual in-app help with 23 topics: getting started, sign-in, launchpad, list report and object page, one topic per business object, lifecycle rules, completion gate, genealogy, OEE, identity management, roles, settings and API. Every page has a context help button that opens its own topic. The web UI has its own help page. OpenAPI 3 reference. |
+| **Identity and access management** | <ul><li>Users, roles (Viewer, Warehouse Clerk, Buyer, Purchasing Manager, Administrator) and scopes</li><li>Own profile (`/api/v1/auth/profile`): display name, e-mail and language</li><li>PBKDF2-SHA256 password hashing and a password policy</li><li>Lockout after failed sign-ins; unlock and reset</li><li>A security audit log</li><li>Guards against self-lockout and against removing the last administrator</li></ul> |
+| **Help** | Bilingual in-app help: getting started, sign-in, launchpad, search, notifications, list report and object page, master data, requisitions, purchase orders, approvals, goods receipts, stock, roles, identity management, profile and language, settings and API. Every page has a context help button that opens its own topic. The web UI has its own help page. OpenAPI 3 reference. |
 | **i18n** | English and German throughout: Fiori texts, web UI texts, number and date formats, help, and backend error messages (chosen by `Accept-Language`, `?lang=` or the user's language setting). |
 | **Storage** | `memory`, `file`, `postgres` (database) or `mongodb`, all behind one storage port. Database stores add a write-through cache. |
 | **Operations** | Health and metrics endpoints, a CLI (`--check-config`, `--hash-password`), configuration precedence ending in `VCAP_SERVICES`, container image and Kubernetes manifests. |
@@ -59,7 +54,7 @@ Prerequisites: `dmd` or `ldc2`, and `dub`. Optional extras:
 
 ```bash
 cd backend
-MM_ADMIN_PASSWORD='Admin12345x' MM_DEMO_PASSWORD='Demo12345xy' dub run
+MM_ADMIN_PASSWORD='Admin12345x' MM_DEMO_PASSWORD='Demo12345xy' dub run --compiler=ldc2
 ```
 
 Open <http://localhost:8150> for the Fiori app, or <http://localhost:8150/ui/> for the server-side web UI.
@@ -67,19 +62,19 @@ Open <http://localhost:8150> for the Fiori app, or <http://localhost:8150/ui/> f
 | User | Password | Role |
 |------|----------|------|
 | `admin` | value of `MM_ADMIN_PASSWORD` | Administrator |
-| `operator`, `supervisor`, `viewer` | value of `MM_DEMO_PASSWORD` | Production Operator, Production Supervisor, Viewer |
+| `clerk`, `buyer`, `manager`, `viewer` | value of `MM_DEMO_PASSWORD` | Warehouse Clerk, Buyer, Purchasing Manager, Viewer |
 
 - If you leave out `MM_ADMIN_PASSWORD`, the service generates a random admin password and logs it once at the first start.
 - Demo users are created only when `MM_DEMO_PASSWORD` is set.
 - Demo business data is loaded from `backend/data/seed/demo.json` into empty stores:
-  - It holds 45 records across all ten sets: a pump plant with an assembly line, a CNC machining center, a paint shop (in maintenance), a test bench and a packaging station, making the centrifugal pump CP-50 and its machined housing.
-  - Order `1000100` (housings) is completed; its output batch `BAT-H100` traces back to the cast blank batch `C-2611-01`. Order `1000101` (pumps) is in process and blocked by the completion gate: three operations are open, nothing is confirmed and an inspection waits for its usage decision. Order `1000103` is on hold; `1000104` waits for release.
+  - 46 records: 3 plants, 5 storage locations, 7 materials, 5 vendors, 5 info records, 5 requisitions, 6 purchase orders, 4 goods receipts and 6 stock items.
+  - Two orders are overdue (one partially received), steel sheet and electric motors are below their reorder point, requisition `10001001` is released and ready to be ordered (net value 8,950 EUR), one order waits for release, one stock item is in quality inspection and one vendor is blocked.
   - Set `MM_SEED_DEMO=false` to switch seeding off.
 
-[`examples/seed-data.sh`](examples/seed-data.sh) walks through a complete flow over the REST API: work center and material → order → release (default operation) → start → final confirmation → completion (output batch) → readiness.
+[`examples/seed-data.sh`](examples/seed-data.sh) walks through a complete flow over the REST API: plant, storage location, material, vendor and info record → requisition → release → conversion into a purchase order → release → goods receipt → stock.
 
 ```bash
-BASE_URL=http://localhost:8150 USER_NAME=supervisor PASSWORD='Demo12345xy' examples/seed-data.sh
+BASE_URL=http://localhost:8150 USER_NAME=manager PASSWORD='Demo12345xy' examples/seed-data.sh
 ```
 
 ### Frontend only (UI5 tooling)
@@ -110,18 +105,18 @@ The backend follows **hexagonal / clean architecture**. Dependencies point inwar
 
 ```text
 backend/
-├── config/default.json   defaults (port, storage, auth, operations)
+├── config/default.json   defaults (port, storage, auth, procurement)
 ├── data/i18n/            backend messages and web UI texts (en, de), compiled in
-├── data/seed/demo.json   demo pump plant
+├── data/seed/demo.json   demo procurement and stock data
 ├── views/                Diet templates of the web UI (tabler.io, htmx)
 ├── tests/                use-case tests, test runner, HTTP smoke test
 └── source/uim/platform/mm/
     ├── domain/           entities (with field annotations), types, enumerations, exceptions,
-    │                     services (status policy, validator, completion gate, production ledger,
-    │                     genealogy, lifecycle stamps)
+    │                     services (status policy, validator, inventory ledger, lifecycle stamps)
     ├── ports/            repositories, storages, services (token, hasher, audit, clock, ids), usecases,
     │                     messaging (domain events), gateways (integrations)
-    ├── application/      usecases (generic CRUD, production operations, authentication, IAM, overview),
+    ├── application/      usecases (generic CRUD, procurement operations, global search, authentication
+    │                     and profile, IAM, overview and notifications),
     │                     services (authorization, references, password policy), dtos (JSON codec, metadata)
     ├── persistence/      storages (memory, file, postgres, mongodb, cache), repositories, mappers, records
     ├── infrastructure/   configuration (config, i18n, clock, ids, seed), security (JWT, PBKDF2, audit),
@@ -133,7 +128,7 @@ backend/
 
 Key design decisions:
 
-- **One source of truth for each entity.** Entities are plain structs with annotations such as `@Required`, `@Column`, `@Ref("work-centers")`, `@Range`, `@DateValue`, `@LongText` and `@System`. Compile-time reflection derives the following from them:
+- **One source of truth for each entity.** Entities are plain structs with annotations such as `@Required`, `@Column`, `@Ref("materials")`, `@Range`, `@DateValue`, `@LongText` and `@System`. Compile-time reflection derives the following from them:
   - validation
   - the JSON codec (HTTP and persistence)
   - `/api/v1/mm/$metadata`
@@ -142,18 +137,19 @@ Key design decisions:
   - the MongoDB indexes
 
   Adding a field is a one-line change.
-- **One generic use case and controller** (`ManageEntitiesUseCase!T`, `EntityController!T`) serve all ten entity sets. They enforce the following in a single place, in this order:
+- **One generic use case and controller** (`ManageEntitiesUseCase!T`, `EntityController!T`) serve all nine entity sets. They enforce the following in a single place, in this order:
   - authorization and tenant isolation
   - lifecycle rules (allowed transitions, sealed objects, Approve scope)
   - derivations (skipped for sealed objects)
   - validation and references
   - automatic stamps and cross-aggregate rules
 
-  Cross-aggregate rules and derivations plug in through `addRule` and `addDerivation`: the completion gate, material blocking, work center availability, the over-confirmation tolerance, batch availability, unique keys.
-- **Production logic lives in pure domain services.** `ProductionLedger` rolls up confirmations, checks over-confirmation and computes OEE. `Genealogy` walks where-from and where-used. `CompletionGate` evaluates an order. `ProductionOperationsUseCase` loads the data and calls them for three things:
-  - the rules and derivations
-  - the readiness, genealogy and performance endpoints and the launchpad
-  - the system postings, which run on domain events after a change is saved (default operation, order in process, roll-up, batch quantities, output batch, rejection handling)
+  Cross-aggregate rules and derivations plug in through `addRule` and `addDerivation`: unique keys, blocked materials and vendors, released orders, the over-delivery tolerance, info record defaults, stock availability.
+- **Inventory logic lives in pure domain services.** `InventoryLedger` derives received quantities and receipt states, stock deltas per movement and stock type, availability and open order quantities. `ProcurementOperationsUseCase` loads the data and uses it for three things:
+  - the rules and derivations (defaults from info records and plants, net value, unit and plant from the order)
+  - the conversion, stock and launchpad endpoints
+  - the system postings, which run on domain events after a change is saved (stock booking, order receipt status, requisition status on order cancellation and closing)
+- **One search over all entity sets.** `GlobalSearchUseCase` runs the entity use cases' search for every set the user may display and labels hits from the metadata (number · name).
 - **Storage is a document port** (`IDocumentStore`). Repositories map entities to JSON documents, so every storage technology stores the same records.
 - **Errors are business exceptions with i18n keys.** The HTTP pipeline maps them to status codes. It returns localized messages with field details in an OData-like error body.
 - **Two UIs on the same ports.** The Fiori app uses the REST API; the `/ui` web UI calls the same use cases in-process. Neither contains business rules.
@@ -190,13 +186,12 @@ Show the effective configuration with `./build/uim-mm-platform-service --check-c
 | `MM_TOKEN_TTL_MINUTES` | `60` | Access token lifetime |
 | `MM_PASSWORD_ITERATIONS` | `100000` | PBKDF2 iterations for new hashes |
 | `MM_ADMIN_USER` / `MM_ADMIN_PASSWORD` | `admin` / generated | Bootstrap administrator, created when there are no users yet |
-| `MM_DEMO_PASSWORD` | – | Creates the demo users `operator`, `supervisor` and `viewer` |
+| `MM_DEMO_PASSWORD` | – | Creates the demo users `clerk`, `buyer`, `manager` and `viewer` |
 | `MM_SEED_DEMO` | `true` | Load `data/seed/demo.json` into empty collections |
-| `MM_UNDERDELIVERY_TOLERANCE` | `0` | Accepted shortfall at completion, in percent (`operations.underdeliveryTolerance`) |
-| `MM_OVERCONFIRMATION_TOLERANCE` | `10` | Accepted yield above plan per operation, in percent (`operations.overconfirmationTolerance`) |
-| `MM_AUTO_OPERATIONS` | `true` | Create a default operation when an order without operations is released (`operations.autoCreateOperations`) |
-| `MM_OUTPUT_BATCH` | `true` | Create an output batch on quality hold at order completion (`operations.createOutputBatch`) |
-| `MM_AUTO_NONCONFORMANCE` | `true` | Block the batch and open a nonconformance when an inspection is rejected (`operations.autoNonconformance`) |
+| `MM_OVERDELIVERY_TOLERANCE` | `10` | Accepted receipt above the ordered quantity, in percent (`procurement.overdeliveryTolerance`) |
+| `MM_REQUIRE_RELEASED_REQUISITION` | `true` | Only released requisitions can be converted (`procurement.requireReleasedRequisition`) |
+| `MM_REQUIRE_INFO_RECORD` | `false` | A purchase order needs a valid info record for vendor and material (`procurement.requireInfoRecord`) |
+| `MM_CLOSE_REQUISITION_WITH_ORDER` | `true` | Closing an order closes its requisition (`procurement.closeRequisitionWithOrder`) |
 
 ---
 
@@ -207,7 +202,7 @@ Show the effective configuration with `./build/uim-mm-platform-service --check-c
 | `memory` | Development, tests, demos | Volatile |
 | `file` | Single node, simple durability | One JSON file per collection in `storage.path`; atomic rewrite (temp file, then rename) |
 | `postgres` | Production with a SQL database | One JSONB table `mm_documents (collection, id, tenant_id, doc)`, created automatically. Uses `psql`; credentials are passed as libpq environment variables, never on the command line |
-| `mongodb` | Production with documents | Native vibe.d MongoDB driver over a connection pool. One collection per entity (`mm_production_orders`, `mm_operations`, ...), `_id` = business key. Indexes on `tenantId` are derived from the entity list; `username` has a unique index |
+| `mongodb` | Production with documents | Native vibe.d MongoDB driver over a connection pool. One collection per entity (`mm_purchase_orders`, `mm_goods_receipts`, ...), `_id` = business key. Indexes on `tenantId` are derived from the entity list; `username` has a unique index |
 
 The database stores read each collection once and then serve reads from the cache. Keep `storage.cache=true` for a single instance and set it to `false` when you scale out. If the store is unreachable, `GET /api/v1/health` returns `503`.
 
@@ -235,9 +230,10 @@ The database stores read each collection once and then serve reads from the cach
 
 | Role | Scopes | Typical user | Role collection on BTP |
 |------|--------|--------------|------------------------|
-| Viewer | Display | Planning, controlling, management | `MM_Viewer` |
-| Production Operator | Display, Edit | Machine operators, line workers, quality inspectors | `MM_Operator` |
-| Production Supervisor | Display, Edit, Approve | Shift leaders, production and quality supervisors | `MM_Supervisor` |
+| Viewer | Display | Controlling, management, auditors | `MM_Viewer` |
+| Warehouse Clerk | Display, Edit | Goods receipt, stock keeping | `MM_WarehouseClerk` |
+| Buyer | Display, Edit | Operational purchasing | `MM_Buyer` |
+| Purchasing Manager | Display, Edit, Approve | Purchasing and warehouse leads | `MM_PurchasingManager` |
 | Administrator | Display, Edit, Approve, Admin | Platform administrators | `MM_Administrator` |
 
 ---
@@ -251,7 +247,8 @@ live search, sorting and paging, and vibe.d Diet templates from `backend/views/`
 | Page | Route |
 |---|---|
 | Sign in / sign out | `GET,POST /ui/login`, `POST /ui/logout` |
-| Dashboard (alerts, OEE per work center, KPI tiles, orders due with readiness) | `GET /ui/` |
+| Dashboard (alerts, procurement KPIs, deliveries due, materials to reorder) | `GET /ui/` |
+| Search, notifications, profile (with password change) and settings | `GET /ui/search`, `GET /ui/notifications`, `GET,POST /ui/profile`, `POST /ui/profile/password`, `GET,POST /ui/settings` |
 | Help | `GET /ui/help` |
 | List report per entity set (search, status filter, sort, pager) | `GET /ui/<entity-set>` |
 | Create | `GET,POST /ui/<entity-set>/new` |
@@ -282,49 +279,49 @@ The OpenAPI 3 description is at `/api/v1/openapi.json`. Send `Authorization: Bea
 | POST | `/api/v1/auth/login` | public |
 | POST | `/api/v1/auth/refresh`, `/api/v1/auth/logout`, `/api/v1/auth/password` | authenticated |
 | GET | `/api/v1/auth/me` | authenticated |
+| GET / PUT / PATCH | `/api/v1/auth/profile` (`displayName`, `email`, `language`; PATCH keeps omitted fields) | authenticated (local users) |
 | GET | `/api/v1/mm/$metadata`, `/api/v1/openapi.json` | public |
 | GET | `/api/v1/mm/overview` (alias `/api/v1/mm/summary`) | Display |
-| GET | `/api/v1/mm/production-orders/{id}/readiness` | Display |
-| GET | `/api/v1/mm/batches/{id}/genealogy` | Display |
-| GET | `/api/v1/mm/performance?day=YYYY-MM-DD` | Display |
+| GET | `/api/v1/mm/notifications` | Display |
+| GET | `/api/v1/mm/search?q=&top=` | Display (per entity set) |
+| GET | `/api/v1/mm/materials/{id}/stock` | Display |
+| POST | `/api/v1/mm/purchase-requisitions/{id}/convert` (optional body: `vendorId`, `netPrice`, `deliveryDate`, ...) | Edit |
 | GET | `/api/v1/mm/{set}?search=&status=&<field>=&orderby=<field> desc&$top=&$skip=` | Display |
 | GET | `/api/v1/mm/{set}/{id}` | Display |
 | POST | `/api/v1/mm/{set}` | Edit |
-| PUT / PATCH | `/api/v1/mm/{set}/{id}` | Edit (Approve for supervisor decisions; a user with Approve only may change the status) |
+| PUT / PATCH | `/api/v1/mm/{set}/{id}` | Edit (Approve for purchasing decisions) |
 | DELETE | `/api/v1/mm/{set}/{id}` | Edit |
 | GET / POST | `/api/v1/iam/users` | Admin |
 | GET / PUT / PATCH / DELETE | `/api/v1/iam/users/{id}` | Admin |
 | GET | `/api/v1/iam/roles`, `/api/v1/iam/audit`, `/api/v1/metrics` | Admin |
 
-`{set}` is one of `work-centers`, `materials`, `production-orders`, `operations`, `production-confirmations`, `material-consumptions`, `batches`, `quality-inspections`, `nonconformances`, `downtime-events`.
+`{set}` is one of `plants`, `storage-locations`, `materials`, `vendors`, `purchasing-info-records`, `purchase-requisitions`, `purchase-orders`, `goods-receipts`, `stock-items`.
 
-The readiness endpoint returns the gate result (here for the demo order `1000101`):
-
-```json
-{ "ready": false, "planned": 50, "confirmed": 0, "confirmedPercent": 0, "underdeliveryTolerance": 0,
-  "operations": 3, "openOperations": 3, "scrap": 1, "scrapPercent": 1.96, "scrapAllowance": 2,
-  "inspections": 1, "openInspections": 1, "rejectedInspections": 0, "finalInspection": false,
-  "openNonconformances": 0, "minorNonconformances": 1,
-  "blockers": ["gate.openOperations", "gate.notConfirmed", "gate.openInspections"],
-  "warnings": ["gate.minorNonconformances", "gate.noFinalInspection"] }
-```
-
-Errors use one shape. A rejected completion, for example:
+The search groups hits by entity set:
 
 ```json
-{ "error": { "code": "conflict", "status": 409, "messageKey": "error.completionGate",
-             "message": "Production order 1000101 cannot be completed yet: the completion gate is not passed.",
-             "details": [ { "field": "status", "messageKey": "gate.openOperations",
-                            "message": "3 operation(s) of the order are not completed yet." },
-                          { "field": "status", "messageKey": "gate.notConfirmed",
-                            "message": "No yield has been confirmed for the order yet." },
-                          { "field": "status", "messageKey": "gate.openInspections",
-                            "message": "1 inspection(s) of the order have no usage decision yet." } ] } }
+{ "query": "motor", "total": 7,
+  "groups": [ { "entitySet": "materials", "icon": "sap-icon://product", "total": 1,
+                "items": [ { "id": "MAT-MOTOR", "title": "TG-2000 · Electric motor 1.5 kW", "status": "active" } ] },
+              { "entitySet": "vendors", "icon": "sap-icon://supplier", "total": 1,
+                "items": [ { "id": "VEN-ELMO", "title": "100004 · ElektroMotoren AG", "status": "active" } ] } ] }
 ```
 
-The genealogy of the demo housing batch returns `whereFrom: [{ "batchId": "BAT-CAST1", "batchNumber": "C-2611-01", "materialId": "MAT-CAST", "quantity": 102, "level": 1, ... }]`. The performance endpoint returns `availability`, `performance`, `quality` and `oee` (in percent) with planned minutes, downtime, yield and scrap, per work center and in total.
+Notifications list the exceptions with counts, most severe first:
 
-> **Migration note:** this version replaces the earlier prototype API, which had an `X-Tenant-Id` header, string-typed fields, a `work-center-assignments` set and `/integrations/...` trigger stubs. The tenant now comes from the JWT (`zid` claim). Work centers are assigned through the order's and operation's `workCenterId`. Integrations run on status events instead of manual triggers.
+```json
+{ "total": 11, "items": [ { "key": "overdueDeliveries", "count": 2, "severity": "Error", "icon": "sap-icon://lateness",
+                            "entitySet": "purchase-orders", "status": "" }, ... ] }
+```
+
+Errors use one shape. A receipt above the over-delivery tolerance, for example:
+
+```json
+{ "error": { "code": "validation", "status": 400, "messageKey": "error.validation",
+             "message": "The data is not valid.",
+             "details": [ { "field": "quantity", "messageKey": "validation.overdelivery",
+                            "message": "The quantity exceeds the open order quantity plus the over-delivery tolerance (...)." } ] } }
+```
 
 ---
 
@@ -332,13 +329,13 @@ The genealogy of the demo housing batch returns `whereFrom: [{ "batchId": "BAT-C
 
 | Layer | Files |
 |-------|-------|
-| Fiori texts and help | `frontend/i18n/i18n.properties` (English), `i18n_en.properties`, `i18n_de.properties` (non-ASCII is `\u`-escaped; all three have the same 441 keys) |
+| Fiori texts and help | `frontend/i18n/i18n.properties` (English), `i18n_en.properties`, `i18n_de.properties` (non-ASCII is `\u`-escaped; all three have the same 399 keys) |
 | Web UI texts and help | `backend/data/i18n/ui.properties`, `ui_de.properties` |
 | Backend messages | `backend/data/i18n/messages.properties`, `messages_de.properties` |
 
 Backend files are embedded at compile time and parsed with `uim-framework:i18n`; the web UI catalog falls back to the message catalog and then to English.
 
-In the Fiori app, users choose the language and theme under **Settings** in the user menu (or on the sign-in page). The themes are SAP Quartz Light or Dark, and High Contrast Black or White. The language is also sent to the backend as `Accept-Language`. A user's stored language is empty by default, which means "use the browser language".
+In the Fiori app, users switch the language directly in the user menu (EN / DE; stored in the browser and in the profile) or under **Settings**, and on the sign-in page. The themes are SAP Quartz Light or Dark, and High Contrast Black or White. The language is also sent to the backend as `Accept-Language`. A user's stored language is empty by default, which means "use the browser language".
 
 ---
 
@@ -346,25 +343,26 @@ In the Fiori app, users choose the language and theme under **Settings** in the 
 
 ```bash
 cd backend
-dub test --config=defaultTest      # unit and use-case tests (25 modules)
+dub test --compiler=ldc2          # unit and use-case tests (23 modules)
 ./build/uim-mm-platform-service & # then, against a fresh start with demo data:
-BASE=http://localhost:8150 ADMIN_PW=... DEMO_PW=... tests/smoke.sh   # 58 HTTP checks
+BASE=http://localhost:8150 ADMIN_PW=... DEMO_PW=... tests/smoke.sh   # 55 HTTP checks
 ```
 
 The smoke test changes the demo data; restart the service (memory store) before running it again.
 
 The unit tests cover:
 
-- validation (operation numbers, quantities, tolerances, dates), the status state machines, sealed objects, the Approve scope, lifecycle stamps
-- the production ledger (roll-ups, over-confirmation, OEE), genealogy and the completion gate
-- the end-to-end processes: release with default operation, start, confirmation and roll-up, consumption, completion with output batch, rejection with nonconformance, downtime and OEE
-- the JSON codec and metadata
+- validation (quantities, prices, reorder point and safety stock, dates, reversal reason), the status state machines, sealed postings, the Approve scope, lifecycle stamps
+- the inventory ledger (receipt states, stock deltas, availability, open quantities)
+- the end-to-end processes: requisition release and conversion with info record defaults, order release, goods receipt and stock booking, over-delivery, return, reversal, order cancellation and closing
+- global search, profile changes, notifications and the seed consistency (alerts, conversion values)
+- the JSON codec and metadata (object labels)
 - the memory, file and cache stores, PostgreSQL URL parsing and quoting
 - JWT (HS256 vectors, `alg:none`, malformed tokens, expiry), PBKDF2 (RFC vectors)
 - configuration precedence, i18n
-- use cases: authorization, tenant isolation, references, unique keys, lockout, IAM guards, password change, seed consistency
+- use cases: authorization, tenant isolation, references, unique keys, lockout, IAM guards, password change
 
-Frontend QUnit tests are in `frontend/test/unit/`.
+Frontend QUnit tests are in `frontend/test/unit/` (formatter and attention catalog). `frontend/localService/` holds the metadata and mock data exported from the demo seed for `?mock=true`.
 
 ---
 
@@ -377,7 +375,7 @@ cf deploy mta_archives/uim-mm_1.0.0.mtar
 
 - The backend runs with the binary buildpack. Build it on a system compatible with `cflinuxfs4` (Ubuntu 22.04, OpenSSL 3).
 - The bound services `xsuaa` and `postgresql-db` (or a MongoDB service) are picked up from `VCAP_SERVICES`.
-- Assign the role collections `MM_Viewer`, `MM_Operator`, `MM_Supervisor` and `MM_Administrator` in the BTP cockpit.
+- Assign the role collections `MM_Viewer`, `MM_WarehouseClerk`, `MM_Buyer`, `MM_PurchasingManager` and `MM_Administrator` in the BTP cockpit.
 - To run the approuter locally:
   1. Fill `approuter/default-env.json` with the values from a service key. The file is git-ignored and never deployed.
   2. Run `npm install && npm run start:local` in `approuter/`.
@@ -387,4 +385,4 @@ cf deploy mta_archives/uim-mm_1.0.0.mtar
 
 ## Reference
 
-Based on the publicly documented capabilities of manufacturing execution systems (ISA-95 level 3 production, quality and performance management). This is an independent implementation and is not affiliated with SAP.
+Based on the publicly documented capabilities of materials management systems (procure-to-pay up to the goods receipt, inventory management). This is an independent implementation and is not affiliated with SAP.

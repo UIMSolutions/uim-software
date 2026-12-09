@@ -1,6 +1,6 @@
 // Metadata
 name "mm"
-description "Manufacturing Execution System service (work centers, production orders, operations, confirmations, downtimes, quality inspections, nonconformances, batch genealogy, OEE) with a Fiori 3 / OpenUI5 frontend"
+description "Materials Management service (plants, storage locations, materials, vendors, info records, purchase requisitions, purchase orders, goods receipts, stock) with a Fiori 3 / OpenUI5 frontend"
 authors "Ozan Nurettin Süel"
 copyright "Copyright © 2018-2026, Ozan Nurettin Süel"
 license "Apache-2.0"

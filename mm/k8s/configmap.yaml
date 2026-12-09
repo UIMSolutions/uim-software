@@ -17,11 +17,10 @@ data:
   MM_AUTH_MODE: "local"
   MM_TOKEN_TTL_MINUTES: "60"
   MM_SEED_DEMO: "false"
-  MM_UNDERDELIVERY_TOLERANCE: "0"
-  MM_OVERCONFIRMATION_TOLERANCE: "10"
-  MM_AUTO_OPERATIONS: "true"
-  MM_OUTPUT_BATCH: "true"
-  MM_AUTO_NONCONFORMANCE: "true"
+  MM_OVERDELIVERY_TOLERANCE: "10"
+  MM_REQUIRE_RELEASED_REQUISITION: "true"
+  MM_REQUIRE_INFO_RECORD: "false"
+  MM_CLOSE_REQUISITION_WITH_ORDER: "true"
 ---
 # Create the secret out of band, e.g.
 #   kubectl -n uim-platform create secret generic mm-secrets \

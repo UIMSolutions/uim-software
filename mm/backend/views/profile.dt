@@ -1,5 +1,6 @@
 extends layout
-//- Profile of the signed-in user: identity, roles, authorizations, change password (local users only).
+//- Profile of the signed-in user: identity, roles, authorizations; edit name / e-mail / language and change the
+//- password (local users only).
 //- Expects page (WebPage), v (ProfileView).
 
 block actions
@@ -52,6 +53,34 @@ block content
               | #{s}
     .col-lg-7
       - if (v.localUser)
+        form.card.mb-3(method="post", action="/ui/profile")
+          input(type="hidden", name="_csrf", value=page.csrf)
+          .card-header
+            h3.card-title
+              i.ti.ti-user-edit.me-2
+              | #{page.t("ui.editProfile")}
+          .card-body
+            - auto nameErr = v.fieldErrors.get("displayName", "");
+            .mb-3
+              label.form-label.required(for="pr-displayName") #{page.field("displayName")}
+              input.form-control#pr-displayName(type="text", name="displayName", value=v.displayName, autocomplete="name", required, class=nameErr.length ? "is-invalid" : "")
+              - if (nameErr.length)
+                .invalid-feedback #{nameErr}
+            - auto mailErr = v.fieldErrors.get("email", "");
+            .mb-3
+              label.form-label(for="pr-email") #{page.t("ui.email")}
+              input.form-control#pr-email(type="email", name="email", value=v.email, autocomplete="email", class=mailErr.length ? "is-invalid" : "")
+              - if (mailErr.length)
+                .invalid-feedback #{mailErr}
+            .mb-3
+              label.form-label(for="pr-language") #{page.t("ui.language")}
+              select.form-select#pr-language(name="language")
+                - foreach (l; [["", page.t("ui.browserLanguage")], ["en", "English"], ["de", "Deutsch"]])
+                  option(value=l[0], selected=v.language == l[0]) #{l[1]}
+          .card-footer.text-end
+            button.btn.btn-primary(type="submit")
+              i.ti.ti-device-floppy.me-2
+              | #{page.t("ui.save")}
         form.card(method="post", action="/ui/profile/password", autocomplete="off")
           input(type="hidden", name="_csrf", value=page.csrf)
           .card-header

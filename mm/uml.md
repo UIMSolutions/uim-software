@@ -1,4 +1,4 @@
-# Manufacturing Execution System Service - UML Diagrams
+# Materials Management Service - UML Diagrams
 
 <!-- markdownlint-disable MD013 MD033 MD040 MD060 -->
 
@@ -22,13 +22,13 @@ flowchart TB
         mappers["mappers · records"]
     end
     subgraph infrastructure["infrastructure"]
-        config["configuration<br/>AppConfig · OperationsConfig · MessageCatalogs (messages + ui) · SystemClock · ids · seed"]
+        config["configuration<br/>AppConfig · ProcurementConfig · MessageCatalogs (messages + ui) · SystemClock · ids · seed"]
         security["security<br/>JWT (HS256, RS256) · PBKDF2 · JwtTokenService · MemoryAuditLog"]
         misc["logging · monitoring (RequestMetrics) · clients (LoggingIntegrationGateway) · workers (InProcessEventBus, housekeeping)"]
         container["container (composition root: rules, derivations, event subscriptions)"]
     end
     subgraph application["application"]
-        usecases["usecases<br/>ManageEntitiesUseCase!T · ProductionOperationsUseCase<br/>AuthenticationUseCase · ManageUsersUseCase · OverviewUseCase"]
+        usecases["usecases<br/>ManageEntitiesUseCase!T · ProcurementOperationsUseCase · GlobalSearchUseCase<br/>AuthenticationUseCase (sign-in, profile) · ManageUsersUseCase · OverviewUseCase (overview, notifications)"]
         appsvc["services<br/>requireScope · ReferenceRegistry · checkPassword"]
         dtos["dtos<br/>entity_json codec · metadata · identity views"]
     end
@@ -38,7 +38,7 @@ flowchart TB
     end
     subgraph domain["domain"]
         entities["entities + annotations"]
-        dsvc["services<br/>validateEntity · StatusPolicy · CompletionGate · ProductionLedger · Genealogy · applyLifecycleStamps"]
+        dsvc["services<br/>validateEntity · StatusPolicy · InventoryLedger · applyLifecycleStamps"]
         types["types · enumerations · exceptions"]
     end
 
@@ -65,170 +65,118 @@ flowchart TB
 
 ## 2. Domain class diagram
 
-Every business entity mixes in `EntityKey` (`id`, `tenantId`) and `AuditTrail` (`createdBy`, `createdAt`, `modifiedBy`, `modifiedAt`). Fields marked `system` are set by derivations, postings or lifecycle stamps and are read-only in the UIs.
+Every entity mixes in `EntityKey` (`id`, `tenantId`) and `AuditTrail` (`createdBy/At`, `modifiedBy/At`) and declares `entitySet`, `collection` and `icon`. Annotations: `@Required`, `@Column`, `@System` (maintained by the service), `@Ref(set)`, `@Range`, `@Code(n)`, `@DateValue`, `@DateTimeValue`, `@LongText`.
 
 ```mermaid
 classDiagram
     direction LR
-    class WorkCenter {
-        +string workCenterCode «unique»
-        +string name
-        +string plant
-        +WorkCenterCategory category
-        +string costCenter
-        +double hoursPerShift = 8
-        +long shiftsPerDay = 1
-        +double idealRatePerHour
-        +string responsible
-        +WorkCenterStatus status
+    class Plant {
+        +plantCode : string «Required, Column»
+        +name : string
+        +companyCode, country, city, purchasingOrg
+        +status : PlantStatus
+    }
+    class StorageLocation {
+        +storageLocationCode : string «unique per plant»
+        +name : string
+        +plantId : Ref plants
+        +status : StorageLocationStatus
     }
     class Material {
-        +string materialNumber «unique»
-        +string name
-        +MaterialType materialType
-        +string materialGroup
-        +string baseUnit = "EA"
-        +bool batchManaged
-        +long shelfLifeDays
-        +double scrapAllowancePercent
-        +MaterialStatus status
+        +materialNumber : string «Required, Column»
+        +name : string
+        +materialType : MaterialType
+        +materialGroup, baseUnit, valuationClass
+        +standardPrice : double
+        +currency : string
+        +reorderPoint : double
+        +safetyStock : double
+        +status : MaterialStatus
     }
-    class ProductionOrder {
-        +string orderNumber «unique»
-        +string materialId
-        +string workCenterId
-        +double plannedQuantity
-        +string unit
-        +string plannedStart
-        +string plannedEnd
-        +Priority priority
-        +double confirmedQuantity «system»
-        +double scrapQuantity «system»
-        +string holdReason
-        +string actualStart «system»
-        +string actualEnd «system»
-        +string releasedBy «system»
-        +string outputBatchId «system»
-        +OrderStatus status
+    class Vendor {
+        +vendorNumber : string «Required, Column»
+        +name, email, phone, country, city
+        +currency, paymentTerms, incoterms
+        +status : VendorStatus
     }
-    class Operation {
-        +string productionOrderId
-        +string operationNumber «unique per order»
-        +string name
-        +string workCenterId
-        +double plannedQuantity
-        +double confirmedQuantity «system»
-        +double scrapQuantity «system»
-        +double setupMinutes
-        +double runMinutesPerUnit
-        +string startedAt «system»
-        +string completedAt «system»
-        +OperationStatus status
+    class PurchasingInfoRecord {
+        +materialId : Ref materials
+        +vendorId : Ref vendors
+        +plantId : Ref plants «optional»
+        +netPrice : double
+        +currency, orderUnit
+        +leadTimeDays : long
+        +minimumOrderQuantity : double
+        +validTo : date
+        +status : InfoRecordStatus
     }
-    class ProductionConfirmation {
-        +string operationId
-        +string productionOrderId «derived»
-        +string workCenterId «derived»
-        +double yieldQuantity
-        +double scrapQuantity
-        +string scrapReason
-        +double laborMinutes
-        +double machineMinutes
-        +bool finalConfirmation
-        +string postedAt «system»
-        +string reversalReason
-        +ConfirmationStatus status
+    class PurchaseRequisition {
+        +requisitionNumber : string «derived if empty»
+        +materialId, plantId, storageLocationId
+        +quantity : double
+        +unit : string
+        +requiredDate : date
+        +desiredVendorId : Ref vendors
+        +priority : Priority
+        +status : RequisitionStatus
+        +purchaseOrderId «System»
+        +releasedBy, releasedAt «System»
     }
-    class MaterialConsumption {
-        +string productionOrderId
-        +string operationId
-        +string batchId
-        +string materialId «derived»
-        +double quantity
-        +string postedAt «system»
-        +string reversalReason
-        +ConsumptionStatus status
+    class PurchaseOrder {
+        +orderNumber : string «derived if empty»
+        +vendorId, materialId, plantId, storageLocationId
+        +quantity : double
+        +unit : string
+        +netPrice : double
+        +currency, purchasingOrg
+        +netValue : double «System»
+        +receivedQuantity : double «System»
+        +deliveryDate : date
+        +requisitionId : Ref purchase-requisitions
+        +status : PurchaseOrderStatus
+        +releasedBy, releasedAt «System»
     }
-    class Batch {
-        +string batchNumber «unique per material»
-        +string materialId
-        +string productionOrderId
-        +double quantity
-        +string manufactureDate
-        +string expiryDate
-        +string supplier
-        +string supplierBatch
-        +string blockReason
-        +string releasedBy «system»
-        +BatchStatus status
+    class GoodsReceipt {
+        +documentNumber : string «derived if empty»
+        +purchaseOrderId : Ref purchase-orders
+        +materialId, plantId «derived from order»
+        +storageLocationId : Ref storage-locations
+        +movementType : MovementType
+        +stockType : StockType
+        +quantity : double
+        +postingDate, documentDate : date
+        +deliveryNote : string
+        +status : GoodsReceiptStatus
+        +reversalReason : string
+        +postedBy, postedAt «System»
     }
-    class QualityInspection {
-        +string characteristic
-        +string productionOrderId
-        +string operationId
-        +string batchId
-        +string materialId «derived»
-        +InspectionType inspectionType
-        +double targetValue
-        +double lowerLimit
-        +double upperLimit
-        +long sampleSize
-        +double measuredValue
-        +long defectCount
-        +bool withinTolerance «derived»
-        +string decisionBy «system»
-        +InspectionStatus status
-    }
-    class Nonconformance {
-        +string title
-        +string productionOrderId
-        +string operationId
-        +string workCenterId
-        +string batchId
-        +string inspectionId
-        +Severity severity
-        +string defectCode
-        +double quantity
-        +Disposition disposition
-        +string rootCause
-        +string assignedTo
-        +NonconformanceStatus status
-    }
-    class DowntimeEvent {
-        +string workCenterId
-        +string productionOrderId
-        +DowntimeReason reason
-        +string startedAt
-        +string endedAt
-        +double durationMinutes «derived»
-        +DowntimeStatus status
+    class StockItem {
+        +materialId, plantId, storageLocationId
+        +unrestrictedQuantity : double
+        +qualityInspectionQuantity : double
+        +blockedQuantity : double
+        +unit : string
+        +lastMovementAt «System»
     }
     class User {
-        +string username «unique»
-        +string displayName
-        +string email
-        +string language  (empty = browser)
-        +string[] roles
-        +string passwordHash
-        +bool active
-        +long failedLogins
-        +string lockedUntil
+        +username, displayName, email, language
+        +roles : Role[]
+        +active, locked, failedLogins
+        +passwordHash «never exposed»
     }
-
-    ProductionOrder "*" --> "1" Material : produces
-    ProductionOrder "*" --> "0..1" WorkCenter : lead work center
-    ProductionOrder "1" o-- "*" Operation : routing
-    Operation "*" --> "1" WorkCenter : runs on
-    ProductionConfirmation "*" --> "1" Operation : confirms
-    MaterialConsumption "*" --> "1" ProductionOrder : issued to
-    MaterialConsumption "*" --> "1" Batch : from
-    ProductionOrder "0..1" --> "0..1" Batch : output batch
-    Batch "*" --> "1" Material : of
-    QualityInspection "*" --> "0..1" ProductionOrder
-    QualityInspection "*" --> "0..1" Batch
-    Nonconformance "*" --> "0..1" QualityInspection : raised by
-    Nonconformance "*" --> "0..1" Batch
-    DowntimeEvent "*" --> "1" WorkCenter : stops
+    Plant "1" o-- "*" StorageLocation
+    PurchasingInfoRecord "*" --> "1" Material
+    PurchasingInfoRecord "*" --> "1" Vendor
+    PurchasingInfoRecord "*" --> "0..1" Plant
+    PurchaseRequisition "*" --> "1" Material
+    PurchaseRequisition "*" --> "1" Plant
+    PurchaseRequisition "0..1" --> "0..1" PurchaseOrder : converted into
+    PurchaseOrder "*" --> "1" Vendor
+    PurchaseOrder "*" --> "1" Material
+    PurchaseOrder "1" o-- "*" GoodsReceipt
+    GoodsReceipt "*" --> "1" StorageLocation
+    StockItem "*" --> "1" Material
+    StockItem "*" --> "1" StorageLocation
 ```
 
 ### Enumerations and security
@@ -236,112 +184,37 @@ classDiagram
 ```mermaid
 classDiagram
     direction LR
-    class OrderStatus {
-        <<enumeration>>
-        created
-        released
-        inProcess
-        onHold
-        completed
-        closed
-        cancelled
-    }
-    class OperationStatus {
-        <<enumeration>>
-        queued
-        active
-        onHold
-        completed
-        cancelled
-    }
-    class InspectionStatus {
-        <<enumeration>>
-        planned
-        inInspection
-        recorded
-        accepted
-        rejected
-        cancelled
-    }
-    class NonconformanceStatus {
-        <<enumeration>>
-        open
-        underReview
-        dispositioned
-        closed
-        cancelled
-    }
-    class BatchStatus {
-        <<enumeration>>
-        qualityHold
-        released
-        blocked
-        consumed
-    }
-    class WorkCenterStatus {
-        <<enumeration>>
-        active
-        maintenance
-        blocked
-        retired
-    }
-    class MaterialStatus {
-        <<enumeration>>
-        active
-        blocked
-        discontinued
-    }
-    class PostingStatus {
-        <<ConfirmationStatus · ConsumptionStatus>>
-        posted
-        reversed
-    }
-    class DowntimeReason {
-        <<enumeration>>
-        breakdown
-        setup
-        materialShortage
-        qualityIssue
-        plannedMaintenance
-        noOperator
-    }
-    class Disposition {
-        <<enumeration>>
-        none
-        useAsIs
-        rework
-        scrap
-        returnToVendor
-    }
-    class Scope {
-        <<enumeration>>
-        Display
-        Edit
-        Approve
-        Admin
-    }
-    class Role {
-        <<enumeration>>
-        Viewer : Display
-        ProductionOperator : Display, Edit
-        ProductionSupervisor : Display, Edit, Approve
-        Administrator : all scopes
-    }
+    class RequisitionStatus { <<enumeration>> open released converted closed cancelled }
+    class PurchaseOrderStatus { <<enumeration>> created released partiallyReceived received closed cancelled }
+    class GoodsReceiptStatus { <<enumeration>> posted reversed }
+    class MovementType { <<enumeration>> goodsReceipt returnToVendor }
+    class StockType { <<enumeration>> unrestricted qualityInspection blocked }
+    class MaterialType { <<enumeration>> rawMaterial semiFinished finished consumable tradingGoods packaging }
+    class MaterialStatus { <<enumeration>> active blocked discontinued }
+    class VendorStatus { <<enumeration>> active blocked archived }
+    class InfoRecordStatus { <<enumeration>> active expired }
+    class PlantStatus { <<enumeration>> active inactive }
+    class StorageLocationStatus { <<enumeration>> active blocked }
+    class Priority { <<enumeration>> low medium high urgent }
+    class Scope { <<enumeration>> Display Edit Approve Admin }
+    class Role { <<enumeration>> Viewer WarehouseClerk Buyer PurchasingManager Administrator }
     class Principal {
-        +string userId
-        +string username
-        +string tenantId
-        +string[] roles
-        +Scope[] scopes
-        +string tokenId
-        +long expiresAt
-        +authenticated() bool
+        +userId, username, tenantId
+        +roles : Role[]
+        +scopes : Scope[]
         +has(Scope) bool
     }
     Role ..> Scope : scopesOf()
-    Principal --> Role
     Principal --> Scope
 ```
+
+| Role | Display | Edit | Approve | Admin |
+|------|:-:|:-:|:-:|:-:|
+| Viewer | ✓ | | | |
+| WarehouseClerk | ✓ | ✓ | | |
+| Buyer | ✓ | ✓ | | |
+| PurchasingManager | ✓ | ✓ | ✓ | |
+| Administrator | ✓ | ✓ | ✓ | ✓ |
 
 ### Domain services
 
@@ -349,79 +222,37 @@ classDiagram
 classDiagram
     direction LR
     class StatusPolicy {
-        <<static>>
+        <<pure>>
         +allowed(from, to) bool
         +isTerminal(status) bool
         +needsApproval(status) bool
         +check(before, after, Principal)
         +checkInitial(value, Principal)
     }
-    class CompletionGate {
-        +double underdeliveryTolerance
-        +evaluate(order, operations, inspections, nonconformances, scrapAllowance) CompletionReadiness
+    class InventoryLedger {
+        <<pure>>
+        +receivedQuantity(receipts) double
+        +receiptStatus(order, receivedQty) PurchaseOrderStatus
+        +stockDelta(receipt) StockDelta
+        +available(stock, stockType) double
+        +book(stock, delta) StockItem
+        +total(stock) double
+        +exceedsOrder(order, quantity, tolerance) bool
+        +openQuantity(order) double
     }
-    class CompletionReadiness {
-        +bool ready
-        +double planned
-        +double confirmed
-        +double confirmedPercent
-        +size_t operations
-        +size_t openOperations
-        +double scrap
-        +double scrapPercent
-        +size_t openInspections
-        +size_t rejectedInspections
-        +bool finalInspection
-        +size_t openNonconformances
-        +size_t minorNonconformances
-        +string[] blockers
-        +string[] warnings
-        +messageArgs() string[]
+    class validateEntity~T~ {
+        <<pure>>
+        annotations + business rules
+        safetyStock ≤ reorderPoint, positive quantities and prices,
+        reversalReason on reversal, postingDate ≥ documentDate
     }
-    class ProductionLedger {
-        <<static>>
-        +operationTotals(confirmations, operationId) Quantities
-        +orderTotals(operations) Quantities
-        +exceedsPlan(planned, confirmed, add, tolerance%) bool
-        +oee(plannedMin, downtimeMin, idealRate, total, good) Oee
+    class applyLifecycleStamps~T~ {
+        <<pure>>
+        PR released → releasedBy/At
+        PO released → releasedBy/At (once)
+        new GR → postedBy/At
     }
-    class Oee {
-        +double availability
-        +double performance
-        +double quality
-        +double oee
-    }
-    class Genealogy {
-        +Batch[] batches
-        +MaterialConsumption[] consumptions
-        +whereFrom(batchId) GenealogyNode[]
-        +whereUsed(batchId) GenealogyNode[]
-    }
-    class GenealogyNode {
-        +string batchId
-        +string batchNumber
-        +string materialId
-        +string productionOrderId
-        +double quantity
-        +int level
-    }
-    class Validator {
-        <<validateEntity!T>>
-        Required · Range · Code · DateValue · DateTimeValue
-        isOperationNumber · entity-specific checks
-    }
-    class LifecycleStamps {
-        <<applyLifecycleStamps!T>>
-        releasedBy/At · startedBy/At · completedBy/At
-        postedBy/At · inspectedBy/At · decisionBy/At
-        dispositionBy/At · closedBy/At
-    }
-    CompletionGate ..> CompletionReadiness
-    ProductionLedger ..> Oee
-    Genealogy ..> GenealogyNode
 ```
-
-Business rules for scrap in the gate: `scrapPercent = scrap / (max(confirmed, planned) + scrap)`, compared against the material's `scrapAllowancePercent`. Using the larger of confirmed and planned keeps an order in process from showing a misleading 100 % scrap rate.
 
 ## 3. Ports and adapters (component diagram)
 
@@ -490,104 +321,85 @@ classDiagram
     }
     class EntityRule~T~ {
         <<delegate>>
-        +call(Principal, T before, T after)
+        (Principal, before, after)
     }
     class EntityDerivation~T~ {
         <<delegate>>
-        +call(Principal, T before, ref T after)
+        (Principal, before, ref after)
     }
     class ManageEntitiesUseCase~T~ {
-        +addRule(EntityRule~T~)
-        +addDerivation(EntityDerivation~T~)
+        +addRule(EntityRule)
+        +addDerivation(EntityDerivation)
     }
-    class ProductionOperationsUseCase {
-        +OperationsPolicy settings
-        +readiness(Principal, id) CompletionReadiness
-        +evaluate(ProductionOrder) CompletionReadiness
-        +genealogy(Principal, batchId) Json
-        +performance(tenant, day) Json
-        +uniqueRule~T~(field, scope)
-        +orderRule() · operationRule() · confirmationRule() · consumptionRule()
-        +unitDerivation~T~() · orderDerivation() · operationDerivation()
-        +confirmationDerivation() · consumptionDerivation() · inspectionDerivation()
-        +nonconformanceDerivation() · downtimeDerivation()
-        +createDefaultOperation(ProductionOrder)
-        +operationStarted(Operation) · operationChanged(Operation)
-        +postConfirmation(ProductionConfirmation)
-        +postConsumption(MaterialConsumption, reversal)
-        +createOutputBatch(ProductionOrder)
-        +postRejection(QualityInspection)
+    class ProcurementOperationsUseCase {
+        +convertRequisition(Principal, id, Json) PurchaseOrder
+        +materialStock(Principal, materialId) Json
+        +openOrderQuantity(tenant, materialId) double
+        +uniqueRule~T, field, scope~()
+        +requisitionRule() / orderRule() / receiptRule() / stockRule()
+        +unitDerivation() / requisitionDerivation() / orderDerivation()
+        +receiptDerivation() / stockDerivation()
+        +postReceipt(DomainEvent)
+        +orderWithdrawn(DomainEvent)
+        +orderClosed(DomainEvent)
     }
-    class OperationsPolicy {
-        +double underdeliveryTolerance = 0
-        +double overconfirmationTolerance = 10
-        +bool autoCreateOperations = true
-        +bool createOutputBatch = true
-        +bool autoNonconformance = true
+    class ProcurementPolicy {
+        +overdeliveryTolerance = 10
+        +requireReleasedRequisition = true
+        +requireInfoRecord = false
+        +closeRequisitionWithOrder = true
     }
-    class ProductionSources {
-        10 repositories
+    class ProcurementSources {
+        repositories of all nine sets
+    }
+    class GlobalSearchUseCase {
+        +add~T~(IManageEntities~T~)
+        +search(Principal, query, top) Json
     }
     class OverviewUseCase {
         +overview(Principal) Json
+        +notifications(Principal) Json
+    }
+    class AuthenticationUseCase {
+        +login() / refresh() / logout() / changePassword()
+        +tryProfile(Principal, out User) bool
+        +updateProfile(Principal, displayName, email, language, out User) bool
     }
     class EntityController~T~
+    class SystemController
+    class AuthController
     class WebController
     class DocumentRepository~T~
     ManageEntitiesUseCase ..|> IManageEntities
     ManageEntitiesUseCase --> IRepository
     ManageEntitiesUseCase --> IEventPublisher
-    ManageEntitiesUseCase o-- EntityRule
-    ManageEntitiesUseCase o-- EntityDerivation
-    ProductionOperationsUseCase --> OperationsPolicy
-    ProductionOperationsUseCase --> ProductionSources
-    ProductionOperationsUseCase --> ProductionLedger
-    ProductionOperationsUseCase --> CompletionGate
-    ProductionOperationsUseCase --> Genealogy
-    ProductionSources --> IRepository
-    ProductionOperationsUseCase ..> EntityRule : provides
-    ProductionOperationsUseCase ..> EntityDerivation : provides
-    OverviewUseCase --> ProductionOperationsUseCase
+    ProcurementOperationsUseCase --> ProcurementPolicy
+    ProcurementOperationsUseCase --> ProcurementSources
+    ProcurementOperationsUseCase --> InventoryLedger
+    ProcurementSources --> IRepository
+    ProcurementOperationsUseCase ..> EntityRule : provides
+    ProcurementOperationsUseCase ..> EntityDerivation : provides
+    OverviewUseCase --> ProcurementOperationsUseCase
+    GlobalSearchUseCase --> IManageEntities
     IEventPublisher ..> DomainEvent
+    ProcurementOperationsUseCase ..> IIntegrationGateway : via event subscriptions
     EntityController --> IManageEntities
+    SystemController --> OverviewUseCase
+    SystemController --> GlobalSearchUseCase
+    SystemController --> ProcurementOperationsUseCase
+    AuthController --> AuthenticationUseCase
     WebController --> IManageEntities
     WebController --> OverviewUseCase
-
+    WebController --> GlobalSearchUseCase
+    WebController --> AuthenticationUseCase
     DocumentRepository ..|> IRepository
     DocumentRepository --> IDocumentStore
-    MemoryDocumentStore ..|> IDocumentStore
-    FileDocumentStore ..|> IDocumentStore
-    PostgresDocumentStore ..|> IDocumentStore
-    MongoDocumentStore ..|> IDocumentStore
-    CachedDocumentStore ..|> IDocumentStore
-    CachedDocumentStore o-- IDocumentStore : decorates
-
-    JwtTokenService ..|> ITokenService
-    Pbkdf2PasswordHasher ..|> IPasswordHasher
-    MemoryAuditLog ..|> IAuditLog
-    InProcessEventBus ..|> IEventPublisher
-    InProcessEventBus : +subscribe(prefix, EventHandler)
-    LoggingIntegrationGateway ..|> IIntegrationGateway
-
     AuthenticationUseCase --> ITokenService
     AuthenticationUseCase --> IPasswordHasher
     AuthenticationUseCase --> IAuditLog
-    ManageUsersUseCase --> IPasswordHasher
 ```
 
-The container (`infrastructure/container.d`) registers these rules and derivations:
-
-| Registered | On |
-|------------|----|
-| `uniqueRule` | work centers (code), materials (number), orders (number), operations (number per order), batches (number per material) |
-| `orderRule` | production orders: material not blocked or discontinued at release; completion gate at completion |
-| `operationRule` | operations: no new operations on locked orders; start needs a released order and an active work center |
-| `confirmationRule` | confirmations: active operation, released order, available work center, over-confirmation tolerance |
-| `consumptionRule` | consumptions: released, unexpired batch with enough quantity; not the order's own output |
-| `unitDerivation` | every entity with a `materialId` and a `unit` |
-| specific derivations | orders (keep rolled-up quantities), operations, confirmations (order, work center), consumptions (material), inspections (material, within tolerance), nonconformances, downtimes (start, end, duration) |
-
-Derivations are skipped for sealed objects. The container also subscribes the posting handlers to the event bus (section 4.5).
+The container (composition root) wires the rules and derivations into the entity use cases and subscribes the posting handlers to the event bus: `goods-receipts.created / reversed / deleted` → `postReceipt` (+ `erp-material-document` / `-reversal`), `purchase-orders.released` → `vendor-order-transmission`, `purchase-orders.cancelled / deleted` → `orderWithdrawn`, `purchase-orders.closed` → `orderClosed`.
 
 ## 4. Sequence diagrams
 
@@ -632,119 +444,118 @@ sequenceDiagram
 
 The web UI (`/ui/login`) calls the same `AuthenticationUseCase` and keeps the token in a server-side session.
 
-### 4.2 Release and execution: operation start and confirmation
+### 4.2 Requisition → purchase order
 
 ```mermaid
 sequenceDiagram
-    actor S as Supervisor
-    actor O as Operator
-    participant C as EntityController
-    participant M as ManageEntitiesUseCase
-    participant PO as ProductionOperationsUseCase
-    participant B as InProcessEventBus
-    participant G as IIntegrationGateway
+    actor B as Buyer
+    participant UI as Fiori (EntityDetail)
+    participant SC as SystemController
+    participant P as ProcurementOperationsUseCase
+    participant PR as ManageEntitiesUseCase!PurchaseRequisition
+    participant PO as ManageEntitiesUseCase!PurchaseOrder
+    participant R as Repositories
 
-    S->>C: PUT production-orders/PO-1005 {status: released}
-    C->>M: update
-    M->>M: StatusPolicy.check (Approve for released)
-    M->>PO: orderRule (material active)
-    M->>B: production-orders.updated (entered released)
-    B->>PO: createDefaultOperation → operation 0010 (queued)
-
-    O->>C: PUT operations/{id} {status: active}
-    C->>M: update
-    M->>PO: operationRule (order released, work center active)
-    M->>B: operations.updated (entered active)
-    B->>PO: operationStarted → order inProcess, actualStart
-
-    O->>C: POST production-confirmations {operationId, yield 40, final}
-    C->>M: create
-    M->>PO: confirmationDerivation (order, work center, unit)
-    M->>PO: confirmationRule (active operation, tolerance)
-    M->>B: production-confirmations.created (posted)
-    B->>PO: postConfirmation → ProductionLedger roll-up
-    PO->>PO: operation totals, final → operation completed
-    PO->>PO: order totals (yield of last operation, scrap of all)
-    B->>G: s4-production-confirmation
-```
-
-### 4.3 Material consumption and completion with the completion gate
-
-```mermaid
-sequenceDiagram
-    actor O as Operator
-    participant M as ManageEntitiesUseCase
-    participant PO as ProductionOperationsUseCase
-    participant CG as CompletionGate
-    participant B as InProcessEventBus
-    participant G as IIntegrationGateway
-
-    O->>M: POST material-consumptions {order, batch, qty}
-    M->>PO: consumptionRule (batch released, not expired, enough quantity, not own output)
-    M->>B: material-consumptions.created (posted)
-    B->>PO: postConsumption → batch quantity − qty (0 → consumed)
-    B->>G: s4-goods-issue
-
-    O->>M: PUT production-orders/{id} {status: completed}
-    M->>PO: orderRule
-    PO->>CG: evaluate(order, operations, inspections, nonconformances, scrapAllowance)
-    alt blockers
-        CG-->>PO: ready = false, blockers
-        PO-->>M: MmException 409 error.completionGate + field details
-    else ready
-        M->>B: production-orders.updated (entered completed)
-        B->>PO: createOutputBatch (qualityHold, batch no. = order no., expiry from shelf life)
-        B->>G: s4-goods-receipt
+    B->>UI: Create Purchase Order (vendor optional)
+    UI->>SC: POST /api/v1/mm/purchase-requisitions/PR-1001/convert {vendorId?}
+    SC->>P: convertRequisition(principal, id, overrides)
+    P->>R: requisition, info records, plant
+    alt not released / vendor unknown
+        P-->>SC: ConflictException / ValidationException
+        SC-->>UI: 409 / 400 localized
+    else
+        P->>PO: create(principal, order json)
+        PO->>PO: rules (vendor active, material orderable, info record) + derivations (price, currency, purchasingOrg, deliveryDate, netValue)
+        PO->>R: save order (created)
+        P->>PR: update(status = converted, purchaseOrderId)
+        PR->>R: save requisition
+        P-->>SC: order
+        SC-->>UI: 201 order
+        UI->>UI: navigate to the purchase order
     end
 ```
 
-### 4.4 Quality: usage decision and nonconformance
+### 4.3 Goods receipt and stock booking
 
 ```mermaid
 sequenceDiagram
-    actor O as Operator
-    actor S as Supervisor
-    participant M as ManageEntitiesUseCase
-    participant PO as ProductionOperationsUseCase
-    participant B as InProcessEventBus
+    actor C as Warehouse Clerk
+    participant UI as Fiori (Post Goods Receipt)
+    participant GR as ManageEntitiesUseCase!GoodsReceipt
+    participant P as ProcurementOperationsUseCase
+    participant L as InventoryLedger
+    participant E as InProcessEventBus
     participant G as IIntegrationGateway
 
-    O->>M: PUT quality-inspections/{id} {measuredValue, status: recorded}
-    M->>PO: inspectionDerivation → withinTolerance, materialId
-    M->>M: stamps inspectedBy / inspectedAt
-    S->>M: PUT quality-inspections/{id} {status: rejected}
-    M->>M: StatusPolicy (Approve for usage decision), decisionBy / decisionAt
-    M->>B: quality-inspections.updated (entered rejected)
-    B->>PO: postRejection
-    PO->>PO: batch → blocked (blockReason)
-    PO->>PO: nonconformance (major, open) per inspection
-    B->>G: s4-quality-notification
-    S->>M: PUT nonconformances/{id} {disposition: rework, status: dispositioned}
+    C->>UI: Post Goods Receipt (prefilled from the order)
+    UI->>GR: POST /api/v1/mm/goods-receipts
+    GR->>P: receiptDerivation (material, plant, unit from the order)
+    GR->>P: receiptRule (order released, storage location of plant, tolerance)
+    P->>L: exceedsOrder(order, quantity, tolerance)
+    GR->>GR: validate, stamps postedBy/At, save
+    GR->>E: goods-receipts.created
+    E->>P: postReceipt(event)
+    P->>L: stockDelta + book(stock item)
+    P->>L: receivedQuantity + receiptStatus(order)
+    P->>P: save stock item and order (partiallyReceived / received)
+    E->>G: trigger erp-material-document
+    GR-->>UI: 201
 ```
 
-### 4.5 Integration events
+### 4.4 Central search and notifications in the shell bar
 
 ```mermaid
-flowchart LR
-    subgraph bus["InProcessEventBus (synchronous)"]
-        po["production-orders.*"]
-        op["operations.*"]
-        cf["production-confirmations.*"]
-        mc["material-consumptions.*"]
-        qi["quality-inspections.*"]
+sequenceDiagram
+    actor U as User
+    participant SB as ShellBar (App controller)
+    participant SC as SystemController
+    participant S as GlobalSearchUseCase
+    participant M as IManageEntities!T (each set)
+    participant O as OverviewUseCase
+
+    U->>SB: types "motor"
+    SB->>SC: GET /api/v1/mm/search?q=motor&top=3 (suggest)
+    SC->>S: search(principal, q, 3)
+    loop each entity set
+        S->>M: list(principal, search=q, top)
+        alt no Display scope
+            M-->>S: AccessDenied (skipped)
+        else
+            M-->>S: page (total, items)
+        end
     end
-    po -- "entered released" --> d1["createDefaultOperation"]
-    po -- "entered completed" --> d2["createOutputBatch"] & s1(["s4-goods-receipt"])
-    op -- "entered active" --> d3["operationStarted"]
-    op -- "other changes, deleted" --> d4["operationChanged"]
-    cf -- "entered posted / reversed, deleted" --> d5["postConfirmation"]
-    cf -- "entered posted / reversed" --> s2(["s4-production-confirmation"])
-    mc -- "entered posted / reversed, deleted" --> d6["postConsumption"]
-    mc -- "entered posted / reversed" --> s3(["s4-goods-issue"])
-    qi -- "entered rejected" --> d7["postRejection"] & s4(["s4-quality-notification"])
+    S-->>SB: groups with labels (number · name)
+    U->>SB: Enter → #/search/motor (Search page, top=10) or a suggestion → object page
+    loop every 60 s and on navigation
+        SB->>SC: GET /api/v1/mm/notifications
+        SC->>O: notifications(principal)
+        O-->>SB: total + items (key, count, severity, entitySet, status)
+    end
 ```
 
-Handlers react to `enteredStatus(x)` only, so re-saving an object in the same status triggers nothing. The event bus is synchronous: system postings are complete when the HTTP response returns.
+### 4.5 Language switch and profile
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant M as User menu
+    participant AC as AuthController
+    participant A as AuthenticationUseCase
+    U->>M: EN / DE
+    M->>M: localStorage mm.language
+    M->>AC: PATCH /api/v1/auth/profile {language}
+    AC->>A: updateProfile(displayName, email kept, language)
+    A-->>AC: user
+    M->>M: reload (texts, formats, Accept-Language)
+    U->>M: My Profile → Save
+    M->>AC: PUT /api/v1/auth/profile {displayName, email, language}
+    alt XSUAA user
+        AC-->>M: 409 error.profileExternal (dialog is read-only)
+    else
+        AC-->>M: 200 profile
+        M->>AC: POST /api/v1/auth/refresh (token with new display name)
+    end
+```
 
 ### 4.6 Request through the approuter (SAP BTP)
 
@@ -767,126 +578,98 @@ sequenceDiagram
 
 ## 5. State machines
 
-Transitions marked *(Approve)* need the Approve scope. Terminal states are sealed: saving a sealed object with changes fails with `error.immutable`; saving it unchanged is accepted.
+Transitions marked *(Approve)* need the Approve scope. Terminal states are sealed: saving a sealed object with changes fails with `error.immutable`. Goods receipts are postings: apart from the reversal nothing may change.
 
-### 5.1 Production order
+### 5.1 Purchase requisition
+
+```mermaid
+stateDiagram-v2
+    [*] --> open
+    open --> released : release (Approve)
+    released --> open : reopen
+    released --> converted : convert (action only)
+    converted --> released : order cancelled / deleted (system)
+    converted --> closed : order closed (system) or close
+    open --> cancelled
+    released --> cancelled
+    closed --> [*]
+    cancelled --> [*]
+```
+
+### 5.2 Purchase order
 
 ```mermaid
 stateDiagram-v2
     [*] --> created
     created --> released : release (Approve)
+    released --> created : reset (no receipt yet)
+    released --> partiallyReceived : goods receipt (system)
+    released --> received : goods receipt (system)
+    partiallyReceived --> received : goods receipt (system)
+    received --> partiallyReceived : return / reversal (system)
+    partiallyReceived --> closed : close (Approve)
+    received --> closed : close (Approve)
     created --> cancelled
-    released --> inProcess : first operation started
-    released --> onHold
-    released --> created : undo release
     released --> cancelled
-    inProcess --> onHold : hold (reason)
-    onHold --> inProcess : resume
-    onHold --> released
-    onHold --> cancelled
-    inProcess --> completed : completion gate passed
-    completed --> closed : close (Approve)
     closed --> [*]
     cancelled --> [*]
 ```
 
-### 5.2 Operation
+The receipt states are set by the system from the posted goods receipts (`InventoryLedger.receiptStatus`); users cannot set them.
+
+### 5.3 Goods receipt
 
 ```mermaid
 stateDiagram-v2
-    [*] --> queued
-    queued --> active : start (released order, active work center)
-    queued --> cancelled
-    active --> onHold
-    onHold --> active
-    onHold --> cancelled
-    active --> completed : final confirmation or complete
-    completed --> [*]
-    cancelled --> [*]
+    [*] --> posted : post (Edit)
+    posted --> reversed : reverse with reason (Approve, stock still available)
+    reversed --> [*]
 ```
 
-### 5.3 Quality inspection
+### 5.4 Master data
 
-```mermaid
-stateDiagram-v2
-    [*] --> planned
-    planned --> inInspection
-    planned --> recorded
-    planned --> cancelled
-    inInspection --> recorded : record result
-    inInspection --> planned
-    inInspection --> cancelled
-    recorded --> inInspection : re-measure
-    recorded --> accepted : usage decision (Approve)
-    recorded --> rejected : usage decision (Approve)
-    accepted --> [*]
-    rejected --> [*] : batch blocked, nonconformance opened
-    cancelled --> [*]
-```
-
-### 5.4 Nonconformance
-
-```mermaid
-stateDiagram-v2
-    [*] --> open
-    open --> underReview
-    open --> dispositioned : (Approve)
-    open --> cancelled
-    underReview --> dispositioned : disposition (Approve)
-    underReview --> open
-    underReview --> cancelled
-    dispositioned --> closed
-    dispositioned --> underReview
-    closed --> [*]
-    cancelled --> [*]
-```
-
-### 5.5 Postings and downtimes
-
-```mermaid
-stateDiagram-v2
-    state "Confirmation / consumption" as P {
-        [*] --> posted
-        posted --> reversed : reverse (Approve, reason)
-        reversed --> [*]
-    }
-    state "Downtime" as D {
-        [*] --> open
-        open --> closed : end (duration derived)
-        closed --> [*]
-    }
-```
-
-Batches (*qualityHold, released, blocked, consumed*) move freely between their states, but setting *released* needs the Approve scope; the system sets *consumed* when the quantity reaches zero (terminal for users; a reversed consumption returns the batch to *released*). Work centers (*active, maintenance, blocked, retired*) and materials (*active, blocked, discontinued*) move freely between their states; `retired` and `discontinued` are terminal. A work center that is not active (maintenance, blocked, retired) rejects operation starts and confirmations.
+| Entity | States | Notes |
+|--------|--------|-------|
+| Plant | active ⇄ inactive | inactive plants take no new documents |
+| Storage location | active ⇄ blocked | blocked locations take no goods receipts |
+| Material | active ⇄ blocked → discontinued | blocked and discontinued materials cannot be ordered; discontinued is terminal |
+| Vendor | active ⇄ blocked → archived | blocking and archiving need Approve; blocked vendors cannot be ordered from |
+| Info record | active ⇄ expired | expired (or past `validTo`) records give no defaults |
 
 ## 6. Frontend structure (OpenUI5, Fiori 3)
 
 ```mermaid
 flowchart LR
-    Component["Component.js<br/>models, route guard, unauthorized handling"]
+    Component["Component.js<br/>models (session, meta, overview, notifications),<br/>route guard, prefill, unauthorized handling"]
     subgraph views["view / controller"]
-        App["App (ShellBar, notifications, user menu)"]
+        App["App: ShellBar with SearchManager (suggestions),<br/>notifications popover, user menu fragment<br/>(language EN/DE, profile, settings, password, users, help, sign out)"]
         Login
-        Launchpad["Launchpad (shop floor monitor: attention strips,<br/>orders due with readiness, OEE / confirmations /<br/>first pass yield / in-process KPIs, grouped tiles)"]
-        List["EntityList (list report, deep-link filters,<br/>units, minutes, percentages, scrap highlighting)"]
-        Detail["EntityDetail (object page, quick actions with reasons,<br/>completion gate panel, genealogy panel, related objects)"]
+        Launchpad["Launchpad (attention strips, KPI tiles,<br/>deliveries due, reorder list, grouped tiles)"]
+        Search["Search (results grouped per set, show all)"]
+        List["EntityList (list report, deep-link filters,<br/>units and currencies)"]
+        Detail["EntityDetail (object page, quick actions,<br/>convert requisition, post goods receipt,<br/>stock overview, delivery progress, related objects)"]
         Users["Users (IAM, roles, audit)"]
-        Help["Help (23 topics, context help)"]
+        Help["Help (18 topics, context help)"]
+    end
+    subgraph fragments
+        UserMenu & Profile & Settings & ChangePassword & UserDialog
     end
     subgraph model
         api["api.js (fetch, JWT, CSRF, mock)"]
-        session["session.js (token, scopes, refresh)"]
-        attention["attention.js (8 exception types for launchpad and notifications)"]
-        formatter["formatter.js (per-enum value states, units, minutes, percent)"]
+        session["session.js (token, scopes, refresh, patchUser)"]
+        attention["attention.js (9 exception types)"]
+        formatter["formatter.js (per-enum value states, units, amounts)"]
         mock["mockServer.js + localService/"]
     end
-    i18n["i18n en / de"]
+    i18n["i18n en / de (399 keys)"]
     Component --> App
     Component --> session
-    App --> Launchpad & List & Detail & Users & Help & Login
-    App & Launchpad --> attention
+    App --> Launchpad & Search & List & Detail & Users & Help & Login
+    App --> fragments
+    App -->|"mm/search, mm/notifications, auth/profile"| api
+    Launchpad --> attention
     List & Detail -->|"$metadata drives columns, forms and related sections"| api
-    Detail -->|"production-orders/{id}/readiness<br/>batches/{id}/genealogy"| api
+    Detail -->|"materials/{id}/stock<br/>purchase-requisitions/{id}/convert"| api
     Launchpad -->|overview| api
     session --> api
     api -.mock=true.-> mock
@@ -900,8 +683,8 @@ flowchart LR
     browser["Browser"] -->|"GET /ui/..., htmx partials"| wc["WebController"]
     wc --> sess["session (mm.session cookie, JWT, CSRF, language)"]
     wc --> tr["WebPage translator<br/>MessageCatalogs: ui + messages, en / de"]
-    wc --> uc["ManageEntitiesUseCase!T · OverviewUseCase · AuthenticationUseCase"]
-    wc --> views["views/*.dt<br/>layout · dashboard · list · list_rows · form · help · login · error"]
+    wc --> uc["ManageEntitiesUseCase!T · OverviewUseCase · GlobalSearchUseCase · AuthenticationUseCase"]
+    wc --> views["views/*.dt<br/>layout · head · dashboard · list · list_rows · form · search · notifications · profile · settings · help · login · error"]
 ```
 
 ## 8. Deployment diagram
@@ -919,7 +702,7 @@ flowchart TB
         be2["mm-backend<br/>binary_buildpack"]
         xs[["mm-xsuaa"]]
         db[("mm-db<br/>postgresql-db")]
-        ext["SAP S/4HANA<br/>(destinations)"]
+        ext["SAP S/4HANA / supplier network<br/>(destinations)"]
         ar -->|destination mm-backend, forwardAuthToken| be2
         ar --- xs
         be2 --- xs
