@@ -1,0 +1,114 @@
+/* MES web UI shell: collapsible left navigation, collapsible right help panel, top bar.
+   Embedded into the binary (dub stringImportPaths "public") and served at /ui/assets/mes.css.
+   State classes live on <html> and are set by mes.js before the first paint:
+     .mes-left-collapsed   left navigation shows icons only (desktop)
+     .mes-right-open       right help panel is visible                                                     */
+
+:root {
+  --mes-left-width: 15rem;
+  --mes-left-collapsed-width: 4.5rem;
+  --mes-right-width: 22rem;
+  --mes-transition: .2s ease;
+}
+
+/* ---------------------------------------------------------------- left sidebar (desktop) */
+@media (min-width: 992px) {
+  html { --mes-left: var(--mes-left-width); --mes-right: 0rem; }
+  html.mes-left-collapsed { --mes-left: var(--mes-left-collapsed-width); }
+  html.mes-right-open { --mes-right: var(--mes-right-width); }
+
+  .page > .navbar-vertical.navbar-expand-lg {
+    width: var(--mes-left);
+    transition: width var(--mes-transition);
+    overflow-x: hidden;
+  }
+  .page > .navbar-vertical.navbar-expand-lg ~ .navbar,
+  .page > .navbar-vertical.navbar-expand-lg ~ .page-wrapper {
+    margin-left: var(--mes-left);
+    margin-right: var(--mes-right);
+    transition: margin var(--mes-transition);
+  }
+
+  html.mes-left-collapsed .navbar-vertical .nav-link-title,
+  html.mes-left-collapsed .navbar-vertical .mes-nav-group,
+  html.mes-left-collapsed .navbar-vertical .mes-brand-text { display: none !important; }
+  html.mes-left-collapsed .navbar-vertical .nav-link { justify-content: center; padding-left: 0; padding-right: 0; }
+  html.mes-left-collapsed .navbar-vertical .nav-link-icon { margin-right: 0; }
+  html.mes-left-collapsed .navbar-vertical .mes-nav-separator { display: block; }
+  html.mes-left-collapsed .navbar-vertical .navbar-brand { justify-content: center; width: 100%; }
+  html.mes-left-collapsed .navbar-vertical .navbar-brand .ti { margin-right: 0 !important; }
+}
+
+.navbar-vertical .mes-nav-separator {
+  display: none;
+  margin: .5rem 1rem;
+  border-top: 1px solid rgba(255, 255, 255, .12);
+}
+.navbar-vertical .nav-link { white-space: nowrap; }
+.navbar-vertical .mes-collapse-btn { color: inherit; opacity: .7; }
+.navbar-vertical .mes-collapse-btn:hover { opacity: 1; }
+html.mes-left-collapsed .mes-collapse-btn .ti { transform: rotate(180deg); }
+
+/* ---------------------------------------------------------------- right sidebar (help panel) */
+.mes-sidebar-right {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1031;
+  width: min(var(--mes-right-width), 100vw);
+  display: flex;
+  flex-direction: column;
+  background: var(--tblr-bg-surface);
+  border-left: 1px solid var(--tblr-border-color);
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform var(--mes-transition), visibility var(--mes-transition);
+}
+html.mes-right-open .mes-sidebar-right { transform: none; visibility: visible; }
+.mes-sidebar-right .mes-sidebar-header {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .75rem 1rem;
+  border-bottom: 1px solid var(--tblr-border-color);
+  min-height: 3.5rem;
+}
+.mes-sidebar-right .mes-sidebar-body { flex: 1 1 auto; overflow-y: auto; padding: 1rem; }
+.mes-sidebar-right .mes-sidebar-footer { padding: .75rem 1rem; border-top: 1px solid var(--tblr-border-color); }
+.mes-sidebar-right p { font-size: .8125rem; }
+
+/* On small screens the help panel overlays the page with a backdrop. */
+.mes-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1030;
+  background: rgba(0, 0, 0, .35);
+  display: none;
+}
+@media (max-width: 991.98px) {
+  html.mes-right-open .mes-backdrop { display: block; }
+}
+
+/* ---------------------------------------------------------------- top bar */
+.mes-topbar .mes-search { flex: 1 1 auto; max-width: 32rem; }
+.mes-topbar .mes-search kbd { font-size: .6875rem; }
+.mes-topbar .mes-badge { position: absolute; top: .1rem; right: -.1rem; font-size: .625rem; padding: .2em .45em; line-height: 1; }
+.mes-topbar .mes-user-header { text-transform: none; letter-spacing: normal; }
+.mes-topbar .dropdown-menu-card { min-width: 20rem; }
+.mes-topbar .mes-notifications { max-height: 24rem; overflow-y: auto; }
+.mes-topbar .dropdown-item .mes-check { visibility: hidden; }
+.mes-topbar .dropdown-item.active .mes-check { visibility: visible; }
+
+kbd.mes-kbd {
+  background: var(--tblr-bg-surface-secondary);
+  color: var(--tblr-secondary);
+  border: 1px solid var(--tblr-border-color);
+  box-shadow: none;
+  padding: .05rem .35rem;
+}
+
+@media print {
+  .mes-sidebar-right, .mes-backdrop { display: none !important; }
+  .page > .navbar-vertical ~ .page-wrapper { margin: 0 !important; }
+}

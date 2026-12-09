@@ -36,3 +36,13 @@ html(lang=page.lang)
                     i.ti.ti-login.me-2
                     | #{page.t("ui.signIn")}
         .text-center.text-secondary.mt-3.small #{page.t("ui.rolesHint")}
+        - import vibe.textfilter.urlencode : urlEncode;
+        .text-center.mt-2.small
+          i.ti.ti-language.me-1.text-secondary
+          - foreach (i, l; [["en", "English"], ["de", "Deutsch"]])
+            - if (i)
+              span.text-secondary.mx-1 ·
+            - if (page.lang == l[0])
+              span.fw-bold(lang=l[0]) #{l[1]}
+            - else
+              a(href="/ui/login?lang=" ~ l[0] ~ (next.length ? "&next=" ~ urlEncode(next) : ""), lang=l[0], hreflang=l[0]) #{l[1]}

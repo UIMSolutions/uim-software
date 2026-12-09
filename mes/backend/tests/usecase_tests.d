@@ -12,7 +12,7 @@ module backend.tests.usecase_tests;
 import std.algorithm : canFind, filter;
 import std.array : array;
 import vibe.data.json : Json, parseJsonString;
-import uim.platform.mes;
+import neko.services.mes;
 
 private Container testContainer(double underdeliveryTolerance = 0) {
     AppConfig config;

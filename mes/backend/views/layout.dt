@@ -1,25 +1,30 @@
-//- Application shell: tabler.io vertical layout with sidebar navigation, top bar and page header.
-//- Expects `page` (WebPage). Child templates fill `block actions` and `block content`.
+//- Application shell: tabler.io layout with a collapsible left navigation, a top bar (search, notifications,
+//- help, user menu) and a collapsible right help panel. Sidebar state and the "auto" theme are handled by
+//- /ui/assets/mes.js. Expects `page` (WebPage). Child templates fill `block actions` and `block content`.
 doctype html
-html(lang=page.lang)
+html(lang=page.lang, data-bs-theme=page.themeAttribute)
   head
     include head
     title #{page.title} · #{page.t("app.short")}
+    link(rel="stylesheet", href="/ui/assets/mes.css")
+    script(src="/ui/assets/mes.js")
     script(src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js", defer)
   body
+    a.visually-hidden-focusable.position-absolute.p-2(href="#main") #{page.t("ui.skipToContent")}
     .page
-      aside.navbar.navbar-vertical.navbar-expand-lg(data-bs-theme="dark")
+      //- ------------------------------------------------------------------ left sidebar
+      aside#sidebar-left.navbar.navbar-vertical.navbar-expand-lg(data-bs-theme="dark", aria-label=page.t("ui.navigation"))
         .container-fluid
-          button.navbar-toggler(type="button", data-bs-toggle="collapse", data-bs-target="#sidebar-menu", aria-controls="sidebar-menu", aria-expanded="false", aria-label="Toggle navigation")
+          button.navbar-toggler(type="button", data-bs-toggle="collapse", data-bs-target="#sidebar-menu", aria-controls="sidebar-menu", aria-expanded="false", aria-label=page.t("ui.toggleNavigation"))
             span.navbar-toggler-icon
           .navbar-brand.navbar-brand-autodark
-            a.text-reset.text-decoration-none(href="/ui/")
+            a.text-reset.text-decoration-none.d-flex.align-items-center(href="/ui/", title=page.t("app.title"))
               i.ti.ti-building-factory-2.me-2
-              | #{page.t("app.short")}
+              span.mes-brand-text #{page.t("app.short")}
           #sidebar-menu.collapse.navbar-collapse
             ul.navbar-nav.pt-lg-3
               li(class=page.title == page.t("ui.overview") ? "nav-item active" : "nav-item")
-                a.nav-link(href="/ui/")
+                a.nav-link(href="/ui/", title=page.t("ui.overview"))
                   span.nav-link-icon.d-md-none.d-lg-inline-block
                     i.ti.ti-layout-dashboard
                   span.nav-link-title #{page.t("ui.overview")}
@@ -27,50 +32,100 @@ html(lang=page.lang)
               - foreach (item; page.nav)
                 - if (item.group != group)
                   - group = item.group;
-                  li.nav-item.mt-3
+                  li.nav-item.mt-3.mes-nav-group
                     .nav-link.disabled.text-uppercase.small.opacity-50 #{group}
+                  li.mes-nav-separator(role="presentation")
                 li(class=item.active ? "nav-item active" : "nav-item")
-                  a.nav-link(href=item.href)
+                  a.nav-link(href=item.href, title=item.label, aria-current=item.active ? "page" : null)
                     span.nav-link-icon.d-md-none.d-lg-inline-block
                       i(class="ti ti-" ~ item.icon)
                     span.nav-link-title #{item.label}
-              li.nav-item.mt-3
+              li.nav-item.mt-3.mes-nav-group
                 .nav-link.disabled.text-uppercase.small.opacity-50 #{page.t("ui.support")}
+              li.mes-nav-separator(role="presentation")
               li(class=page.title == page.t("ui.help") ? "nav-item active" : "nav-item")
-                a.nav-link(href="/ui/help")
+                a.nav-link(href="/ui/help", title=page.t("ui.help"))
                   span.nav-link-icon.d-md-none.d-lg-inline-block
                     i.ti.ti-help-circle
                   span.nav-link-title #{page.t("ui.help")}
-      header.navbar.navbar-expand-md.d-none.d-lg-flex.d-print-none
-        .container-xl
-          .navbar-nav.flex-row.order-md-last.ms-auto
+            .mt-auto.d-none.d-lg-block.py-3
+              button.btn.btn-ghost-secondary.btn-sm.w-100.mes-collapse-btn(type="button", data-mes-toggle="left", aria-controls="sidebar-left", aria-expanded="true", title=page.t("ui.collapseSidebar") ~ " ( [ )")
+                i.ti.ti-layout-sidebar-left-collapse
+                span.nav-link-title.ms-2 #{page.t("ui.collapseSidebar")}
+
+      //- ------------------------------------------------------------------ top bar
+      header.navbar.navbar-expand-md.d-print-none.mes-topbar
+        .container-xl.gap-2
+          button.btn.btn-ghost-secondary.btn-icon.d-none.d-lg-inline-flex(type="button", data-mes-toggle="left", aria-controls="sidebar-left", aria-expanded="true", aria-label=page.t("ui.toggleNavigation"), title=page.t("ui.toggleNavigation") ~ " ( [ )")
+            i.ti.ti-layout-sidebar
+          form.mes-search(method="get", action="/ui/search", role="search")
+            .input-icon
+              span.input-icon-addon
+                i.ti.ti-search
+              input#mes-search.form-control(type="search", name="q", value=page.search, placeholder=page.t("ui.globalSearchPlaceholder"), aria-label=page.t("ui.globalSearch"), autocomplete="off")
+              span.input-icon-addon.d-none.d-md-flex
+                kbd.mes-kbd /
+          .navbar-nav.flex-row.align-items-center.ms-auto.gap-1
+            //- notifications (loaded and refreshed by htmx)
             .nav-item.dropdown
+              a.nav-link.px-2.position-relative(href="#", data-bs-toggle="dropdown", data-bs-auto-close="outside", aria-label=page.t("ui.notifications"), title=page.t("ui.notifications"))
+                i.ti.ti-bell.fs-2
+                span#mes-notif-badge
+              .dropdown-menu.dropdown-menu-arrow.dropdown-menu-end.dropdown-menu-card
+                .card
+                  .card-header
+                    h3.card-title #{page.t("ui.notifications")}
+                  #mes-notif-list.mes-notifications(hx-get="/ui/notifications", hx-trigger="load, every 60s", hx-swap="innerHTML")
+                    .card-body.text-center.text-secondary
+                      .spinner-border.spinner-border-sm(role="status")
+            //- help panel
+            .nav-item
+              button.nav-link.px-2.btn.btn-link(type="button", data-mes-toggle="right", aria-controls="mes-sidebar-right", aria-expanded="false", aria-label=page.t("ui.helpPanel"), title=page.t("ui.helpPanel") ~ " ( ? )")
+                i.ti.ti-help.fs-2
+            //- user menu
+            .nav-item.dropdown.ms-2
               a.nav-link.d-flex.lh-1.text-reset.p-0(href="#", data-bs-toggle="dropdown", aria-label=page.t("ui.userMenu"))
                 span.avatar.avatar-sm.bg-primary-lt #{page.initials}
                 .d-none.d-xl-block.ps-2
                   div #{page.displayName}
                   .mt-1.small.text-secondary #{page.roles}
               .dropdown-menu.dropdown-menu-end.dropdown-menu-arrow
-                span.dropdown-header #{page.userName}
-                a.dropdown-item(href="/api/v1/openapi.json", target="_blank", rel="noopener")
-                  i.ti.ti-api.me-2
-                  | #{page.t("ui.apiDocumentation")}
+                .dropdown-header.mes-user-header
+                  .fw-bold.text-body #{page.displayName}
+                  .small #{page.userName}
+                a.dropdown-item(href="/ui/profile")
+                  i.ti.ti-user.me-2
+                  | #{page.t("ui.profile")}
+                a.dropdown-item(href="/ui/settings")
+                  i.ti.ti-settings.me-2
+                  | #{page.t("ui.settings")}
+                .dropdown-divider
+                span.dropdown-header
+                  i.ti.ti-language.me-1
+                  | #{page.t("ui.language")}
+                - foreach (l; [["en", "English"], ["de", "Deutsch"]])
+                  form(method="post", action="/ui/settings")
+                    input(type="hidden", name="_csrf", value=page.csrf)
+                    input(type="hidden", name="language", value=l[0])
+                    input(type="hidden", name="next", value=page.currentUrl)
+                    button.dropdown-item(type="submit", class=page.lang == l[0] ? "active" : "", lang=l[0], aria-current=page.lang == l[0] ? "true" : null)
+                      i.ti.ti-check.me-2.mes-check
+                      | #{l[1]}
+                .dropdown-divider
                 a.dropdown-item(href="/ui/help")
                   i.ti.ti-help-circle.me-2
                   | #{page.t("ui.help")}
-                .dropdown-divider
-                a.dropdown-item(href="?lang=en", class=page.lang == "en" ? "active" : "")
-                  i.ti.ti-language.me-2
-                  | English
-                a.dropdown-item(href="?lang=de", class=page.lang == "de" ? "active" : "")
-                  i.ti.ti-language.me-2
-                  | Deutsch
+                a.dropdown-item(href="/api/v1/openapi.json", target="_blank", rel="noopener")
+                  i.ti.ti-api.me-2
+                  | #{page.t("ui.apiDocumentation")}
                 .dropdown-divider
                 form(method="post", action="/ui/logout")
                   input(type="hidden", name="_csrf", value=page.csrf)
                   button.dropdown-item(type="submit")
                     i.ti.ti-logout.me-2
                     | #{page.t("ui.signOut")}
+
+      //- ------------------------------------------------------------------ content
       .page-wrapper
         .page-header.d-print-none
           .container-xl
@@ -81,7 +136,7 @@ html(lang=page.lang)
                 h2.page-title #{page.title}
               .col-auto.ms-auto.d-print-none
                 block actions
-        .page-body
+        main#main.page-body(tabindex="-1")
           .container-xl
             - if (page.flashType.length)
               div(class="alert alert-dismissible alert-" ~ page.flashType, role="alert")
@@ -94,3 +149,49 @@ html(lang=page.lang)
         footer.footer.footer-transparent.d-print-none
           .container-xl
             .text-secondary.small #{page.t("app.title")} · #{page.t("ui.signedInAs", page.userName)}
+
+      //- ------------------------------------------------------------------ right sidebar (contextual help)
+      .mes-backdrop(data-mes-toggle="right-close")
+      aside#mes-sidebar-right.mes-sidebar-right(tabindex="-1", aria-label=page.t("ui.helpPanel"), aria-hidden="true")
+        .mes-sidebar-header
+          i.ti.ti-help.text-primary
+          h3.m-0.flex-grow-1 #{page.t("ui.helpPanel")}
+          button.btn-close(type="button", data-mes-toggle="right-close", aria-label=page.t("ui.close"))
+        .mes-sidebar-body
+          - if (page.helpTopics.length)
+            .text-secondary.small.text-uppercase.mb-2 #{page.t("ui.helpForPage")}
+            .accordion(id="mes-help-acc")
+              - foreach (i, h; page.helpTopics)
+                .accordion-item
+                  h4.accordion-header
+                    button(class=i == 0 ? "accordion-button" : "accordion-button collapsed", type="button", data-bs-toggle="collapse", data-bs-target="#mes-help-" ~ h.id, aria-expanded=i == 0 ? "true" : "false")
+                      i(class="ti ti-" ~ h.icon ~ " me-2 text-primary")
+                      | #{h.title}
+                  div(id="mes-help-" ~ h.id, class=i == 0 ? "accordion-collapse collapse show" : "accordion-collapse collapse", data-bs-parent="#mes-help-acc")
+                    .accordion-body.pt-0
+                      - foreach (para; h.paragraphs)
+                        p #{para}
+                      a.small(href="/ui/help#" ~ h.id) #{page.t("ui.readMore")}
+          - else
+            p.text-secondary #{page.t("ui.helpNoContext")}
+          .text-secondary.small.text-uppercase.mt-4.mb-2 #{page.t("ui.shortcuts")}
+          table.table.table-sm.small.mb-0
+            tbody
+              tr
+                td
+                  kbd.mes-kbd /
+                td #{page.t("ui.shortcut.search")}
+              tr
+                td
+                  kbd.mes-kbd [
+                td #{page.t("ui.shortcut.left")}
+              tr
+                td
+                  kbd.mes-kbd ]
+                  |
+                  kbd.mes-kbd ?
+                td #{page.t("ui.shortcut.right")}
+        .mes-sidebar-footer
+          a.btn.btn-outline-primary.w-100(href="/ui/help")
+            i.ti.ti-book.me-2
+            | #{page.t("ui.allHelpTopics")}
