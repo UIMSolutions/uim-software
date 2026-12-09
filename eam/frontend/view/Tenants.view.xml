@@ -1,0 +1,61 @@
+<mvc:View
+    controllerName="uim.eam.controller.Tenants"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:f="sap.f">
+    <!-- Platform administration: tenants (onboarding, suspension, offboarding); Platform scope only -->
+    <f:DynamicPage id="tenantsPage" toggleHeaderOnTitleClick="false">
+        <f:title>
+            <f:DynamicPageTitle>
+                <f:heading>
+                    <Title text="{i18n>tenants.title}"/>
+                </f:heading>
+                <f:expandedContent>
+                    <Text text="{i18n>tenants.subtitle}"/>
+                </f:expandedContent>
+                <f:actions>
+                    <Button text="{i18n>tenants.create}" icon="sap-icon://add" type="Emphasized" press=".onCreate"/>
+                    <Button icon="sap-icon://refresh" tooltip="{i18n>common.refresh}" press="._load" type="Transparent"/>
+                    <Button icon="sap-icon://sys-help" tooltip="{i18n>shell.help}" press=".onHelp" type="Transparent"/>
+                </f:actions>
+            </f:DynamicPageTitle>
+        </f:title>
+        <f:content>
+            <VBox renderType="Bare">
+                <MessageStrip text="{i18n>tenants.info}" showIcon="true" class="sapUiSmallMarginBottom"/>
+                <Table items="{platform>/tenants}" growing="true" growingThreshold="50" sticky="ColumnHeaders" popinLayout="GridSmall"
+                    noDataText="{i18n>tenants.none}">
+                    <columns>
+                        <Column><Text text="{i18n>tenants.name}"/></Column>
+                        <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>tenants.subdomain}"/></Column>
+                        <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>tenants.state}"/></Column>
+                        <Column minScreenWidth="Desktop" demandPopin="true" hAlign="End"><Text text="{i18n>tenants.users}"/></Column>
+                        <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tenants.source}"/></Column>
+                        <Column hAlign="End" width="9rem"><Text text=""/></Column>
+                    </columns>
+                    <items>
+                        <ColumnListItem type="Active" press=".onEdit" highlight="{= ${platform>status} === 'suspended' ? 'Warning' : 'None' }">
+                            <cells>
+                                <ObjectIdentifier title="{platform>name}" text="{platform>id}"/>
+                                <Text text="{platform>subdomain}"/>
+                                <ObjectStatus text="{path: 'platform>status', formatter: '.statusText'}"
+                                    state="{= ${platform>status} === 'active' ? 'Success' : 'Warning' }"
+                                    icon="{= ${platform>provider} ? 'sap-icon://home' : '' }"/>
+                                <ObjectNumber number="{platform>userCount}"/>
+                                <Text text="{path: 'platform>source', formatter: '.sourceText'}"/>
+                                <HBox justifyContent="End">
+                                    <Button icon="sap-icon://pause" tooltip="{i18n>tenants.suspend}" type="Transparent" press=".onSuspend"
+                                        visible="{= ${platform>status} === 'active' &amp;&amp; !${platform>provider} }"/>
+                                    <Button icon="sap-icon://restart" tooltip="{i18n>tenants.activate}" type="Transparent" press=".onActivate"
+                                        visible="{= ${platform>status} === 'suspended' }"/>
+                                    <Button icon="sap-icon://delete" tooltip="{i18n>tenants.offboard}" type="Transparent" press=".onDelete"
+                                        visible="{= ${platform>status} === 'suspended' }"/>
+                                </HBox>
+                            </cells>
+                        </ColumnListItem>
+                    </items>
+                </Table>
+            </VBox>
+        </f:content>
+    </f:DynamicPage>
+</mvc:View>

@@ -1,0 +1,35 @@
+{
+  "xsappname": "eam",
+  "tenant-mode": "shared",
+  "description": "Enterprise Asset Management - authorization model (multi-tenant)",
+  "scopes": [
+    { "name": "$XSAPPNAME.Display", "description": "Display technical objects, notifications, orders and maintenance plans" },
+    { "name": "$XSAPPNAME.Edit", "description": "Maintain technical objects, spare parts and plans; report malfunctions; create, execute and complete orders" },
+    { "name": "$XSAPPNAME.Approve", "description": "Maintenance decisions: release and close orders, decommission technical objects, complete plans" },
+    { "name": "$XSAPPNAME.Admin", "description": "Users, roles, audit log and metrics of the tenant" },
+    {
+      "name": "$XSAPPNAME.Platform",
+      "description": "Tenant lifecycle: onboarding, suspension, offboarding; SaaS subscription callbacks",
+      "grant-as-authority-to-apps": ["$XSAPPNAME(application,sap-provisioning,tenant-onboarding)"]
+    }
+  ],
+  "role-templates": [
+    { "name": "Viewer", "description": "Displays all asset management data", "scope-references": ["$XSAPPNAME.Display"] },
+    { "name": "Technician", "description": "Reports malfunctions, creates orders from notifications, executes and completes work", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit"] },
+    { "name": "MaintenancePlanner", "description": "Technical objects, spare parts, work centers, maintenance plans and order planning", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit"] },
+    { "name": "MaintenanceSupervisor", "description": "Planner plus decisions: release and close orders, decommission objects, complete plans", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit", "$XSAPPNAME.Approve"] },
+    { "name": "Administrator", "description": "Full access within the tenant", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit", "$XSAPPNAME.Approve", "$XSAPPNAME.Admin"] },
+    { "name": "PlatformAdministrator", "description": "Provider subaccount only: administrator who also manages tenants", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit", "$XSAPPNAME.Approve", "$XSAPPNAME.Admin", "$XSAPPNAME.Platform"] }
+  ],
+  "role-collections": [
+    { "name": "EAM_Viewer", "role-template-references": ["$XSAPPNAME.Viewer"] },
+    { "name": "EAM_Technician", "role-template-references": ["$XSAPPNAME.Technician"] },
+    { "name": "EAM_MaintenancePlanner", "role-template-references": ["$XSAPPNAME.MaintenancePlanner"] },
+    { "name": "EAM_MaintenanceSupervisor", "role-template-references": ["$XSAPPNAME.MaintenanceSupervisor"] },
+    { "name": "EAM_Administrator", "role-template-references": ["$XSAPPNAME.Administrator"] }
+  ],
+  "oauth2-configuration": {
+    "token-validity": 3600,
+    "redirect-uris": ["https://*.hana.ondemand.com/**", "https://*.cloud.sap/**", "http://localhost:5000/**"]
+  }
+}

@@ -1,0 +1,133 @@
+{
+ "orders": [
+  {
+   "plannedStartDate": "2026-09-20",
+   "id": "MO-2003",
+   "orderType": "inspection",
+   "equipmentId": "EQ-P101",
+   "orderNumber": "4000003",
+   "priority": "medium",
+   "name": "Pump quarterly inspection · Feed pump P-101",
+   "plannedHours": 2,
+   "workCenterId": "WC-INSP",
+   "plannedEndDate": "2026-09-20",
+   "status": "released",
+   "overdue": true
+  },
+  {
+   "plannedStartDate": "2026-12-08",
+   "id": "MO-2001",
+   "orderType": "emergency",
+   "equipmentId": "EQ-ROB2",
+   "orderNumber": "4000001",
+   "priority": "veryHigh",
+   "name": "Repair axis 4 drive of robot R-2",
+   "plannedHours": 10,
+   "workCenterId": "WC-EXT",
+   "plannedEndDate": "2026-12-09",
+   "status": "inProgress",
+   "overdue": false
+  },
+  {
+   "plannedStartDate": "2026-12-10",
+   "id": "MO-2004",
+   "orderType": "inspection",
+   "equipmentId": "EQ-TR01",
+   "orderNumber": "4000004",
+   "priority": "veryHigh",
+   "name": "Oil analysis and thermography of transformer T-1",
+   "plannedHours": 4,
+   "workCenterId": "WC-ELEC",
+   "plannedEndDate": "2026-12-10",
+   "status": "created",
+   "overdue": false
+  },
+  {
+   "plannedStartDate": "2026-12-11",
+   "id": "MO-2007",
+   "orderType": "preventive",
+   "equipmentId": "EQ-CNV1",
+   "orderNumber": "4000007",
+   "priority": "medium",
+   "name": "Weekly lubrication · Line 1 conveyors and filler",
+   "plannedHours": 1.5,
+   "workCenterId": "WC-MECH",
+   "plannedEndDate": "2026-12-11",
+   "status": "released",
+   "overdue": false
+  },
+  {
+   "plannedStartDate": "2026-12-15",
+   "id": "MO-2006",
+   "orderType": "calibration",
+   "equipmentId": "",
+   "orderNumber": "4000006",
+   "priority": "low",
+   "name": "Calibrate flow meters of line 1",
+   "plannedHours": 6,
+   "workCenterId": "WC-INSP",
+   "plannedEndDate": "2026-12-16",
+   "status": "created",
+   "overdue": false
+  }
+ ],
+ "performance": {
+  "plannedShare": 50,
+  "backlogHours": 23.5,
+  "availability": 83.3,
+  "openNotifications": 5,
+  "equipmentCount": 8,
+  "costYtd": [
+   {
+    "currency": "EUR",
+    "value": 3233
+   }
+  ],
+  "backlogDays": 0.6,
+  "mttrHours": 4.8,
+  "completedThisMonth": 1,
+  "openOrders": 5
+ },
+ "plans": [
+  {
+   "id": "MP-3003",
+   "nextDueDate": "2026-12-11",
+   "cycleUnit": "weeks",
+   "due": true,
+   "name": "Weekly lubrication",
+   "planNumber": "MP-LUBE-W",
+   "cycleLength": 1,
+   "overdue": false
+  },
+  {
+   "id": "MP-3001",
+   "nextDueDate": "2026-12-20",
+   "cycleUnit": "months",
+   "due": true,
+   "name": "Pump quarterly inspection",
+   "planNumber": "MP-PUMP-Q",
+   "cycleLength": 3,
+   "overdue": false
+  },
+  {
+   "id": "MP-3002",
+   "nextDueDate": "2027-03-01",
+   "cycleUnit": "years",
+   "due": false,
+   "name": "Compressor annual service",
+   "planNumber": "MP-COMP-Y",
+   "cycleLength": 1,
+   "overdue": false
+  }
+ ],
+ "alerts": {
+  "urgentNotifications": 2,
+  "equipmentInMaintenance": 1,
+  "ordersToClose": 1,
+  "openBreakdowns": 1,
+  "plansDue": 2,
+  "overdueOrders": 1,
+  "ordersToRelease": 2,
+  "warrantyExpiring": 2
+ }
+}

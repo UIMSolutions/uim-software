@@ -1,0 +1,34 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:form="sap.ui.layout.form">
+    <!-- Onboarding (tenant key, name, first administrator) and maintenance (name, subdomain, contact) of a tenant -->
+    <Dialog title="{= ${tenant>/isNew} ? ${i18n>tenants.create} : ${i18n>tenants.edit} }" contentWidth="32rem" class="sapUiContentPadding">
+        <MessageStrip text="{tenant>/error}" type="Error" showIcon="true" visible="{= !!${tenant>/error} }" class="sapUiSmallMarginBottom"/>
+        <form:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanM="4" labelSpanL="4">
+            <core:Title text="{i18n>tenants.section.tenant}"/>
+            <Label text="{i18n>tenants.key}" required="true" labelFor="tenantKey"/>
+            <Input id="tenantKey" value="{tenant>/id}" editable="{tenant>/isNew}" maxLength="36" placeholder="acme"/>
+            <Label text=""/>
+            <Text text="{i18n>tenants.keyHint}" visible="{tenant>/isNew}" class="eamMuted"/>
+            <Label text="{i18n>tenants.name}" required="true" labelFor="tenantName"/>
+            <Input id="tenantName" value="{tenant>/name}"/>
+            <Label text="{i18n>tenants.subdomain}" labelFor="tenantSubdomain"/>
+            <Input id="tenantSubdomain" value="{tenant>/subdomain}" placeholder="{tenant>/id}"/>
+            <Label text="{i18n>tenants.contact}" labelFor="tenantContact"/>
+            <Input id="tenantContact" value="{tenant>/contactEmail}" type="Email"/>
+            <core:Title text="{i18n>tenants.section.admin}" visible="{tenant>/isNew}"/>
+            <Label text="{i18n>iam.username}" required="true" labelFor="tenantAdmin" visible="{tenant>/isNew}"/>
+            <Input id="tenantAdmin" value="{tenant>/adminUsername}" visible="{tenant>/isNew}"/>
+            <Label text="{i18n>iam.email}" labelFor="tenantAdminEmail" visible="{tenant>/isNew}"/>
+            <Input id="tenantAdminEmail" value="{tenant>/adminEmail}" type="Email" visible="{tenant>/isNew}"/>
+            <Label text="{i18n>login.password}" required="true" labelFor="tenantAdminPassword" visible="{tenant>/isNew}"/>
+            <Input id="tenantAdminPassword" type="Password" value="{tenant>/adminPassword}" visible="{tenant>/isNew}"/>
+            <Label text="" visible="{tenant>/isNew}"/>
+            <Text text="{i18n>password.policy}" visible="{tenant>/isNew}"/>
+        </form:SimpleForm>
+        <beginButton>
+            <Button text="{i18n>common.save}" type="Emphasized" press=".onSaveTenant"/>
+        </beginButton>
+        <endButton>
+            <Button text="{i18n>common.cancel}" press=".onCloseTenant"/>
+        </endButton>
+    </Dialog>
+</core:FragmentDefinition>

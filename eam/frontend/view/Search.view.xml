@@ -1,0 +1,28 @@
+<mvc:View
+    controllerName="uim.eam.controller.Search"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m">
+    <!-- Results of the central search, grouped by entity set -->
+    <Page id="searchPage" title="{i18n>search.title}" class="sapUiContentPadding" busyIndicatorDelay="0">
+        <headerContent>
+            <Button icon="sap-icon://sys-help" tooltip="{i18n>shell.help}" press=".onHelp"/>
+        </headerContent>
+        <content>
+            <SearchField id="searchField" value="{search>/query}" search=".onSearch" width="100%" maxWidth="40rem"
+                placeholder="{i18n>shell.search}" class="sapUiSmallMarginBottom"/>
+            <Title text="{search>/summary}" level="H2" titleStyle="H5" class="sapUiSmallMarginBottom"/>
+            <VBox items="{search>/groups}" renderType="Bare">
+                <List headerText="{search>header}" items="{path: 'search>items', templateShareable: false}" class="sapUiSmallMarginBottom">
+                    <StandardListItem title="{search>title}" description="{search>id}" icon="{search>icon}" type="Navigation"
+                        info="{search>statusText}" infoState="{search>statusState}" press=".onItemPress"/>
+                    <infoToolbar>
+                        <OverflowToolbar design="Transparent" visible="{= ${search>total} > ${search>items}.length }">
+                            <ToolbarSpacer/>
+                            <Link text="{search>moreText}" press=".onShowAll"/>
+                        </OverflowToolbar>
+                    </infoToolbar>
+                </List>
+            </VBox>
+        </content>
+    </Page>
+</mvc:View>

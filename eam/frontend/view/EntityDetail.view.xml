@@ -1,0 +1,138 @@
+<mvc:View
+    controllerName="uim.eam.controller.EntityDetail"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:f="sap.f">
+    <!-- Fiori object page: display, edit and create mode; Save/Cancel in the footer while editing -->
+    <f:DynamicPage id="detailPage" toggleHeaderOnTitleClick="true" showFooter="{detail>/editMode}" busyIndicatorDelay="0">
+        <f:title>
+            <f:DynamicPageTitle id="detailTitle">
+                <f:heading>
+                    <Title text="{detail>/title}" wrapping="true"/>
+                </f:heading>
+                <f:expandedContent>
+                    <Text text="{detail>/subtitle}"/>
+                </f:expandedContent>
+                <f:snappedContent>
+                    <Text text="{detail>/subtitle}"/>
+                </f:snappedContent>
+                <f:navigationActions>
+                    <Button icon="sap-icon://sys-help" tooltip="{i18n>shell.help}" press=".onHelp" type="Transparent"/>
+                </f:navigationActions>
+                <f:actions>
+                    <!-- lifecycle quick actions are inserted here by the controller -->
+                    <Button text="{i18n>common.edit}" type="Emphasized" press=".onEdit"
+                        visible="{= !${detail>/editMode} &amp;&amp; ${session>/can/edit} }"/>
+                    <Button text="{i18n>common.delete}" press=".onDelete"
+                        visible="{= !${detail>/editMode} &amp;&amp; ${session>/can/edit} }"/>
+                </f:actions>
+            </f:DynamicPageTitle>
+        </f:title>
+        <f:header>
+            <f:DynamicPageHeader pinnable="true">
+                <FlexBox wrap="Wrap" alignItems="Start" visible="{= !${detail>/isNew} }">
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= !!${detail>/statusText} }">
+                        <Label text="{i18n>field.status}"/>
+                        <ObjectStatus text="{detail>/statusText}" state="{detail>/statusState}" icon="{detail>/statusIcon}" class="sapMObjectStatusLarge"/>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= !!${detail>/history} }">
+                        <Label text="{i18n>history.openOrders}"/>
+                        <ObjectNumber number="{detail>/history/openOrders}"
+                            state="{= ${detail>/history/openOrders} > 0 ? 'Warning' : 'Success' }" class="sapMObjectNumberLarge"/>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= !!${detail>/order} }">
+                        <Label text="{i18n>order.effort}"/>
+                        <ObjectNumber number="{path: 'detail>/order/percent', formatter: '.formatter.percent'}"
+                            state="{= ${detail>/order/overrun} ? 'Error' : (${detail>/order/overdue} ? 'Warning' : 'None') }" class="sapMObjectNumberLarge"/>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                        <Label text="{i18n>field.id}"/>
+                        <Text text="{edit>/id}"/>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                        <Label text="{i18n>field.createdBy}"/>
+                        <Text text="{edit>/createdBy}"/>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                        <Label text="{i18n>field.modifiedAt}"/>
+                        <Text text="{path: 'edit>/modifiedAt', formatter: '.formatter.dateTime'}"/>
+                    </VBox>
+                </FlexBox>
+            </f:DynamicPageHeader>
+        </f:header>
+        <f:content>
+            <VBox renderType="Bare">
+                <!-- Maintenance history of an equipment (GET equipment/:id/history) -->
+                <Panel headerText="{i18n>detail.section.history}" visible="{= !!${detail>/history} &amp;&amp; !${detail>/editMode} }" class="sapUiResponsiveMargin">
+                    <FlexBox wrap="Wrap" alignItems="Start">
+                        <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                            <Label text="{i18n>history.openNotifications}"/>
+                            <ObjectNumber number="{detail>/history/openNotifications}" state="{= ${detail>/history/openNotifications} > 0 ? 'Warning' : 'None' }"/>
+                        </VBox>
+                        <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                            <Label text="{i18n>history.breakdowns}"/>
+                            <ObjectNumber number="{detail>/history/breakdowns}" state="{= ${detail>/history/breakdowns} > 0 ? 'Error' : 'Success' }"/>
+                        </VBox>
+                        <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                            <Label text="{i18n>history.mttr}"/>
+                            <ObjectNumber number="{path: 'detail>/history/mttrHours', formatter: '.formatter.number'}" unit="h"/>
+                        </VBox>
+                        <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                            <Label text="{i18n>history.costYtd}"/>
+                            <Text text="{detail>/history/costText}"/>
+                        </VBox>
+                        <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                            <Label text="{i18n>history.warranty}"/>
+                            <ObjectStatus text="{= ${detail>/history/warrantyActive} ? ${i18n>history.warrantyActive} : ${i18n>history.warrantyNone} }"
+                                state="{= ${detail>/history/warrantyActive} ? 'Success' : 'None' }"
+                                icon="{= ${detail>/history/warrantyActive} ? 'sap-icon://shield' : '' }"/>
+                        </VBox>
+                    </FlexBox>
+                    <Table items="{detail>/history/plans}" noDataText="{i18n>history.noPlans}" headerText="{i18n>history.plans}">
+                        <columns>
+                            <Column><Text text="{i18n>field.planNumber}"/></Column>
+                            <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>field.cycleLength}"/></Column>
+                            <Column><Text text="{i18n>field.nextDueDate}"/></Column>
+                        </columns>
+                        <ColumnListItem type="Navigation" press=".onHistoryPlanPress">
+                            <ObjectIdentifier title="{detail>planNumber}" text="{detail>name}"/>
+                            <Text text="{parts: ['detail>cycleLength', 'detail>cycleUnit'], formatter: '.formatCycle'}"/>
+                            <Text text="{path: 'detail>nextDueDate', formatter: '.formatter.date'}"/>
+                        </ColumnListItem>
+                    </Table>
+                </Panel>
+                <!-- Progress of a maintenance order: effort and cost against the plan -->
+                <Panel headerText="{i18n>detail.section.order}" visible="{= !!${detail>/order} &amp;&amp; !${detail>/editMode} }" class="sapUiResponsiveMargin">
+                    <FlexBox wrap="Wrap" alignItems="Center">
+                        <VBox width="20rem" class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                            <Label text="{parts: ['i18n>order.hours', 'edit>/actualHours', 'edit>/plannedHours'], formatter: '.formatHours'}"/>
+                            <ProgressIndicator percentValue="{detail>/order/display}" displayOnly="true"
+                                displayValue="{path: 'detail>/order/percent', formatter: '.formatter.percent'}"
+                                state="{= ${detail>/order/overrun} ? 'Error' : (${detail>/order/percent} >= 100 ? 'Success' : 'Information') }"/>
+                        </VBox>
+                        <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                            <Label text="{i18n>field.estimatedCost}"/>
+                            <ObjectNumber number="{parts: ['edit>/estimatedCost', 'edit>/currency'], formatter: '.formatter.amount'}"/>
+                        </VBox>
+                        <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                            <Label text="{i18n>field.actualCost}"/>
+                            <ObjectNumber number="{parts: ['edit>/actualCost', 'edit>/currency'], formatter: '.formatter.amount'}"
+                                state="{= ${detail>/order/costDelta} > 0 ? 'Error' : 'None' }"/>
+                        </VBox>
+                    </FlexBox>
+                    <MessageStrip text="{i18n>order.overdue}" type="Error" showIcon="true" visible="{= !!${detail>/order/overdue} }"/>
+                </Panel>
+                <VBox id="formContainer" renderType="Bare"/>
+            </VBox>
+        </f:content>
+        <f:footer>
+            <OverflowToolbar>
+                <Button id="messagesButton" icon="sap-icon://message-error" type="Negative" text="{= String(${detail>/errors}.length) }"
+                    visible="{= ${detail>/errors}.length > 0 }" press=".onShowMessages"/>
+                <ToolbarSpacer/>
+                <Button text="{i18n>common.save}" type="Emphasized" press=".onSave"/>
+                <Button text="{i18n>common.cancel}" press=".onCancel"/>
+            </OverflowToolbar>
+        </f:footer>
+    </f:DynamicPage>
+</mvc:View>

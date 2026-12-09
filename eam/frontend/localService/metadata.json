@@ -1,0 +1,1423 @@
+{
+    "service": "eam",
+    "version": "v1",
+    "entitySets": [
+        {
+            "key": "id",
+            "entity": "FunctionalLocation",
+            "entitySet": "functional-locations",
+            "statusEnum": "FunctionalLocationStatus",
+            "icon": "sap-icon://functional-location",
+            "path": "/api/v1/eam/functional-locations",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "locationLabel"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "plant",
+                    "values": [
+                        "plant",
+                        "building",
+                        "floor",
+                        "room",
+                        "area",
+                        "line",
+                        "station",
+                        "zone"
+                    ],
+                    "name": "locationType",
+                    "enum": "FunctionalLocationType",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "ref": "functional-locations",
+                    "name": "parentLocationId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "plantSection"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "costCenter"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "address"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "active",
+                    "values": [
+                        "active",
+                        "underConstruction",
+                        "inactive",
+                        "decommissioned"
+                    ],
+                    "name": "status",
+                    "enum": "FunctionalLocationStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "Equipment",
+            "entitySet": "equipment",
+            "statusEnum": "EquipmentStatus",
+            "icon": "sap-icon://machine",
+            "path": "/api/v1/eam/equipment",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "equipmentNumber"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "machine",
+                    "values": [
+                        "machine",
+                        "vehicle",
+                        "tool",
+                        "instrument",
+                        "electricalEquipment",
+                        "productionResource",
+                        "itAsset",
+                        "building"
+                    ],
+                    "name": "category",
+                    "enum": "EquipmentCategory",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "ref": "functional-locations",
+                    "name": "functionalLocationId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "work-centers",
+                    "name": "workCenterId"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "medium",
+                    "values": [
+                        "low",
+                        "medium",
+                        "high"
+                    ],
+                    "name": "criticality",
+                    "enum": "Criticality",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "manufacturer"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "modelNumber"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "serialNumber"
+                },
+                {
+                    "type": "date",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "installationDate"
+                },
+                {
+                    "type": "date",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "warrantyEndDate"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 1000000000000,
+                    "name": "acquisitionValue",
+                    "type": "number"
+                },
+                {
+                    "column": false,
+                    "length": 3,
+                    "system": false,
+                    "required": false,
+                    "default": "EUR",
+                    "name": "currency",
+                    "type": "string"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "active",
+                    "values": [
+                        "active",
+                        "inMaintenance",
+                        "reserved",
+                        "inStorage",
+                        "inactive",
+                        "decommissioned"
+                    ],
+                    "name": "status",
+                    "enum": "EquipmentStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "WorkCenter",
+            "entitySet": "work-centers",
+            "statusEnum": "WorkCenterStatus",
+            "icon": "sap-icon://group",
+            "path": "/api/v1/eam/work-centers",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "workCenterCode"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "workshop",
+                    "values": [
+                        "workshop",
+                        "crew",
+                        "laboratory",
+                        "external",
+                        "subcontractor"
+                    ],
+                    "name": "category",
+                    "enum": "WorkCenterCategory",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "plantSection"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "costCenter"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 1000000,
+                    "name": "capacityHoursPerDay",
+                    "type": "number"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 1000000,
+                    "name": "hourlyRate",
+                    "type": "number"
+                },
+                {
+                    "column": false,
+                    "length": 3,
+                    "system": false,
+                    "required": false,
+                    "default": "EUR",
+                    "name": "currency",
+                    "type": "string"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "responsiblePerson"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "active",
+                    "values": [
+                        "active",
+                        "inactive"
+                    ],
+                    "name": "status",
+                    "enum": "WorkCenterStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "MaterialBOM",
+            "entitySet": "material-boms",
+            "statusEnum": "BomItemStatus",
+            "icon": "sap-icon://tree",
+            "path": "/api/v1/eam/material-boms",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "ref": "equipment",
+                    "name": "equipmentId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "itemNumber"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "materialNumber"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 1000000000,
+                    "name": "quantity",
+                    "type": "number"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "default": "EA",
+                    "system": false,
+                    "required": false,
+                    "name": "unit"
+                },
+                {
+                    "type": "boolean",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "critical"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "storageLocation"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "supplier"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 1000000000000,
+                    "name": "unitPrice",
+                    "type": "number"
+                },
+                {
+                    "column": false,
+                    "length": 3,
+                    "system": false,
+                    "required": false,
+                    "default": "EUR",
+                    "name": "currency",
+                    "type": "string"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "active",
+                    "values": [
+                        "active",
+                        "obsolete"
+                    ],
+                    "name": "status",
+                    "enum": "BomItemStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "MaintenanceNotification",
+            "entitySet": "maintenance-notifications",
+            "statusEnum": "NotificationStatus",
+            "icon": "sap-icon://message-warning",
+            "path": "/api/v1/eam/maintenance-notifications",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "notificationNumber"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "malfunction",
+                    "values": [
+                        "malfunction",
+                        "maintenanceRequest",
+                        "activityReport",
+                        "breakdown",
+                        "safetyHazard"
+                    ],
+                    "name": "notificationType",
+                    "enum": "NotificationType",
+                    "type": "enum"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "medium",
+                    "values": [
+                        "veryHigh",
+                        "high",
+                        "medium",
+                        "low"
+                    ],
+                    "name": "priority",
+                    "enum": "Priority",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "ref": "equipment",
+                    "name": "equipmentId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "functional-locations",
+                    "name": "functionalLocationId"
+                },
+                {
+                    "type": "boolean",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "breakdown"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "malfunctionStart"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "malfunctionEnd"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "reportedBy"
+                },
+                {
+                    "type": "date",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "requiredStartDate"
+                },
+                {
+                    "type": "date",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "requiredEndDate"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "ref": "maintenance-orders",
+                    "name": "orderId"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "outstanding",
+                    "values": [
+                        "outstanding",
+                        "inProcess",
+                        "postponed",
+                        "completed",
+                        "cancelled"
+                    ],
+                    "name": "status",
+                    "enum": "NotificationStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "MaintenanceOrder",
+            "entitySet": "maintenance-orders",
+            "statusEnum": "OrderStatus",
+            "icon": "sap-icon://wrench",
+            "path": "/api/v1/eam/maintenance-orders",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "orderNumber"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "corrective",
+                    "values": [
+                        "corrective",
+                        "preventive",
+                        "predictive",
+                        "emergency",
+                        "overhaul",
+                        "inspection",
+                        "calibration"
+                    ],
+                    "name": "orderType",
+                    "enum": "OrderType",
+                    "type": "enum"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "medium",
+                    "values": [
+                        "veryHigh",
+                        "high",
+                        "medium",
+                        "low"
+                    ],
+                    "name": "priority",
+                    "enum": "Priority",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "ref": "equipment",
+                    "name": "equipmentId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "functional-locations",
+                    "name": "functionalLocationId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "ref": "work-centers",
+                    "name": "workCenterId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "maintenance-notifications",
+                    "name": "notificationId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "maintenance-plans",
+                    "name": "maintenancePlanId"
+                },
+                {
+                    "type": "date",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "plannedStartDate"
+                },
+                {
+                    "type": "date",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "plannedEndDate"
+                },
+                {
+                    "type": "date",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "actualStartDate"
+                },
+                {
+                    "type": "date",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "actualEndDate"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 1000000,
+                    "name": "plannedHours",
+                    "type": "number"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 1000000,
+                    "name": "actualHours",
+                    "type": "number"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 1000000000000,
+                    "name": "estimatedCost",
+                    "type": "number"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 1000000000000,
+                    "name": "actualCost",
+                    "type": "number"
+                },
+                {
+                    "column": false,
+                    "length": 3,
+                    "system": false,
+                    "required": false,
+                    "default": "EUR",
+                    "name": "currency",
+                    "type": "string"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "assignedTo"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "releasedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "releasedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "completedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "completedAt"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "notes"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "created",
+                    "values": [
+                        "created",
+                        "released",
+                        "inProgress",
+                        "completed",
+                        "closed",
+                        "cancelled"
+                    ],
+                    "name": "status",
+                    "enum": "OrderStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "MaintenancePlan",
+            "entitySet": "maintenance-plans",
+            "statusEnum": "PlanStatus",
+            "icon": "sap-icon://appointment-2",
+            "path": "/api/v1/eam/maintenance-plans",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "planNumber"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "timeBased",
+                    "values": [
+                        "timeBased",
+                        "performanceBased",
+                        "conditionBased",
+                        "multiCounter"
+                    ],
+                    "name": "category",
+                    "enum": "PlanCategory",
+                    "type": "enum"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "min": 1,
+                    "max": 100000,
+                    "name": "cycleLength",
+                    "type": "integer"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "months",
+                    "values": [
+                        "days",
+                        "weeks",
+                        "months",
+                        "years",
+                        "operatingHours",
+                        "kilometers"
+                    ],
+                    "name": "cycleUnit",
+                    "enum": "CycleUnit",
+                    "type": "enum"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 365,
+                    "name": "leadTimeDays",
+                    "type": "integer"
+                },
+                {
+                    "type": "date",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "startDate"
+                },
+                {
+                    "type": "date",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "nextDueDate"
+                },
+                {
+                    "type": "date",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "lastCallDate"
+                },
+                {
+                    "type": "integer",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "callCount"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "active",
+                    "values": [
+                        "active",
+                        "suspended",
+                        "completed"
+                    ],
+                    "name": "status",
+                    "enum": "PlanStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "MaintenanceItem",
+            "entitySet": "maintenance-items",
+            "statusEnum": "ItemStatus",
+            "icon": "sap-icon://task",
+            "path": "/api/v1/eam/maintenance-items",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "ref": "maintenance-plans",
+                    "name": "maintenancePlanId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "ref": "equipment",
+                    "name": "equipmentId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "functional-locations",
+                    "name": "functionalLocationId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "ref": "work-centers",
+                    "name": "workCenterId"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "preventive",
+                    "values": [
+                        "corrective",
+                        "preventive",
+                        "predictive",
+                        "emergency",
+                        "overhaul",
+                        "inspection",
+                        "calibration"
+                    ],
+                    "name": "orderType",
+                    "enum": "OrderType",
+                    "type": "enum"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "default": "medium",
+                    "values": [
+                        "veryHigh",
+                        "high",
+                        "medium",
+                        "low"
+                    ],
+                    "name": "priority",
+                    "enum": "Priority",
+                    "type": "enum"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 1000000,
+                    "name": "plannedHours",
+                    "type": "number"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "taskList"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "active",
+                    "values": [
+                        "active",
+                        "inactive"
+                    ],
+                    "name": "status",
+                    "enum": "ItemStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        }
+    ]
+}

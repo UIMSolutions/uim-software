@@ -1,0 +1,120 @@
+<mvc:View
+    controllerName="uim.eam.controller.Launchpad"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:l="sap.ui.layout">
+    <!-- Fiori launchpad-style home page (maintenance monitor): exceptions, maintenance KPIs, orders due,
+         preventive maintenance due, tile groups -->
+    <Page id="launchpadPage" title="{i18n>launchpad.title}" class="eamLaunchpad sapUiContentPadding" busyIndicatorDelay="0">
+        <headerContent>
+            <Button icon="sap-icon://appointment-2" text="{i18n>launchpad.scheduleDue}" tooltip="{i18n>launchpad.scheduleDueTooltip}"
+                press=".onScheduleDue" visible="{session>/can/edit}"/>
+            <Button icon="sap-icon://refresh" tooltip="{i18n>common.refresh}" press=".onRefresh"/>
+            <Button icon="sap-icon://sys-help" tooltip="{i18n>shell.help}" press=".onHelp"/>
+        </headerContent>
+        <content>
+            <Title text="{parts: ['i18n>launchpad.welcome', 'session>/user/displayName'], formatter: '.formatWelcome'}" level="H2" titleStyle="H4" class="sapUiSmallMarginBottom"/>
+
+            <!-- Needs attention (rendered by the controller, most severe first) -->
+            <VBox id="attention" renderType="Bare" class="sapUiSmallMarginBottom"/>
+
+            <!-- Maintenance KPIs -->
+            <FlexBox wrap="Wrap" renderType="Bare" class="sapUiSmallMarginBottom">
+                <GenericTile header="{i18n>launchpad.availability}" subheader="{i18n>entity.equipment.title}" press=".onOpenEquipment"
+                    class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{path: 'overview>/performance/mttrHours', formatter: '.formatMttr'}">
+                        <NumericContent value="{= Math.round(${overview>/performance/availability} || 0) }" scale="%"
+                            valueColor="{parts: ['overview>/performance/availability', 'i18n>launchpad.availabilityTarget'], formatter: '.formatter.kpiColor'}"
+                            icon="sap-icon://machine" withMargin="false"/>
+                    </TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>launchpad.openOrders}" subheader="{i18n>entity.maintenance-orders.title}" press=".onOpenOrders"
+                    class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{parts: ['overview>/performance/backlogHours', 'overview>/performance/backlogDays'], formatter: '.formatBacklog'}">
+                        <NumericContent value="{= String(${overview>/performance/openOrders} || 0) }" truncateValueTo="6"
+                            icon="sap-icon://wrench" withMargin="false"/>
+                    </TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>launchpad.openNotifications}" subheader="{i18n>entity.maintenance-notifications.title}" press=".onOpenNotifications"
+                    class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{path: 'overview>/performance/plannedShare', formatter: '.formatPlannedShare'}">
+                        <NumericContent value="{= String(${overview>/performance/openNotifications} || 0) }" truncateValueTo="6"
+                            icon="sap-icon://message-warning" withMargin="false"/>
+                    </TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>launchpad.costYtd}" subheader="{i18n>launchpad.thisYear}" press=".onOpenOrders"
+                    class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent unit="{path: 'overview>/performance/costYtd', formatter: '.formatCostCurrency'}"
+                        footer="{parts: ['overview>/performance/completedThisMonth', 'overview>/performance/costYtd'], formatter: '.formatCostDetail'}">
+                        <NumericContent value="{path: 'overview>/performance/costYtd', formatter: '.formatCostValue'}" truncateValueTo="9"
+                            icon="sap-icon://lead" withMargin="false"/>
+                    </TileContent>
+                </GenericTile>
+            </FlexBox>
+
+            <l:Grid defaultSpan="XL6 L6 M12 S12" vSpacing="0" hSpacing="1" class="sapUiNoContentPadding">
+                <!-- Orders due (open orders by planned start) -->
+                <List headerText="{i18n>launchpad.ordersDue}" items="{overview>/orders}" noDataText="{i18n>launchpad.ordersDue.none}"
+                    class="eamOrdersDue sapUiSmallMarginBottom">
+                    <ObjectListItem type="Navigation" press=".onOrderPress"
+                        title="{parts: ['overview>orderNumber', 'overview>name'], formatter: '.formatTitle'}"
+                        number="{path: 'overview>plannedHours', formatter: '.formatter.number'}" numberUnit="h"
+                        highlight="{= ${overview>overdue} ? 'Error' : 'None' }">
+                        <firstStatus>
+                            <ObjectStatus text="{parts: ['overview>plannedStartDate', 'overview>overdue'], formatter: '.formatDue'}"
+                                state="{= ${overview>overdue} ? 'Error' : 'None' }"
+                                icon="{= ${overview>overdue} ? 'sap-icon://lateness' : 'sap-icon://appointment-2' }"/>
+                        </firstStatus>
+                        <secondStatus>
+                            <ObjectStatus text="{path: 'overview>status', formatter: '.formatOrderStatus'}"
+                                state="{path: 'overview>status', formatter: '.formatOrderState'}"/>
+                        </secondStatus>
+                        <ObjectAttribute text="{overview>equipmentName}"/>
+                        <ObjectAttribute text="{path: 'overview>orderType', formatter: '.formatOrderType'}"/>
+                    </ObjectListItem>
+                </List>
+                <!-- Preventive maintenance due (active plans by next due date) -->
+                <List headerText="{i18n>launchpad.plansDue}" items="{overview>/plans}" noDataText="{i18n>launchpad.plansDue.none}"
+                    class="eamPlansDue sapUiSmallMarginBottom">
+                    <ObjectListItem type="Navigation" press=".onPlanPress"
+                        title="{parts: ['overview>planNumber', 'overview>name'], formatter: '.formatTitle'}"
+                        highlight="{= ${overview>overdue} ? 'Error' : (${overview>due} ? 'Warning' : 'None') }">
+                        <firstStatus>
+                            <ObjectStatus text="{parts: ['overview>nextDueDate', 'overview>overdue'], formatter: '.formatDue'}"
+                                state="{= ${overview>overdue} ? 'Error' : (${overview>due} ? 'Warning' : 'None') }"
+                                icon="sap-icon://appointment-2"/>
+                        </firstStatus>
+                        <ObjectAttribute text="{parts: ['overview>cycleLength', 'overview>cycleUnit'], formatter: '.formatCycle'}"/>
+                    </ObjectListItem>
+                </List>
+            </l:Grid>
+
+            <Title text="{i18n>launchpad.group.technicalObjects}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="technicalObjectTiles" wrap="Wrap" renderType="Bare" class="eamTiles"/>
+
+            <Title text="{i18n>launchpad.group.execution}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="executionTiles" wrap="Wrap" renderType="Bare" class="eamTiles"/>
+
+            <Title text="{i18n>launchpad.group.preventive}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="preventiveTiles" wrap="Wrap" renderType="Bare" class="eamTiles"/>
+
+            <Title text="{i18n>launchpad.group.admin}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox wrap="Wrap" renderType="Bare" class="eamTiles">
+                <GenericTile header="{i18n>tile.users.title}" subheader="{i18n>tile.users.subtitle}" press=".onOpenUsers"
+                    visible="{session>/can/admin}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://group"/></TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>tile.tenants.title}" subheader="{i18n>tile.tenants.subtitle}" press=".onOpenTenants"
+                    visible="{session>/can/platform}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://building"/></TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>tile.help.title}" subheader="{i18n>tile.help.subtitle}" press=".onHelp" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://sys-help"/></TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>tile.api.title}" subheader="{i18n>tile.api.subtitle}" press=".onOpenApi" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://source-code"/></TileContent>
+                </GenericTile>
+            </FlexBox>
+        </content>
+    </Page>
+</mvc:View>

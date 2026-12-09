@@ -1,0 +1,9 @@
+<mvc:View controllerName="uim.eam.controller.BaseController" xmlns:mvc="sap.ui.core.mvc" xmlns="sap.m">
+    <Page title="{i18n>notFound.title}" showNavButton="true" navButtonPress=".onNavHome">
+        <IllustratedMessage illustrationType="sapIllus-PageNotFound" title="{i18n>notFound.title}" description="{i18n>notFound.text}">
+            <additionalContent>
+                <Button text="{i18n>shell.home}" type="Emphasized" press=".onNavHome"/>
+            </additionalContent>
+        </IllustratedMessage>
+    </Page>
+</mvc:View>
