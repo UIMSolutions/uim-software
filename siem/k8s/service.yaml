@@ -12,6 +12,6 @@ spec:
     app: siem
   ports:
   - name: http
-    port: 8150
-    targetPort: 8150
+    port: 8175
+    targetPort: 8175
     protocol: TCP

@@ -7,7 +7,7 @@ module uim.platform.siem.persistence.records;
 
 /// Technical storage schema.
 
-import uim.platform.siem.domain.entities : BusinessEntities, User;
+import uim.platform.siem.domain.entities : BusinessEntities, Notification, RoleDefinition, User;
 
 @safe:
 
@@ -33,5 +33,7 @@ string[] mongoTenantIndexedCollections() {
     static foreach (T; BusinessEntities)
         names ~= T.collection;
     names ~= User.collection;
+    names ~= RoleDefinition.collection;
+    names ~= Notification.collection;
     return names;
 }

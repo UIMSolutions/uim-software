@@ -56,7 +56,7 @@ class DocumentRepository(T) : IRepository!T if (isEntity!T) {
     }
 }
 
-/// Users of the local IAM on top of a document store. Usernames are unique across tenants.
+/// Users of the local IAM on top of a document store. Usernames are unique within a tenant.
 class DocumentUserRepository : IUserRepository {
     private IDocumentStore store;
 
@@ -78,11 +78,11 @@ class DocumentUserRepository : IUserRepository {
         return true;
     }
 
-    bool tryFindByUsername(string username, out User user) {
+    bool tryFindByUsername(TenantId tenantId, string username, out User user) {
         auto wanted = username.toLower;
-        foreach (doc; store.list(User.collection)) {
+        foreach (doc; store.list(User.collection, tenantId)) {
             auto candidate = toDomain!User(doc);
-            if (candidate.username.toLower == wanted) {
+            if (candidate.tenantId == tenantId && candidate.username.toLower == wanted) {
                 user = candidate;
                 return true;
             }
@@ -103,18 +103,146 @@ class DocumentUserRepository : IUserRepository {
     }
 }
 
+/// Custom roles on top of a document store.
+class DocumentRoleRepository : IRoleRepository {
+    private IDocumentStore store;
+
+    this(IDocumentStore store) {
+        this.store = store;
+    }
+
+    RoleDefinition[] findAll(TenantId tenantId) {
+        RoleDefinition[] roles;
+        foreach (doc; store.list(RoleDefinition.collection, tenantId))
+            roles ~= toDomain!RoleDefinition(doc);
+        return roles;
+    }
+
+    bool tryFind(TenantId tenantId, RoleId id, out RoleDefinition role) {
+        auto doc = store.find(RoleDefinition.collection, id);
+        if (doc.type != Json.Type.object) return false;
+        auto candidate = toDomain!RoleDefinition(doc);
+        if (candidate.tenantId != tenantId) return false;
+        role = candidate;
+        return true;
+    }
+
+    bool tryFindByName(TenantId tenantId, string name, out RoleDefinition role) {
+        foreach (r; findAll(tenantId))
+            if (r.name == name) {
+                role = r;
+                return true;
+            }
+        return false;
+    }
+
+    void save(RoleDefinition role) {
+        store.upsert(RoleDefinition.collection, role.id, toRecord(role));
+    }
+
+    bool remove(TenantId tenantId, RoleId id) {
+        RoleDefinition ignored;
+        return tryFind(tenantId, id, ignored) && store.remove(RoleDefinition.collection, id);
+    }
+}
+
+/// Tenant registry on top of a document store (global collection, the key is the tenant id).
+class DocumentTenantRepository : ITenantRepository {
+    private IDocumentStore store;
+
+    this(IDocumentStore store) {
+        this.store = store;
+    }
+
+    Tenant[] findAll() {
+        Tenant[] tenants;
+        foreach (doc; store.list(Tenant.collection))
+            tenants ~= toDomain!Tenant(doc);
+        return tenants;
+    }
+
+    bool tryFind(TenantId id, out Tenant tenant) {
+        auto doc = store.find(Tenant.collection, id);
+        if (doc.type != Json.Type.object) return false;
+        tenant = toDomain!Tenant(doc);
+        return true;
+    }
+
+    void save(Tenant tenant) {
+        store.upsert(Tenant.collection, tenant.id, toRecord(tenant));
+    }
+
+    bool remove(TenantId id) {
+        return store.remove(Tenant.collection, id);
+    }
+}
+
+/// Notifications on top of a document store.
+class DocumentNotificationRepository : INotificationRepository {
+    private IDocumentStore store;
+
+    this(IDocumentStore store) {
+        this.store = store;
+    }
+
+    Notification[] findAll(TenantId tenantId) {
+        Notification[] items;
+        foreach (doc; store.list(Notification.collection, tenantId))
+            items ~= toDomain!Notification(doc);
+        return items;
+    }
+
+    bool tryFind(TenantId tenantId, NotificationId id, out Notification item) {
+        auto doc = store.find(Notification.collection, id);
+        if (doc.type != Json.Type.object) return false;
+        auto candidate = toDomain!Notification(doc);
+        if (candidate.tenantId != tenantId) return false;
+        item = candidate;
+        return true;
+    }
+
+    void save(Notification item) {
+        store.upsert(Notification.collection, item.id, toRecord(item));
+    }
+
+    bool remove(TenantId tenantId, NotificationId id) {
+        Notification ignored;
+        return tryFind(tenantId, id, ignored) && store.remove(Notification.collection, id);
+    }
+}
+
 unittest {
     import uim.platform.siem.persistence.storages.memory : MemoryDocumentStore;
 
-    auto repo = new DocumentRepository!Plant(new MemoryDocumentStore);
-    Plant area;
-    area.id = "S1";
-    area.tenantId = "t1";
-    area.name = "Hamburg plant";
-    repo.save(area);
-    Plant found;
-    assert(repo.tryFind("t1", "S1", found) && found.name == "Hamburg plant");
+    auto store = new MemoryDocumentStore;
+    auto repo = new DocumentRepository!Asset(store);
+    Asset asset;
+    asset.id = "S1";
+    asset.tenantId = "t1";
+    asset.name = "Domain controller";
+    repo.save(asset);
+    Asset found;
+    assert(repo.tryFind("t1", "S1", found) && found.name == "Domain controller");
     assert(!repo.tryFind("t2", "S1", found));    // tenant isolation
     assert(!repo.remove("t2", "S1"));
     assert(repo.remove("t1", "S1"));
+
+    // The same username may exist in two tenants.
+    auto users = new DocumentUserRepository(store);
+    User a, b;
+    a.id = "U1"; a.tenantId = "t1"; a.username = "admin";
+    b.id = "U2"; b.tenantId = "t2"; b.username = "admin";
+    users.save(a);
+    users.save(b);
+    User u;
+    assert(users.tryFindByUsername("t2", "ADMIN", u) && u.id == "U2");
+    assert(!users.tryFindByUsername("t3", "admin", u));
+
+    auto roles = new DocumentRoleRepository(store);
+    RoleDefinition r;
+    r.id = "R1"; r.tenantId = "t1"; r.name = "ThreatHunter"; r.scopes = ["Display", "Engineer"];
+    roles.save(r);
+    RoleDefinition back;
+    assert(roles.tryFindByName("t1", "ThreatHunter", back) && back.scopes == ["Display", "Engineer"]);
+    assert(!roles.tryFind("t2", "R1", back));
 }

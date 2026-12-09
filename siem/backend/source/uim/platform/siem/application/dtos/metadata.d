@@ -77,35 +77,28 @@ Json entityMetadata(T)() if (isEntity!T) {
     return j;
 }
 
-/// Label of an object in value helps, search hits and reference columns: its first mandatory column
-/// (e.g. the order number), followed by its name or description when it has one.
+/// Label of an object in value helps, search hits and reference columns: its document number (e.g. the alert
+/// number) or else its first mandatory column, followed by its name, title or description when it has one.
 string objectLabel(Json meta, Json item) @trusted {
-    string primary;
+    string number, key;
     foreach (f; meta["fields"].byValue) {
-        if (isTrue(f, "required") && isTrue(f, "column") && !isTrue(f, "system") && text(f, "type") == "string"
-                && !("ref" in f)) {
-            primary = text(item, text(f, "name"));
-            if (primary.length) break;
-        }
+        immutable name = text(f, "name");
+        if (text(f, "type") != "string" || ("ref" in f) || !isTrue(f, "column"))
+            continue;
+        if (!number.length && name.length > 6 && name[$ - 6 .. $] == "Number")
+            number = text(item, name);
+        if (!key.length && isTrue(f, "required") && !isTrue(f, "system"))
+            key = text(item, name);
     }
-    // Document numbers are optional (derived when empty): fall back to the first filled "...Number" column.
-    if (!primary.length)
-        foreach (f; meta["fields"].byValue) {
-            immutable name = text(f, "name");
-            if (isTrue(f, "column") && text(f, "type") == "string" && name.length > 6
-                    && name[$ - 6 .. $] == "Number" && !("ref" in f)) {
-                primary = text(item, name);
-                if (primary.length) break;
-            }
-        }
-    string secondary;
-    foreach (key; ["name", "description"])
-        if (key in item) {
-            secondary = text(item, key);
-            if (secondary.length) break;
-        }
+    auto primary = number.length ? number : key;
     if (!primary.length) primary = text(item, "id");
-    if (secondary.length && secondary != primary && secondary.length <= 60)
+    string secondary;
+    foreach (candidate; [number.length ? key : "", text(item, "name"), text(item, "title"), text(item, "description")])
+        if (candidate.length && candidate != primary) {
+            secondary = candidate;
+            break;
+        }
+    if (secondary.length && secondary.length <= 60)
         return primary ~ " · " ~ secondary;
     return primary;
 }
@@ -130,32 +123,34 @@ private template fieldIndex(T, string name) {
 }
 
 unittest {
-    auto m = entityMetadata!Vendor();
-    assert(m["entitySet"].get!string == "vendors");
-    assert(m["path"].get!string == "/api/v1/siem/vendors");
+    auto m = entityMetadata!Asset();
+    assert(m["entitySet"].get!string == "assets");
+    assert(m["path"].get!string == "/api/v1/siem/assets");
     bool sawKey, sawEnum;
     foreach (f; m["fields"].byValue) {
-        if (f["name"].get!string == "vendorNumber")
+        if (f["name"].get!string == "assetTag")
             sawKey = f["required"].get!bool;
         if (f["name"].get!string == "status")
             sawEnum = f["default"].get!string == "active" && f["values"].length == 3;
     }
     assert(sawKey && sawEnum);
 
-    auto t = entityMetadata!GoodsReceipt();
+    auto t = entityMetadata!Alert();
     bool sawRef;
     foreach (f; t["fields"].byValue)
-        if (f["name"].get!string == "storageLocationId")
-            sawRef = f["ref"].get!string == "storage-locations" && !f["required"].get!bool;
+        if (f["name"].get!string == "assetId")
+            sawRef = f["ref"].get!string == "assets" && !f["required"].get!bool;
     assert(sawRef);
 
-    // Labels: required key column first, otherwise the (derived) document number, otherwise the id.
+    // Labels: document number first, otherwise the required key column, otherwise the id.
     auto v = Json.emptyObject;
-    v["id"] = "VEN-1"; v["vendorNumber"] = "100001"; v["name"] = "Acme";
-    assert(objectLabel(m, v) == "100001 · Acme");
+    v["id"] = "AST-1"; v["assetTag"] = "SRV-001"; v["name"] = "Domain controller";
+    assert(objectLabel(m, v) == "SRV-001 · Domain controller");
     auto g = Json.emptyObject;
-    g["id"] = "GR-1"; g["documentNumber"] = "5000000001";
-    assert(objectLabel(t, g) == "5000000001");
-    g["documentNumber"] = "";
-    assert(objectLabel(t, g) == "GR-1");
+    g["id"] = "ALR-1"; g["alertNumber"] = "ALR-000001"; g["title"] = "Brute force";
+    assert(objectLabel(t, g) == "ALR-000001 · Brute force");
+    g["alertNumber"] = "";
+    assert(objectLabel(t, g) == "Brute force");
+    g["title"] = "";
+    assert(objectLabel(t, g) == "ALR-1");
 }

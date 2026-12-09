@@ -19,12 +19,37 @@ interface IRepository(T) if (isEntity!T) {
     size_t countAll();
 }
 
-/// Driven port: identities of the local IAM.
+/// Driven port: identities of the local IAM. Usernames are unique within a tenant.
 interface IUserRepository {
     User[] findAll(TenantId tenantId);
     bool tryFindById(UserId id, out User user);
-    bool tryFindByUsername(string username, out User user);
+    bool tryFindByUsername(TenantId tenantId, string username, out User user);
     void save(User user);
     bool remove(UserId id);
     size_t countAll();
+}
+
+/// Driven port: custom roles of the tenants.
+interface IRoleRepository {
+    RoleDefinition[] findAll(TenantId tenantId);
+    bool tryFind(TenantId tenantId, RoleId id, out RoleDefinition role);
+    bool tryFindByName(TenantId tenantId, string name, out RoleDefinition role);
+    void save(RoleDefinition role);
+    bool remove(TenantId tenantId, RoleId id);
+}
+
+/// Driven port: tenant registry.
+interface ITenantRepository {
+    Tenant[] findAll();
+    bool tryFind(TenantId id, out Tenant tenant);
+    void save(Tenant tenant);
+    bool remove(TenantId id);
+}
+
+/// Driven port: notification center.
+interface INotificationRepository {
+    Notification[] findAll(TenantId tenantId);
+    bool tryFind(TenantId tenantId, NotificationId id, out Notification item);
+    void save(Notification item);
+    bool remove(TenantId tenantId, NotificationId id);
 }

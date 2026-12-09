@@ -16,7 +16,7 @@ import vibe.data.json : Json, parseJsonString;
 
 struct ServerConfig {
     string host = "0.0.0.0";
-    ushort port = 8150;
+    ushort port = 8175;
     string frontendPath = "../frontend";
     string[] corsOrigins;
 }
@@ -42,25 +42,33 @@ struct AuthConfig {
     uint passwordIterations = 100_000;
     string adminUsername = "admin";
     string adminPassword;                /// bootstrap admin; generated and logged once when empty
-    string demoPassword;                 /// password of the demo users (clerk, buyer, manager, viewer); no demo users when empty
+    string demoPassword;                 /// password of the demo users (analyst, responder, engineer, manager, viewer); no demo users when empty
     string xsappname = "siem";            /// XSUAA application name (scope prefix)
     string verificationKey;              /// XSUAA RS256 public key (PEM)
     string clientId;                     /// XSUAA client id (audience)
 }
 
-/// Procurement and inventory process settings.
-struct ProcurementConfig {
-    double overdeliveryTolerance = 10;       /// percent above the ordered quantity a goods receipt may deliver
-    bool requireReleasedRequisition = true;  /// only released requisitions can be converted into purchase orders
-    bool requireInfoRecord = false;          /// purchase orders need a valid info record to be released
-    bool closeRequisitionWithOrder = true;   /// closing a purchase order closes its requisition
+/// Correlation engine and notification settings.
+struct DetectionConfig {
+    long alertDedupMinutes = 60;          /// a match extends the open alert of the same rule and group if it is younger
+    string notifySeverity = "high";       /// alerts with at least this severity notify all analysts
+    long lookbackMinutes = 1440;          /// events considered by threshold rules and rule tests
+    long notificationRetentionDays = 30;  /// older notifications are purged
+}
+
+/// Multi-tenancy: the provider tenant operates the platform (tenant administration).
+struct TenancyConfig {
+    string providerTenant = "default";    /// tenant of the platform operator
+    string providerName = "Provider SOC";
+    bool demoTenant = true;               /// seed a second tenant ("acme") to show tenant isolation
 }
 
 struct AppConfig {
     ServerConfig server;
     StorageConfig storage;
     AuthConfig auth;
-    ProcurementConfig procurement;
+    DetectionConfig detection;
+    TenancyConfig tenancy;
     string logLevel = "info";
     bool seedDemoData = true;
     string configSource = "defaults";
@@ -119,13 +127,16 @@ private void applyFile(ref AppConfig c, Json j) {
         c.auth.xsappname = str(*a, "xsappname", c.auth.xsappname);
         c.auth.verificationKey = str(*a, "verificationKey", c.auth.verificationKey);
     }
-    if (auto o = "procurement" in j) {
-        c.procurement.overdeliveryTolerance = real_(*o, "overdeliveryTolerance", c.procurement.overdeliveryTolerance);
-        c.procurement.requireReleasedRequisition = flag(*o, "requireReleasedRequisition",
-            c.procurement.requireReleasedRequisition);
-        c.procurement.requireInfoRecord = flag(*o, "requireInfoRecord", c.procurement.requireInfoRecord);
-        c.procurement.closeRequisitionWithOrder = flag(*o, "closeRequisitionWithOrder",
-            c.procurement.closeRequisitionWithOrder);
+    if (auto d = "detection" in j) {
+        c.detection.alertDedupMinutes = num(*d, "alertDedupMinutes", c.detection.alertDedupMinutes);
+        c.detection.notifySeverity = str(*d, "notifySeverity", c.detection.notifySeverity);
+        c.detection.lookbackMinutes = num(*d, "lookbackMinutes", c.detection.lookbackMinutes);
+        c.detection.notificationRetentionDays = num(*d, "notificationRetentionDays", c.detection.notificationRetentionDays);
+    }
+    if (auto t = "tenancy" in j) {
+        c.tenancy.providerTenant = str(*t, "providerTenant", c.tenancy.providerTenant);
+        c.tenancy.providerName = str(*t, "providerName", c.tenancy.providerName);
+        c.tenancy.demoTenant = flag(*t, "demoTenant", c.tenancy.demoTenant);
     }
     if (auto s = "seed" in j) c.seedDemoData = flag(*s, "demoData", c.seedDemoData);
 }
@@ -155,10 +166,11 @@ private void applyEnv(ref AppConfig c, string[string] env) {
     if (auto v = get("SIEM_ADMIN_PASSWORD")) c.auth.adminPassword = v;
     if (auto v = get("SIEM_DEMO_PASSWORD")) c.auth.demoPassword = v;
     if (auto v = get("SIEM_SEED_DEMO")) c.seedDemoData = truthy(v);
-    if (auto v = get("SIEM_OVERDELIVERY_TOLERANCE")) c.procurement.overdeliveryTolerance = v.to!double;
-    if (auto v = get("SIEM_REQUIRE_RELEASED_REQUISITION")) c.procurement.requireReleasedRequisition = truthy(v);
-    if (auto v = get("SIEM_REQUIRE_INFO_RECORD")) c.procurement.requireInfoRecord = truthy(v);
-    if (auto v = get("SIEM_CLOSE_REQUISITION_WITH_ORDER")) c.procurement.closeRequisitionWithOrder = truthy(v);
+    if (auto v = get("SIEM_ALERT_DEDUP_MINUTES")) c.detection.alertDedupMinutes = v.to!long;
+    if (auto v = get("SIEM_NOTIFY_SEVERITY")) c.detection.notifySeverity = v.toLower;
+    if (auto v = get("SIEM_LOOKBACK_MINUTES")) c.detection.lookbackMinutes = v.to!long;
+    if (auto v = get("SIEM_PROVIDER_TENANT")) c.tenancy.providerTenant = v.toLower;
+    if (auto v = get("SIEM_DEMO_TENANT")) c.tenancy.demoTenant = truthy(v);
 }
 
 /// SAP BTP bindings: xsuaa → JWT RS256, postgresql-db / mongodb → storage.
@@ -229,13 +241,13 @@ private string[] list(string v) {
 }
 
 unittest {
-    auto c = loadConfig(["SIEM_CONFIG": "does-not-exist.json", "PORT": "9000", "SIEM_STORAGE": "FILE", "SIEM_OVERDELIVERY_TOLERANCE": "5",
-        "SIEM_REQUIRE_INFO_RECORD": "yes",
+    auto c = loadConfig(["SIEM_CONFIG": "does-not-exist.json", "PORT": "9000", "SIEM_STORAGE": "FILE", "SIEM_ALERT_DEDUP_MINUTES": "15",
+        "SIEM_PROVIDER_TENANT": "Ops",
         "VCAP_SERVICES": `{"xsuaa":[{"credentials":{"xsappname":"siem!t1","verificationkey":"KEY","clientid":"sb-siem"}}],
                            "postgresql-db":[{"credentials":{"uri":"postgres://u:p@h:5432/d"}}]}`]);
     assert(c.server.port == 9000);
-    assert(c.procurement.overdeliveryTolerance == 5 && c.procurement.requireInfoRecord);
-    assert(c.procurement.requireReleasedRequisition && c.procurement.closeRequisitionWithOrder);
+    assert(c.detection.alertDedupMinutes == 15 && c.detection.notifySeverity == "high");
+    assert(c.tenancy.providerTenant == "ops" && c.tenancy.demoTenant);
     assert(c.auth.mode == "xsuaa" && c.auth.xsappname == "siem!t1");
     assert(c.storage.type == "postgres");   // VCAP wins over env
     assert(c.storage.postgresUrl == "postgres://u:p@h:5432/d");

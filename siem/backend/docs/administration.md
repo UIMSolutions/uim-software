@@ -11,7 +11,7 @@ cd backend
 dub build --compiler=ldc2                  # build/uim-mm-platform-service
 dub test --compiler=ldc2                   # 23 unit and use-case test modules
 MM_ADMIN_PASSWORD='…' MM_DEMO_PASSWORD='…' MM_JWT_SECRET="$(openssl rand -hex 32)" ./build/uim-mm-platform-service
-BASE=http://localhost:8150 ADMIN_PW='…' DEMO_PW='…' tests/smoke.sh   # against a fresh start with demo data
+BASE=http://localhost:8175 ADMIN_PW='…' DEMO_PW='…' tests/smoke.sh   # against a fresh start with demo data
 ```
 
 `./build/uim-mm-platform-service --check-config` prints the effective configuration (secrets masked); `--hash-password` creates a PBKDF2 hash for seed files.

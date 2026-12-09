@@ -217,33 +217,30 @@ private bool decodeValue(F)(Json j, ref F target) {
 unittest {
     import vibe.data.json : parseJsonString;
 
-    PurchaseOrder t;
-    auto errors = applyJson(t, parseJsonString(`{"id":"X","materialId":"MAT-1","quantity":"120",
-        "status":"released","currency":"bogus","vendorId":3.5,"receivedQuantity":99}`));
+    Alert t;
+    auto errors = applyJson(t, parseJsonString(`{"id":"X","assetId":"AST-1","eventCount":"120",
+        "status":"acknowledged","severity":"high","title":3.5,"riskScore":99}`));
     assert(t.id == "");                 // system field ignored
-    assert(t.materialId == "MAT-1");
-    assert(t.quantity == 120);
-    assert(t.status == PurchaseOrderStatus.released);
-    assert(t.receivedQuantity == 0);    // system-determined
-    assert(errors.length == 0);         // codes are checked by the validator, 3.5 is converted to a string
-    assert(t.vendorId == "3.5");
-
+    assert(t.assetId == "AST-1");
+    assert(t.eventCount == 0);          // system-determined
+    assert(t.status == AlertStatus.acknowledged && t.severity == Severity.high);
+    assert(t.riskScore == 0);
+    assert(errors.length == 0);         // 3.5 is converted to a string
+    assert(t.title == "3.5");
     auto j = toJson(t);
-    assert(j["status"].get!string == "released");
-    auto back = fromRecord!PurchaseOrder(j);
+    assert(j["status"].get!string == "acknowledged");
+    auto back = fromRecord!Alert(j);
     assert(back == t);
-
-    Material p;
-    assert(applyJson(p, parseJsonString(`{"reorderPoint":2.5,"status":"blocked"}`)).length == 0);
-    assert(p.reorderPoint == 2.5 && p.status == MaterialStatus.blocked);
-    assert(applyJson(p, parseJsonString(`{"materialType":"bogus"}`)).length == 1);
-
-    GoodsReceipt c;
-    applyJson(c, parseJsonString(`{"postedBy":"mallory"}`));
-    assert(c.postedBy == "");           // system-determined
-
+    CorrelationRule r;
+    assert(applyJson(r, parseJsonString(`{"threshold":"5","windowSeconds":60,"status":"testing"}`)).length == 0);
+    assert(r.threshold == 5 && r.status == RuleStatus.testing);
+    assert(applyJson(r, parseJsonString(`{"ruleType":"bogus"}`)).length == 1);
+    assert(applyJson(r, parseJsonString(`{"threshold":2.5}`)).length == 1);
+    Incident c;
+    applyJson(c, parseJsonString(`{"closedBy":"mallory"}`));
+    assert(c.closedBy == "");           // system-determined
     User u;
-    applyJson(u, parseJsonString(`{"roles":"Viewer, Buyer"}`), true);
-    assert(u.roles == ["Viewer", "Buyer"]);
+    applyJson(u, parseJsonString(`{"roles":"Viewer, SecurityAnalyst"}`), true);
+    assert(u.roles == ["Viewer", "SecurityAnalyst"]);
     assert(fromRecord!User(toJson(u)).roles == u.roles);
 }

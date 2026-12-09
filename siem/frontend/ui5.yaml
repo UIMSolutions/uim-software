@@ -22,7 +22,7 @@ server:
       afterMiddleware: compression
       mountPath: /api
       configuration:
-        baseUri: "http://localhost:8150/api"
+        baseUri: "http://localhost:8175/api"
 builder:
   resources:
     excludes:

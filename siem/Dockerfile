@@ -19,12 +19,12 @@ COPY backend/data/seed/ data/seed/
 COPY frontend/ /app/frontend/
 RUN rm -rf /app/frontend/test /app/frontend/node_modules && mkdir -p data/store && chown -R siem data
 USER siem
-EXPOSE 8150
+EXPOSE 8175
 # Secrets (SIEM_JWT_SECRET, SIEM_ADMIN_PASSWORD, SIEM_POSTGRES_URL, SIEM_MONGO_URL) are injected at runtime.
 ENV SIEM_HOST=0.0.0.0 \
-    SIEM_PORT=8150 \
+    SIEM_PORT=8175 \
     SIEM_STORAGE=file \
     SIEM_STORAGE_PATH=data/store \
     SIEM_FRONTEND_PATH=/app/frontend
-HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:8150/api/v1/health || exit 1
+HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:8175/api/v1/health || exit 1
 CMD ["./build/uim-siem-platform-service"]

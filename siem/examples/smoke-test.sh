@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Quick end-to-end check of a running service. For the full suite see backend/tests/smoke.sh.
-#   BASE_URL=http://localhost:8150 PASSWORD=... examples/smoke-test.sh
+#   BASE_URL=http://localhost:8175 PASSWORD=... examples/smoke-test.sh
 set -euo pipefail
-BASE_URL="${BASE_URL:-http://localhost:8150}"
+BASE_URL="${BASE_URL:-http://localhost:8175}"
 fail() { echo "SMOKE TEST FAILED: $1" >&2; exit 1; }
 
 code=$(curl -sS -o /dev/null -w "%{http_code}" "$BASE_URL/api/v1/health") || fail "health endpoint unreachable"

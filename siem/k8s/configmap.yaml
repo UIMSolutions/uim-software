@@ -8,7 +8,7 @@ metadata:
     part-of: uim-platform
 data:
   SIEM_HOST: "0.0.0.0"
-  SIEM_PORT: "8150"
+  SIEM_PORT: "8175"
   SIEM_LOG_LEVEL: "info"
   # memory | file | postgres | mongodb
   SIEM_STORAGE: "file"

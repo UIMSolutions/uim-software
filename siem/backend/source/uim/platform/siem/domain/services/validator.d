@@ -5,14 +5,15 @@
 *****************************************************************************************************************/
 module uim.platform.siem.domain.services.validator;
 
-import std.algorithm.searching : all;
+import std.algorithm.searching : all, canFind;
 import std.ascii : isDigit, isUpper;
 import std.conv : to;
-import std.string : strip;
+import std.string : representation, strip;
 import std.traits : FieldNameTuple, hasUDA, getUDAs, isNumeric, isSomeString;
 import uim.platform.siem.domain.entities;
 import uim.platform.siem.domain.enumerations;
 import uim.platform.siem.domain.exceptions;
+import uim.platform.siem.domain.services.detection_engine : DetectionEngine;
 import uim.platform.siem.domain.types;
 
 @safe:
@@ -51,29 +52,59 @@ FieldError[] validateEntity(T)(const ref T value) if (isEntity!T) {
         }
     }}
 
-    static if (is(T == Material)) {
-        if (value.reorderPoint > 0 && value.safetyStock > value.reorderPoint)
-            errors ~= FieldError("safetyStock", "validation.safetyStockAboveReorderPoint");
+    static if (is(T == Asset)) {
+        if (value.ipAddress.length && !isPlausibleIp(value.ipAddress))
+            errors ~= FieldError("ipAddress", "validation.ipAddress");
     }
-    static if (is(T == PurchasingInfoRecord)) {
-        if (value.netPrice <= 0)
-            errors ~= FieldError("netPrice", "validation.positive");
+    static if (is(T == ThreatIndicator)) {
+        auto v = value.value.strip;
+        final switch (value.indicatorType) {
+        case IndicatorType.ip:
+            if (v.length && !isPlausibleIp(v)) errors ~= FieldError("value", "validation.ipAddress");
+            break;
+        case IndicatorType.fileHash:
+            if (v.length && !isHexHash(v)) errors ~= FieldError("value", "validation.fileHash");
+            break;
+        case IndicatorType.email:
+            if (v.length && (!v.canFind('@') || v.canFind(' '))) errors ~= FieldError("value", "validation.email");
+            break;
+        case IndicatorType.domain, IndicatorType.url, IndicatorType.fileName, IndicatorType.userAgent:
+            break;
+        }
     }
-    static if (is(T == PurchaseRequisition)) {
-        if (value.quantity <= 0)
-            errors ~= FieldError("quantity", "validation.positive");
+    static if (is(T == CorrelationRule)) {
+        if (value.ruleType == RuleType.threshold && value.threshold < 2)
+            errors ~= FieldError("threshold", "validation.thresholdMin");
+        if (value.ruleType == RuleType.threshold && value.windowSeconds <= 0)
+            errors ~= FieldError("windowSeconds", "validation.positive");
+        if (value.matchField.strip.length && !DetectionEngine.isEventField(value.matchField.strip))
+            errors ~= FieldError("matchField", "validation.eventField", [value.matchField]);
+        if (value.matchField.strip.length && !value.matchValue.strip.length && value.matchOperator != MatchOperator.equals
+                && value.matchOperator != MatchOperator.notEquals)
+            errors ~= FieldError("matchValue", "validation.required");
     }
-    static if (is(T == PurchaseOrder)) {
-        if (value.quantity <= 0)
-            errors ~= FieldError("quantity", "validation.positive");
+    static if (is(T == SecurityEvent)) {
+        if (value.sourceIp.length && !isPlausibleIp(value.sourceIp))
+            errors ~= FieldError("sourceIp", "validation.ipAddress");
+        if (value.destinationIp.length && !isPlausibleIp(value.destinationIp))
+            errors ~= FieldError("destinationIp", "validation.ipAddress");
+        if (value.status == EventStatus.suppressed && !value.suppressionReason.strip.length)
+            errors ~= FieldError("suppressionReason", "validation.suppressionReasonRequired");
     }
-    static if (is(T == GoodsReceipt)) {
-        if (value.quantity <= 0)
-            errors ~= FieldError("quantity", "validation.positive");
-        if (value.status == GoodsReceiptStatus.reversed && value.reversalReason.strip.length == 0)
-            errors ~= FieldError("reversalReason", "validation.reversalReasonRequired");
-        if (value.postingDate.length && value.documentDate.length && value.postingDate < value.documentDate)
-            errors ~= FieldError("postingDate", "validation.postingBeforeDocument");
+    static if (is(T == Alert)) {
+        if ((value.status == AlertStatus.resolved || value.status == AlertStatus.falsePositive)
+                && !value.resolution.strip.length)
+            errors ~= FieldError("resolution", "validation.resolutionRequired");
+        if (value.status == AlertStatus.escalated && !value.incidentId.length)
+            errors ~= FieldError("incidentId", "validation.incidentRequired");
+        if (value.firstSeenAt.length && value.lastSeenAt.length && isoToUnix(value.lastSeenAt) < isoToUnix(value.firstSeenAt))
+            errors ~= FieldError("lastSeenAt", "validation.lastBeforeFirst");
+    }
+    static if (is(T == Incident)) {
+        if (value.status == IncidentStatus.closed && !value.summary.strip.length)
+            errors ~= FieldError("summary", "validation.summaryRequired");
+        if (value.status == IncidentStatus.closed && value.severity >= Severity.high && !value.lessonsLearned.strip.length)
+            errors ~= FieldError("lessonsLearned", "validation.lessonsLearnedRequired");
     }
     return errors;
 }
@@ -152,44 +183,95 @@ long isoToUnix(string s) pure nothrow {
     return days * 86_400 + hour * 3600L + minute * 60L + second - offset;
 }
 
+/// IPv4 dotted quad or an IPv6 address (hex groups with ':'); an optional /prefix is accepted (CIDR).
+bool isPlausibleIp(string s) pure nothrow {
+    import std.ascii : isHexDigit;
+    import std.string : indexOf;
+
+    auto slash = s.indexOf('/');
+    if (slash >= 0) {
+        auto prefix = s[slash + 1 .. $];
+        if (!prefix.length || prefix.length > 3 || !prefix.representation.all!(c => isDigit(c)))
+            return false;
+        s = s[0 .. slash];
+    }
+    if (s.indexOf(':') >= 0) {
+        if (s.length < 2 || s.length > 39) return false;
+        foreach (c; s) if (!(c.isHexDigit || c == ':')) return false;
+        return true;
+    }
+    int parts, digits, value;
+    foreach (c; s) {
+        if (c == '.') {
+            if (digits == 0) return false;
+            parts++;
+            digits = value = 0;
+        } else if (c.isDigit) {
+            value = value * 10 + (c - '0');
+            if (++digits > 3 || value > 255) return false;
+        } else return false;
+    }
+    return parts == 3 && digits > 0;
+}
+
+/// MD5, SHA-1 or SHA-256 in hex.
+bool isHexHash(string s) pure nothrow {
+    import std.ascii : isHexDigit;
+
+    return (s.length == 32 || s.length == 40 || s.length == 64) && s.representation.all!(c => isHexDigit(c));
+}
+
 unittest {
-    Material m;
-    auto errors = validateEntity(m);
-    assert(errors.length == 2); // materialNumber, name (baseUnit has a default)
-    m.materialNumber = "RM-1000";
-    m.name = "Steel sheet";
-    m.currency = "eur";
-    m.reorderPoint = 10;
-    m.safetyStock = 20;
-    errors = validateEntity(m);
-    assert(errors.length == 2 && errors[0].messageKey == "validation.code"
-        && errors[1].messageKey == "validation.safetyStockAboveReorderPoint");
-    m.currency = "EUR";
-    m.safetyStock = 5;
-    assert(validateEntity(m).length == 0);
+    Asset a;
+    auto errors = validateEntity(a);
+    assert(errors.length == 2); // assetTag, name
+    a.assetTag = "SRV-001";
+    a.name = "Domain controller";
+    a.ipAddress = "10.0.0.300";
+    errors = validateEntity(a);
+    assert(errors.length == 1 && errors[0].messageKey == "validation.ipAddress");
+    a.ipAddress = "10.0.0.0/24";
+    assert(validateEntity(a).length == 0);
 
-    PurchaseOrder o;
-    o.vendorId = "V-1";
-    o.materialId = "MAT-1";
-    o.plantId = "PL-1";
-    o.deliveryDate = "2026-13-01";
-    errors = validateEntity(o);
-    assert(errors.length == 2 && errors[0].messageKey == "validation.date" && errors[1].messageKey == "validation.positive");
+    ThreatIndicator i;
+    i.value = "abc";
+    i.indicatorType = IndicatorType.fileHash;
+    assert(validateEntity(i)[0].messageKey == "validation.fileHash");
+    i.value = "44d88612fea8a8f36de82e1278abb02f";
+    assert(validateEntity(i).length == 0);
 
-    GoodsReceipt r;
-    r.purchaseOrderId = "PO-1";
-    r.quantity = 5;
-    r.status = GoodsReceiptStatus.reversed;
-    r.documentDate = "2026-12-05";
-    r.postingDate = "2026-12-04";
+    CorrelationRule r;
+    r.ruleCode = "DET-1";
+    r.name = "Brute force";
+    r.ruleType = RuleType.threshold;
+    r.threshold = 1;
+    r.matchField = "bogus";
     errors = validateEntity(r);
-    assert(errors.length == 2 && errors[0].field == "reversalReason" && errors[1].field == "postingDate");
+    assert(errors.length == 2 && errors[0].field == "threshold" && errors[1].messageKey == "validation.eventField");
 
-    Vendor v;
-    v.vendorNumber = "100001";
-    v.name = "Acme";
-    v.country = "DEU";
-    assert(validateEntity(v)[0].messageKey == "validation.code");
+    SecurityEvent e;
+    e.timestamp = "2026-12-09T10:00:00Z";
+    e.message = "x";
+    e.sourceIp = "2001:db8::1";
+    e.sourcePort = 70_000;
+    e.status = EventStatus.suppressed;
+    errors = validateEntity(e);
+    assert(errors.length == 2 && errors[0].messageKey == "validation.range" && errors[1].field == "suppressionReason");
+
+    Alert al;
+    al.title = "x";
+    al.status = AlertStatus.escalated;
+    al.firstSeenAt = "2026-12-09T10:00:00Z";
+    al.lastSeenAt = "2026-12-09T09:00:00Z";
+    errors = validateEntity(al);
+    assert(errors.length == 2 && errors[0].field == "incidentId" && errors[1].field == "lastSeenAt");
+
+    Incident inc;
+    inc.title = "Ransomware";
+    inc.severity = Severity.critical;
+    inc.status = IncidentStatus.closed;
+    errors = validateEntity(inc);
+    assert(errors.length == 2 && errors[0].field == "summary" && errors[1].field == "lessonsLearned");
 
     assert(isoToUnix("1970-01-01T00:00:00Z") == 0);
     assert(isoToUnix("1970-01-01T01:00") == 3600);
@@ -198,4 +280,5 @@ unittest {
     assert(isoToUnix("2026-12-03T25:00") == long.min);
     assert(isoToUnix("2026-12-03") == long.min);
     assert(isIsoDate("2026-12-03") && !isIsoDate("2026-13-03"));
+    assert(isPlausibleIp("192.168.1.1") && !isPlausibleIp("192.168.1") && !isPlausibleIp("a.b.c.d"));
 }

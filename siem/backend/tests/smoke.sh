@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # HTTP smoke test against a freshly started service with demo data (it creates fixed data: run once per start).
 #   SIEM_ADMIN_PASSWORD=Admin12345x SIEM_DEMO_PASSWORD=Demo12345xy ./build/uim-siem-platform-service &
-#   BASE=http://localhost:8150 ADMIN_PW=Admin12345x DEMO_PW=Demo12345xy tests/smoke.sh
+#   BASE=http://localhost:8175 ADMIN_PW=Admin12345x DEMO_PW=Demo12345xy tests/smoke.sh
 set -euo pipefail
-BASE=${BASE:-http://localhost:8150}
+BASE=${BASE:-http://localhost:8175}
 ADMIN_PW=${ADMIN_PW:?set ADMIN_PW}
 DEMO_PW=${DEMO_PW:?set DEMO_PW}
 API="$BASE/api/v1/siem"

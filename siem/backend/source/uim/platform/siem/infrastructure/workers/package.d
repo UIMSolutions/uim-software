@@ -6,7 +6,7 @@
 module uim.platform.siem.infrastructure.workers;
 
 import std.algorithm.searching : startsWith;
-import core.time : minutes;
+import core.time : Duration, minutes;
 import vibe.core.core : setTimer, Timer;
 import vibe.core.log : logError;
 import uim.platform.siem.ports.messaging;
@@ -37,10 +37,21 @@ class InProcessEventBus : IEventPublisher {
     }
 }
 
-/// Periodic housekeeping (purges expired entries of the token revocation list).
-Timer startHousekeeping(ITokenService tokens) @trusted {
-    return setTimer(10.minutes, () @safe nothrow {
+/// Periodic housekeeping: purges expired entries of the token revocation list every 10 minutes and runs the
+/// business jobs (indicator expiry, SLA monitoring, event retention, notification cleanup) every `interval`.
+Timer[] startHousekeeping(ITokenService tokens, void delegate() @safe jobs = null, Duration interval = 5.minutes) @trusted {
+    Timer[] timers;
+    timers ~= setTimer(10.minutes, () @safe nothrow {
         try tokens.purgeRevoked();
         catch (Exception) {}
     }, true);
+    if (jobs !is null)
+        timers ~= setTimer(interval, () @safe nothrow {
+            try jobs();
+            catch (Exception e) {
+                try logError("housekeeping failed: %s", e.msg);
+                catch (Exception) {}
+            }
+        }, true);
+    return timers;
 }

@@ -8,6 +8,6 @@ module uim.platform.siem.domain.services;
 public {
     import uim.platform.siem.domain.services.validator;
     import uim.platform.siem.domain.services.status_policy;
-    import uim.platform.siem.domain.services.inventory_ledger;
+    import uim.platform.siem.domain.services.detection_engine;
     import uim.platform.siem.domain.services.lifecycle_stamps;
 }

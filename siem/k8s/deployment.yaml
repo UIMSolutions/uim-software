@@ -27,7 +27,7 @@ spec:
       - name: siem
         image: uim-platform/siem:latest
         ports:
-        - containerPort: 8150
+        - containerPort: 8175
           protocol: TCP
         envFrom:
         - configMapRef:
@@ -40,13 +40,13 @@ spec:
         livenessProbe:
           httpGet:
             path: /health
-            port: 8150
+            port: 8175
           initialDelaySeconds: 10
           periodSeconds: 30
         readinessProbe:
           httpGet:
             path: /api/v1/health
-            port: 8150
+            port: 8175
           initialDelaySeconds: 5
           periodSeconds: 10
         resources:

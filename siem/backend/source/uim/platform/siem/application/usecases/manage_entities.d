@@ -99,7 +99,7 @@ class ManageEntitiesUseCase(T) : IManageEntities!T if (isEntity!T) {
     }
 
     T create(const ref Principal actor, Json payload) {
-        requireScope(actor, Scope.Edit);
+        requireScope(actor, editScopeOf!T);
         T item;
         auto errors = applyJson(item, payload);
 
@@ -136,10 +136,10 @@ class ManageEntitiesUseCase(T) : IManageEntities!T if (isEntity!T) {
         if (!actor.authenticated)
             throw new AuthenticationException();
         auto changed = writableFieldsIn!T(payload);
-        // Principals with Approve but without Edit may change the status only (approve / reject).
-        if (!actor.has(Scope.Edit)) {
+        // Principals with Approve but without the edit scope of the entity may change the status only (approve / reject).
+        if (!actor.has(editScopeOf!T)) {
             if (!(actor.has(Scope.Approve) && changed.all!(f => f == "status")))
-                throw new AccessDeniedException(Scope.Edit.to!string);
+                throw new AccessDeniedException(editScopeOf!T.to!string);
         }
 
         T before;
@@ -170,7 +170,7 @@ class ManageEntitiesUseCase(T) : IManageEntities!T if (isEntity!T) {
     }
 
     void remove(const ref Principal actor, string id) {
-        requireScope(actor, Scope.Edit);
+        requireScope(actor, editScopeOf!T);
         T item;
         if (!repo.tryFind(actor.tenantId, id, item))
             throw new NotFoundException(T.entitySet, id);

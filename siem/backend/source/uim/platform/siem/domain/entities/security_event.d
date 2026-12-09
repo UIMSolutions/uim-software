@@ -28,9 +28,9 @@ struct SecurityEvent {
     string action;                                       /// e.g. allow, deny, create, delete
     EventOutcome outcome = EventOutcome.unknown;
     @Column string sourceIp;
-    long sourcePort;
+    @Range(0, 65_535) long sourcePort;
     string destinationIp;
-    long destinationPort;
+    @Range(0, 65_535) long destinationPort;
     string protocol;
     @Column string username;
     string hostname;

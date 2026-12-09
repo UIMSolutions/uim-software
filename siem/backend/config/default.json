@@ -1,7 +1,7 @@
 {
   "server": {
     "host": "0.0.0.0",
-    "port": 8150,
+    "port": 8175,
     "frontendPath": "../frontend",
     "corsOrigins": [
       "http://localhost:8080"

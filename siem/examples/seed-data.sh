@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Run once against a service (ids are fixed). Creates a small procurement scenario through the REST API:
 # material, vendor, info record, requisition, release, conversion into a purchase order, release and goods receipt.
-#   BASE_URL=http://localhost:8150 USER_NAME=manager PASSWORD=... examples/seed-data.sh
+#   BASE_URL=http://localhost:8175 USER_NAME=manager PASSWORD=... examples/seed-data.sh
 set -euo pipefail
-BASE_URL="${BASE_URL:-http://localhost:8150}"
+BASE_URL="${BASE_URL:-http://localhost:8175}"
 USER="${USER_NAME:-manager}"
 PASSWORD="${PASSWORD:?set PASSWORD}"
 API="$BASE_URL/api/v1/siem"
