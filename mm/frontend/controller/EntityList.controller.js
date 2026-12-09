@@ -11,8 +11,9 @@ sap.ui.define([
     "use strict";
 
     // First column that identifies a row; the subtitle (code / version) is shown below it.
-    const TITLE_FIELDS = ["orderNumber", "batchNumber", "workCenterCode", "materialNumber", "title", "characteristic", "name"];
-    const SUBTITLE_FIELDS = ["name", "operationNumber", "materialId", "productionOrderId", "operationId", "batchId", "workCenterId"];
+    const TITLE_FIELDS = ["orderNumber", "requisitionNumber", "documentNumber", "materialNumber", "vendorNumber", "plantCode",
+        "storageLocationCode", "name"];
+    const SUBTITLE_FIELDS = ["name", "materialId", "vendorId", "purchaseOrderId", "plantId", "storageLocationId"];
     const MAX_COLUMNS = 7;
 
     return BaseController.extend("uim.mm.controller.EntityList", {

@@ -3,7 +3,8 @@
     xmlns:mvc="sap.ui.core.mvc"
     xmlns="sap.m"
     xmlns:l="sap.ui.layout">
-    <!-- Fiori launchpad-style home page (shop floor monitor): exceptions, OEE and output KPIs, orders due, tile groups -->
+    <!-- Fiori launchpad-style home page (procurement and inventory monitor): exceptions, KPIs, deliveries due,
+         materials to reorder, tile groups -->
     <Page id="launchpadPage" title="{i18n>launchpad.title}" class="mmLaunchpad sapUiContentPadding" busyIndicatorDelay="0">
         <headerContent>
             <Button icon="sap-icon://refresh" tooltip="{i18n>common.refresh}" press=".onRefresh"/>
@@ -15,72 +16,87 @@
             <!-- Needs attention (rendered by the controller, most severe first) -->
             <VBox id="attention" renderType="Bare" class="sapUiSmallMarginBottom"/>
 
+            <!-- Procurement and inventory KPIs -->
+            <FlexBox wrap="Wrap" renderType="Bare" class="sapUiSmallMarginBottom">
+                <GenericTile header="{i18n>launchpad.onTimeDelivery}" subheader="{i18n>entity.purchase-orders.title}" press=".onOpenAllOrders"
+                    class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{path: 'overview>/performance/requisitionsOpen', formatter: '.formatRequisitions'}">
+                        <NumericContent value="{= Math.round(${overview>/performance/onTimeDelivery} || 0) }" scale="%"
+                            valueColor="{parts: ['overview>/performance/onTimeDelivery', 'i18n>launchpad.onTimeTarget'], formatter: '.formatter.kpiColor'}"
+                            icon="sap-icon://shipping-status" withMargin="false"/>
+                    </TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>launchpad.openOrders}" subheader="{i18n>entity.purchase-orders.title}" press=".onOpenOrders"
+                    class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{path: 'overview>/performance/openOrderValue', formatter: '.formatOpenOrderValue'}">
+                        <NumericContent value="{= String(${overview>/performance/openOrders} || 0) }" truncateValueTo="6"
+                            icon="sap-icon://sales-order" withMargin="false"/>
+                    </TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>launchpad.receipts}" subheader="{i18n>launchpad.today}" press=".onOpenReceipts"
+                    class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{path: 'overview>/performance/returnsToday', formatter: '.formatReturns'}">
+                        <NumericContent value="{= String(${overview>/performance/receiptsToday} || 0) }" truncateValueTo="6"
+                            icon="sap-icon://receipt" withMargin="false"/>
+                    </TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>launchpad.stock}" subheader="{i18n>entity.stock-items.title}" press=".onOpenStock"
+                    class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent unit="{path: 'overview>/performance/stockValue', formatter: '.formatStockCurrency'}"
+                        footer="{parts: ['overview>/performance/stockItems', 'overview>/performance/stockValue'], formatter: '.formatStockDetail'}">
+                        <NumericContent value="{path: 'overview>/performance/stockValue', formatter: '.formatStockValue'}" truncateValueTo="9"
+                            icon="sap-icon://inventory" withMargin="false"/>
+                    </TileContent>
+                </GenericTile>
+            </FlexBox>
+
             <l:Grid defaultSpan="XL6 L6 M12 S12" vSpacing="0" hSpacing="1" class="sapUiNoContentPadding">
-                <!-- Production orders due, with completion gate -->
-                <List headerText="{i18n>launchpad.orders}" items="{overview>/orders}" noDataText="{i18n>launchpad.orders.none}"
-                    class="mmOrders sapUiSmallMarginBottom">
-                    <ObjectListItem type="Navigation" press=".onOrderPress"
-                        title="{parts: ['overview>orderNumber', 'overview>materialName'], formatter: '.formatOrderTitle'}"
-                        number="{path: 'overview>readiness/confirmedPercent', formatter: '.formatter.percent'}"
-                        numberUnit="{i18n>gate.confirmedLabel}"
-                        numberState="{= ${overview>readiness/confirmedPercent} >= 100 ? 'Success' : (${overview>readiness/confirmedPercent} > 0 ? 'Warning' : 'None') }"
-                        highlight="{= ${overview>readiness/ready} ? 'Success' : 'Warning' }">
+                <!-- Deliveries due (released purchase orders by delivery date) -->
+                <List headerText="{i18n>launchpad.deliveries}" items="{overview>/deliveries}" noDataText="{i18n>launchpad.deliveries.none}"
+                    class="mmDeliveries sapUiSmallMarginBottom">
+                    <ObjectListItem type="Navigation" press=".onDeliveryPress"
+                        title="{parts: ['overview>orderNumber', 'overview>materialName'], formatter: '.formatTitle'}"
+                        number="{path: 'overview>receivedPercent', formatter: '.formatter.percent'}"
+                        numberUnit="{i18n>launchpad.receivedLabel}"
+                        numberState="{= ${overview>receivedPercent} >= 100 ? 'Success' : (${overview>receivedPercent} > 0 ? 'Warning' : 'None') }"
+                        highlight="{= ${overview>overdue} ? 'Error' : 'None' }">
                         <firstStatus>
-                            <ObjectStatus text="{path: 'overview>readiness/ready', formatter: '.formatGateText'}"
-                                state="{= ${overview>readiness/ready} ? 'Success' : 'Warning' }"
-                                icon="{= ${overview>readiness/ready} ? 'sap-icon://sys-enter-2' : 'sap-icon://pending' }"/>
+                            <ObjectStatus text="{parts: ['overview>deliveryDate', 'overview>overdue'], formatter: '.formatDue'}"
+                                state="{= ${overview>overdue} ? 'Error' : 'None' }"
+                                icon="{= ${overview>overdue} ? 'sap-icon://lateness' : 'sap-icon://appointment-2' }"/>
                         </firstStatus>
                         <secondStatus>
                             <ObjectStatus text="{path: 'overview>status', formatter: '.formatOrderStatus'}"
                                 state="{path: 'overview>status', formatter: '.formatOrderState'}"/>
                         </secondStatus>
-                        <ObjectAttribute text="{parts: ['overview>confirmedQuantity', 'overview>plannedQuantity', 'overview>unit'], formatter: '.formatQuantity'}"/>
-                        <ObjectAttribute text="{path: 'overview>plannedEnd', formatter: '.formatDue'}"/>
+                        <ObjectAttribute text="{overview>vendorName}"/>
+                        <ObjectAttribute text="{parts: ['overview>receivedQuantity', 'overview>quantity', 'overview>unit'], formatter: '.formatReceived'}"/>
                     </ObjectListItem>
                 </List>
-                <!-- OEE and output KPIs of today -->
-                <FlexBox wrap="Wrap" renderType="Bare">
-                    <GenericTile header="{i18n>launchpad.oee}" subheader="{i18n>launchpad.today}" press=".onOpenWorkCenters"
-                        class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
-                        <TileContent footer="{parts: ['overview>/performance/availability', 'overview>/performance/performance', 'overview>/performance/quality'], formatter: '.formatOeeDetail'}">
-                            <NumericContent value="{= Math.round(${overview>/performance/oee} || 0) }" scale="%"
-                                valueColor="{parts: ['overview>/performance/oee', 'i18n>launchpad.oeeTarget'], formatter: '.formatter.kpiColor'}"
-                                icon="sap-icon://performance" withMargin="false"/>
-                        </TileContent>
-                    </GenericTile>
-                    <GenericTile header="{i18n>launchpad.output}" subheader="{i18n>launchpad.today}" press=".onOpenConfirmations"
-                        class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
-                        <TileContent footer="{parts: ['overview>/performance/yield', 'overview>/performance/scrap'], formatter: '.formatOutput'}">
-                            <NumericContent value="{= String(${overview>/performance/confirmationsToday} || 0) }" truncateValueTo="6"
-                                icon="sap-icon://accept" withMargin="false"/>
-                        </TileContent>
-                    </GenericTile>
-                    <GenericTile header="{i18n>launchpad.firstPassYield}" subheader="{i18n>launchpad.today}"
-                        class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
-                        <TileContent footer="{parts: ['overview>/performance/downtimeMinutes'], formatter: '.formatDowntime'}">
-                            <NumericContent value="{= Math.round(${overview>/performance/firstPassYield} || 0) }" scale="%"
-                                valueColor="{parts: ['overview>/performance/firstPassYield', 'i18n>launchpad.fpyTarget'], formatter: '.formatter.kpiColor'}"
-                                icon="sap-icon://inspection" withMargin="false"/>
-                        </TileContent>
-                    </GenericTile>
-                    <GenericTile header="{i18n>launchpad.inProcess}" subheader="{i18n>entity.production-orders.title}" press=".onOpenOrders"
-                        class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
-                        <TileContent footer="{parts: ['overview>/performance/ordersCompletedToday'], formatter: '.formatCompleted'}">
-                            <NumericContent value="{= String(${overview>/performance/ordersInProcess} || 0) }" truncateValueTo="6"
-                                icon="sap-icon://documents" withMargin="false"/>
-                        </TileContent>
-                    </GenericTile>
-                </FlexBox>
+                <!-- Materials below the reorder point -->
+                <List headerText="{i18n>launchpad.reorder}" items="{overview>/reorder}" noDataText="{i18n>launchpad.reorder.none}"
+                    class="mmReorder sapUiSmallMarginBottom">
+                    <CustomListItem type="Navigation" press=".onReorderPress" highlight="Error">
+                        <VBox class="sapUiSmallMarginBeginEnd sapUiTinyMarginTopBottom">
+                            <Title text="{parts: ['overview>materialNumber', 'overview>name'], formatter: '.formatTitle'}" level="H4" titleStyle="H6" wrapping="true"/>
+                            <ProgressIndicator percentValue="{parts: ['overview>unrestrictedQuantity', 'overview>reorderPoint'], formatter: '.formatCoverage'}"
+                                displayValue="{parts: ['overview>unrestrictedQuantity', 'overview>reorderPoint', 'overview>openOrderQuantity', 'overview>unit'], formatter: '.formatReorder'}"
+                                state="{= ${overview>unrestrictedQuantity} &lt; ${overview>safetyStock} ? 'Error' : 'Warning' }"
+                                displayOnly="true" class="sapUiTinyMarginTop"/>
+                        </VBox>
+                    </CustomListItem>
+                </List>
             </l:Grid>
 
             <Title text="{i18n>launchpad.group.masterData}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
             <FlexBox id="masterDataTiles" wrap="Wrap" renderType="Bare" class="mmTiles"/>
 
-            <Title text="{i18n>launchpad.group.execution}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
-            <FlexBox id="executionTiles" wrap="Wrap" renderType="Bare" class="mmTiles"/>
+            <Title text="{i18n>launchpad.group.procurement}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="procurementTiles" wrap="Wrap" renderType="Bare" class="mmTiles"/>
 
-            <Title text="{i18n>launchpad.group.quality}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
-            <FlexBox id="qualityTiles" wrap="Wrap" renderType="Bare" class="mmTiles"/>
+            <Title text="{i18n>launchpad.group.inventory}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="inventoryTiles" wrap="Wrap" renderType="Bare" class="mmTiles"/>
+
             <Title text="{i18n>launchpad.group.admin}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
             <FlexBox wrap="Wrap" renderType="Bare" class="mmTiles">
                 <GenericTile header="{i18n>tile.users.title}" subheader="{i18n>tile.users.subtitle}" press=".onOpenUsers"

@@ -9,27 +9,34 @@ sap.ui.define([
         ["gettingStarted", "sap-icon://home"],
         ["signIn", "sap-icon://log"],
         ["launchpad", "sap-icon://grid"],
+        ["search", "sap-icon://search"],
+        ["notifications", "sap-icon://bell"],
         ["listReport", "sap-icon://list"],
         ["objectPage", "sap-icon://detail-view"],
-        ["entity_work-centers", "sap-icon://factory"],
-        ["entity_materials", "sap-icon://product"],
-        ["entity_production-orders", "sap-icon://documents"],
-        ["entity_operations", "sap-icon://process"],
-        ["entity_production-confirmations", "sap-icon://accept"],
-        ["entity_downtime-events", "sap-icon://lateness"],
-        ["entity_quality-inspections", "sap-icon://inspection"],
-        ["entity_nonconformances", "sap-icon://quality-issue"],
-        ["entity_batches", "sap-icon://tag"],
-        ["entity_material-consumptions", "sap-icon://move"],
-        ["lifecycle", "sap-icon://process"],
-        ["completionGate", "sap-icon://complete"],
-        ["genealogy", "sap-icon://tree"],
-        ["oee", "sap-icon://performance"],
-        ["iam", "sap-icon://key-user-settings"],
+        ["masterData", "sap-icon://product"],
+        ["requisitions", "sap-icon://request"],
+        ["purchaseOrders", "sap-icon://sales-order"],
+        ["approvals", "sap-icon://approvals"],
+        ["goodsReceipts", "sap-icon://shipping-status"],
+        ["inventory", "sap-icon://inventory"],
         ["roles", "sap-icon://role"],
+        ["iam", "sap-icon://key-user-settings"],
+        ["profile", "sap-icon://person-placeholder"],
         ["settings", "sap-icon://action-settings"],
         ["api", "sap-icon://source-code"]
     ];
+    // Context help of list reports and object pages (helpTopic "entity_<set>") → domain topic.
+    const ALIASES = {
+        "entity_plants": "masterData",
+        "entity_storage-locations": "masterData",
+        "entity_materials": "masterData",
+        "entity_vendors": "masterData",
+        "entity_purchasing-info-records": "masterData",
+        "entity_purchase-requisitions": "requisitions",
+        "entity_purchase-orders": "purchaseOrders",
+        "entity_goods-receipts": "goodsReceipts",
+        "entity_stock-items": "inventory"
+    };
 
     return BaseController.extend("uim.mm.controller.Help", {
         onInit: function () {
@@ -38,7 +45,8 @@ sap.ui.define([
         },
 
         _onMatched: function (event) {
-            const wanted = event.getParameter("arguments").topic || "gettingStarted";
+            const requested = event.getParameter("arguments").topic || "gettingStarted";
+            const wanted = ALIASES[requested] || requested;
             const key = TOPICS.some((t) => t[0] === wanted) ? wanted : "gettingStarted";
             const topics = TOPICS.map(([k, icon]) => ({ key: k, icon: icon, title: this.text("help." + k + ".title"), selected: k === key }));
             this.getModel("help").setData({ topics: topics, current: this._topic(key) });

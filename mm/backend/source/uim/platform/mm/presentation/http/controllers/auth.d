@@ -86,11 +86,18 @@ class AuthController {
         ctx.send(c.authentication.tryProfile(ctx.principal, u) ? profileView(u, true) : externalProfile(ctx.principal));
     }
 
+    /// PUT and PATCH: fields missing in the body keep their stored value (e.g. {"language": "de"} only).
     private void updateProfile(ref ApiContext ctx) {
         auto body_ = ctx.body_;
+        User current;
+        if (!c.authentication.tryProfile(ctx.principal, current))
+            throw new ConflictException("error.profileExternal");
+        string field(string key, string stored) {
+            return body_.type == Json.Type.object && key in body_ ? str(body_, key) : stored;
+        }
         User u;
-        if (!c.authentication.updateProfile(ctx.principal, str(body_, "displayName"), str(body_, "email"),
-                str(body_, "language"), u))
+        if (!c.authentication.updateProfile(ctx.principal, field("displayName", current.displayName),
+                field("email", current.email), field("language", current.language), u))
             throw new ConflictException("error.profileExternal");
         ctx.send(profileView(u, true));
     }

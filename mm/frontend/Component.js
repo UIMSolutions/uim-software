@@ -22,7 +22,8 @@ sap.ui.define([
             this.setModel(models.createDeviceModel(), "device");
             this.setModel(session.model, "session");
             this.setModel(new JSONModel({ entitySets: [], bySet: {} }), "meta");
-            this.setModel(new JSONModel({ tiles: [], alerts: {}, alertCount: 0 }), "overview");
+            this.setModel(new JSONModel({ tiles: [], alerts: {}, alertCount: 0, deliveries: [], reorder: [], performance: {} }), "overview");
+            this.setModel(new JSONModel({ total: 0, items: [] }), "notifications");
 
             api.onUnauthorized(this._onUnauthorized.bind(this));
             this._ready = this._bootstrap();
@@ -64,6 +65,18 @@ sap.ui.define([
             this.getModel("meta").setData({ entitySets: metadata.entitySets, bySet: bySet });
 
             await session.restore(config.localLogin);
+        },
+
+        /** Initial values for the next "new" object page of a set (e.g. a goods receipt for a purchase order). */
+        setPrefill: function (set, values) {
+            this._prefill = { set: set, values: values };
+        },
+
+        /** Returns and forgets the prefill of a set ({} if there is none). */
+        takePrefill: function (set) {
+            const prefill = this._prefill && this._prefill.set === set ? this._prefill.values : {};
+            this._prefill = null;
+            return prefill;
         },
 
         /** Hash requested before sign-in (deep link), consumed once after login. */

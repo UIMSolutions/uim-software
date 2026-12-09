@@ -3,10 +3,10 @@
 * License: Subject to the terms of the Apache 2.0 license, as written in the included LICENSE.txt file.
 * Authors: Ozan Nurettin Suel (aka UI-Manufaktur UG *R.I.P*)
 *****************************************************************************************************************/
-/// Use-case level tests against the memory store: authorization, tenant isolation, validation,
-/// referential integrity, unique keys, lifecycle rules, order release and default operation, operation start,
-/// confirmations with roll-up and tolerance, consumptions from batches, completion gate and output batch,
-/// rejected inspections with nonconformances, downtimes, batch genealogy, OEE, authentication lockout and IAM.
+/// Use-case level tests against the memory store: authorization, tenant isolation, validation, referential
+/// integrity, unique keys, lifecycle rules, requisition release and conversion, purchase order release and
+/// defaults from the info record, goods receipts with stock postings, over-delivery tolerance, returns,
+/// reversals, closing, the overview, notifications, central search, profile, authentication lockout and IAM.
 module backend.tests.usecase_tests;
 
 import std.algorithm : canFind, filter;
@@ -14,9 +14,8 @@ import std.array : array;
 import vibe.data.json : Json, parseJsonString;
 import uim.platform.mm;
 
-private Container testContainer(double underdeliveryTolerance = 0) {
+private Container testContainer() {
     AppConfig config;
-    config.operations.underdeliveryTolerance = underdeliveryTolerance;
     config.auth.passwordIterations = 1000;
     config.auth.adminPassword = "Bootstrap12345";
     config.auth.demoPassword = "DemoUser12345";
@@ -41,374 +40,313 @@ private Json j(string text) {
     return parseJsonString(text);
 }
 
-/// Master data of a small plant: an assembly work center, a test bench, the product and two components with
-/// released batches.
-private struct Plant {
-    WorkCenter assembly, test;
-    Material pump, housing, seal;
-    Batch housings, seals;
+private Json obj(Json[string] fields) {
+    return Json(fields);
 }
 
-private Plant buildPlant(Container c, const ref Principal operator, const ref Principal supervisor) {
-    Plant p;
-    p.assembly = c.useCase!WorkCenter.create(operator, j(`{"workCenterCode":"ASM-01","name":"Assembly","idealRatePerHour":10}`));
-    p.test = c.useCase!WorkCenter.create(operator, j(`{"workCenterCode":"TST-01","name":"Test bench","category":"testing"}`));
-    p.pump = c.useCase!Material.create(operator, j(`{"materialNumber":"FG-1","name":"Pump","baseUnit":"PC","scrapAllowancePercent":5,"shelfLifeDays":10}`));
-    p.housing = c.useCase!Material.create(operator, j(`{"materialNumber":"SF-1","name":"Housing","materialType":"semiFinished"}`));
-    p.seal = c.useCase!Material.create(operator, j(`{"materialNumber":"RM-1","name":"Seal","materialType":"raw"}`));
-    p.housings = c.useCase!Batch.create(operator, Json(["batchNumber": Json("H-1"), "materialId": Json(p.housing.id),
-        "quantity": Json(100)]));
-    p.housings = c.useCase!Batch.update(supervisor, p.housings.id, j(`{"status":"released"}`));
-    p.seals = c.useCase!Batch.create(operator, Json(["batchNumber": Json("S-1"), "materialId": Json(p.seal.id),
-        "quantity": Json(30)]));
-    p.seals = c.useCase!Batch.update(supervisor, p.seals.id, j(`{"status":"released"}`));
-    return p;
+/// Organization and master data: a plant with two storage locations (one blocked), a second plant, steel
+/// with a vendor and a plant-specific info record.
+private struct MasterData {
+    Plant hamburg, munich;
+    StorageLocation rawMaterials, blockedHall, munichMain;
+    Material steel;
+    Vendor nordic;
+    PurchasingInfoRecord price;
 }
 
-private ProductionOrder order(Container c, const ref Principal p, const ref Plant plant, double quantity) {
-    return c.useCase!ProductionOrder.create(p, Json(["orderNumber": Json("PO-" ~ c.ids.next("x")),
-        "materialId": Json(plant.pump.id), "workCenterId": Json(plant.assembly.id), "plannedQuantity": Json(quantity),
-        "plannedStart": Json("2026-12-01"), "plannedEnd": Json("2026-12-05")]));
+private MasterData buildMasterData(Container c, const ref Principal buyer) {
+    MasterData m;
+    m.hamburg = c.useCase!Plant.create(buyer, j(`{"plantCode":"1000","name":"Hamburg","purchasingOrg":"P100","country":"DE"}`));
+    m.munich = c.useCase!Plant.create(buyer, j(`{"plantCode":"1100","name":"Munich","purchasingOrg":"P200"}`));
+    m.rawMaterials = c.useCase!StorageLocation.create(buyer, obj(["storageLocationCode": Json("0001"),
+        "name": Json("Raw materials"), "plantId": Json(m.hamburg.id)]));
+    m.blockedHall = c.useCase!StorageLocation.create(buyer, obj(["storageLocationCode": Json("0009"),
+        "name": Json("Old hall"), "plantId": Json(m.hamburg.id), "status": Json("blocked")]));
+    m.munichMain = c.useCase!StorageLocation.create(buyer, obj(["storageLocationCode": Json("0001"),
+        "name": Json("Main"), "plantId": Json(m.munich.id)]));
+    m.steel = c.useCase!Material.create(buyer, j(`{"materialNumber":"RM-1000","name":"Steel sheet","baseUnit":"KG",
+        "standardPrice":2,"reorderPoint":50,"safetyStock":10}`));
+    m.nordic = c.useCase!Vendor.create(buyer, j(`{"vendorNumber":"100001","name":"Nordic Steel","country":"SE"}`));
+    m.price = c.useCase!PurchasingInfoRecord.create(buyer, obj(["materialId": Json(m.steel.id),
+        "vendorId": Json(m.nordic.id), "plantId": Json(m.hamburg.id), "netPrice": Json(2.5), "currency": Json("SEK"),
+        "leadTimeDays": Json(14)]));
+    return m;
 }
 
-private Operation[] operationsOf(Container c, string orderId) {
-    Operation[] result;
-    foreach (o; c.repository!Operation.findAll(defaultTenant))
-        if (o.productionOrderId == orderId) result ~= o;
-    return result;
+private PurchaseRequisition requisition(Container c, const ref Principal p, const ref MasterData m, double quantity) {
+    return c.useCase!PurchaseRequisition.create(p, obj(["materialId": Json(m.steel.id), "plantId": Json(m.hamburg.id),
+        "storageLocationId": Json(m.rawMaterials.id), "quantity": Json(quantity), "requiredDate": Json("2026-12-20"),
+        "desiredVendorId": Json(m.nordic.id)]));
 }
 
-// CRUD, authorization, validation, references, unique keys, tenant isolation, lifecycle
+private GoodsReceipt receive(Container c, const ref Principal p, string orderId, double quantity,
+    string movement = "goodsReceipt", string stockType = "unrestricted") {
+    return c.useCase!GoodsReceipt.create(p, obj(["purchaseOrderId": Json(orderId), "quantity": Json(quantity),
+        "movementType": Json(movement), "stockType": Json(stockType)]));
+}
+
+private StockItem stockOf(Container c, string materialId, string locationId) {
+    foreach (s; c.repository!StockItem.findAll(defaultTenant))
+        if (s.materialId == materialId && s.storageLocationId == locationId) return s;
+    return StockItem.init;
+}
+
+// Generic interactor: authorization, validation, unique keys, references, filters, tenant isolation, overview
 unittest {
     auto c = testContainer();
     auto admin = login(c, "admin", "Bootstrap12345");
-    auto operator = login(c, "operator", "DemoUser12345");
+    auto buyer = login(c, "buyer", "DemoUser12345");
     auto viewer = login(c, "viewer", "DemoUser12345");
 
-    auto centers = c.useCase!WorkCenter;
-    auto wc = centers.create(operator, j(`{"workCenterCode":"ASM-01","name":"Assembly"}`));
-    assert(wc.id[0 .. 3] == "WC-" && wc.tenantId == defaultTenant && wc.createdBy == "operator");
-    assert(wc.status == WorkCenterStatus.active && wc.hoursPerShift == 8);
+    auto plants = c.useCase!Plant;
+    auto plant = plants.create(buyer, j(`{"plantCode":"1000","name":"Hamburg","country":"DE"}`));
+    assert(plant.id[0 .. 3] == "PL-" && plant.tenantId == defaultTenant && plant.createdBy == "buyer");
+    assert(plant.status == PlantStatus.active);
 
     // viewers read but do not write
-    assert(centers.list(viewer, ListQuery.init).total == 1);
-    assert(throws!AccessDeniedException(() { centers.create(viewer, j(`{"workCenterCode":"X","name":"X"}`)); }));
+    assert(plants.list(viewer, ListQuery.init).total == 1);
+    assert(throws!AccessDeniedException(() { plants.create(viewer, j(`{"plantCode":"X","name":"X"}`)); }));
 
     // field validation collects all errors
     try {
-        c.useCase!ProductionOrder.create(operator, j(`{"plannedQuantity":0,"plannedStart":"2026-12-05","plannedEnd":"2026-12-01"}`));
+        c.useCase!Material.create(buyer, j(`{"currency":"euro","reorderPoint":-1}`));
         assert(false);
     } catch (ValidationException e) {
-        assert(e.fieldErrors.length == 4); // orderNumber, materialId, plannedQuantity, plannedEnd
+        assert(e.fieldErrors.length == 4); // materialNumber, name, reorderPoint range, currency code
     }
-    assert(throws!ValidationException(() { centers.create(operator, j(`{"workCenterCode":"Y","name":"Y","hoursPerShift":30}`)); }));
+    assert(throws!ValidationException(() { plants.create(buyer, j(`{"plantCode":"Y","name":"Y","country":"DEU"}`)); }));
 
-    // unique business keys
-    assert(throws!ConflictException(() { centers.create(operator, j(`{"workCenterCode":"ASM-01","name":"Twin"}`)); }));
-    auto mat = c.useCase!Material.create(operator, j(`{"materialNumber":"FG-1","name":"Pump","baseUnit":"PC"}`));
-    auto mat2 = c.useCase!Material.create(operator, j(`{"materialNumber":"FG-2","name":"Valve"}`));
-    auto batches = c.useCase!Batch;
-    batches.create(operator, Json(["batchNumber": Json("B1"), "materialId": Json(mat.id)]));
-    assert(throws!ConflictException(() { batches.create(operator, Json(["batchNumber": Json("B1"), "materialId": Json(mat.id)])); }));
-    batches.create(operator, Json(["batchNumber": Json("B1"), "materialId": Json(mat2.id)]));   // same number, other material
-
-    // references must exist; unit of measure defaults from the material master
-    assert(throws!ValidationException(() {
-        c.useCase!ProductionOrder.create(operator, j(`{"orderNumber":"1","materialId":"MAT-NOPE","plannedQuantity":5}`));
-    }));
-    auto po = c.useCase!ProductionOrder.create(operator, Json(["orderNumber": Json("1"), "materialId": Json(mat.id),
-        "plannedQuantity": Json(5)]));
-    assert(po.unit == "PC" && po.status == OrderStatus.created);
-
-    // operation numbers are unique per order and have 4 digits
-    c.useCase!Operation.create(operator, Json(["productionOrderId": Json(po.id), "operationNumber": Json("0010"),
-        "name": Json("Assemble"), "workCenterId": Json(wc.id)]));
+    // unique business keys; storage location codes are unique per plant
+    assert(throws!ConflictException(() { plants.create(buyer, j(`{"plantCode":"1000","name":"Twin"}`)); }));
+    auto plant2 = plants.create(buyer, j(`{"plantCode":"1100","name":"Munich"}`));
+    auto locations = c.useCase!StorageLocation;
+    locations.create(buyer, obj(["storageLocationCode": Json("0001"), "name": Json("RM"), "plantId": Json(plant.id)]));
     assert(throws!ConflictException(() {
-        c.useCase!Operation.create(operator, Json(["productionOrderId": Json(po.id), "operationNumber": Json("0010"),
-            "name": Json("Twin"), "workCenterId": Json(wc.id)]));
+        locations.create(buyer, obj(["storageLocationCode": Json("0001"), "name": Json("RM2"), "plantId": Json(plant.id)]));
     }));
-    assert(throws!ValidationException(() {
-        c.useCase!Operation.create(operator, Json(["productionOrderId": Json(po.id), "operationNumber": Json("20"),
-            "name": Json("Test"), "workCenterId": Json(wc.id)]));
-    }));
+    locations.create(buyer, obj(["storageLocationCode": Json("0001"), "name": Json("RM"), "plantId": Json(plant2.id)]));
 
-    // system quantities cannot be typed in
-    auto changed = c.useCase!ProductionOrder.update(operator, po.id, j(`{"confirmedQuantity":99,"notes":"x"}`));
-    assert(changed.confirmedQuantity == 0 && changed.notes == "x");
+    // references must exist
+    assert(throws!ValidationException(() {
+        locations.create(buyer, j(`{"storageLocationCode":"0002","name":"FG","plantId":"PL-NOPE"}`));
+    }));
 
     // filters, search, paging
     ListQuery q;
-    q.filters["materialId"] = mat2.id;
-    assert(batches.list(operator, q).total == 1);
+    q.filters["plantId"] = plant2.id;
+    assert(locations.list(buyer, q).total == 1);
     q = ListQuery.init;
-    q.search = "valve";
-    assert(c.useCase!Material.list(operator, q).total == 1);
+    q.search = "munich";
+    assert(plants.list(buyer, q).total == 1);
     q = ListQuery.init;
     q.top = 1;
-    assert(batches.list(operator, q).items.length == 1 && batches.list(operator, q).total == 2);
+    assert(locations.list(buyer, q).items.length == 1 && locations.list(buyer, q).total == 2);
 
     // tenant isolation
     Principal foreign = admin;
     foreign.tenantId = "other-tenant";
-    assert(centers.list(foreign, ListQuery.init).total == 0);
-    assert(throws!NotFoundException(() { centers.get(foreign, wc.id); }));
+    assert(plants.list(foreign, ListQuery.init).total == 0);
+    assert(throws!NotFoundException(() { plants.get(foreign, plant.id); }));
 
-    // lifecycle: release needs Approve; transitions follow the state machine; on hold needs a reason
-    auto orders = c.useCase!ProductionOrder;
-    assert(throws!AccessDeniedException(() { orders.update(operator, po.id, j(`{"status":"released"}`)); }));
-    assert(throws!ConflictException(() { orders.update(operator, po.id, j(`{"status":"completed"}`)); }));
-    assert(throws!AccessDeniedException(() {
-        orders.create(operator, Json(["orderNumber": Json("2"), "materialId": Json(mat.id), "plannedQuantity": Json(5),
-            "status": Json("released")]));
-    }));
-    assert(orders.update(admin, po.id, j(`{"status":"released"}`)).releasedBy == "admin");
-    assert(throws!ValidationException(() { orders.update(operator, po.id, j(`{"status":"onHold"}`)); }));
-    orders.update(operator, po.id, j(`{"status":"onHold","holdReason":"Missing seals"}`));
-    orders.update(operator, po.id, j(`{"status":"cancelled"}`));
-    assert(throws!ConflictException(() { orders.update(admin, po.id, j(`{"notes":"too late"}`)); }));   // sealed
-
-    // blocked materials cannot be released
-    auto blockedMat = c.useCase!Material.create(operator, j(`{"materialNumber":"FG-3","name":"Old","status":"blocked"}`));
-    auto po3 = orders.create(operator, Json(["orderNumber": Json("3"), "materialId": Json(blockedMat.id), "plannedQuantity": Json(5)]));
-    assert(throws!ConflictException(() { orders.update(admin, po3.id, j(`{"status":"released"}`)); }));
+    // discontinued materials are final; vendors are blocked by managers only
+    auto old = c.useCase!Material.create(buyer, j(`{"materialNumber":"RM-0900","name":"Old","status":"discontinued"}`));
+    assert(throws!ConflictException(() { c.useCase!Material.update(admin, old.id, j(`{"status":"active"}`)); }));
+    auto vendor = c.useCase!Vendor.create(buyer, j(`{"vendorNumber":"100001","name":"Acme"}`));
+    assert(throws!AccessDeniedException(() { c.useCase!Vendor.update(buyer, vendor.id, j(`{"status":"blocked"}`)); }));
 
     // overview tiles follow the launchpad order
     auto overview = c.overview.overview(viewer);
-    assert(overview["tiles"][0]["entitySet"].get!string == "work-centers");
-    assert(overview["tiles"].length == 10);
+    assert(overview["tiles"][0]["entitySet"].get!string == "plants");
+    assert(overview["tiles"].length == 9);
+    assert(throws!AuthenticationException(() { c.overview.overview(Principal.init); }));
 }
 
-// Execution: release → default operation → start → confirmations (tolerance, roll-up) → consumptions →
-// completion gate (5 % under-delivery tolerance) → output batch
+// Procurement: requisition → release → conversion (defaults from the info record) → order release →
+// goods receipts, over-delivery tolerance, returns, reversals, stock adjustment, closing
 unittest {
-    auto c = testContainer(5);
-    auto operator = login(c, "operator", "DemoUser12345");
-    auto supervisor = login(c, "supervisor", "DemoUser12345");
-    auto plant = buildPlant(c, operator, supervisor);
-    auto orders = c.useCase!ProductionOrder;
-    auto ops = c.useCase!Operation;
-    auto confirmations = c.useCase!ProductionConfirmation;
-    auto consumptions = c.useCase!MaterialConsumption;
+    auto c = testContainer();
+    auto buyer = login(c, "buyer", "DemoUser12345");
+    auto clerk = login(c, "clerk", "DemoUser12345");
+    auto manager = login(c, "manager", "DemoUser12345");
+    auto viewer = login(c, "viewer", "DemoUser12345");
+    auto m = buildMasterData(c, buyer);
 
-    auto po = order(c, operator, plant, 50);
-    assert(po.unit == "PC");
-    // operations cannot start before the release
-    auto early = ops.create(operator, Json(["productionOrderId": Json(po.id), "operationNumber": Json("0020"),
-        "name": Json("Test"), "workCenterId": Json(plant.test.id)]));
-    assert(early.plannedQuantity == 50 && early.unit == "PC");
-    assert(throws!ConflictException(() { ops.update(operator, early.id, j(`{"status":"active"}`)); }));
-    ops.remove(operator, early.id);
-
-    // release creates the default operation 0010 at the lead work center
-    po = orders.update(supervisor, po.id, j(`{"status":"released"}`));
-    auto list = operationsOf(c, po.id);
-    assert(list.length == 1 && list[0].operationNumber == "0010" && list[0].workCenterId == plant.assembly.id);
-    auto op = list[0];
-    assert(op.name == "Produce Pump" && op.plannedQuantity == 50);
-
-    // confirmations need an active operation; starting the operation puts the order in process
-    assert(throws!ConflictException(() {
-        confirmations.create(operator, Json(["operationId": Json(op.id), "yieldQuantity": Json(10)]));
-    }));
-    op = ops.update(operator, op.id, j(`{"status":"active"}`));
-    assert(op.startedBy == "operator" && op.startedAt.length);
-    po = orders.get(operator, po.id);
-    assert(po.status == OrderStatus.inProcess && po.actualStart.length);
-
-    // a work center in maintenance accepts no confirmations
-    c.useCase!WorkCenter.update(operator, plant.assembly.id, j(`{"status":"maintenance"}`));
-    assert(throws!ConflictException(() {
-        confirmations.create(operator, Json(["operationId": Json(op.id), "yieldQuantity": Json(10)]));
-    }));
-    c.useCase!WorkCenter.update(operator, plant.assembly.id, j(`{"status":"active"}`));
-
-    // empty confirmations, scrap without reason and over-confirmation are rejected
-    assert(throws!ValidationException(() { confirmations.create(operator, Json(["operationId": Json(op.id)])); }));
+    // requisition: number, requester and unit are derived
+    auto pr = requisition(c, buyer, m, 100);
+    assert(pr.requisitionNumber == pr.id && pr.requestedBy == "buyer" && pr.unit == "KG");
+    assert(pr.status == RequisitionStatus.open);
     assert(throws!ValidationException(() {
-        confirmations.create(operator, Json(["operationId": Json(op.id), "scrapQuantity": Json(1)]));
+        c.useCase!PurchaseRequisition.create(buyer, obj(["materialId": Json(m.steel.id), "plantId": Json(m.hamburg.id)]));
+    }));   // quantity must be positive
+
+    // only released requisitions are converted; release needs Approve; "converted" only via the action
+    assert(throws!ConflictException(() { c.procurement.convertRequisition(buyer, pr.id, Json.emptyObject); }));
+    assert(throws!AccessDeniedException(() { c.useCase!PurchaseRequisition.update(buyer, pr.id, j(`{"status":"released"}`)); }));
+    assert(throws!ConflictException(() { c.useCase!PurchaseRequisition.update(manager, pr.id, j(`{"status":"converted"}`)); }));
+    pr = c.useCase!PurchaseRequisition.update(manager, pr.id, j(`{"status":"released"}`));
+    assert(pr.releasedBy == "manager" && pr.releasedAt.length);
+    assert(throws!AccessDeniedException(() { c.procurement.convertRequisition(viewer, pr.id, Json.emptyObject); }));
+
+    auto po = c.procurement.convertRequisition(buyer, pr.id, Json.emptyObject);
+    assert(po.vendorId == m.nordic.id && po.materialId == m.steel.id && po.quantity == 100 && po.unit == "KG");
+    assert(po.netPrice == 2.5 && po.currency == "SEK" && po.netValue == 250);   // from the info record
+    assert(po.purchasingOrg == "P100" && po.deliveryDate == "2026-12-20");      // from the plant / requisition
+    assert(po.storageLocationId == m.rawMaterials.id && po.requisitionId == pr.id && po.orderNumber == po.id);
+    assert(po.status == PurchaseOrderStatus.created);
+    pr = c.useCase!PurchaseRequisition.get(buyer, pr.id);
+    assert(pr.status == RequisitionStatus.converted && pr.purchaseOrderId == po.id);
+    assert(throws!ConflictException(() { c.procurement.convertRequisition(buyer, pr.id, Json.emptyObject); }));
+
+    // goods receipts need a released order; the release needs Approve
+    assert(throws!ConflictException(() { receive(c, clerk, po.id, 10); }));
+    assert(throws!AccessDeniedException(() { c.useCase!PurchaseOrder.update(buyer, po.id, j(`{"status":"released"}`)); }));
+    po = c.useCase!PurchaseOrder.update(manager, po.id, j(`{"status":"released"}`));
+    assert(po.releasedBy == "manager");
+    assert(throws!ConflictException(() { c.useCase!PurchaseOrder.update(manager, po.id, j(`{"status":"received"}`)); }));
+
+    // first receipt: references from the order, stock created, order partially received
+    auto gr1 = receive(c, clerk, po.id, 40);
+    assert(gr1.materialId == m.steel.id && gr1.plantId == m.hamburg.id && gr1.storageLocationId == m.rawMaterials.id);
+    assert(gr1.unit == "KG" && gr1.postedBy == "clerk" && gr1.postingDate.length == 10 && gr1.documentNumber == gr1.id);
+    assert(stockOf(c, m.steel.id, m.rawMaterials.id).unrestrictedQuantity == 40);
+    po = c.useCase!PurchaseOrder.get(buyer, po.id);
+    assert(po.receivedQuantity == 40 && po.status == PurchaseOrderStatus.partiallyReceived);
+
+    // storage location must be open and belong to the order's plant
+    assert(throws!ConflictException(() {
+        c.useCase!GoodsReceipt.create(clerk, obj(["purchaseOrderId": Json(po.id), "quantity": Json(1),
+            "storageLocationId": Json(m.blockedHall.id)]));
     }));
     assert(throws!ValidationException(() {
-        confirmations.create(operator, Json(["operationId": Json(op.id), "yieldQuantity": Json(56)]));   // > 50 + 10 %
+        c.useCase!GoodsReceipt.create(clerk, obj(["purchaseOrderId": Json(po.id), "quantity": Json(1),
+            "storageLocationId": Json(m.munichMain.id)]));
     }));
 
-    auto c1 = confirmations.create(operator, Json(["operationId": Json(op.id), "yieldQuantity": Json(30),
-        "scrapQuantity": Json(2), "scrapReason": Json("Leak")]));
-    assert(c1.productionOrderId == po.id && c1.workCenterId == plant.assembly.id && c1.unit == "PC");
-    assert(c1.postedBy == "operator");
-    op = ops.get(operator, op.id);
-    assert(op.confirmedQuantity == 30 && op.scrapQuantity == 2);
-    po = orders.get(operator, po.id);
-    assert(po.confirmedQuantity == 30 && po.scrapQuantity == 2);
+    // over-delivery tolerance 10 %: 40 + 71 > 110
+    assert(throws!ValidationException(() { receive(c, clerk, po.id, 71); }));
+    auto gr2 = receive(c, clerk, po.id, 60);
+    po = c.useCase!PurchaseOrder.get(buyer, po.id);
+    assert(po.receivedQuantity == 100 && po.status == PurchaseOrderStatus.received);
+    receive(c, clerk, po.id, 5, "goodsReceipt", "qualityInspection");     // still within the tolerance
+    auto stock = stockOf(c, m.steel.id, m.rawMaterials.id);
+    assert(stock.unrestrictedQuantity == 100 && stock.qualityInspectionQuantity == 5);
 
-    // postings cannot be changed, only reversed with a reason (Approve)
-    assert(throws!ConflictException(() { confirmations.update(supervisor, c1.id, j(`{"yieldQuantity":31}`)); }));
-    assert(throws!AccessDeniedException(() {
-        confirmations.update(operator, c1.id, j(`{"status":"reversed","reversalReason":"typo"}`));
-    }));
-    assert(throws!ValidationException(() { confirmations.update(supervisor, c1.id, j(`{"status":"reversed"}`)); }));
-    confirmations.update(supervisor, c1.id, j(`{"status":"reversed","reversalReason":"Wrong order"}`));
-    assert(ops.get(operator, op.id).confirmedQuantity == 0 && orders.get(operator, po.id).scrapQuantity == 0);
+    // returns reduce stock and received quantity
+    assert(throws!ValidationException(() { receive(c, clerk, po.id, 200, "returnToVendor"); }));
+    receive(c, clerk, po.id, 10, "returnToVendor");
+    assert(stockOf(c, m.steel.id, m.rawMaterials.id).unrestrictedQuantity == 90);
+    po = c.useCase!PurchaseOrder.get(buyer, po.id);
+    assert(po.receivedQuantity == 95 && po.status == PurchaseOrderStatus.partiallyReceived);
 
-    // consumptions: released batch, enough quantity; reduce the batch, empty batches are consumed
-    auto hold = c.useCase!Batch.create(operator, Json(["batchNumber": Json("H-2"), "materialId": Json(plant.housing.id),
-        "quantity": Json(10)]));
+    // posted receipts are immutable; reversal needs Approve and a reason
+    auto receipts = c.useCase!GoodsReceipt;
+    assert(throws!ConflictException(() { receipts.update(manager, gr1.id, j(`{"quantity":41}`)); }));
+    assert(throws!AccessDeniedException(() { receipts.update(clerk, gr1.id, j(`{"status":"reversed","reversalReason":"x"}`)); }));
+    assert(throws!ValidationException(() { receipts.update(manager, gr1.id, j(`{"status":"reversed"}`)); }));
+    receipts.update(manager, gr1.id, j(`{"status":"reversed","reversalReason":"Wrong order"}`));
+    assert(stockOf(c, m.steel.id, m.rawMaterials.id).unrestrictedQuantity == 50);
+    po = c.useCase!PurchaseOrder.get(buyer, po.id);
+    assert(po.receivedQuantity == 55);
+
+    // a reversal needs the stock it takes away (after an inventory adjustment to 10)
+    auto adjusted = c.useCase!StockItem.update(clerk, stock.id, j(`{"unrestrictedQuantity":10}`));
+    assert(adjusted.unrestrictedQuantity == 10 && adjusted.lastMovementAt.length);
     assert(throws!ConflictException(() {
-        consumptions.create(operator, Json(["productionOrderId": Json(po.id), "batchId": Json(hold.id), "quantity": Json(1)]));
+        receipts.update(manager, gr2.id, j(`{"status":"reversed","reversalReason":"Counted twice"}`));
     }));
+    // one stock item per material and location
     assert(throws!ConflictException(() {
-        consumptions.create(operator, Json(["productionOrderId": Json(po.id), "batchId": Json(plant.seals.id), "quantity": Json(31)]));
+        c.useCase!StockItem.create(clerk, obj(["materialId": Json(m.steel.id), "plantId": Json(m.hamburg.id),
+            "storageLocationId": Json(m.rawMaterials.id)]));
     }));
-    auto k1 = consumptions.create(operator, Json(["productionOrderId": Json(po.id), "batchId": Json(plant.housings.id),
-        "quantity": Json(48)]));
-    assert(k1.materialId == plant.housing.id);
-    assert(c.useCase!Batch.get(operator, plant.housings.id).quantity == 52);
-    auto k2 = consumptions.create(operator, Json(["productionOrderId": Json(po.id), "batchId": Json(plant.seals.id),
-        "quantity": Json(30)]));
-    assert(c.useCase!Batch.get(operator, plant.seals.id).status == BatchStatus.consumed);
-    consumptions.update(supervisor, k2.id, j(`{"status":"reversed","reversalReason":"Returned"}`));
-    auto seals = c.useCase!Batch.get(operator, plant.seals.id);
-    assert(seals.status == BatchStatus.released && seals.quantity == 30);
 
-    // final confirmation completes the operation; an in-process inspection blocks the completion
-    confirmations.create(operator, Json(["operationId": Json(op.id), "yieldQuantity": Json(49), "scrapQuantity": Json(1),
-        "scrapReason": Json("Leak"), "finalConfirmation": Json(true)]));
-    op = ops.get(operator, op.id);
-    assert(op.status == OperationStatus.completed && op.completedBy == "operator");
-    auto qi = c.useCase!QualityInspection.create(operator, Json(["characteristic": Json("Pressure"),
-        "productionOrderId": Json(po.id), "inspectionType": Json("finalInspection"), "lowerLimit": Json(9),
-        "upperLimit": Json(11), "measuredValue": Json(12), "status": Json("recorded")]));
-    assert(qi.materialId == plant.pump.id && !qi.withinTolerance && qi.inspectedBy == "operator");
+    // the ordered quantity cannot drop below the received quantity; system quantities cannot be typed in
+    assert(throws!ValidationException(() { c.useCase!PurchaseOrder.update(buyer, po.id, j(`{"quantity":50}`)); }));
+    po = c.useCase!PurchaseOrder.update(buyer, po.id, j(`{"receivedQuantity":999,"notes":"x"}`));
+    assert(po.receivedQuantity == 55 && po.notes == "x");
 
-    auto r = c.operations.readiness(operator, po.id);
-    assert(!r.ready && r.blockers == ["gate.openInspections"] && r.confirmed == 49);
-    assert(r.warnings == ["gate.partialDelivery", "gate.noFinalInspection"]);
+    // material stock overview
+    auto ms = c.procurement.materialStock(viewer, m.steel.id);
+    assert(ms["unrestrictedQuantity"].get!double == 10 && ms["qualityInspectionQuantity"].get!double == 5);
+    assert(ms["totalQuantity"].get!double == 15 && ms["belowReorderPoint"].get!bool);
+    assert(ms["openOrderQuantity"].get!double == 45 && ms["locations"].length == 1);
+
+    // closing needs Approve and closes the requisition; closed orders are sealed
+    assert(throws!AccessDeniedException(() { c.useCase!PurchaseOrder.update(buyer, po.id, j(`{"status":"closed"}`)); }));
+    c.useCase!PurchaseOrder.update(manager, po.id, j(`{"status":"closed"}`));
+    assert(c.useCase!PurchaseRequisition.get(buyer, pr.id).status == RequisitionStatus.closed);
+    assert(throws!ConflictException(() { c.useCase!PurchaseOrder.update(manager, po.id, j(`{"notes":"late"}`)); }));
+    assert(throws!ConflictException(() { receive(c, clerk, po.id, 1); }));
+
+    // a cancelled order releases its requisition for a new conversion
+    auto pr2 = requisition(c, buyer, m, 20);
+    c.useCase!PurchaseRequisition.update(manager, pr2.id, j(`{"status":"released"}`));
+    auto po2 = c.procurement.convertRequisition(buyer, pr2.id, j(`{"netPrice":3,"deliveryDate":"2027-01-15"}`));
+    assert(po2.netPrice == 3 && po2.netValue == 60 && po2.deliveryDate == "2027-01-15");
+    c.useCase!PurchaseOrder.update(buyer, po2.id, j(`{"status":"cancelled"}`));
+    pr2 = c.useCase!PurchaseRequisition.get(buyer, pr2.id);
+    assert(pr2.status == RequisitionStatus.released && pr2.purchaseOrderId == "");
+
+    // blocked vendors receive no orders; without a vendor the conversion asks for one
+    c.useCase!Vendor.update(manager, m.nordic.id, j(`{"status":"blocked"}`));
+    assert(throws!ConflictException(() { c.procurement.convertRequisition(buyer, pr2.id, Json.emptyObject); }));
+    auto pr3 = c.useCase!PurchaseRequisition.create(buyer, obj(["materialId": Json(m.steel.id),
+        "plantId": Json(m.munich.id), "quantity": Json(5)]));
+    c.useCase!PurchaseRequisition.update(manager, pr3.id, j(`{"status":"released"}`));
     try {
-        orders.update(operator, po.id, j(`{"status":"completed"}`));
+        c.procurement.convertRequisition(buyer, pr3.id, Json.emptyObject);
         assert(false);
-    } catch (MmException e) {
-        assert(e.messageKey == "error.completionGate" && e.fieldErrors[0].messageKey == "gate.openInspections");
+    } catch (ValidationException e) {
+        assert(e.fieldErrors[0].field == "vendorId");
     }
 
-    // out-of-tolerance results are accepted only with a deviation reason
-    assert(throws!ValidationException(() {
-        c.useCase!QualityInspection.update(supervisor, qi.id, j(`{"status":"accepted"}`));
-    }));
-    c.useCase!QualityInspection.update(supervisor, qi.id, j(`{"status":"accepted","deviationReason":"Within customer spec"}`));
-
-    // 49 of 50 is within the under-delivery tolerance: a warning only
-    r = c.operations.readiness(operator, po.id);
-    assert(r.ready && r.warnings == ["gate.partialDelivery"]);
-    assert(throws!ConflictException(() {   // the operation is completed
-        confirmations.create(operator, Json(["operationId": Json(op.id), "yieldQuantity": Json(1)]));
-    }));
-
-    po = orders.update(operator, po.id, j(`{"status":"completed"}`));
-    assert(po.actualEnd.length);
-    po = orders.get(operator, po.id);
-    auto output = c.useCase!Batch.get(operator, po.outputBatchId);
-    assert(output.status == BatchStatus.qualityHold && output.quantity == 49 && output.unit == "PC");
-    assert(output.productionOrderId == po.id && output.expiryDate.length == 10);
-
-    // genealogy: the pump batch was made from the housing batch
-    auto g = c.operations.genealogy(operator, output.id);
-    assert(g["whereFrom"].length == 1 && g["whereFrom"][0]["batchId"].get!string == plant.housings.id);
-    auto used = c.operations.genealogy(operator, plant.housings.id);
-    assert(used["whereUsed"].length == 1 && used["whereUsed"][0]["batchId"].get!string == output.id);
-
-    // closing needs Approve; closed orders are sealed
-    assert(throws!AccessDeniedException(() { orders.update(operator, po.id, j(`{"status":"closed"}`)); }));
-    orders.update(supervisor, po.id, j(`{"status":"closed"}`));
-    assert(throws!ConflictException(() { orders.update(supervisor, po.id, j(`{"notes":"late"}`)); }));
-    assert(throws!ConflictException(() {
-        confirmations.update(supervisor, c1.id, j(`{"reversalReason":"other"}`));
-    }));
+    // overview and notifications
+    auto o = c.overview.overview(viewer);
+    assert(o["alerts"]["belowReorderPoint"].get!long == 1);
+    assert(o["alerts"]["requisitionsToConvert"].get!long == 2);
+    assert(o["alerts"]["stockInQualityInspection"].get!long == 1);
+    assert(o["alerts"]["blockedVendors"].get!long == 1);
+    assert(o["reorder"].length == 1 && o["reorder"][0]["materialNumber"].get!string == "RM-1000");
+    assert(o["performance"]["receiptsToday"].get!long == 3 && o["performance"]["returnsToday"].get!long == 1);
+    auto n = c.overview.notifications(viewer);
+    assert(n["items"][0]["key"].get!string == "belowReorderPoint");     // errors first
+    assert(n["total"].get!long == 4);                                   // 1 + 2 + 1; blocked vendors are informational
+    foreach (item; n["items"].byValue)
+        assert(item["severity"].get!string != "Information");
 }
 
-// Quality: rejected inspection blocks the batch and opens a major nonconformance; disposition and closing rules
+// Central search and self-service profile
 unittest {
     auto c = testContainer();
-    auto operator = login(c, "operator", "DemoUser12345");
-    auto supervisor = login(c, "supervisor", "DemoUser12345");
-    auto plant = buildPlant(c, operator, supervisor);
-    auto inspections = c.useCase!QualityInspection;
+    auto buyer = login(c, "buyer", "DemoUser12345");
+    auto viewer = login(c, "viewer", "DemoUser12345");
+    auto m = buildMasterData(c, buyer);
 
-    auto qi = inspections.create(operator, Json(["characteristic": Json("Seal surface"), "batchId": Json(plant.seals.id),
-        "inspectionType": Json("incoming"), "sampleSize": Json(13), "defectCount": Json(3)]));
-    assert(qi.materialId == plant.seal.id && !qi.withinTolerance);
-    assert(throws!ConflictException(() { inspections.update(operator, qi.id, j(`{"status":"accepted"}`)); }));   // planned → accepted
-    qi = inspections.update(operator, qi.id, j(`{"status":"recorded"}`));
-    assert(throws!AccessDeniedException(() { inspections.update(operator, qi.id, j(`{"status":"rejected"}`)); }));
-    qi = inspections.update(supervisor, qi.id, j(`{"status":"rejected"}`));
-    assert(qi.decisionBy == "supervisor");
+    auto r = c.search.search(viewer, "steel", 5);
+    string[] sets;
+    foreach (g; r["groups"].byValue) sets ~= g["entitySet"].get!string;
+    assert(sets == ["materials", "vendors"]);
+    assert(r["groups"][0]["items"][0]["title"].get!string == "RM-1000 · Steel sheet");
+    assert(r["groups"][0]["items"][0]["status"].get!string == "active");
+    assert(r["total"].get!long == 2);
+    assert(c.search.search(viewer, "   ", 5)["groups"].length == 0);
+    assert(throws!AuthenticationException(() { c.search.search(Principal.init, "steel", 5); }));
 
-    auto batch = c.useCase!Batch.get(operator, plant.seals.id);
-    assert(batch.status == BatchStatus.blocked && batch.blockReason.length);
-    Nonconformance[] ncs = c.useCase!Nonconformance.list(operator, ListQuery.init).items;
-    assert(ncs.length == 1 && ncs[0].severity == Severity.major && ncs[0].inspectionId == qi.id);
-    assert(ncs[0].materialId == plant.seal.id && ncs[0].quantity == 13);
-
-    // a second rejection does not duplicate it
-    c.operations.postRejection(qi);
-    assert(c.useCase!Nonconformance.list(operator, ListQuery.init).total == 1);
-
-    auto ncUc = c.useCase!Nonconformance;
-    auto nc = ncs[0];
-    assert(throws!ValidationException(() { ncUc.update(supervisor, nc.id, j(`{"status":"dispositioned"}`)); }));
-    assert(throws!AccessDeniedException(() {
-        ncUc.update(operator, nc.id, j(`{"status":"dispositioned","disposition":"returnToVendor"}`));
-    }));
-    nc = ncUc.update(supervisor, nc.id, j(`{"status":"dispositioned","disposition":"returnToVendor"}`));
-    assert(nc.dispositionBy == "supervisor");
-    assert(throws!ValidationException(() { ncUc.update(supervisor, nc.id, j(`{"status":"closed"}`)); }));
-    nc = ncUc.update(supervisor, nc.id, j(`{"status":"closed","rootCause":"Supplier polishing step skipped"}`));
-    assert(nc.closedBy == "supervisor");
-    assert(throws!ConflictException(() { ncUc.update(supervisor, nc.id, j(`{"title":"changed"}`)); }));
-
-    // a variable characteristic within limits and without defects is within tolerance
-    auto ok = inspections.create(operator, Json(["characteristic": Json("Diameter"), "batchId": Json(plant.housings.id),
-        "lowerLimit": Json(49.9), "upperLimit": Json(50.1), "measuredValue": Json(50)]));
-    assert(ok.withinTolerance);
-    assert(throws!ValidationException(() {
-        inspections.create(operator, Json(["characteristic": Json("Bad"), "lowerLimit": Json(2), "upperLimit": Json(1)]));
-    }));
+    User u;
+    assert(c.authentication.updateProfile(buyer, " Bea Buyer ", "bea@example.com", "de", u));
+    assert(u.displayName == "Bea Buyer" && u.email == "bea@example.com" && u.language == "de" && u.passwordHash is null);
+    try {
+        c.authentication.updateProfile(buyer, "", "not-an-email", "fr", u);
+        assert(false);
+    } catch (ValidationException e) {
+        assert(e.fieldErrors.length == 3);
+    }
+    // the refreshed token carries the new display name
+    assert(c.authentication.refresh(buyer).principal.displayName == "Bea Buyer");
+    assert(AuthenticationUseCase.isPlausibleEmail("a.b@c.de") && !AuthenticationUseCase.isPlausibleEmail("a@b"));
 }
 
-// Downtimes and OEE
-unittest {
-    auto c = testContainer();
-    auto operator = login(c, "operator", "DemoUser12345");
-    auto supervisor = login(c, "supervisor", "DemoUser12345");
-    auto plant = buildPlant(c, operator, supervisor);
-    auto downtimes = c.useCase!DowntimeEvent;
-
-    auto open = downtimes.create(operator, Json(["workCenterId": Json(plant.test.id), "reason": Json("setup")]));
-    assert(open.startedAt.length && open.durationMinutes == 0 && open.status == DowntimeStatus.open);
-    auto d = downtimes.create(operator, Json(["workCenterId": Json(plant.assembly.id),
-        "startedAt": Json("2026-12-02T08:00"), "endedAt": Json("2026-12-02T09:30:00Z"), "reason": Json("breakdown")]));
-    assert(d.durationMinutes == 90);
-    assert(throws!ValidationException(() {
-        downtimes.create(operator, Json(["workCenterId": Json(plant.assembly.id), "startedAt": Json("2026-12-02T08:00"),
-            "endedAt": Json("2026-12-02T07:00")]));
-    }));
-    assert(throws!ValidationException(() {
-        downtimes.create(operator, Json(["workCenterId": Json(plant.assembly.id), "startedAt": Json("yesterday")]));
-    }));
-    auto closed = downtimes.update(operator, open.id, j(`{"status":"closed"}`));
-    assert(closed.endedAt.length);
-
-    // 2026-12-02: assembly planned 8 h, 90 min down → availability 81.25 %
-    auto perf = c.operations.performance(defaultTenant, "2026-12-02");
-    foreach (wc; perf["workCenters"].byValue)
-        if (wc["workCenterId"].get!string == plant.assembly.id) {
-            assert(wc["downtimeMinutes"].get!double == 90);
-            assert(wc["availability"].get!double > 81.2 && wc["availability"].get!double < 81.3);
-        }
-    auto o = c.overview.overview(operator);
-    assert(o["performance"]["workCenters"].length == 2);
-    assert(o["alerts"]["openDowntimes"].get!long == 1);   // the breakdown was recorded with an end but not closed
-}
-
-// Authentication, lockout, token revocation, IAM guards
+// Authentication lockout, token revocation, IAM guards, password change
 unittest {
     auto c = testContainer();
 
@@ -434,23 +372,23 @@ unittest {
         c.iam.create(admin, j(`{"username":"weak","password":"short","roles":["Viewer"]}`));
     }));
     assert(throws!ValidationException(() {
-        c.iam.create(admin, j(`{"username":"operator","password":"Another12345","roles":["Viewer"]}`));
+        c.iam.create(admin, j(`{"username":"buyer","password":"Another12345","roles":["Viewer"]}`));
     }));
     assert(throws!ValidationException(() {
         c.iam.create(admin, j(`{"username":"someone","password":"Another12345","roles":["Planner"]}`));
     }));
     assert(throws!ConflictException(() { c.iam.update(admin, admin.userId, j(`{"roles":["Viewer"]}`)); }));
     assert(throws!ConflictException(() { c.iam.remove(admin, admin.userId); }));
-    auto ops = c.iam.create(admin, j(`{"username":"ops","password":"Operator12345","roles":["ProductionOperator","ProductionSupervisor"]}`));
-    assert(c.iam.list(admin).length == 5);
+    auto lead = c.iam.create(admin, j(`{"username":"lead","password":"Purchasing12345","roles":["Buyer","PurchasingManager"]}`));
+    assert(c.iam.list(admin).length == 6);
     assert(throws!AccessDeniedException(() { c.iam.list(principal); }));
 
     // password change
-    auto opsPrincipal = login(c, "ops", "Operator12345");
-    assert(opsPrincipal.has(Scope.Approve) && !opsPrincipal.has(Scope.Admin));
-    c.authentication.changePassword(opsPrincipal, "Operator12345", "NewSecret98765");
-    assert(login(c, "ops", "NewSecret98765").username == "ops");
-    assert(ops.roles == ["ProductionOperator", "ProductionSupervisor"]);
+    auto leadPrincipal = login(c, "lead", "Purchasing12345");
+    assert(leadPrincipal.has(Scope.Approve) && !leadPrincipal.has(Scope.Admin));
+    c.authentication.changePassword(leadPrincipal, "Purchasing12345", "NewSecret98765");
+    assert(login(c, "lead", "NewSecret98765").username == "lead");
+    assert(lead.roles == ["Buyer", "PurchasingManager"]);
 }
 
 // Demo seed data loads and is consistent (all references resolve, all rules pass)
@@ -463,8 +401,8 @@ unittest {
     bootstrapIdentities(c);
     seedDemoData(c, "data/seed/demo.json");
     auto admin = login(c, "admin", "Bootstrap12345");
-    assert(c.useCase!WorkCenter.list(admin, ListQuery.init).total == 5);
-    assert(c.useCase!ProductionOrder.list(admin, ListQuery.init).total == 5);
+    assert(c.useCase!Material.list(admin, ListQuery.init).total == 7);
+    assert(c.useCase!PurchaseOrder.list(admin, ListQuery.init).total == 6);
 
     static foreach (T; BusinessEntities) {{
         auto uc = c.useCase!T;
@@ -480,24 +418,19 @@ unittest {
     }}
 
     auto o = c.overview.overview(admin);
-    assert(o["alerts"]["overdueOrders"].get!long >= 1);
-    assert(o["alerts"]["ordersOnHold"].get!long == 1);
-    assert(o["alerts"]["activeOperations"].get!long == 1);
-    assert(o["alerts"]["inspectionsToDecide"].get!long == 1);
-    assert(o["alerts"]["openNonconformances"].get!long == 2);
-    assert(o["alerts"]["batchesOnHold"].get!long == 1);
-    assert(o["alerts"]["openDowntimes"].get!long == 1);
-    assert(o["alerts"]["workCentersUnavailable"].get!long == 1);
-    assert(o["orders"].length == 3);
-    assert(o["performance"]["workCenters"].length == 5);
+    assert(o["alerts"]["overdueDeliveries"].get!long >= 2);
+    assert(o["alerts"]["belowReorderPoint"].get!long == 2);
+    assert(o["alerts"]["ordersToRelease"].get!long == 1);
+    assert(o["alerts"]["requisitionsToRelease"].get!long == 2);
+    assert(o["alerts"]["requisitionsToConvert"].get!long == 1);
+    assert(o["alerts"]["stockInQualityInspection"].get!long == 1);
+    assert(o["alerts"]["blockedStock"].get!long == 1);
+    assert(o["alerts"]["expiredInfoRecords"].get!long >= 1);
+    assert(o["alerts"]["blockedVendors"].get!long == 1);
+    assert(o["deliveries"].length == 3);
+    assert(o["performance"]["openOrders"].get!long == 4);
 
-    assert(c.operations.readiness(admin, "PO-1001").ready);
-    auto blocked = c.operations.readiness(admin, "PO-1002");
-    assert(!blocked.ready && blocked.blockers == ["gate.openOperations", "gate.notConfirmed", "gate.openInspections"]);
-    assert(blocked.warnings.canFind("gate.minorNonconformances"));
-
-    // genealogy across two levels: cast blank → housing batch → (consumed by PO-1002)
-    auto g = c.operations.genealogy(admin, "BAT-H100");
-    assert(g["whereFrom"].length == 1 && g["whereFrom"][0]["batchId"].get!string == "BAT-CAST1");
-    assert(c.operations.genealogy(admin, "BAT-CAST1")["whereUsed"][0]["batchId"].get!string == "BAT-H100");
+    // conversion of the released demo requisition picks the plant-specific info record
+    auto po = c.procurement.convertRequisition(admin, "PR-1001", Json.emptyObject);
+    assert(po.netPrice == 1.79 && po.netValue == 8950 && po.vendorId == "VEN-NSTEEL" && po.storageLocationId == "SL-1000-RM");
 }

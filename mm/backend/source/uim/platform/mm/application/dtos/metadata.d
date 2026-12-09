@@ -88,6 +88,16 @@ string objectLabel(Json meta, Json item) @trusted {
             if (primary.length) break;
         }
     }
+    // Document numbers are optional (derived when empty): fall back to the first filled "...Number" column.
+    if (!primary.length)
+        foreach (f; meta["fields"].byValue) {
+            immutable name = text(f, "name");
+            if (isTrue(f, "column") && text(f, "type") == "string" && name.length > 6
+                    && name[$ - 6 .. $] == "Number" && !("ref" in f)) {
+                primary = text(item, name);
+                if (primary.length) break;
+            }
+        }
     string secondary;
     foreach (key; ["name", "description"])
         if (key in item) {
@@ -138,4 +148,14 @@ unittest {
         if (f["name"].get!string == "storageLocationId")
             sawRef = f["ref"].get!string == "storage-locations" && !f["required"].get!bool;
     assert(sawRef);
+
+    // Labels: required key column first, otherwise the (derived) document number, otherwise the id.
+    auto v = Json.emptyObject;
+    v["id"] = "VEN-1"; v["vendorNumber"] = "100001"; v["name"] = "Acme";
+    assert(objectLabel(m, v) == "100001 · Acme");
+    auto g = Json.emptyObject;
+    g["id"] = "GR-1"; g["documentNumber"] = "5000000001";
+    assert(objectLabel(t, g) == "5000000001");
+    g["documentNumber"] = "";
+    assert(objectLabel(t, g) == "GR-1");
 }

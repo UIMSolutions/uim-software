@@ -33,10 +33,14 @@ sap.ui.define([], function () {
                 return { access_token: "mock", token_type: "Bearer", expires_in: 3600, expires_at: user.expiresAt, user: user };
             }
             if (segments[1] === "me") return user;
+            if (segments[1] === "profile") {
+                if (method !== "GET") Object.assign(user, body || {});
+                return Object.assign({ editable: true, email: "", language: "en", lastLoginAt: new Date().toISOString() }, user);
+            }
             return null;
         }
         if (segments[0] === "iam") {
-            if (segments[1] === "roles") return { resources: [{ name: "Viewer", scopes: ["Display"] }, { name: "ProductionOperator", scopes: ["Display", "Edit"] }, { name: "ProductionSupervisor", scopes: ["Display", "Edit", "Approve"] }, { name: "Administrator", scopes: ["Display", "Edit", "Approve", "Admin"] }] };
+            if (segments[1] === "roles") return { resources: [{ name: "Viewer", scopes: ["Display"] }, { name: "WarehouseClerk", scopes: ["Display", "Edit"] }, { name: "Buyer", scopes: ["Display", "Edit"] }, { name: "PurchasingManager", scopes: ["Display", "Edit", "Approve"] }, { name: "Administrator", scopes: ["Display", "Edit", "Approve", "Admin"] }] };
             if (segments[1] === "users") return { count: 1, resources: [Object.assign({ active: true, locked: false, language: "en" }, user)] };
             return { count: 0, resources: [] };
         }
@@ -52,33 +56,59 @@ sap.ui.define([], function () {
                 items.forEach((i) => { byStatus[i.status] = (byStatus[i.status] || 0) + 1; });
                 tiles.push({ entitySet: m.entitySet, icon: m.icon, total: items.length, byStatus: byStatus });
             }
-            // exceptions, performance and orders due: snapshot of the demo data
+            // exceptions, procurement figures, deliveries due and reorder list: snapshot of the demo data
             const snapshot = await (await fetch(root + "mockdata/overview.json")).json();
             return Object.assign({ tiles: tiles, generatedAt: new Date().toISOString() }, snapshot);
         }
-        if (segments[1] === "production-orders" && segments[3] === "readiness") {
+        if (segments[1] === "notifications") {
             const snapshot = await (await fetch(root + "mockdata/overview.json")).json();
-            const order = snapshot.orders.find((o) => o.id === segments[2]);
-            return order ? order.readiness : { operations: 0, openOperations: 0, planned: 0, confirmed: 0, confirmedPercent: 0,
-                scrap: 0, scrapPercent: 0, scrapAllowance: 0, inspections: 0, openInspections: 0, rejectedInspections: 0,
-                openNonconformances: 0, minorNonconformances: 0, finalInspection: false, ready: false,
-                blockers: ["gate.noOperations", "gate.notConfirmed"], warnings: ["gate.noFinalInspection"], messageArgs: ["0", "0", "0", "0", "0", "0", "0", "0"] };
+            const catalog = await new Promise((resolve) => sap.ui.require(["uim/mm/model/attention"], resolve));
+            const items = catalog.filter((a) => a.type !== "Information" && snapshot.alerts[a.key] > 0).map((a) => ({
+                key: a.key, count: snapshot.alerts[a.key], severity: a.type, icon: a.icon, entitySet: a.set, status: a.status || "" }));
+            return { total: items.reduce((n, i) => n + i.count, 0), items: items, generatedAt: new Date().toISOString() };
         }
-        if (segments[1] === "batches" && segments[3] === "genealogy") {
-            const batches = await load("batches");
-            const consumptions = (await load("material-consumptions")).filter((k) => k.status === "posted");
-            const batch = batches.find((b) => b.id === segments[2]) || {};
-            const node = (b, k, level) => ({ batchId: b.id, batchNumber: b.batchNumber, materialId: b.materialId,
-                productionOrderId: k.productionOrderId, quantity: k.quantity, level: level });
-            const whereFrom = consumptions.filter((k) => batch.productionOrderId && k.productionOrderId === batch.productionOrderId)
-                .map((k) => node(batches.find((b) => b.id === k.batchId) || { id: k.batchId }, k, 1));
-            const whereUsed = [];
-            consumptions.filter((k) => k.batchId === batch.id).forEach((k) => batches
-                .filter((b) => b.productionOrderId === k.productionOrderId).forEach((b) => whereUsed.push(node(b, k, 1))));
-            return { batch: batch, whereFrom: whereFrom, whereUsed: whereUsed };
+        if (segments[1] === "search") {
+            const q = (params.get("q") || "").toLowerCase();
+            const top = Number(params.get("top")) || 5;
+            const meta = await (await fetch(root + "metadata.json")).json();
+            const groups = [];
+            for (const m of meta.entitySets) {
+                const hits = (await load(m.entitySet)).filter((i) => JSON.stringify(i).toLowerCase().indexOf(q) >= 0);
+                if (hits.length) {
+                    groups.push({ entitySet: m.entitySet, icon: m.icon, total: hits.length, items: hits.slice(0, top).map((i) => ({
+                        id: i.id, status: i.status || "",
+                        title: [i.orderNumber || i.requisitionNumber || i.documentNumber || i.materialNumber || i.vendorNumber || i.plantCode || i.storageLocationCode || i.id, i.name].filter(Boolean).join(" \u00b7 ") })) });
+                }
+            }
+            return { query: q, total: groups.reduce((n, g) => n + g.total, 0), groups: groups };
         }
-        if (segments[1] === "performance") {
-            return (await (await fetch(root + "mockdata/overview.json")).json()).performance;
+        if (segments[1] === "materials" && segments[3] === "stock") {
+            const material = (await load("materials")).find((m) => m.id === segments[2]) || {};
+            const stock = (await load("stock-items")).filter((s) => s.materialId === material.id);
+            const sum = (f) => stock.reduce((n, s) => n + (s[f] || 0), 0);
+            const open = (await load("purchase-orders")).filter((o) => o.materialId === material.id && ["created", "released", "partiallyReceived"].indexOf(o.status) >= 0)
+                .reduce((n, o) => n + Math.max(0, o.quantity - (o.receivedQuantity || 0)), 0);
+            const unrestricted = sum("unrestrictedQuantity");
+            const total = unrestricted + sum("qualityInspectionQuantity") + sum("blockedQuantity");
+            return { materialId: material.id, materialNumber: material.materialNumber, name: material.name, unit: material.baseUnit,
+                unrestrictedQuantity: unrestricted, qualityInspectionQuantity: sum("qualityInspectionQuantity"), blockedQuantity: sum("blockedQuantity"),
+                totalQuantity: total, openOrderQuantity: open, reorderPoint: material.reorderPoint, safetyStock: material.safetyStock,
+                belowReorderPoint: material.reorderPoint > 0 && unrestricted < material.reorderPoint,
+                stockValue: total * (material.standardPrice || 0), currency: material.currency,
+                locations: stock.map((s) => ({ stockItemId: s.id, plantId: s.plantId, storageLocationId: s.storageLocationId, storageLocation: s.storageLocationId,
+                    unrestrictedQuantity: s.unrestrictedQuantity, qualityInspectionQuantity: s.qualityInspectionQuantity, blockedQuantity: s.blockedQuantity,
+                    lastMovementAt: s.lastMovementAt })) };
+        }
+        if (segments[1] === "purchase-requisitions" && segments[3] === "convert") {
+            const requisition = (await load("purchase-requisitions")).find((r) => r.id === segments[2]);
+            const orders = await load("purchase-orders");
+            const order = { id: "PO-MOCK" + (orders.length + 1), orderNumber: String(4500000100 + orders.length), status: "created",
+                vendorId: (body && body.vendorId) || requisition.desiredVendorId, materialId: requisition.materialId, plantId: requisition.plantId,
+                storageLocationId: requisition.storageLocationId, quantity: requisition.quantity, unit: requisition.unit, receivedQuantity: 0,
+                netPrice: 0, netValue: 0, currency: "EUR", deliveryDate: requisition.requiredDate, requisitionId: requisition.id };
+            orders.push(order);
+            Object.assign(requisition, { status: "converted", purchaseOrderId: order.id });
+            return order;
         }
         const set = segments[1];
         const id = segments[2];

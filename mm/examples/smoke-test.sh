@@ -7,10 +7,10 @@ fail() { echo "SMOKE TEST FAILED: $1" >&2; exit 1; }
 
 code=$(curl -sS -o /dev/null -w "%{http_code}" "$BASE_URL/api/v1/health") || fail "health endpoint unreachable"
 [[ "$code" == 200 ]] || fail "health endpoint returned HTTP $code"
-code=$(curl -sS -o /dev/null -w "%{http_code}" "$BASE_URL/api/v1/mm/production-orders")
+code=$(curl -sS -o /dev/null -w "%{http_code}" "$BASE_URL/api/v1/mm/purchase-orders")
 [[ "$code" == 401 ]] || fail "API must require a token (got HTTP $code)"
 
 out=$(bash "$(dirname "$0")/seed-data.sh")
-[[ "$out" == *'"ready":true'* ]] || fail "example order did not pass the completion gate"
-[[ "$out" == *'"status":"completed"'* ]] || fail "example order was not completed"
+[[ "$out" == *'"status":"received"'* ]] || fail "example order was not received"
+[[ "$out" == *'"unrestrictedQuantity":200'* ]] || fail "goods receipt was not booked to stock"
 echo "SMOKE TEST PASSED"

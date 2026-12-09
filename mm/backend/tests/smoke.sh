@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# HTTP smoke test against a running service with demo data.
+# HTTP smoke test against a freshly started service with demo data (it creates fixed data: run once per start).
 #   MM_ADMIN_PASSWORD=Admin12345x MM_DEMO_PASSWORD=Demo12345xy ./build/uim-mm-platform-service &
 #   BASE=http://localhost:8150 ADMIN_PW=Admin12345x DEMO_PW=Demo12345xy tests/smoke.sh
 set -euo pipefail
@@ -27,68 +27,76 @@ check "metadata public" 200 "$(status "$API/\$metadata")"
 check "openapi public" 200 "$(status "$BASE/api/v1/openapi.json")"
 check "frontend served" 200 "$(status "$BASE/index.html")"
 check "web ui login page" 200 "$(status "$BASE/ui/login")"
-check "orders need token" 401 "$(status "$API/production-orders")"
-check "malformed token" 401 "$(status -H 'Authorization: Bearer x' "$API/production-orders")"
+check "orders need token" 401 "$(status "$API/purchase-orders")"
+check "malformed token" 401 "$(status -H 'Authorization: Bearer x' "$API/purchase-orders")"
 check "wrong password" 401 "$(status -X POST "$BASE/api/v1/auth/login" -H 'Content-Type: application/json' --data '{"username":"admin","password":"nope"}')"
 
 ADMIN=$(token admin "$ADMIN_PW")
-OPERATOR=$(token operator "$DEMO_PW")
+CLERK=$(token clerk "$DEMO_PW")
+BUYER=$(token buyer "$DEMO_PW")
+MANAGER=$(token manager "$DEMO_PW")
 VIEWER=$(token viewer "$DEMO_PW")
-SUPERVISOR=$(token supervisor "$DEMO_PW")
 JSON=(-H 'Content-Type: application/json')
+auth() { echo "Authorization: Bearer $1"; }
 
-check "me" 200 "$(status -H "Authorization: Bearer $VIEWER" "$BASE/api/v1/auth/me")"
-check "list orders" 200 "$(status -H "Authorization: Bearer $VIEWER" "$API/production-orders?search=pump&orderby=plannedEnd%20desc&\$top=10")"
-check "filter by status" 1 "$(curl -s -H "Authorization: Bearer $VIEWER" "$API/work-centers?status=maintenance" | json 'd["total"]')"
-check "filter by field" 3 "$(curl -s -H "Authorization: Bearer $VIEWER" "$API/operations?productionOrderId=PO-1002" | json 'd["total"]')"
-check "overview" 200 "$(status -H "Authorization: Bearer $VIEWER" "$API/overview")"
-check "summary alias" 200 "$(status -H "Authorization: Bearer $VIEWER" "$API/summary")"
-check "performance (OEE)" 5 "$(curl -s -H "Authorization: Bearer $VIEWER" "$API/performance?day=2026-12-02" | json 'len(d["workCenters"])')"
-check "readiness ok" True "$(curl -s -H "Authorization: Bearer $VIEWER" "$API/production-orders/PO-1001/readiness" | json 'd["ready"]')"
-check "readiness blocked" False "$(curl -s -H "Authorization: Bearer $VIEWER" "$API/production-orders/PO-1002/readiness" | json 'd["ready"]')"
-check "genealogy" BAT-CAST1 "$(curl -s -H "Authorization: Bearer $VIEWER" "$API/batches/BAT-H100/genealogy" | json 'd["whereFrom"][0]["batchId"]')"
-check "viewer cannot create" 403 "$(status -X POST -H "Authorization: Bearer $VIEWER" "${JSON[@]}" --data '{"workCenterCode":"X","name":"Y"}' "$API/work-centers")"
-check "validation error" 400 "$(status -X POST -H "Authorization: Bearer $OPERATOR" "${JSON[@]}" --data '{}' "$API/work-centers")"
-MSG=$(curl -s -X POST -H "Authorization: Bearer $OPERATOR" -H 'Accept-Language: de-DE' "${JSON[@]}" --data '{}' "$API/work-centers" | json 'd["error"]["details"][0]["message"]')
+# Session, profile, search, notifications
+check "me" 200 "$(status -H "$(auth "$VIEWER")" "$BASE/api/v1/auth/me")"
+check "profile" buyer "$(curl -s -H "$(auth "$BUYER")" "$BASE/api/v1/auth/profile" | json 'd["username"]')"
+check "profile language patch" de "$(curl -s -X PATCH -H "$(auth "$BUYER")" "${JSON[@]}" --data '{"language":"de"}' "$BASE/api/v1/auth/profile" | json 'd["language"]')"
+check "profile keeps name" "Strategic Buyer" "$(curl -s -H "$(auth "$BUYER")" "$BASE/api/v1/auth/profile" | json 'd["displayName"]')"
+check "profile invalid email" 400 "$(status -X PUT -H "$(auth "$BUYER")" "${JSON[@]}" --data '{"displayName":"B","email":"nope"}' "$BASE/api/v1/auth/profile")"
+check "search" True "$(curl -s -H "$(auth "$VIEWER")" "$API/search?q=motor" | json 'd["total"] >= 2')"
+check "search needs token" 401 "$(status "$API/search?q=motor")"
+check "notifications" True "$(curl -s -H "$(auth "$VIEWER")" "$API/notifications" | json 'd["total"] > 0 and d["items"][0]["severity"] == "Error"')"
+check "overview" True "$(curl -s -H "$(auth "$VIEWER")" "$API/overview" | json 'len(d["tiles"]) == 9 and "deliveries" in d and "reorder" in d')"
+
+# Lists and master data
+check "list orders" 200 "$(status -H "$(auth "$VIEWER")" "$API/purchase-orders?search=4500&orderby=deliveryDate%20desc&\$top=10")"
+check "filter by status" 1 "$(curl -s -H "$(auth "$VIEWER")" "$API/vendors?status=blocked" | json 'd["total"]')"
+check "filter by field" 2 "$(curl -s -H "$(auth "$VIEWER")" "$API/goods-receipts?purchaseOrderId=PO-4501" | json 'd["total"]')"
+check "material stock" True "$(curl -s -H "$(auth "$VIEWER")" "$API/materials/MAT-MOTOR/stock" | json 'd["belowReorderPoint"] and d["openOrderQuantity"] == 6')"
+check "viewer cannot create" 403 "$(status -X POST -H "$(auth "$VIEWER")" "${JSON[@]}" --data '{"plantCode":"9000","name":"X"}' "$API/plants")"
+check "validation error" 400 "$(status -X POST -H "$(auth "$CLERK")" "${JSON[@]}" --data '{}' "$API/materials")"
+MSG=$(curl -s -X POST -H "$(auth "$CLERK")" -H 'Accept-Language: de-DE' "${JSON[@]}" --data '{}' "$API/materials" | json 'd["error"]["details"][0]["message"]')
 check "german message" "Geben Sie einen Wert ein." "$MSG"
-check "bad json" 400 "$(status -X POST -H "Authorization: Bearer $OPERATOR" "${JSON[@]}" --data '{bad' "$API/work-centers")"
-check "create work center" 201 "$(status -X POST -H "Authorization: Bearer $OPERATOR" "${JSON[@]}" --data '{"workCenterCode":"SMK-1","name":"Smoke"}' "$API/work-centers")"
-check "duplicate work center code" 409 "$(status -X POST -H "Authorization: Bearer $OPERATOR" "${JSON[@]}" --data '{"workCenterCode":"SMK-1","name":"Twin"}' "$API/work-centers")"
-check "operator cannot release" 403 "$(put "$OPERATOR" production-orders/PO-1005 '{"status":"released"}')"
-check "order step skip" 409 "$(put "$SUPERVISOR" production-orders/PO-1005 '{"status":"completed"}')"
-check "release" 200 "$(put "$SUPERVISOR" production-orders/PO-1005 '{"status":"released"}')"
-OP=$(curl -s -H "Authorization: Bearer $VIEWER" "$API/operations?productionOrderId=PO-1005" | json 'd["resources"][0]["id"]')
-check "default operation" 0010 "$(curl -s -H "Authorization: Bearer $VIEWER" "$API/operations/$OP" | json 'd["operationNumber"]')"
-check "confirm before start" 409 "$(status -X POST -H "Authorization: Bearer $OPERATOR" "${JSON[@]}" --data "{\"operationId\":\"$OP\",\"yieldQuantity\":5}" "$API/production-confirmations")"
-check "start operation" 200 "$(put "$OPERATOR" "operations/$OP" '{"status":"active"}')"
-check "order in process" inProcess "$(curl -s -H "Authorization: Bearer $VIEWER" "$API/production-orders/PO-1005" | json 'd["status"]')"
-check "over-confirmation" 400 "$(status -X POST -H "Authorization: Bearer $OPERATOR" "${JSON[@]}" --data "{\"operationId\":\"$OP\",\"yieldQuantity\":45}" "$API/production-confirmations")"
-check "confirmation" 201 "$(status -X POST -H "Authorization: Bearer $OPERATOR" "${JSON[@]}" --data "{\"operationId\":\"$OP\",\"yieldQuantity\":40,\"finalConfirmation\":true}" "$API/production-confirmations")"
-check "operation completed" completed "$(curl -s -H "Authorization: Bearer $VIEWER" "$API/operations/$OP" | json 'd["status"]')"
-check "order yield rolled up" 40 "$(curl -s -H "Authorization: Bearer $VIEWER" "$API/production-orders/PO-1005" | json 'int(d["confirmedQuantity"])')"
-check "batch on hold not consumable" 409 "$(status -X POST -H "Authorization: Bearer $OPERATOR" "${JSON[@]}" --data '{"productionOrderId":"PO-1005","batchId":"BAT-M02","quantity":1}' "$API/material-consumptions")"
-check "consumption" 201 "$(status -X POST -H "Authorization: Bearer $OPERATOR" "${JSON[@]}" --data '{"productionOrderId":"PO-1005","batchId":"BAT-M01","quantity":40}' "$API/material-consumptions")"
-check "batch reduced" 50 "$(curl -s -H "Authorization: Bearer $VIEWER" "$API/batches/BAT-M01" | json 'int(d["quantity"])')"
-check "complete order" 200 "$(put "$OPERATOR" production-orders/PO-1005 '{"status":"completed"}')"
-check "output batch" qualityHold "$(curl -s -H "Authorization: Bearer $VIEWER" "$API/batches/$(curl -s -H "Authorization: Bearer $VIEWER" "$API/production-orders/PO-1005" | json 'd["outputBatchId"]')" | json 'd["status"]')"
-check "completion gate blocks" 409 "$(put "$OPERATOR" production-orders/PO-1002 '{"status":"completed"}')"
-GATE=$(curl -s -X PUT -H "Authorization: Bearer $OPERATOR" "${JSON[@]}" --data '{"status":"completed"}' "$API/production-orders/PO-1002" | json 'len(d["error"]["details"])')
-check "gate details" 3 "$GATE"
-check "operator cannot decide" 403 "$(put "$OPERATOR" quality-inspections/QI-0002 '{"status":"accepted"}')"
-check "usage decision" 200 "$(put "$SUPERVISOR" quality-inspections/QI-0002 '{"status":"rejected"}')"
-check "nonconformance opened" 1 "$(curl -s -H "Authorization: Bearer $VIEWER" "$API/nonconformances?inspectionId=QI-0002" | json 'd["total"]')"
-check "work center in maintenance" 409 "$(put "$OPERATOR" operations/OP-1004-20 '{"status":"active"}')"
-check "downtime closed" 30 "$(curl -s -H "Authorization: Bearer $VIEWER" "$API/downtime-events/DT-0001" | json 'int(d["durationMinutes"])')"
-check "not found" 404 "$(status -H "Authorization: Bearer $VIEWER" "$API/work-centers/NOPE")"
+check "bad json" 400 "$(status -X POST -H "$(auth "$CLERK")" "${JSON[@]}" --data '{bad' "$API/plants")"
+check "create plant" 201 "$(status -X POST -H "$(auth "$CLERK")" "${JSON[@]}" --data '{"plantCode":"9000","name":"Smoke plant"}' "$API/plants")"
+check "duplicate plant code" 409 "$(status -X POST -H "$(auth "$CLERK")" "${JSON[@]}" --data '{"plantCode":"9000","name":"Twin"}' "$API/plants")"
+check "buyer cannot block vendor" 403 "$(put "$BUYER" vendors/VEN-COAT '{"status":"blocked"}')"
+
+# Procurement: requisition → order → release → goods receipt → stock
+check "buyer cannot release requisition" 403 "$(put "$BUYER" purchase-requisitions/PR-1002 '{"status":"released"}')"
+check "convert open requisition" 409 "$(status -X POST -H "$(auth "$BUYER")" "${JSON[@]}" --data '{}' "$API/purchase-requisitions/PR-1002/convert")"
+ORDER=$(curl -s -X POST -H "$(auth "$BUYER")" "${JSON[@]}" --data '{}' "$API/purchase-requisitions/PR-1001/convert")
+PO=$(echo "$ORDER" | json 'd["id"]')
+check "converted order value" 8950 "$(echo "$ORDER" | json 'int(d["netValue"])')"
+check "requisition converted" converted "$(curl -s -H "$(auth "$VIEWER")" "$API/purchase-requisitions/PR-1001" | json 'd["status"]')"
+check "receipt before release" 409 "$(status -X POST -H "$(auth "$CLERK")" "${JSON[@]}" --data "{\"purchaseOrderId\":\"$PO\",\"quantity\":10}" "$API/goods-receipts")"
+check "buyer cannot release order" 403 "$(put "$BUYER" "purchase-orders/$PO" '{"status":"released"}')"
+check "release order" 200 "$(put "$MANAGER" "purchase-orders/$PO" '{"status":"released"}')"
+BEFORE=$(curl -s -H "$(auth "$VIEWER")" "$API/materials/MAT-STEEL/stock" | json 'int(d["unrestrictedQuantity"])')
+check "over-delivery" 400 "$(status -X POST -H "$(auth "$CLERK")" "${JSON[@]}" --data "{\"purchaseOrderId\":\"$PO\",\"quantity\":6000}" "$API/goods-receipts")"
+GR=$(curl -s -X POST -H "$(auth "$CLERK")" "${JSON[@]}" --data "{\"purchaseOrderId\":\"$PO\",\"quantity\":2000}" "$API/goods-receipts" | json 'd["id"]')
+check "order partially received" partiallyReceived "$(curl -s -H "$(auth "$VIEWER")" "$API/purchase-orders/$PO" | json 'd["status"]')"
+check "stock booked" $((BEFORE + 2000)) "$(curl -s -H "$(auth "$VIEWER")" "$API/materials/MAT-STEEL/stock" | json 'int(d["unrestrictedQuantity"])')"
+check "receipt is immutable" 409 "$(put "$CLERK" "goods-receipts/$GR" '{"quantity":1}')"
+check "clerk cannot reverse" 403 "$(put "$CLERK" "goods-receipts/$GR" '{"status":"reversed","reversalReason":"wrong"}')"
+check "reversal needs reason" 400 "$(put "$MANAGER" "goods-receipts/$GR" '{"status":"reversed"}')"
+check "reverse receipt" 200 "$(put "$MANAGER" "goods-receipts/$GR" '{"status":"reversed","reversalReason":"Wrong delivery"}')"
+check "stock restored" "$BEFORE" "$(curl -s -H "$(auth "$VIEWER")" "$API/materials/MAT-STEEL/stock" | json 'int(d["unrestrictedQuantity"])')"
+check "order released again" released "$(curl -s -H "$(auth "$VIEWER")" "$API/purchase-orders/$PO" | json 'd["status"]')"
+check "not found" 404 "$(status -H "$(auth "$VIEWER")" "$API/plants/NOPE")"
+
+# Administration and session
 check "unknown api route" 404 "$(status "$BASE/api/v1/nothing")"
-check "iam needs admin" 403 "$(status -H "Authorization: Bearer $OPERATOR" "$BASE/api/v1/iam/users")"
-check "iam users" 200 "$(status -H "Authorization: Bearer $ADMIN" "$BASE/api/v1/iam/users")"
-check "iam roles" 4 "$(curl -s -H "Authorization: Bearer $ADMIN" "$BASE/api/v1/iam/roles" | json 'len(d["resources"])')"
-check "iam audit" 200 "$(status -H "Authorization: Bearer $ADMIN" "$BASE/api/v1/iam/audit")"
-check "metrics" 200 "$(status -H "Authorization: Bearer $ADMIN" "$BASE/api/v1/metrics")"
-check "refresh" 200 "$(status -X POST -H "Authorization: Bearer $VIEWER" "$BASE/api/v1/auth/refresh")"
-check "old token revoked after refresh" 401 "$(status -H "Authorization: Bearer $VIEWER" "$API/production-orders")"
-check "logout" 204 "$(status -X POST -H "Authorization: Bearer $OPERATOR" "$BASE/api/v1/auth/logout")"
-check "revoked token" 401 "$(status -H "Authorization: Bearer $OPERATOR" "$API/production-orders")"
+check "iam needs admin" 403 "$(status -H "$(auth "$CLERK")" "$BASE/api/v1/iam/users")"
+check "iam users" 200 "$(status -H "$(auth "$ADMIN")" "$BASE/api/v1/iam/users")"
+check "iam roles" 5 "$(curl -s -H "$(auth "$ADMIN")" "$BASE/api/v1/iam/roles" | json 'len(d["resources"])')"
+check "iam audit" 200 "$(status -H "$(auth "$ADMIN")" "$BASE/api/v1/iam/audit")"
+check "metrics" 200 "$(status -H "$(auth "$ADMIN")" "$BASE/api/v1/metrics")"
+check "refresh" 200 "$(status -X POST -H "$(auth "$VIEWER")" "$BASE/api/v1/auth/refresh")"
+check "old token revoked after refresh" 401 "$(status -H "$(auth "$VIEWER")" "$API/purchase-orders")"
+check "logout" 204 "$(status -X POST -H "$(auth "$CLERK")" "$BASE/api/v1/auth/logout")"
+check "revoked token" 401 "$(status -H "$(auth "$CLERK")" "$API/purchase-orders")"
 
 exit $fail

@@ -35,11 +35,15 @@
                         <Label text="{i18n>field.status}"/>
                         <ObjectStatus text="{detail>/statusText}" state="{detail>/statusState}" icon="{detail>/statusIcon}" class="sapMObjectStatusLarge"/>
                     </VBox>
-                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= !!${detail>/readiness} }" width="14rem">
-                        <Label text="{i18n>detail.section.gate}"/>
-                        <ObjectStatus text="{= ${detail>/readiness/ready} ? ${i18n>gate.ready} : ${i18n>gate.blocked} }"
-                            state="{= ${detail>/readiness/ready} ? 'Success' : 'Error' }"
-                            icon="{= ${detail>/readiness/ready} ? 'sap-icon://sys-enter-2' : 'sap-icon://error' }" class="sapMObjectStatusLarge"/>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= !!${detail>/stock} }">
+                        <Label text="{i18n>stock.unrestricted}"/>
+                        <ObjectNumber number="{path: 'detail>/stock/unrestrictedQuantity', formatter: '.formatter.number'}" unit="{detail>/stock/unit}"
+                            state="{= ${detail>/stock/belowReorderPoint} ? 'Error' : 'Success' }" class="sapMObjectNumberLarge"/>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= !!${detail>/order} }">
+                        <Label text="{i18n>order.received}"/>
+                        <ObjectNumber number="{path: 'detail>/order/percent', formatter: '.formatter.percent'}"
+                            state="{= ${detail>/order/overdue} ? 'Error' : (${detail>/order/percent} >= 100 ? 'Success' : 'None') }" class="sapMObjectNumberLarge"/>
                     </VBox>
                     <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
                         <Label text="{i18n>field.id}"/>
@@ -58,44 +62,64 @@
         </f:header>
         <f:content>
             <VBox renderType="Bare">
-                <!-- Completion gate of production orders -->
-                <Panel headerText="{i18n>detail.section.gate}" visible="{= !!${detail>/readiness} &amp;&amp; !${detail>/editMode} }" class="sapUiResponsiveMargin">
-                    <FlexBox wrap="Wrap" alignItems="Center">
-                        <VBox width="18rem" class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
-                            <Label text="{i18n>gate.confirmedLabel}"/>
-                            <ProgressIndicator percentValue="{detail>/readiness/confirmedDisplay}"
-                                displayValue="{path: 'detail>/readiness/confirmedPercent', formatter: '.formatter.percent'}"
-                                state="{parts: ['detail>/readiness/confirmedPercent', 'i18n>gate.confirmedTarget'], formatter: '.formatter.coverageState'}" displayOnly="true"/>
-                        </VBox>
-                        <VBox width="12rem" class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
-                            <Label text="{i18n>gate.scrapLabel}"/>
-                            <ObjectNumber number="{path: 'detail>/readiness/scrapPercent', formatter: '.formatter.number'}" unit="%"
-                                state="{= ${detail>/readiness/scrapPercent} > ${detail>/readiness/scrapAllowance} ? 'Warning' : 'None' }"/>
-                        </VBox>
-                        <Text text="{detail>/readiness/countsText}" class="sapUiSmallMarginBottom"/>
-                    </FlexBox>
-                    <List items="{detail>/readiness/blockerTexts}" visible="{= ${detail>/readiness/blockers}.length > 0 }" showSeparators="None">
-                        <StandardListItem title="{detail>}" icon="sap-icon://error" highlight="Error" wrapping="true"/>
-                    </List>
-                    <List items="{detail>/readiness/warningTexts}" visible="{= ${detail>/readiness/warnings}.length > 0 }" showSeparators="None">
-                        <StandardListItem title="{detail>}" icon="sap-icon://alert" highlight="Warning" wrapping="true"/>
-                    </List>
-                    <MessageStrip text="{i18n>gate.ready}" type="Success" showIcon="true" visible="{= !!${detail>/readiness/ready} }"/>
-                </Panel>
-                <!-- Batch genealogy: where-from (components) and where-used (products) -->
-                <Panel headerText="{i18n>detail.section.genealogy}" visible="{= !!${detail>/genealogy} &amp;&amp; !${detail>/editMode} }" class="sapUiResponsiveMargin">
+                <!-- Stock overview of a material (GET materials/:id/stock) -->
+                <Panel headerText="{i18n>detail.section.stock}" visible="{= !!${detail>/stock} &amp;&amp; !${detail>/editMode} }" class="sapUiResponsiveMargin">
                     <FlexBox wrap="Wrap" alignItems="Start">
-                        <List headerText="{i18n>genealogy.whereFrom}" items="{detail>/genealogy/whereFrom}" noDataText="{i18n>genealogy.none}"
-                            width="24rem" class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
-                            <StandardListItem title="{detail>text}" description="{parts: ['i18n>genealogy.level', 'detail>level'], formatter: '.formatLevel'}"
-                                icon="sap-icon://arrow-left" type="Navigation" press=".onGenealogyPress"/>
-                        </List>
-                        <List headerText="{i18n>genealogy.whereUsed}" items="{detail>/genealogy/whereUsed}" noDataText="{i18n>genealogy.none}"
-                            width="24rem" class="sapUiSmallMarginBottom">
-                            <StandardListItem title="{detail>text}" description="{parts: ['i18n>genealogy.level', 'detail>level'], formatter: '.formatLevel'}"
-                                icon="sap-icon://arrow-right" type="Navigation" press=".onGenealogyPress"/>
-                        </List>
+                        <VBox width="20rem" class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                            <Label text="{parts: ['i18n>stock.reorderPoint', 'detail>/stock/reorderPoint', 'detail>/stock/safetyStock', 'detail>/stock/unit'], formatter: '.formatReorderInfo'}"/>
+                            <ProgressIndicator percentValue="{detail>/stock/coverage}" displayOnly="true"
+                                displayValue="{path: 'detail>/stock/unrestrictedQuantity', formatter: '.formatter.number'}"
+                                state="{= ${detail>/stock/belowReorderPoint} ? 'Error' : 'Success' }"/>
+                            <ObjectStatus text="{i18n>stock.belowReorderPoint}" state="Error" icon="sap-icon://alert" visible="{= !!${detail>/stock/belowReorderPoint} }"/>
+                        </VBox>
+                        <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                            <Label text="{i18n>stock.inspection}"/>
+                            <ObjectNumber number="{path: 'detail>/stock/qualityInspectionQuantity', formatter: '.formatter.number'}" unit="{detail>/stock/unit}"
+                                state="{= ${detail>/stock/qualityInspectionQuantity} > 0 ? 'Warning' : 'None' }"/>
+                        </VBox>
+                        <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                            <Label text="{i18n>stock.blocked}"/>
+                            <ObjectNumber number="{path: 'detail>/stock/blockedQuantity', formatter: '.formatter.number'}" unit="{detail>/stock/unit}"
+                                state="{= ${detail>/stock/blockedQuantity} > 0 ? 'Error' : 'None' }"/>
+                        </VBox>
+                        <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                            <Label text="{i18n>stock.onOrder}"/>
+                            <ObjectNumber number="{path: 'detail>/stock/openOrderQuantity', formatter: '.formatter.number'}" unit="{detail>/stock/unit}"/>
+                        </VBox>
+                        <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                            <Label text="{i18n>stock.value}"/>
+                            <ObjectNumber number="{parts: ['detail>/stock/stockValue', 'detail>/stock/currency'], formatter: '.formatter.amount'}"/>
+                        </VBox>
                     </FlexBox>
+                    <Table items="{detail>/stock/locations}" noDataText="{i18n>stock.none}">
+                        <columns>
+                            <Column><Text text="{i18n>stock.location}"/></Column>
+                            <Column hAlign="End"><Text text="{i18n>stock.unrestricted}"/></Column>
+                            <Column hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>stock.inspection}"/></Column>
+                            <Column hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>stock.blocked}"/></Column>
+                            <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>stock.lastMovement}"/></Column>
+                        </columns>
+                        <ColumnListItem type="Navigation" press=".onStockLocationPress">
+                            <ObjectIdentifier title="{detail>storageLocation}" text="{detail>plantId}"/>
+                            <ObjectNumber number="{path: 'detail>unrestrictedQuantity', formatter: '.formatter.number'}" unit="{detail>/stock/unit}"/>
+                            <ObjectNumber number="{path: 'detail>qualityInspectionQuantity', formatter: '.formatter.number'}" unit="{detail>/stock/unit}"/>
+                            <ObjectNumber number="{path: 'detail>blockedQuantity', formatter: '.formatter.number'}" unit="{detail>/stock/unit}"/>
+                            <Text text="{path: 'detail>lastMovementAt', formatter: '.formatter.dateTime'}"/>
+                        </ColumnListItem>
+                    </Table>
+                </Panel>
+                <!-- Delivery progress of a purchase order -->
+                <Panel headerText="{i18n>detail.section.order}" visible="{= !!${detail>/order} &amp;&amp; !${detail>/editMode} }" class="sapUiResponsiveMargin">
+                    <FlexBox wrap="Wrap" alignItems="Center">
+                        <VBox width="20rem" class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                            <Label text="{i18n>order.received}"/>
+                            <ProgressIndicator percentValue="{detail>/order/display}" displayOnly="true"
+                                displayValue="{path: 'detail>/order/percent', formatter: '.formatter.percent'}"
+                                state="{= ${detail>/order/percent} >= 100 ? 'Success' : (${detail>/order/overdue} ? 'Error' : 'Information') }"/>
+                        </VBox>
+                        <Text text="{parts: ['i18n>order.open', 'detail>/order/open', 'edit>/unit'], formatter: '.formatOpenQuantity'}" class="sapUiMediumMarginEnd sapUiSmallMarginBottom"/>
+                    </FlexBox>
+                    <MessageStrip text="{i18n>order.overdue}" type="Error" showIcon="true" visible="{= !!${detail>/order/overdue} }"/>
                 </Panel>
                 <VBox id="formContainer" renderType="Bare"/>
             </VBox>

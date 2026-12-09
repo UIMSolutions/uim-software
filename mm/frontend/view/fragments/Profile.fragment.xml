@@ -1,0 +1,38 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:form="sap.ui.layout.form">
+    <!-- Own profile (GET / PUT /api/v1/auth/profile); identities of XSUAA are read-only -->
+    <Dialog title="{i18n>profile.title}" contentWidth="30rem" class="sapUiContentPadding">
+        <MessageStrip text="{profile>/error}" type="Error" showIcon="true" visible="{= !!${profile>/error} }" class="sapUiSmallMarginBottom"/>
+        <MessageStrip text="{i18n>profile.external}" type="Information" showIcon="true" visible="{= !${profile>/editable} }"
+            class="sapUiSmallMarginBottom"/>
+        <form:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanM="4" labelSpanL="4" title="{i18n>profile.personal}">
+            <Label text="{i18n>profile.displayName}" required="true" labelFor="profileDisplayName"/>
+            <Input id="profileDisplayName" value="{profile>/displayName}" editable="{profile>/editable}" maxLength="80"/>
+            <Label text="{i18n>profile.email}" labelFor="profileEmail"/>
+            <Input id="profileEmail" type="Email" value="{profile>/email}" editable="{profile>/editable}" maxLength="120"
+                valueState="{profile>/emailState}" valueStateText="{i18n>profile.invalidEmail}"/>
+            <Label text="{i18n>profile.language}" labelFor="profileLanguage"/>
+            <Select id="profileLanguage" selectedKey="{profile>/language}" enabled="{profile>/editable}">
+                <core:Item key="en" text="{i18n>language.en}"/>
+                <core:Item key="de" text="{i18n>language.de}"/>
+            </Select>
+        </form:SimpleForm>
+        <form:SimpleForm editable="false" layout="ResponsiveGridLayout" labelSpanM="4" labelSpanL="4" title="{i18n>profile.account}">
+            <Label text="{i18n>profile.username}"/>
+            <Text text="{profile>/username}"/>
+            <Label text="{i18n>profile.roles}"/>
+            <Text text="{path: 'profile>/roles', formatter: '.formatRoleNames'}"/>
+            <Label text="{i18n>profile.scopes}"/>
+            <Text text="{path: 'session>/user/scopes', formatter: '.formatter.rolesText'}"/>
+            <Label text="{i18n>profile.lastLogin}" visible="{= !!${profile>/lastLoginAt} }"/>
+            <Text text="{path: 'profile>/lastLoginAt', formatter: '.formatter.dateTime'}" visible="{= !!${profile>/lastLoginAt} }"/>
+            <Label text="{i18n>profile.passwordChanged}" visible="{= !!${profile>/passwordChangedAt} }"/>
+            <Text text="{path: 'profile>/passwordChangedAt', formatter: '.formatter.dateTime'}" visible="{= !!${profile>/passwordChangedAt} }"/>
+        </form:SimpleForm>
+        <beginButton>
+            <Button text="{i18n>common.save}" type="Emphasized" press=".onSaveProfile" visible="{profile>/editable}"/>
+        </beginButton>
+        <endButton>
+            <Button text="{i18n>common.cancel}" press=".onCloseProfile"/>
+        </endButton>
+    </Dialog>
+</core:FragmentDefinition>

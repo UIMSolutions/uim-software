@@ -94,6 +94,22 @@ sap.ui.define([
             }
         },
 
+        /** Re-issues the token (local sign-in) so that changed profile data (display name, language) is in the session. */
+        refresh: async function () {
+            if (model.getProperty("/localLogin") === false) {
+                const me = await api.get("auth/me");
+                applyUser(me, me.expiresAt);
+                return me;
+            }
+            return store(await api.post("auth/refresh"));
+        },
+
+        /** Updates user fields of the session model without a new token (e.g. after saving the profile). */
+        patchUser: function (values) {
+            const user = Object.assign({}, model.getProperty("/user"), values);
+            applyUser(user, model.getProperty("/expiresAt"));
+        },
+
         logout: async function () {
             try {
                 await api.post("auth/logout");

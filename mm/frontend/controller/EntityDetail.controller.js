@@ -31,63 +31,59 @@ sap.ui.define([
     Column, ColumnListItem, ObjectIdentifier, DateTimePicker, Dialog) {
     "use strict";
 
-    const TITLE_FIELDS = ["orderNumber", "batchNumber", "workCenterCode", "materialNumber", "title", "characteristic", "name", "id"];
-    const DISPLAY_FIELDS = ["name", "operationNumber", "materialId", "workCenterId", "productionOrderId", "operationId", "batchId", "reason"];
-    const LABEL_FIELDS = ["orderNumber", "batchNumber", "workCenterCode", "materialNumber", "operationNumber", "title", "characteristic", "name"];
+    const TITLE_FIELDS = ["orderNumber", "requisitionNumber", "documentNumber", "materialNumber", "vendorNumber", "plantCode",
+        "storageLocationCode", "name", "id"];
+    const DISPLAY_FIELDS = ["name", "materialId", "vendorId", "plantId", "storageLocationId", "purchaseOrderId"];
+    // Value help texts of references: number and name of the referenced object.
+    const LABEL_FIELDS = ["orderNumber", "requisitionNumber", "documentNumber", "materialNumber", "vendorNumber", "plantCode",
+        "storageLocationCode", "name"];
 
     /**
      * Lifecycle quick actions per entity set: shown in the header when the object is in one of the `from`
-     * states and the user holds the scope. The backend enforces the same rules (status policy, completion gate,
-     * released order, active operation, work center availability), so the buttons are a convenience, not the
-     * security boundary. `prompt` asks for a reason field before the change (e.g. the hold reason).
+     * states and the user holds the scope. The backend enforces the same rules (status policy, approvals,
+     * released order, over-delivery tolerance), so the buttons are a convenience, not the security boundary.
+     * `prompt` asks for a reason field before the change; `handler` runs a controller function instead of a
+     * status change (create a purchase order from a requisition, post a goods receipt for an order).
      */
     const ACTIONS = {
-        "work-centers": [
-            { key: "activate", to: "active", from: ["maintenance", "blocked"], scope: "edit", type: "Accept", icon: "sap-icon://activate" },
-            { key: "maintenance", to: "maintenance", from: ["active"], scope: "edit", icon: "sap-icon://wrench" },
-            { key: "block", to: "blocked", from: ["active", "maintenance"], scope: "edit", type: "Reject", icon: "sap-icon://locked" }
+        plants: [
+            { key: "deactivate", to: "inactive", from: ["active"], scope: "edit", type: "Reject", icon: "sap-icon://decline" },
+            { key: "activate", to: "active", from: ["inactive"], scope: "edit", type: "Accept", icon: "sap-icon://activate" }
         ],
-        materials: [
+        "storage-locations": [
             { key: "block", to: "blocked", from: ["active"], scope: "edit", type: "Reject", icon: "sap-icon://locked" },
             { key: "unblock", to: "active", from: ["blocked"], scope: "edit", type: "Accept", icon: "sap-icon://unlocked" }
         ],
-        "production-orders": [
-            { key: "release", to: "released", from: ["created", "onHold"], scope: "approve", type: "Accept", icon: "sap-icon://approvals" },
-            { key: "resume", to: "inProcess", from: ["onHold"], scope: "edit", icon: "sap-icon://media-play" },
-            { key: "hold", to: "onHold", from: ["released", "inProcess"], scope: "edit", icon: "sap-icon://media-pause", prompt: "holdReason" },
-            { key: "complete", to: "completed", from: ["inProcess"], scope: "edit", type: "Accept", icon: "sap-icon://complete" },
-            { key: "close", to: "closed", from: ["completed"], scope: "approve", icon: "sap-icon://locked" },
-            { key: "cancel", to: "cancelled", from: ["created", "released", "onHold"], scope: "edit", type: "Reject", icon: "sap-icon://decline" }
+        materials: [
+            { key: "block", to: "blocked", from: ["active"], scope: "edit", type: "Reject", icon: "sap-icon://locked" },
+            { key: "unblock", to: "active", from: ["blocked"], scope: "edit", type: "Accept", icon: "sap-icon://unlocked" },
+            { key: "discontinue", to: "discontinued", from: ["active", "blocked"], scope: "edit", icon: "sap-icon://past" }
         ],
-        operations: [
-            { key: "start", to: "active", from: ["queued"], scope: "edit", type: "Accept", icon: "sap-icon://begin" },
-            { key: "resume", to: "active", from: ["onHold"], scope: "edit", icon: "sap-icon://media-play" },
-            { key: "hold", to: "onHold", from: ["active"], scope: "edit", icon: "sap-icon://media-pause", prompt: "holdReason" },
-            { key: "complete", to: "completed", from: ["active"], scope: "edit", type: "Accept", icon: "sap-icon://complete" },
-            { key: "cancel", to: "cancelled", from: ["queued", "onHold"], scope: "edit", type: "Reject", icon: "sap-icon://decline" }
+        vendors: [
+            { key: "block", to: "blocked", from: ["active"], scope: "approve", type: "Reject", icon: "sap-icon://locked" },
+            { key: "unblock", to: "active", from: ["blocked"], scope: "edit", type: "Accept", icon: "sap-icon://unlocked" },
+            { key: "archive", to: "archived", from: ["active", "blocked"], scope: "approve", icon: "sap-icon://attachment-zip-file" }
         ],
-        "production-confirmations": [
+        "purchasing-info-records": [
+            { key: "expire", to: "expired", from: ["active"], scope: "edit", icon: "sap-icon://past" },
+            { key: "activate", to: "active", from: ["expired"], scope: "edit", type: "Accept", icon: "sap-icon://activate" }
+        ],
+        "purchase-requisitions": [
+            { key: "release", to: "released", from: ["open"], scope: "approve", type: "Accept", icon: "sap-icon://approvals" },
+            { key: "convert", from: ["released"], scope: "edit", type: "Emphasized", icon: "sap-icon://sales-order", handler: "_convertRequisition" },
+            { key: "reopen", to: "open", from: ["released"], scope: "edit", icon: "sap-icon://undo" },
+            { key: "close", to: "closed", from: ["converted"], scope: "edit", icon: "sap-icon://complete" },
+            { key: "cancel", to: "cancelled", from: ["open", "released"], scope: "edit", type: "Reject", icon: "sap-icon://decline" }
+        ],
+        "purchase-orders": [
+            { key: "release", to: "released", from: ["created"], scope: "approve", type: "Accept", icon: "sap-icon://approvals" },
+            { key: "receive", from: ["released", "partiallyReceived"], scope: "edit", type: "Emphasized", icon: "sap-icon://shipping-status", handler: "_postReceipt" },
+            { key: "reset", to: "created", from: ["released"], scope: "edit", icon: "sap-icon://undo" },
+            { key: "close", to: "closed", from: ["partiallyReceived", "received"], scope: "approve", icon: "sap-icon://locked" },
+            { key: "cancel", to: "cancelled", from: ["created", "released"], scope: "edit", type: "Reject", icon: "sap-icon://decline" }
+        ],
+        "goods-receipts": [
             { key: "reverse", to: "reversed", from: ["posted"], scope: "approve", type: "Reject", icon: "sap-icon://undo", prompt: "reversalReason" }
-        ],
-        "material-consumptions": [
-            { key: "reverse", to: "reversed", from: ["posted"], scope: "approve", type: "Reject", icon: "sap-icon://undo", prompt: "reversalReason" }
-        ],
-        "downtime-events": [
-            { key: "end", to: "closed", from: ["open"], scope: "edit", type: "Accept", icon: "sap-icon://stop" }
-        ],
-        "quality-inspections": [
-            { key: "startInspection", to: "inInspection", from: ["planned"], scope: "edit", icon: "sap-icon://begin" },
-            { key: "record", to: "recorded", from: ["planned", "inInspection"], scope: "edit", icon: "sap-icon://edit" },
-            { key: "accept", to: "accepted", from: ["recorded"], scope: "approve", type: "Accept", icon: "sap-icon://accept" },
-            { key: "reject", to: "rejected", from: ["recorded"], scope: "approve", type: "Reject", icon: "sap-icon://decline" }
-        ],
-        nonconformances: [
-            { key: "review", to: "underReview", from: ["open"], scope: "edit", icon: "sap-icon://inspection" },
-            { key: "close", to: "closed", from: ["dispositioned"], scope: "approve", type: "Accept", icon: "sap-icon://complete" }
-        ],
-        batches: [
-            { key: "release", to: "released", from: ["qualityHold", "blocked"], scope: "approve", type: "Accept", icon: "sap-icon://approvals" },
-            { key: "block", to: "blocked", from: ["qualityHold", "released"], scope: "edit", type: "Reject", icon: "sap-icon://locked", prompt: "blockReason" }
         ]
     };
 
@@ -96,7 +92,7 @@ sap.ui.define([
 
         onInit: function () {
             this.setModel(new JSONModel({}), "edit");
-            this.setModel(new JSONModel({ editMode: false, isNew: false, errors: [], readiness: null, genealogy: null }), "detail");
+            this.setModel(new JSONModel({ editMode: false, isNew: false, errors: [], stock: null, order: null }), "detail");
             this._refCache = {};
             this.getRouter().getRoute("detail").attachPatternMatched(this._onMatched, this);
         },
@@ -113,10 +109,10 @@ sap.ui.define([
             this.helpTopic = "entity_" + this._set;
             const isNew = this._id === "new";
             const detail = this.getModel("detail");
-            detail.setData({ set: this._set, editMode: isNew, isNew: isNew, errors: [], readiness: null, genealogy: null });
+            detail.setData({ set: this._set, editMode: isNew, isNew: isNew, errors: [], stock: null, order: null });
 
             if (isNew) {
-                this.getModel("edit").setData(this._defaults());
+                this.getModel("edit").setData(Object.assign(this._defaults(), this.getOwnerComponent().takePrefill(this._set)));
                 this._updateHeader();
                 this._buildForms(true);
                 return;
@@ -129,7 +125,7 @@ sap.ui.define([
                 this.getModel("edit").setData(JSON.parse(JSON.stringify(item)));
                 this._updateHeader();
                 this._buildForms(false);
-                this._loadReadiness();
+                this._loadProcess();
             } catch (e) {
                 this.showError(e);
                 if (e.status === 404) this.navBack();
@@ -186,29 +182,21 @@ sap.ui.define([
             const status = this._meta.fields.find((f) => f.name === "status");
             const actions = ACTIONS[this._set] || [];
             actions.filter((a) => can[a.scope] && a.from.indexOf(data.status) >= 0).forEach((a, index) => {
-                const target = a.next ? status.values[status.values.indexOf(data.status) + 1] : a.to;
+                const target = a.to;
                 const button = new Button({
                     text: this.text("action." + a.key),
                     type: a.type || "Default",
                     icon: a.icon,
-                    tooltip: this.formatter.enumText(this.getBundle(), status.enum, target),
-                    press: () => a.prompt ? this._promptStatus(target, a)
-                        : this._setStatus(target, a.set ? this._copyField(data, a.set) : null)
+                    tooltip: target ? this.formatter.enumText(this.getBundle(), status.enum, target) : this.text("action." + a.key),
+                    press: () => {
+                        if (a.handler) this[a.handler](data);
+                        else if (a.prompt) this._promptStatus(target, a);
+                        else this._setStatus(target);
+                    }
                 });
                 title.insertAction(button, index);
                 this._actionButtons.push(button);
             });
-        },
-
-        /** "target=source" copies a field; "target?=source" only if the target is empty (e.g. receive the expected quantity). */
-        _copyField: function (data, rule) {
-            const onlyIfEmpty = rule.indexOf("?=") > 0;
-            const [target, source] = rule.split(onlyIfEmpty ? "?=" : "=");
-            const payload = {};
-            if (!onlyIfEmpty || !data[target]) {
-                payload[target] = data[source];
-            }
-            return payload;
         },
 
         /** Asks for the reason field of a status change (e.g. hold reason, reversal reason, block reason). */
@@ -234,43 +222,100 @@ sap.ui.define([
             dialog.open();
         },
 
-        /** Completion gate of a production order and genealogy of a batch (process panels of the object page). */
-        _loadReadiness: async function () {
+        /** Process panels of the object page: stock overview of a material, delivery progress of a purchase order. */
+        _loadProcess: async function () {
             const detail = this.getModel("detail");
-            detail.setProperty("/readiness", null);
-            detail.setProperty("/genealogy", null);
-            const id = encodeURIComponent(this._id);
+            detail.setProperty("/stock", null);
+            detail.setProperty("/order", null);
+            const data = this.getModel("edit").getData();
             try {
-                if (this._set === "production-orders") {
-                    const r = await this.api.get("mm/production-orders/" + id + "/readiness");
-                    const args = r.messageArgs || [];
-                    r.blockerTexts = r.blockers.map((b) => this.text(b, args));
-                    r.warningTexts = r.warnings.map((w) => this.text(w, args));
-                    r.confirmedDisplay = Math.min(r.confirmedPercent, 100);
-                    r.countsText = this.text("gate.counts", [r.operations - r.openOperations, r.operations,
-                        r.inspections - r.openInspections, r.inspections]);
-                    detail.setProperty("/readiness", r);
-                } else if (this._set === "batches") {
-                    const g = await this.api.get("mm/batches/" + id + "/genealogy");
-                    const label = (n) => (n.batchNumber || n.batchId) + " · " + this.formatter.number(n.quantity);
-                    g.whereFrom.forEach((n) => { n.text = label(n); });
-                    g.whereUsed.forEach((n) => { n.text = label(n); });
-                    detail.setProperty("/genealogy", g);
+                if (this._set === "materials") {
+                    const stock = await this.api.get("mm/materials/" + encodeURIComponent(this._id) + "/stock");
+                    stock.coverage = stock.reorderPoint > 0
+                        ? Math.max(0, Math.min(100, Math.round(100 * stock.unrestrictedQuantity / stock.reorderPoint))) : 100;
+                    detail.setProperty("/stock", stock);
+                } else if (this._set === "purchase-orders") {
+                    const ordered = Number(data.quantity) || 0;
+                    const received = Number(data.receivedQuantity) || 0;
+                    const receiving = ["released", "partiallyReceived"].indexOf(data.status) >= 0;
+                    detail.setProperty("/order", {
+                        percent: ordered > 0 ? Math.round(100 * received / ordered) : 0,
+                        display: Math.min(100, ordered > 0 ? Math.round(100 * received / ordered) : 0),
+                        open: Math.max(0, ordered - received),
+                        overdue: receiving && !!data.deliveryDate && data.deliveryDate < new Date().toISOString().slice(0, 10)
+                    });
                 }
             } catch (e) {
-                detail.setProperty("/readiness", null);
-                detail.setProperty("/genealogy", null);
+                detail.setProperty("/stock", null);
             }
         },
 
-        /** "Level {0}" with the genealogy level. */
-        formatLevel: function (pattern, level) {
-            return (pattern || "").replace("{0}", level);
+        formatOpenQuantity: function (pattern, open, unit) {
+            return (pattern || "").replace("{0}", this.formatter.number(open) + " " + (unit || ""));
         },
 
-        onGenealogyPress: function (event) {
-            const node = event.getSource().getBindingContext("detail").getObject();
-            this.getRouter().navTo("detail", { set: "batches", id: encodeURIComponent(node.batchId) });
+        formatReorderInfo: function (pattern, reorderPoint, safetyStock, unit) {
+            const n = (v) => this.formatter.number(v || 0) + " " + (unit || "");
+            return (pattern || "").replace("{0}", n(reorderPoint)).replace("{1}", n(safetyStock));
+        },
+
+        onStockLocationPress: function (event) {
+            const id = event.getSource().getBindingContext("detail").getProperty("stockItemId");
+            this.getRouter().navTo("detail", { set: "stock-items", id: encodeURIComponent(id) });
+        },
+
+        /** Requisition → purchase order (POST purchase-requisitions/:id/convert); the vendor may be chosen. */
+        _convertRequisition: function (data) {
+            const vendor = new ComboBox({ width: "100%", showSecondaryValues: true, selectedKey: data.desiredVendorId || "" });
+            this._loadRef("vendors").then((items) => items.filter((v) => v.status === "active").forEach((v) =>
+                vendor.addItem(new ListItem({ key: v.id, text: v.label || v.id, additionalText: v.id }))));
+            const dialog = new Dialog({
+                title: this.text("convert.title"),
+                type: "Message",
+                contentWidth: "28rem",
+                content: [
+                    new Text({ text: this.text("convert.text", [data.requisitionNumber || data.id]) }).addStyleClass("sapUiSmallMarginBottom"),
+                    new Label({ text: this.text("convert.vendor"), labelFor: vendor }), vendor
+                ],
+                beginButton: new Button({
+                    text: this.text("action.convert"), type: "Emphasized",
+                    press: async () => {
+                        dialog.close();
+                        const body = vendor.getSelectedKey() ? { vendorId: vendor.getSelectedKey() } : {};
+                        const page = this.byId("detailPage");
+                        page.setBusy(true);
+                        try {
+                            const order = await this.api.post("mm/purchase-requisitions/" + encodeURIComponent(data.id) + "/convert", body);
+                            this.toast("convert.done", [order.orderNumber || order.id]);
+                            this._refCache = {};
+                            this.getRouter().navTo("detail", { set: "purchase-orders", id: encodeURIComponent(order.id) });
+                        } catch (e) {
+                            this.showError(e);
+                        } finally {
+                            page.setBusy(false);
+                        }
+                    }
+                }),
+                endButton: new Button({ text: this.text("common.cancel"), press: () => dialog.close() }),
+                afterClose: () => dialog.destroy()
+            });
+            this.getView().addDependent(dialog);
+            dialog.open();
+        },
+
+        /** Opens a new goods receipt for this purchase order; material, plant and unit are derived by the backend. */
+        _postReceipt: function (data) {
+            const open = Math.max(0, (Number(data.quantity) || 0) - (Number(data.receivedQuantity) || 0));
+            this.getOwnerComponent().setPrefill("goods-receipts", {
+                purchaseOrderId: data.id,
+                storageLocationId: data.storageLocationId || "",
+                quantity: open,
+                movementType: "goodsReceipt",
+                stockType: "unrestricted",
+                postingDate: new Date().toISOString().slice(0, 10),
+                documentDate: new Date().toISOString().slice(0, 10)
+            });
+            this.getRouter().navTo("detail", { set: "goods-receipts", id: "new" });
         },
 
         /** Builds the object page sections from the entity metadata (business data / administrative data). */
@@ -456,7 +501,8 @@ sap.ui.define([
         _loadRef: function (set) {
             if (!this._refCache[set]) {
                 this._refCache[set] = this.api.get("mm/" + set, { $top: 1000, orderby: "id" })
-                    .then((r) => r.resources.map((x) => ({ id: x.id, label: LABEL_FIELDS.map((n) => x[n]).filter(Boolean).slice(0, 2).join(" – ") })))
+                    .then((r) => r.resources.map((x) => ({ id: x.id, status: x.status,
+                        label: LABEL_FIELDS.map((n) => x[n]).filter(Boolean).slice(0, 2).join(" \u2013 ") })))
                     .catch(() => []);
             }
             return this._refCache[set];
@@ -504,7 +550,7 @@ sap.ui.define([
                 detail.setProperty("/errors", []);
                 this._updateHeader();
                 this._buildForms(false);
-                this._loadReadiness();
+                this._loadProcess();
             } catch (e) {
                 this._applyErrors(e);
             } finally {
@@ -580,7 +626,7 @@ sap.ui.define([
                 this.getModel("edit").setData(JSON.parse(JSON.stringify(saved)));
                 this._updateHeader();
                 this._buildForms(false);
-                this._loadReadiness();
+                this._loadProcess();
                 const statusField = this._meta.fields.find((f) => f.name === "status");
                 this.toast("msg.statusChanged", [this.formatter.enumText(this.getBundle(), statusField.enum, saved.status)]);
             } catch (e) {
