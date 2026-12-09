@@ -1,0 +1,152 @@
+extends layout
+//- Overview (maintenance monitor): exceptions, maintenance figures, orders due, preventive maintenance due,
+//- KPI tiles per entity set. Expects page (WebPage), v (DashboardView).
+
+block actions
+  span.text-secondary.small
+    i.ti.ti-clock.me-1
+    | #{page.t("ui.asOf", v.generatedAt.length >= 16 ? v.generatedAt[0 .. 10] ~ " " ~ v.generatedAt[11 .. 16] : v.generatedAt)}
+
+block content
+  - import std.conv : to;
+  .row.row-deck.row-cards
+    - foreach (a; v.alerts)
+      .col-sm-6.col-lg-3
+        a.card.card-sm.card-link.text-reset.text-decoration-none(href=a.href)
+          .card-body
+            .row.align-items-center
+              .col-auto
+                span(class="avatar text-white bg-" ~ a.color)
+                  i(class="ti ti-" ~ a.icon)
+              .col
+                .h2.mb-0 #{a.count}
+                .text-secondary #{a.label}
+
+    .col-lg-4
+      .card
+        .card-header
+          h3.card-title
+            i.ti.ti-chart-bar.me-2
+            | #{page.t("dashboard.maintenance")}
+        .card-body
+          .d-flex.mb-2
+            div #{page.t("dashboard.availability")}
+            .ms-auto.fw-bold #{v.availability}%
+          .progress.progress-sm.mb-3
+            .progress-bar(class=v.availability >= 95 ? "bg-green" : (v.availability >= 85 ? "bg-yellow" : "bg-red"), style="width: #{v.availability}%", role="progressbar", aria-valuenow=v.availability, aria-valuemin="0", aria-valuemax="100", aria-label=page.t("dashboard.availability"))
+          .d-flex.mb-2
+            div #{page.t("dashboard.plannedShare")}
+            .ms-auto.fw-bold #{v.plannedShare}%
+          .progress.progress-sm.mb-3
+            .progress-bar(class=v.plannedShare >= 70 ? "bg-green" : (v.plannedShare >= 50 ? "bg-yellow" : "bg-red"), style="width: #{v.plannedShare}%", role="progressbar", aria-valuenow=v.plannedShare, aria-valuemin="0", aria-valuemax="100", aria-label=page.t("dashboard.plannedShare"))
+          .datagrid
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.openOrders")}
+              .datagrid-content #{v.openOrders}
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.backlog")}
+              .datagrid-content #{v.backlogHours} · #{page.t("dashboard.backlogDays", v.backlogDays)}
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.openNotifications")}
+              .datagrid-content #{v.openNotifications}
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.mttr")}
+              .datagrid-content #{v.mttrHours}
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.completedThisMonth")}
+              .datagrid-content #{v.completedThisMonth}
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.costYtd")}
+              .datagrid-content #{v.costYtd}
+
+    .col-lg-8
+      .card
+        .card-header
+          h3.card-title
+            i.ti.ti-tool.me-2
+            | #{page.t("dashboard.ordersDue")}
+          .card-actions
+            a.btn.btn-sm(href="/ui/maintenance-orders") #{page.t("dashboard.allOrders")}
+        - if (v.orders.length == 0)
+          .card-body.text-secondary #{page.t("dashboard.noOrders")}
+        - else
+          .table-responsive
+            table.table.table-vcenter.card-table
+              thead
+                tr
+                  th #{page.field("orderNumber")}
+                  th #{page.field("equipmentId")}
+                  th #{page.field("workCenterId")}
+                  th #{page.field("plannedStartDate")}
+                  th #{page.field("priority")}
+                  th #{page.field("status")}
+              tbody
+                - foreach (d; v.orders)
+                  tr
+                    td
+                      a(href=d.href) #{d.number}
+                      .small.text-secondary #{d.name} · #{d.orderType}
+                    td #{d.equipment}
+                    td
+                      | #{d.workCenter}
+                      .small.text-secondary #{d.hours}
+                    td.text-nowrap
+                      | #{d.date}
+                      - if (d.overdue)
+                        div
+                          span.badge.bg-red-lt
+                            i.ti.ti-calendar-due.me-1
+                            | #{page.t("dashboard.overdue")}
+                    td
+                      span(class="badge bg-" ~ d.priorityColor ~ "-lt") #{d.priority}
+                    td
+                      span(class="badge bg-" ~ d.statusColor ~ "-lt") #{d.status}
+
+    - if (v.plans.length)
+      .col-12
+        .card
+          .card-header
+            h3.card-title
+              i.ti.ti-calendar-repeat.me-2
+              | #{page.t("dashboard.plansDue")}
+            .card-actions
+              a.btn.btn-sm(href="/ui/maintenance-plans") #{page.t("dashboard.allPlans")}
+          .table-responsive
+            table.table.table-vcenter.card-table
+              thead
+                tr
+                  th #{page.entityOne("maintenance-plans")}
+                  th #{page.field("cycleLength")}
+                  th #{page.field("nextDueDate")}
+              tbody
+                - foreach (r; v.plans)
+                  tr
+                    td
+                      a(href=r.href) #{r.number}
+                      .small.text-secondary #{r.name}
+                    td #{r.cycle}
+                    td.text-nowrap
+                      | #{r.date}
+                      - if (r.overdue)
+                        span.badge.bg-red-lt.ms-2 #{page.t("dashboard.overdue")}
+                      - else if (r.due)
+                        span.badge.bg-orange-lt.ms-2 #{page.t("dashboard.due")}
+
+    .col-12
+      .row.row-cards
+        - foreach (t; v.tiles)
+          .col-sm-6.col-lg-4.col-xl-3
+            a.card.card-link.text-reset.text-decoration-none(href=t.href)
+              .card-body
+                .d-flex.align-items-center.mb-2
+                  span.avatar.avatar-sm.bg-primary-lt.me-2
+                    i(class="ti ti-" ~ t.icon)
+                  .fw-bold #{t.label}
+                  .ms-auto.h2.mb-0 #{t.total}
+                - if (t.total > 0)
+                  .progress.progress-separated.mb-2
+                    - foreach (s; t.byStatus)
+                      .progress-bar(class="bg-" ~ s.color, style="width: #{100.0 * s.count / t.total}%", role="progressbar", aria-label=s.label)
+                .d-flex.flex-wrap.gap-1
+                  - foreach (s; t.byStatus)
+                    span(class="badge bg-" ~ s.color ~ "-lt") #{s.label} #{s.count}
