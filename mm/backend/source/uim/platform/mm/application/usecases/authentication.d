@@ -167,6 +167,42 @@ class AuthenticationUseCase {
         record(user.tenantId, user.username, "updatePreferences", true, "language=" ~ language);
     }
 
+    /// Self-service profile of the signed-in user: display name, e-mail and preferred language. Returns the
+    /// updated user (without the password hash); false for identities of an external provider (XSUAA).
+    bool updateProfile(const ref Principal actor, string displayName, string email, string language, out User user) {
+        if (!actor.authenticated) throw new AuthenticationException();
+        FieldError[] errors;
+        displayName = displayName.strip;
+        email = email.strip;
+        if (!displayName.length)
+            errors ~= FieldError("displayName", "validation.required");
+        if (email.length && !isPlausibleEmail(email))
+            errors ~= FieldError("email", "validation.email");
+        if (language.length && language != "en" && language != "de")
+            errors ~= FieldError("language", "validation.type");
+        if (errors.length)
+            throw new ValidationException(errors);
+        if (!users.tryFindById(actor.userId, user))
+            return false;
+        user.displayName = displayName;
+        user.email = email;
+        user.language = language;
+        user.modifiedBy = user.username;
+        user.modifiedAt = clock.nowIso();
+        users.save(user);
+        record(user.tenantId, user.username, "updateProfile", true, "");
+        user.passwordHash = null;
+        return true;
+    }
+
+    /// name@domain.tld, no spaces.
+    static bool isPlausibleEmail(string s) pure {
+        import std.string : indexOf, lastIndexOf;
+        immutable at = s.indexOf('@');
+        immutable dot = s.lastIndexOf('.');
+        return at > 0 && dot > at + 1 && dot < cast(long) s.length - 1 && s.indexOf(' ') < 0 && s.indexOf('@', at + 1) < 0;
+    }
+
     /// Builds the principal of a user; unknown role names are ignored.
     static Principal principalOf(const ref User user) {
         Principal p;

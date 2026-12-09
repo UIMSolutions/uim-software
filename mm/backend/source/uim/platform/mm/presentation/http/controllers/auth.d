@@ -21,6 +21,8 @@ import uim.platform.mm.presentation.http.pipeline;
 ///   POST /api/v1/auth/logout     revokes the current JWT
 ///   GET  /api/v1/auth/me         current principal
 ///   POST /api/v1/auth/password   {currentPassword, newPassword}
+///   GET  /api/v1/auth/profile      own user record (local IAM)
+///   PUT  /api/v1/auth/profile      {displayName, email, language}
 class AuthController {
     private Container c;
 
@@ -35,6 +37,9 @@ class AuthController {
         router.post("/api/v1/auth/logout", api.secured(&logout));
         router.get("/api/v1/auth/me", api.secured(&me));
         router.post("/api/v1/auth/password", api.secured(&password));
+        router.get("/api/v1/auth/profile", api.secured(&profile));
+        router.put("/api/v1/auth/profile", api.secured(&updateProfile));
+        router.patch("/api/v1/auth/profile", api.secured(&updateProfile));
     }
 
     private void config(ref ApiContext ctx) {
@@ -73,6 +78,38 @@ class AuthController {
         auto body_ = ctx.body_;
         c.authentication.changePassword(ctx.principal, str(body_, "currentPassword"), str(body_, "newPassword"));
         ctx.noContent();
+    }
+
+    /// Own profile; identities of an external provider (XSUAA) are shown read-only from the token.
+    private void profile(ref ApiContext ctx) {
+        User u;
+        ctx.send(c.authentication.tryProfile(ctx.principal, u) ? profileView(u, true) : externalProfile(ctx.principal));
+    }
+
+    private void updateProfile(ref ApiContext ctx) {
+        auto body_ = ctx.body_;
+        User u;
+        if (!c.authentication.updateProfile(ctx.principal, str(body_, "displayName"), str(body_, "email"),
+                str(body_, "language"), u))
+            throw new ConflictException("error.profileExternal");
+        ctx.send(profileView(u, true));
+    }
+
+    private Json profileView(const ref User u, bool editable) {
+        auto j = userView(u);
+        j["editable"] = editable;
+        j["localLogin"] = c.tokens.canIssue;
+        j["passwordChangedAt"] = u.passwordChangedAt;
+        return j;
+    }
+
+    private Json externalProfile(const ref Principal p) {
+        auto j = principalView(p);
+        j["email"] = "";
+        j["language"] = "";
+        j["editable"] = false;
+        j["localLogin"] = false;
+        return j;
     }
 
     private static Json tokenResponse(const ref LoginResult r) {

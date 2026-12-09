@@ -29,11 +29,11 @@ import uim.platform.mm.presentation.web.session;
 /// A driving adapter like the REST API: it calls the same use cases with the principal of the
 /// signed-in user, whose JWT is kept in the server-side session.
 ///
-///   GET  /ui/                     overview (KPIs, alerts, OEE, orders due with completion readiness)
+///   GET  /ui/                     overview (KPIs, alerts, procurement figures, deliveries due, reorder list)
 ///   GET  /ui/help                 help topics
 ///   GET  /ui/search?q=            global search over all entity sets
 ///   GET  /ui/notifications        notifications of the top bar (htmx fragment)
-///   GET  /ui/profile              own profile;  POST /ui/profile/password → change password
+///   GET  /ui/profile              own profile;  POST → save;  POST /ui/profile/password → change password
 ///   GET  /ui/settings             language and theme;  POST → save
 ///   GET  /ui/assets/<file>        stylesheet and script of the shell (embedded)
 ///   GET  /ui/login, POST /ui/login, POST /ui/logout
@@ -58,7 +58,7 @@ class WebController {
         // Group the sidebar (stable: keeps the domain's order within a group).
         import std.algorithm.mutation : SwapStrategy;
         import std.algorithm.searching : countUntil;
-        static immutable groupOrder = ["masterData", "execution", "quality"];
+        static immutable groupOrder = ["masterData", "procurement", "inventory"];
         navItems.sort!((a, b) => groupOrder.countUntil(a.group) < groupOrder.countUntil(b.group), SwapStrategy.stable);
     }
 
@@ -74,6 +74,7 @@ class WebController {
         router.get(basePath ~ "/search", secured(&search));
         router.get(basePath ~ "/notifications", secured(&notifications));
         router.get(basePath ~ "/profile", secured(&profile));
+        router.post(basePath ~ "/profile", secured(&saveProfile));
         router.post(basePath ~ "/profile/password", secured(&changePassword));
         router.get(basePath ~ "/settings", secured(&settings));
         router.post(basePath ~ "/settings", secured(&saveSettings));
@@ -303,54 +304,45 @@ class WebController {
         v.alerts = alertsOf(page, o["alerts"]);
 
         auto p = o["performance"];
-        long pct(Json j, string key) { return cast(long) (j[key].to!double + 0.5); }
-        v.oee = pct(p, "oee");
-        v.availability = pct(p, "availability");
-        v.performance = pct(p, "performance");
-        v.quality = pct(p, "quality");
-        v.firstPassYield = pct(p, "firstPassYield");
-        v.yieldToday = formatNumber(p["yield"].to!double);
-        v.scrapToday = formatNumber(p["scrap"].to!double);
-        v.downtimeMinutes = formatNumber(cast(long) p["downtimeMinutes"].to!double);
-        v.confirmationsToday = p["confirmationsToday"].get!long;
-        v.ordersInProcess = p["ordersInProcess"].get!long;
-        v.ordersCompletedToday = p["ordersCompletedToday"].get!long;
-        foreach (wc; p["workCenters"].byValue) {
-            WorkCenterOee x;
-            x.href = basePath ~ "/work-centers/" ~ urlEncode(wc["workCenterId"].get!string);
-            x.code = wc["workCenterCode"].get!string;
-            x.name = wc["name"].get!string;
-            x.status = page.value(wc["status"].get!string);
-            x.statusColor = statusColor(wc["status"].get!string);
-            x.availability = pct(wc, "availability");
-            x.performance = pct(wc, "performance");
-            x.quality = pct(wc, "quality");
-            x.oee = pct(wc, "oee");
-            v.workCenters ~= x;
-        }
+        v.openOrders = p["openOrders"].get!long;
+        v.openOrderValue = amountsText(p["openOrderValue"]);
+        v.stockValue = amountsText(p["stockValue"]);
+        v.receiptsToday = p["receiptsToday"].get!long;
+        v.returnsToday = p["returnsToday"].get!long;
+        v.onTimeDelivery = cast(long) (p["onTimeDelivery"].to!double + 0.5);
+        v.requisitionsOpen = p["requisitionsOpen"].get!long;
+        v.stockItems = p["stockItems"].get!long;
 
-        string[string] materials;
+        string[string] materials, vendors;
         foreach (m; options(w.principal, "materials")) materials[m.value] = m.label;
-        foreach (d; o["orders"].byValue) {
-            OrderView ov;
-            ov.href = basePath ~ "/production-orders/" ~ urlEncode(d["id"].get!string);
-            ov.number = d["orderNumber"].get!string;
+        foreach (x; options(w.principal, "vendors")) vendors[x.value] = x.label;
+        foreach (d; o["deliveries"].byValue) {
+            DeliveryView dv;
+            dv.href = basePath ~ "/purchase-orders/" ~ urlEncode(d["id"].get!string);
+            dv.number = d["orderNumber"].get!string;
             auto mat = d["materialId"].get!string;
-            ov.material = materials.get(mat, mat);
-            ov.date = d["plannedEnd"].get!string;
-            ov.status = page.value(d["status"].get!string);
-            ov.statusColor = statusColor(d["status"].get!string);
-            ov.priority = page.value(d["priority"].get!string);
-            ov.priorityColor = statusColor(d["priority"].get!string);
-            ov.quantity = formatNumber(d["confirmedQuantity"].to!double) ~ " / "
-                ~ formatNumber(d["plannedQuantity"].to!double) ~ " " ~ d["unit"].get!string;
-            auto r = d["readiness"];
-            ov.confirmedPercent = min(100L, cast(long) r["confirmedPercent"].to!double);
-            ov.ready = r["ready"].get!bool;
-            string[] args;
-            foreach (x; r["messageArgs"].byValue) args ~= x.get!string;
-            ov.blockers = r["blockers"].byValue.map!(b => c.messages.text(w.lang, b.get!string, args)).join(" ");
-            v.orders ~= ov;
+            dv.material = materials.get(mat, mat);
+            auto ven = d["vendorId"].get!string;
+            dv.vendor = vendors.get(ven, ven);
+            dv.date = d["deliveryDate"].get!string;
+            dv.status = page.value(d["status"].get!string);
+            dv.statusColor = statusColor(d["status"].get!string);
+            dv.quantity = formatNumber(d["receivedQuantity"].to!double) ~ " / "
+                ~ formatNumber(d["quantity"].to!double) ~ " " ~ d["unit"].get!string;
+            dv.receivedPercent = cast(long) d["receivedPercent"].to!double;
+            dv.overdue = d["overdue"].get!bool;
+            v.deliveries ~= dv;
+        }
+        foreach (m; o["reorder"].byValue) {
+            ReorderView rv;
+            rv.href = basePath ~ "/materials/" ~ urlEncode(m["id"].get!string);
+            rv.number = m["materialNumber"].get!string;
+            rv.name = m["name"].get!string;
+            auto unit = " " ~ m["unit"].get!string;
+            rv.stock = formatNumber(m["unrestrictedQuantity"].to!double) ~ unit;
+            rv.reorderPoint = formatNumber(m["reorderPoint"].to!double) ~ unit;
+            rv.openOrders = formatNumber(m["openOrderQuantity"].to!double) ~ unit;
+            v.reorder ~= rv;
         }
         v.generatedAt = o["generatedAt"].get!string;
 
@@ -359,22 +351,24 @@ class WebController {
         w.res.render!("dashboard.dt", page, v);
     }
 
-    /// Alert counters of the overview (also the notifications of the top bar).
+    /// "12,345.00 EUR · 900.00 USD"; "0" without amounts.
+    private static string amountsText(Json amounts) @trusted {
+        string[] parts;
+        foreach (a; amounts.byValue)
+            parts ~= formatAmount(a["value"].to!double) ~ " " ~ a["currency"].get!string;
+        return parts.length ? parts.join(" · ") : "0";
+    }
+
+    /// Alert counters of the overview (also the notifications of the top bar), from the attention catalog.
     private static AlertView[] alertsOf(ref WebPage page, Json a) @trusted {
-        AlertView alert(string key, string icon, string color, string href) {
-            auto n = key in a;
-            return AlertView(page.t("alert." ~ key), icon, n ? n.get!long : 0, color, basePath ~ href);
+        AlertView[] result;
+        foreach (x; attentionCatalog) {
+            auto n = x.key in a;
+            auto href = basePath ~ "/" ~ x.entitySet ~ (x.status.length ? "?status=" ~ x.status : "");
+            immutable color = x.severity == "Error" ? "red" : (x.severity == "Warning" ? "orange" : "blue");
+            result ~= AlertView(page.t("alert." ~ x.key), tablerIcon(x.icon), n ? n.get!long : 0, color, href);
         }
-        return [
-            alert("overdueOrders", "calendar-due", "red", "/production-orders?status=inProcess"),
-            alert("ordersOnHold", "player-pause", "orange", "/production-orders?status=onHold"),
-            alert("activeOperations", "route", "blue", "/operations?status=active"),
-            alert("inspectionsToDecide", "microscope", "purple", "/quality-inspections?status=recorded"),
-            alert("openNonconformances", "alert-triangle", "red", "/nonconformances?status=open"),
-            alert("batchesOnHold", "tag", "yellow", "/batches?status=qualityHold"),
-            alert("openDowntimes", "clock-pause", "orange", "/downtime-events?status=open"),
-            alert("workCentersUnavailable", "building-factory-2", "secondary", "/work-centers?status=maintenance"),
-        ];
+        return result;
     }
 
     // ------------------------------------------------------------------------------------------------------------
@@ -393,45 +387,34 @@ class WebController {
         w.res.render!("notifications.dt", page, v);
     }
 
-    /// Global search: the first hits of every entity set the user may display.
+    /// Central search: the first hits of every entity set the user may display (GlobalSearchUseCase).
     private void search(ref WebRequest w) @trusted {
         enum maxHits = 8;
         auto page = w.page;
         SearchView v;
         v.query = w.req.query.get("q", "").strip;
-        if (v.query.length) {
-            static foreach (T; BusinessEntities) {{
-                ListQuery q;
-                q.search = v.query;
-                q.top = maxHits;
-                try {
-                    auto result = c.useCase!T.list(w.principal, q);
-                    if (result.total) {
-                        auto meta = entityMetadata!T();
-                        SearchGroup g;
-                        g.label = page.entity(T.entitySet);
-                        g.icon = tablerIcon(T.icon);
-                        g.total = result.total;
-                        g.moreHref = basePath ~ "/" ~ T.entitySet ~ "?search=" ~ urlEncode(v.query);
-                        foreach (ref item; result.items) {
-                            auto j = toJson(item);
-                            SearchHit h;
-                            h.href = basePath ~ "/" ~ T.entitySet ~ "/" ~ urlEncode(item.id);
-                            h.label = objectLabel(meta, j);
-                            if (auto st = "status" in j) {
-                                h.status = page.value(jsonText(*st));
-                                h.statusColor = statusColor(jsonText(*st));
-                            }
-                            g.hits ~= h;
-                        }
-                        v.groups ~= g;
-                        v.total += result.total;
-                    }
-                } catch (MmException e) {
-                    if (e.kind != ErrorKind.forbidden) throw e;
+        auto result = c.search.search(w.principal, v.query, maxHits);
+        foreach (g; result["groups"].byValue) {
+            auto set = g["entitySet"].get!string;
+            SearchGroup sg;
+            sg.label = page.entity(set);
+            sg.icon = tablerIcon(g["icon"].get!string);
+            sg.total = cast(size_t) g["total"].get!long;
+            sg.moreHref = basePath ~ "/" ~ set ~ "?search=" ~ urlEncode(v.query);
+            foreach (hit; g["items"].byValue) {
+                SearchHit h;
+                h.href = basePath ~ "/" ~ set ~ "/" ~ urlEncode(hit["id"].get!string);
+                h.label = hit["title"].get!string;
+                auto st = jsonText(hit["status"]);
+                if (st.length) {
+                    h.status = page.value(st);
+                    h.statusColor = statusColor(st);
                 }
-            }}
+                sg.hits ~= h;
+            }
+            v.groups ~= sg;
         }
+        v.total = cast(size_t) result["total"].get!long;
         page.search = v.query;
         page.title = page.t("ui.searchResults");
         page.pretitle = page.t("app.title");
@@ -469,6 +452,29 @@ class WebController {
         page.title = page.t("ui.profile");
         page.pretitle = page.t("ui.account");
         w.res.render!("profile.dt", page, v);
+    }
+
+    /// Saves display name, e-mail and preferred language of the own profile (local users).
+    private void saveProfile(ref WebRequest w) @trusted {
+        auto f = w.req.form;
+        User u;
+        try {
+            if (!c.authentication.updateProfile(w.principal, f.get("displayName", ""), f.get("email", ""),
+                    f.get("language", ""), u))
+                throw new ConflictException("error.profileExternal");
+        } catch (ValidationException e) {
+            string[string] fieldErrors;
+            foreach (fe; e.fieldErrors)
+                fieldErrors[fe.field] = c.messages.text(w.lang, fe.messageKey, fe.args);
+            w.res.statusCode = 400;
+            renderProfile(w, null, fieldErrors);
+            return;
+        }
+        sessions.setLanguage(w.req, u.language);
+        if (c.tokens.canIssue)
+            sessions.renew(w.req, c.authentication.refresh(w.principal).token.token);
+        sessions.flash(w.req, "success", c.messages.text(sessions.language(w.req), "ui.profileSaved"));
+        w.res.redirect(basePath ~ "/profile");
     }
 
     private void changePassword(ref WebRequest w) @trusted {

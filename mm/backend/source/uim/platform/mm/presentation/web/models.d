@@ -71,22 +71,22 @@ struct WebPage {
         return tr !is null ? tr(key, fallback, null) : fallback;
     }
 
-    /// Label of a field ("plannedQuantity" → "Planned Quantity" / "Planmenge").
+    /// Label of a field ("receivedQuantity" → "Received Quantity" / "Gelieferte Menge").
     string field(string name) {
         return label("field." ~ name, humanize(name));
     }
 
-    /// Label of an enumeration value ("inProcess" → "In Process" / "In Bearbeitung").
+    /// Label of an enumeration value ("partiallyReceived" → "Partially Received" / "Teilgeliefert").
     string value(string v) {
         return v.length ? label("value." ~ v, humanize(v)) : v;
     }
 
-    /// Label of an entity set ("production-orders" → "Production Orders" / "Fertigungsaufträge").
+    /// Label of an entity set ("purchase-orders" → "Purchase Orders" / "Bestellungen").
     string entity(string entitySet) {
         return label("entity." ~ entitySet, humanize(entitySet));
     }
 
-    /// Singular label of an entity set ("production-orders" → "Production Order").
+    /// Singular label of an entity set ("purchase-orders" → "Purchase Order").
     string entityOne(string entitySet) {
         return label("entity." ~ entitySet ~ ".one", singularOf(humanize(entitySet)));
     }
@@ -211,52 +211,44 @@ struct AlertView {
     string href;
 }
 
-/// Production order due, with its completion readiness.
-struct OrderView {
+/// Purchase order due for delivery.
+struct DeliveryView {
     string href;
     string number;
+    string vendor;
     string material;
     string date;
     string status;
     string statusColor;
-    string priority;
-    string priorityColor;
-    string quantity;          /// "confirmed / planned unit"
-    long confirmedPercent;
-    bool ready;
-    string blockers;
+    string quantity;          /// "received / ordered unit"
+    long receivedPercent;
+    bool overdue;
 }
 
-/// OEE of one work center today.
-struct WorkCenterOee {
+/// Material below its reorder point.
+struct ReorderView {
     string href;
-    string code;
+    string number;
     string name;
-    string status;
-    string statusColor;
-    long availability;
-    long performance;
-    long quality;
-    long oee;
+    string stock;             /// "unrestricted unit"
+    string reorderPoint;
+    string openOrders;
 }
 
 /// Overview page.
 struct DashboardView {
     TileView[] tiles;
     AlertView[] alerts;
-    OrderView[] orders;
-    WorkCenterOee[] workCenters;
-    long oee;
-    long availability;
-    long performance;
-    long quality;
-    long firstPassYield;
-    string yieldToday;
-    string scrapToday;
-    long confirmationsToday;
-    long ordersInProcess;
-    long ordersCompletedToday;
-    string downtimeMinutes;
+    DeliveryView[] deliveries;
+    ReorderView[] reorder;
+    long openOrders;
+    string openOrderValue;    /// "12,345.00 EUR · 900.00 USD"
+    string stockValue;
+    long receiptsToday;
+    long returnsToday;
+    long onTimeDelivery;
+    long requisitionsOpen;
+    long stockItems;
     string generatedAt;
 }
 
@@ -325,18 +317,18 @@ immutable string[][string] contextHelp;
 
 shared static this() {
     contextHelp = [
-        "": ["gettingStarted", "oee"],
-        "work-centers": ["masterData", "oee"],
-        "materials": ["masterData"],
-        "production-orders": ["orders", "completion"],
-        "operations": ["execution", "confirmations"],
-        "production-confirmations": ["confirmations"],
-        "material-consumptions": ["confirmations", "traceability"],
-        "downtime-events": ["downtime", "oee"],
-        "quality-inspections": ["quality"],
-        "nonconformances": ["quality", "completion"],
-        "batches": ["traceability"],
-        "search": ["gettingStarted"],
+        "": ["gettingStarted", "notifications"],
+        "plants": ["masterData"],
+        "storage-locations": ["masterData", "inventory"],
+        "materials": ["masterData", "inventory"],
+        "vendors": ["masterData", "purchaseOrders"],
+        "purchasing-info-records": ["masterData", "purchaseOrders"],
+        "purchase-requisitions": ["requisitions", "approvals"],
+        "purchase-orders": ["purchaseOrders", "approvals"],
+        "goods-receipts": ["goodsReceipts", "inventory"],
+        "stock-items": ["inventory"],
+        "search": ["notifications"],
+        "notifications": ["notifications"],
         "profile": ["roles"],
         "settings": ["gettingStarted"],
     ];
@@ -344,10 +336,9 @@ shared static this() {
 
 /// All help topics: id and tabler icon, in the order of the help page.
 static immutable string[2][] helpTopicIndex = [
-    ["gettingStarted", "rocket"], ["roles", "shield-lock"], ["masterData", "building-factory-2"],
-    ["orders", "clipboard-list"], ["execution", "route"], ["confirmations", "circle-check"],
-    ["downtime", "clock-pause"], ["quality", "microscope"], ["traceability", "tag"],
-    ["completion", "flag-check"], ["oee", "gauge"], ["api", "api"],
+    ["gettingStarted", "rocket"], ["roles", "shield-lock"], ["masterData", "building-warehouse"],
+    ["requisitions", "file-text"], ["purchaseOrders", "shopping-cart"], ["approvals", "checklist"],
+    ["goodsReceipts", "truck"], ["inventory", "packages"], ["notifications", "bell"], ["api", "api"],
 ];
 
 /// Builds a localized help topic (paragraphs help.<id>.p1, p2, … until the first missing one).
@@ -366,7 +357,7 @@ HelpTopic helpTopic(ref WebPage page, string id) {
     return h;
 }
 
-/// First path segment below /ui ("/ui/production-orders/PO1" → "production-orders", "/ui/" → "").
+/// First path segment below /ui ("/ui/purchase-orders/PO1" → "purchase-orders", "/ui/" → "").
 string pageKey(string path) pure {
     enum prefix = "/ui/";
     if (path.length <= prefix.length || path[0 .. prefix.length] != prefix)
@@ -397,7 +388,7 @@ string withQueryParam(string uri, string name, string value) {
 // Display helpers
 // ----------------------------------------------------------------------------------------------------------------
 
-/// "plannedQuantity" → "Planned Quantity", "work-centers" → "Work Centers".
+/// "receivedQuantity" → "Received Quantity", "stock-items" → "Stock Items".
 string humanize(string name) pure {
     auto r = appender!string;
     bool upperNext = true;
@@ -413,7 +404,7 @@ string humanize(string name) pure {
         upperNext = false;
     }
     auto s = r.data;
-    // "Id" suffix of reference fields reads better without it: "Work Center Id" → "Work Center".
+    // "Id" suffix of reference fields reads better without it: "Vendor Id" → "Vendor".
     if (s.length > 3 && s[$ - 3 .. $] == " Id")
         s = s[0 .. $ - 3];
     return s;
@@ -423,15 +414,20 @@ string humanize(string name) pure {
 string tablerIcon(string sapIcon) pure {
     switch (sapIcon) {
     case "sap-icon://factory": return "building-factory-2";
+    case "sap-icon://building": return "building-warehouse";
     case "sap-icon://product": return "package";
-    case "sap-icon://documents": return "clipboard-list";
-    case "sap-icon://process": return "route";
-    case "sap-icon://accept": return "circle-check";
-    case "sap-icon://move": return "arrows-transfer-down";
-    case "sap-icon://tag": return "tag";
+    case "sap-icon://supplier": return "truck-delivery";
+    case "sap-icon://sales-quote": return "file-dollar";
+    case "sap-icon://request": return "file-text";
+    case "sap-icon://sales-order": return "shopping-cart";
+    case "sap-icon://shipping-status": return "truck";
+    case "sap-icon://inventory": return "packages";
+    case "sap-icon://lateness": return "calendar-due";
+    case "sap-icon://alert": return "alert-triangle";
+    case "sap-icon://approvals": return "checklist";
     case "sap-icon://inspection": return "microscope";
-    case "sap-icon://quality-issue": return "alert-triangle";
-    case "sap-icon://lateness": return "clock-pause";
+    case "sap-icon://locked": return "lock";
+    case "sap-icon://past": return "history";
     default: return "file";
     }
 }
@@ -439,31 +435,31 @@ string tablerIcon(string sapIcon) pure {
 /// Navigation group (i18n key suffix "group.<key>") of an entity set.
 string navGroup(string entitySet) pure {
     switch (entitySet) {
-    case "work-centers", "materials": return "masterData";
-    case "quality-inspections", "nonconformances", "batches", "material-consumptions": return "quality";
-    default: return "execution";
+    case "purchase-requisitions", "purchase-orders": return "procurement";
+    case "goods-receipts", "stock-items": return "inventory";
+    default: return "masterData";
     }
 }
 
 /// Tabler color of a status value.
 string statusColor(string status) pure {
     switch (status) {
-    case "active", "released", "completed", "posted", "accepted", "closed":
+    case "active", "released", "received", "posted", "closed":
         return "green";
-    case "blocked", "cancelled", "rejected", "retired", "discontinued", "reversed", "critical":
+    case "blocked", "cancelled", "discontinued", "reversed":
         return "red";
-    case "onHold", "qualityHold", "maintenance", "inInspection", "underReview", "open", "major", "urgent":
+    case "open", "expired", "urgent", "qualityInspection":
         return "orange";
-    case "created", "queued", "planned", "recorded", "high":
+    case "created", "high", "returnToVendor":
         return "blue";
-    case "inProcess", "dispositioned":
+    case "partiallyReceived", "converted":
         return "cyan";
     default:
         return "secondary";
     }
 }
 
-/// "Production Orders" → "Production Order", "Batches" → "Batch", "Work Centers" → "Work Center".
+/// "Purchase Orders" → "Purchase Order", "Batches" → "Batch", "Storage Locations" → "Storage Location".
 string singularOf(string label) pure {
     if (label.length > 3 && label[$ - 3 .. $] == "ies") return label[0 .. $ - 3] ~ "y";
     if (label.length > 4 && label[$ - 4 .. $] == "ches") return label[0 .. $ - 2];
@@ -498,6 +494,18 @@ string jsonText(Json v) @trusted {
     }
 }
 
+/// Amount with two decimals and thousands separators: 12345.5 → "12,345.50".
+string formatAmount(double d) pure {
+    auto s = format("%.2f", d < 0 ? -d : d);
+    auto integral = s[0 .. $ - 3];
+    string grouped;
+    foreach (i, ch; integral) {
+        if (i > 0 && (integral.length - i) % 3 == 0) grouped ~= ",";
+        grouped ~= ch;
+    }
+    return (d < 0 ? "-" : "") ~ grouped ~ s[$ - 3 .. $];
+}
+
 /// Number without trailing zeros: 12 → "12", 12.5 → "12.5".
 string formatNumber(double d) pure {
     if (d == cast(long) d)
@@ -508,19 +516,21 @@ string formatNumber(double d) pure {
 }
 
 unittest {
-    assert(humanize("plannedQuantity") == "Planned Quantity");
-    assert(humanize("work-centers") == "Work Centers");
-    assert(humanize("workCenterId") == "Work Center");
+    assert(humanize("receivedQuantity") == "Received Quantity");
+    assert(humanize("storage-locations") == "Storage Locations");
+    assert(humanize("vendorId") == "Vendor");
     assert(statusColor("released") == "green");
-    assert(initialsOf("Production Supervisor") == "PS");
-    assert(singularOf("Batches") == "Batch" && singularOf("Quality Inspections") == "Quality Inspection");
-    assert(singularOf("Downtime Events") == "Downtime Event");
+    assert(initialsOf("Purchasing Manager") == "PM");
+    assert(singularOf("Purchase Orders") == "Purchase Order" && singularOf("Purchase Requisitions") == "Purchase Requisition");
+    assert(singularOf("Purchasing Info Records") == "Purchasing Info Record");
     WebPage page;
-    assert(page.field("plannedQuantity") == "Planned Quantity" && page.t("ui.save") == "ui.save");
+    assert(page.field("netPrice") == "Net Price" && page.t("ui.save") == "ui.save");
     assert(formatNumber(12) == "12" && formatNumber(12.5) == "12.5");
-    assert(tablerIcon("sap-icon://factory") == "building-factory-2");
-    assert(pageKey("/ui/production-orders/PO1") == "production-orders" && pageKey("/ui/") == "" && pageKey("/ui/help") == "help");
-    assert(withQueryParam("/ui/batches?search=x&lang=en", "lang", "de") == "/ui/batches?search=x&lang=de");
-    assert(withQueryParam("/ui/batches?lang=en", "lang", "") == "/ui/batches");
-    assert(contextHelp["production-orders"][0] == "orders");
+    assert(formatAmount(12345.5) == "12,345.50" && formatAmount(999) == "999.00" && formatAmount(-1000) == "-1,000.00");
+    assert(tablerIcon("sap-icon://factory") == "building-factory-2" && tablerIcon("sap-icon://inventory") == "packages");
+    assert(navGroup("goods-receipts") == "inventory" && navGroup("vendors") == "masterData");
+    assert(pageKey("/ui/purchase-orders/PO1") == "purchase-orders" && pageKey("/ui/") == "" && pageKey("/ui/help") == "help");
+    assert(withQueryParam("/ui/vendors?search=x&lang=en", "lang", "de") == "/ui/vendors?search=x&lang=de");
+    assert(withQueryParam("/ui/vendors?lang=en", "lang", "") == "/ui/vendors");
+    assert(contextHelp["purchase-orders"][0] == "purchaseOrders");
 }

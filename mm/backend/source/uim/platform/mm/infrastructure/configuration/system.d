@@ -37,16 +37,15 @@ class PrefixedIdGenerator : IIdGenerator {
 
     static string prefixOf(string entitySet) pure {
         switch (entitySet) {
-        case "work-centers": return "WC";
+        case "plants": return "PL";
+        case "storage-locations": return "SL";
         case "materials": return "MAT";
-        case "production-orders": return "PO";
-        case "operations": return "OP";
-        case "production-confirmations": return "CNF";
-        case "material-consumptions": return "CON";
-        case "batches": return "BAT";
-        case "quality-inspections": return "QI";
-        case "nonconformances": return "NC";
-        case "downtime-events": return "DT";
+        case "vendors": return "VEN";
+        case "purchasing-info-records": return "PIR";
+        case "purchase-requisitions": return "PR";
+        case "purchase-orders": return "PO";
+        case "goods-receipts": return "GR";
+        case "stock-items": return "STK";
         case "users": return "USR";
         default: return entitySet.length >= 3 ? entitySet[0 .. 3].toUpper : "OBJ";
         }
@@ -56,6 +55,6 @@ class PrefixedIdGenerator : IIdGenerator {
 unittest {
     auto clock = new SystemClock;
     assert(clock.iso(0) == "1970-01-01T00:00:00Z");
-    auto id = new PrefixedIdGenerator().next("production-orders");
+    auto id = new PrefixedIdGenerator().next("purchase-orders");
     assert(id.length == 11 && id[0 .. 3] == "PO-");
 }

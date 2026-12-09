@@ -9,6 +9,7 @@ import std.conv : ConvException, to;
 import std.string : strip;
 import vibe.data.json : Json;
 import vibe.inet.webform : FormFields;
+import uim.platform.mm.application.dtos.metadata : objectLabel;
 import uim.platform.mm.presentation.web.models;
 
 @safe:
@@ -93,29 +94,6 @@ Json formPayload(Json meta, const ref FormFields form, bool isNew) @trusted {
         }
     }
     return payload;
-}
-
-/// Label of an object in value helps and reference columns: its first mandatory column
-/// (e.g. the order number), followed by its name or description when it has one.
-string objectLabel(Json meta, Json item) @trusted {
-    string primary;
-    foreach (f; meta["fields"].byValue) {
-        if (flag(f, "required") && flag(f, "column") && !flag(f, "system") && str(f, "type") == "string"
-                && !("ref" in f)) {
-            primary = str(item, str(f, "name"));
-            if (primary.length) break;
-        }
-    }
-    string secondary;
-    foreach (key; ["name", "description"])
-        if (key in item) {
-            secondary = str(item, key);
-            if (secondary.length) break;
-        }
-    if (!primary.length) primary = str(item, "id");
-    if (secondary.length && secondary != primary && secondary.length <= 60)
-        return primary ~ " · " ~ secondary;
-    return primary;
 }
 
 unittest {

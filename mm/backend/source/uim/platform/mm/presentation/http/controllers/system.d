@@ -5,6 +5,7 @@
 *****************************************************************************************************************/
 module uim.platform.mm.presentation.http.controllers.system;
 
+import std.conv : ConvException, to;
 import vibe.data.json : Json;
 import vibe.http.router : URLRouter;
 import uim.platform.mm.application;
@@ -15,7 +16,13 @@ import uim.platform.mm.presentation.http.pipeline;
 
 @safe:
 
-/// Health, metrics, metadata, OpenAPI, launchpad overview and completion readiness, batch genealogy and OEE.
+/// Health, metrics, metadata, OpenAPI, launchpad overview, notifications, central search and the procurement
+/// actions:
+///   GET  /api/v1/mm/overview                               KPIs, alerts, procurement figures, deliveries due
+///   GET  /api/v1/mm/notifications                          exceptions for the notification bell
+///   GET  /api/v1/mm/search?q=&top=                         central search over all entity sets
+///   POST /api/v1/mm/purchase-requisitions/:id/convert      requisition → purchase order
+///   GET  /api/v1/mm/materials/:id/stock                    stock overview of a material
 class SystemController {
     private Container c;
     private Json metadataCache;
@@ -38,15 +45,18 @@ class SystemController {
         router.get("/api/v1/openapi.json", api.open(&openApi));
         router.get("/api/v1/mm/overview", api.secured(&overview));
         router.get("/api/v1/mm/summary", api.secured(&overview));
-        router.get("/api/v1/mm/production-orders/:id/readiness", api.secured(&readiness));
-        router.get("/api/v1/mm/batches/:id/genealogy", api.secured(&genealogy));
-        router.get("/api/v1/mm/performance", api.secured(&performance));
+        router.get("/api/v1/mm/notifications", api.secured(&notifications));
+        router.get("/api/v1/mm/search", api.secured(&search));
+        router.post("/api/v1/mm/purchase-requisitions/:id/convert", api.secured(&convert));
+        // v0 path of the conversion, kept for existing clients
+        router.post("/api/v1/mm/purchase-requisition-conversions/:id", api.secured(&convert));
+        router.get("/api/v1/mm/materials/:id/stock", api.secured(&materialStock));
     }
 
     private void health(ref ApiContext ctx) {
         auto healthy = c.store.healthy();
         auto j = Json.emptyObject;
-        j["service"] = "Manufacturing Execution System";
+        j["service"] = "Materials Management";
         j["status"] = healthy ? "ok" : "degraded";
         j["storage"] = c.store.kind;
         j["auth"] = c.tokens.mode;
@@ -70,20 +80,29 @@ class SystemController {
         ctx.send(c.overview.overview(ctx.principal));
     }
 
-    private void readiness(ref ApiContext ctx) {
-        auto r = c.operations.readiness(ctx.principal, ctx.param("id"));
-        ctx.send(readinessView(r, c.operations.settings.underdeliveryTolerance));
+    private void notifications(ref ApiContext ctx) {
+        ctx.send(c.overview.notifications(ctx.principal));
     }
 
-    private void genealogy(ref ApiContext ctx) {
-        ctx.send(c.operations.genealogy(ctx.principal, ctx.param("id")));
+    private void search(ref ApiContext ctx) {
+        size_t top = 5;
+        try {
+            auto t = ctx.query("top");
+            if (t.length) top = t.to!size_t;
+        } catch (ConvException) {
+        }
+        if (top < 1) top = 1;
+        if (top > 50) top = 50;
+        ctx.send(c.search.search(ctx.principal, ctx.query("q"), top));
     }
 
-    /// OEE per work center for a day (?day=yyyy-mm-dd, default today).
-    private void performance(ref ApiContext ctx) {
-        requireScope(ctx.principal, Scope.Display);
-        auto day = ctx.query("day");
-        if (!isIsoDate(day)) day = c.clock.nowIso()[0 .. 10];
-        ctx.send(c.operations.performance(ctx.principal.tenantId, day));
+    private void convert(ref ApiContext ctx) {
+        auto order = c.procurement.convertRequisition(ctx.principal, ctx.param("id"), ctx.body_);
+        ctx.res.headers["Location"] = "/api/v1/mm/purchase-orders/" ~ order.id;
+        ctx.send(toJson(order), 201);
+    }
+
+    private void materialStock(ref ApiContext ctx) {
+        ctx.send(c.procurement.materialStock(ctx.principal, ctx.param("id")));
     }
 }

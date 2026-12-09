@@ -9,6 +9,7 @@ public {
     import uim.platform.mm.application.usecases.manage_entities;
     import uim.platform.mm.application.usecases.authentication;
     import uim.platform.mm.application.usecases.manage_users;
-    import uim.platform.mm.application.usecases.production_operations;
+    import uim.platform.mm.application.usecases.procurement_operations;
+    import uim.platform.mm.application.usecases.search;
     import uim.platform.mm.application.usecases.overview;
 }

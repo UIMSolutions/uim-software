@@ -40,15 +40,16 @@ class Container {
 
     AuthenticationUseCase authentication;
     ManageUsersUseCase iam;
-    ProductionOperationsUseCase operations;
+    ProcurementOperationsUseCase procurement;
     OverviewUseCase overview;
+    GlobalSearchUseCase search;
 
     static foreach (T; BusinessEntities) {
         mixin("DocumentRepository!" ~ T.stringof ~ " repo" ~ T.stringof ~ ";");
         mixin("ManageEntitiesUseCase!" ~ T.stringof ~ " manage" ~ T.stringof ~ ";");
     }
 
-    /// Use case of an entity, e.g. container.useCase!ProductionOrder.
+    /// Use case of an entity, e.g. container.useCase!PurchaseOrder.
     auto useCase(T)() {
         return mixin("manage" ~ T.stringof);
     }
@@ -120,6 +121,7 @@ Container buildContainer(AppConfig config, IDocumentStore store = null) {
 
     // --- Business use cases -------------------------------------------------------------------
     KpiSource[] kpis;
+    c.search = new GlobalSearchUseCase;
     static foreach (T; BusinessEntities) {{
         auto repo = new DocumentRepository!T(c.store);
         mixin("c.repo" ~ T.stringof ~ " = repo;");
@@ -127,6 +129,7 @@ Container buildContainer(AppConfig config, IDocumentStore store = null) {
         mixin("c.manage" ~ T.stringof ~ " = uc;");
         c.references.register(T.entitySet, (TenantId tenant, string id) @safe => repo.exists(tenant, id));
         kpis ~= KpiSource(T.entitySet, T.icon, (const ref Principal p) @safe => uc.statusCounts(p));
+        c.search.add!T(uc);
     }}
 
     AuthPolicy policy;
@@ -136,133 +139,107 @@ Container buildContainer(AppConfig config, IDocumentStore store = null) {
     c.authentication = new AuthenticationUseCase(c.users, c.hasher, c.tokens, c.audit, c.clock, policy);
     c.iam = new ManageUsersUseCase(c.users, c.hasher, c.audit, c.clock, c.ids, policy);
 
-    // --- Production processes: rules, derivations, completion gate -----------------------------
-    ProductionSources src;
-    src.workCenters = c.repoWorkCenter;
+    // --- Procurement and inventory: rules, derivations, postings -------------------------------
+    ProcurementSources src;
+    src.plants = c.repoPlant;
+    src.storageLocations = c.repoStorageLocation;
     src.materials = c.repoMaterial;
-    src.orders = c.repoProductionOrder;
-    src.operations = c.repoOperation;
-    src.confirmations = c.repoProductionConfirmation;
-    src.consumptions = c.repoMaterialConsumption;
-    src.batches = c.repoBatch;
-    src.inspections = c.repoQualityInspection;
-    src.nonconformances = c.repoNonconformance;
-    src.downtimes = c.repoDowntimeEvent;
-    OperationsPolicy ops;
-    ops.underdeliveryTolerance = config.operations.underdeliveryTolerance;
-    ops.overconfirmationTolerance = config.operations.overconfirmationTolerance;
-    ops.autoCreateOperations = config.operations.autoCreateOperations;
-    ops.createOutputBatch = config.operations.createOutputBatch;
-    ops.autoNonconformance = config.operations.autoNonconformance;
-    c.operations = new ProductionOperationsUseCase(src, ops, c.clock, c.ids);
-    auto o = c.operations;
-
-    // Units of measure default from the material master.
-    c.manageProductionOrder.addDerivation((const ref Principal a, const ref ProductionOrder b, ref ProductionOrder x) @safe =>
-        o.unitDerivation!ProductionOrder(a, b, x));
-    c.manageBatch.addDerivation((const ref Principal a, const ref Batch b, ref Batch x) @safe =>
-        o.unitDerivation!Batch(a, b, x));
+    src.vendors = c.repoVendor;
+    src.infoRecords = c.repoPurchasingInfoRecord;
+    src.requisitions = c.repoPurchaseRequisition;
+    src.orders = c.repoPurchaseOrder;
+    src.receipts = c.repoGoodsReceipt;
+    src.stock = c.repoStockItem;
+    ProcurementPolicy policy_;
+    policy_.overdeliveryTolerance = config.procurement.overdeliveryTolerance;
+    policy_.requireReleasedRequisition = config.procurement.requireReleasedRequisition;
+    policy_.requireInfoRecord = config.procurement.requireInfoRecord;
+    policy_.closeRequisitionWithOrder = config.procurement.closeRequisitionWithOrder;
+    c.procurement = new ProcurementOperationsUseCase(src, policy_, c.clock, c.ids);
+    c.procurement.useOrders(c.managePurchaseOrder);
+    auto o = c.procurement;
 
     // Unique business keys.
-    c.manageWorkCenter.addRule((const ref Principal a, const ref WorkCenter b, const ref WorkCenter x) @safe =>
-        o.uniqueRule!(WorkCenter, "workCenterCode")(a, b, x));
+    c.managePlant.addRule((const ref Principal a, const ref Plant b, const ref Plant x) @safe =>
+        o.uniqueRule!(Plant, "plantCode")(a, b, x));
+    c.manageStorageLocation.addRule((const ref Principal a, const ref StorageLocation b, const ref StorageLocation x) @safe =>
+        o.uniqueRule!(StorageLocation, "storageLocationCode", "plantId")(a, b, x));
     c.manageMaterial.addRule((const ref Principal a, const ref Material b, const ref Material x) @safe =>
         o.uniqueRule!(Material, "materialNumber")(a, b, x));
-    c.manageProductionOrder.addRule((const ref Principal a, const ref ProductionOrder b, const ref ProductionOrder x) @safe =>
-        o.uniqueRule!(ProductionOrder, "orderNumber")(a, b, x));
-    c.manageOperation.addRule((const ref Principal a, const ref Operation b, const ref Operation x) @safe =>
-        o.uniqueRule!(Operation, "operationNumber", "productionOrderId")(a, b, x));
-    c.manageBatch.addRule((const ref Principal a, const ref Batch b, const ref Batch x) @safe =>
-        o.uniqueRule!(Batch, "batchNumber", "materialId")(a, b, x));
+    c.manageVendor.addRule((const ref Principal a, const ref Vendor b, const ref Vendor x) @safe =>
+        o.uniqueRule!(Vendor, "vendorNumber")(a, b, x));
+    c.manageStockItem.addRule((const ref Principal a, const ref StockItem b, const ref StockItem x) @safe =>
+        o.stockRule(a, b, x));
 
-    // Execution rules and system-determined values.
-    c.manageProductionOrder.addDerivation((const ref Principal a, const ref ProductionOrder b, ref ProductionOrder x) @safe =>
+    // Requisitions: number, requester, unit; active material and plant.
+    c.managePurchaseRequisition.addDerivation((const ref Principal a, const ref PurchaseRequisition b,
+        ref PurchaseRequisition x) @safe => o.requisitionDerivation(a, b, x));
+    c.managePurchaseRequisition.addDerivation((const ref Principal a, const ref PurchaseRequisition b,
+        ref PurchaseRequisition x) @safe => o.unitDerivation!PurchaseRequisition(a, b, x));
+    c.managePurchaseRequisition.addRule((const ref Principal a, const ref PurchaseRequisition b,
+        const ref PurchaseRequisition x) @safe => o.uniqueRule!(PurchaseRequisition, "requisitionNumber")(a, b, x));
+    c.managePurchaseRequisition.addRule((const ref Principal a, const ref PurchaseRequisition b,
+        const ref PurchaseRequisition x) @safe => o.requisitionRule(a, b, x));
+
+    // Purchase orders: unit, defaults from the info record, net value; vendor / material / plant checks.
+    c.managePurchaseOrder.addDerivation((const ref Principal a, const ref PurchaseOrder b, ref PurchaseOrder x) @safe =>
+        o.unitDerivation!PurchaseOrder(a, b, x));
+    c.managePurchaseOrder.addDerivation((const ref Principal a, const ref PurchaseOrder b, ref PurchaseOrder x) @safe =>
         o.orderDerivation(a, b, x));
-    c.manageProductionOrder.addRule((const ref Principal a, const ref ProductionOrder b, const ref ProductionOrder x) @safe =>
+    c.managePurchaseOrder.addRule((const ref Principal a, const ref PurchaseOrder b, const ref PurchaseOrder x) @safe =>
+        o.uniqueRule!(PurchaseOrder, "orderNumber")(a, b, x));
+    c.managePurchaseOrder.addRule((const ref Principal a, const ref PurchaseOrder b, const ref PurchaseOrder x) @safe =>
         o.orderRule(a, b, x));
-    c.manageOperation.addDerivation((const ref Principal a, const ref Operation b, ref Operation x) @safe =>
-        o.operationDerivation(a, b, x));
-    c.manageOperation.addRule((const ref Principal a, const ref Operation b, const ref Operation x) @safe =>
-        o.operationRule(a, b, x));
-    c.manageProductionConfirmation.addDerivation((const ref Principal a, const ref ProductionConfirmation b,
-        ref ProductionConfirmation x) @safe => o.confirmationDerivation(a, b, x));
-    c.manageProductionConfirmation.addRule((const ref Principal a, const ref ProductionConfirmation b,
-        const ref ProductionConfirmation x) @safe => o.confirmationRule(a, b, x));
-    c.manageMaterialConsumption.addDerivation((const ref Principal a, const ref MaterialConsumption b,
-        ref MaterialConsumption x) @safe => o.consumptionDerivation(a, b, x));
-    c.manageMaterialConsumption.addRule((const ref Principal a, const ref MaterialConsumption b,
-        const ref MaterialConsumption x) @safe => o.consumptionRule(a, b, x));
-    c.manageQualityInspection.addDerivation((const ref Principal a, const ref QualityInspection b,
-        ref QualityInspection x) @safe => o.inspectionDerivation(a, b, x));
-    c.manageNonconformance.addDerivation((const ref Principal a, const ref Nonconformance b, ref Nonconformance x) @safe =>
-        o.nonconformanceDerivation(a, b, x));
-    c.manageDowntimeEvent.addDerivation((const ref Principal a, const ref DowntimeEvent b, ref DowntimeEvent x) @safe =>
-        o.downtimeDerivation(a, b, x));
 
-    c.overview = new OverviewUseCase(kpis, src, c.operations, c.clock);
+    // Goods receipts: references from the order; tolerance, storage location and stock checks.
+    c.manageGoodsReceipt.addDerivation((const ref Principal a, const ref GoodsReceipt b, ref GoodsReceipt x) @safe =>
+        o.receiptDerivation(a, b, x));
+    c.manageGoodsReceipt.addRule((const ref Principal a, const ref GoodsReceipt b, const ref GoodsReceipt x) @safe =>
+        o.uniqueRule!(GoodsReceipt, "documentNumber")(a, b, x));
+    c.manageGoodsReceipt.addRule((const ref Principal a, const ref GoodsReceipt b, const ref GoodsReceipt x) @safe =>
+        o.receiptRule(a, b, x));
+
+    // Stock: plant and unit from location and material, last movement of adjustments.
+    c.manageStockItem.addDerivation((const ref Principal a, const ref StockItem b, ref StockItem x) @safe =>
+        o.stockDerivation(a, b, x));
+
+    c.overview = new OverviewUseCase(kpis, src, c.procurement, c.clock);
 
     wireIntegrations(c);
     return c;
 }
 
-/// Production events with follow-up postings and the ERP integration.
+/// Procurement events with follow-up postings and the ERP integration.
 private void wireIntegrations(Container c) {
     auto gateway = c.integration;
-    auto o = c.operations;
+    auto o = c.procurement;
 
-    // Release: default operation for orders without routing. Completion: output batch, order confirmation to S/4.
-    c.events.subscribe("production-orders.", (DomainEvent e) @safe {
-        if (e.topic == "production-orders.deleted")
-            return;
-        if (e.enteredStatus("released"))
-            o.createDefaultOperation(fromRecord!ProductionOrder(e.payload));
-        if (e.enteredStatus("completed")) {
-            o.createOutputBatch(fromRecord!ProductionOrder(e.payload));
-            gateway.trigger("s4-goods-receipt", e.tenantId, e.payload);
-        }
-    });
-
-    // Operation start moves the order to in process; completion, cancellation and deletion re-compute it.
-    c.events.subscribe("operations.", (DomainEvent e) @safe {
-        auto op = fromRecord!Operation(e.payload);
-        if (e.topic != "operations.deleted" && e.enteredStatus("active"))
-            o.operationStarted(op);
-        else
-            o.operationChanged(op);
-    });
-
-    // Confirmations roll up to operation and order and are reported to SAP S/4HANA (also reversals).
-    // Deleting a posted confirmation removes it from the roll-up like a reversal.
-    c.events.subscribe("production-confirmations.", (DomainEvent e) @safe {
-        auto conf = fromRecord!ProductionConfirmation(e.payload);
-        if (e.topic == "production-confirmations.deleted") {
-            conf.status = ConfirmationStatus.reversed;
-            o.postConfirmation(conf);
-        } else if (e.enteredStatus("posted") || e.enteredStatus("reversed")) {
-            o.postConfirmation(conf);
-            gateway.trigger("s4-production-confirmation", e.tenantId, e.payload);
-        }
-    });
-
-    // Consumptions reduce the batch (goods issue to the order); reversals and deleted postings return it.
-    c.events.subscribe("material-consumptions.", (DomainEvent e) @safe {
-        auto k = fromRecord!MaterialConsumption(e.payload);
-        if (e.topic == "material-consumptions.deleted") {
-            if (k.status == ConsumptionStatus.posted) o.postConsumption(k, true);
-        } else if (e.enteredStatus("posted")) {
-            o.postConsumption(k, false);
-            gateway.trigger("s4-goods-issue", e.tenantId, e.payload);
+    // Goods receipts book stock and roll up to the purchase order (also reversals and deleted postings) and are
+    // reported to the ERP (material documents).
+    c.events.subscribe("goods-receipts.", (DomainEvent e) @safe {
+        auto r = fromRecord!GoodsReceipt(e.payload);
+        if (e.topic == "goods-receipts.deleted") {
+            if (r.status == GoodsReceiptStatus.posted) o.postReceipt(r, true);
+        } else if (e.topic == "goods-receipts.created" && r.status == GoodsReceiptStatus.posted) {
+            o.postReceipt(r, false);
+            gateway.trigger("erp-material-document", e.tenantId, e.payload);
         } else if (e.enteredStatus("reversed")) {
-            o.postConsumption(k, true);
-            gateway.trigger("s4-goods-issue", e.tenantId, e.payload);
+            o.postReceipt(r, true);
+            gateway.trigger("erp-material-document-reversal", e.tenantId, e.payload);
         }
     });
 
-    // Rejected inspection: blocked batch, major nonconformance, quality notification to SAP S/4HANA.
-    c.events.subscribe("quality-inspections.", (DomainEvent e) @safe {
-        if (e.topic == "quality-inspections.deleted" || !e.enteredStatus("rejected"))
+    // Purchase orders: release is transmitted to the vendor (EDI / e-mail); cancelled and deleted orders release
+    // their requisition again; closing closes the requisition.
+    c.events.subscribe("purchase-orders.", (DomainEvent e) @safe {
+        auto order = fromRecord!PurchaseOrder(e.payload);
+        if (e.topic == "purchase-orders.deleted" || e.enteredStatus("cancelled")) {
+            o.orderWithdrawn(order);
             return;
-        o.postRejection(fromRecord!QualityInspection(e.payload));
-        gateway.trigger("s4-quality-notification", e.tenantId, e.payload);
+        }
+        if (e.enteredStatus("released"))
+            gateway.trigger("vendor-order-transmission", e.tenantId, e.payload);
+        if (e.enteredStatus("closed"))
+            o.orderClosed(order);
     });
 }

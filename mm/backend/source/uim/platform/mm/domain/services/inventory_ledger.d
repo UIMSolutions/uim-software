@@ -28,14 +28,13 @@ struct InventoryLedger {
 
     /// Receipt status of an order after its received quantity changed. Orders that are not in a receiving
     /// state (created, closed, cancelled) keep their status.
-    static PurchaseOrderStatus receiptStatus(PurchaseOrderStatus current, double ordered, double received) pure {
-        with (PurchaseOrderStatus) {
-            if (current != released && current != partiallyReceived && current != received)
-                return current;
-            if (received <= epsilon)
-                return released;
-            return received + epsilon >= ordered ? PurchaseOrderStatus.received : partiallyReceived;
-        }
+    static PurchaseOrderStatus receiptStatus(PurchaseOrderStatus current, double ordered, double receivedQty) pure {
+        alias S = PurchaseOrderStatus;
+        if (current != S.released && current != S.partiallyReceived && current != S.received)
+            return current;
+        if (receivedQty <= epsilon)
+            return S.released;
+        return receivedQty + epsilon >= ordered ? S.received : S.partiallyReceived;
     }
 
     /// Stock change of a goods movement: receipts add, returns remove; a reversal does the opposite.

@@ -86,6 +86,11 @@ struct WebSessions {
             res.terminateSession();
     }
 
+    /// Replaces the token of the session (e.g. after a profile change, so that the new display name shows).
+    void renew(HTTPServerRequest req, string token) {
+        if (req.session) req.session.set("token", token);
+    }
+
     /// CSRF token of the current session ("" without a session).
     string csrf(HTTPServerRequest req) {
         return req.session ? req.session.get!string("csrf", "") : "";
