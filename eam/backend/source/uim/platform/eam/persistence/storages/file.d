@@ -1,0 +1,112 @@
+/****************************************************************************************************************
+* Copyright: (c) 2018-2026 Ozan Nurettin Suel (aka UI-Manufaktur UG *R.I.P*)
+* License: Subject to the terms of the Apache 2.0 license, as written in the included LICENSE.txt file.
+* Authors: Ozan Nurettin Suel (aka UI-Manufaktur UG *R.I.P*)
+*****************************************************************************************************************/
+module uim.platform.eam.persistence.storages.file;
+
+import std.file : exists, mkdirRecurse, readText, rename, write;
+import std.path : buildPath;
+import vibe.data.json : Json, parseJsonString;
+import uim.platform.eam.domain.exceptions : StorageUnavailableException;
+import uim.platform.eam.persistence.storages.memory : MemoryDocumentStore;
+import uim.platform.eam.ports.storages;
+
+@safe:
+
+/// Durable single-node store: one pretty-printed JSON file per collection (<dir>/<collection>.json).
+/// Collections are loaded lazily and rewritten atomically (temp file + rename) after every change.
+class FileDocumentStore : IDocumentStore {
+    private string directory;
+    private MemoryDocumentStore cache;
+    private bool[string] loaded;
+
+    this(string directory) {
+        this.directory = directory;
+        this.cache = new MemoryDocumentStore;
+        () @trusted { if (!exists(directory)) mkdirRecurse(directory); }();
+    }
+
+    string kind() const { return "file"; }
+
+    Json[] list(string collection, string tenantId = null) {
+        load(collection);
+        return cache.list(collection, tenantId);
+    }
+
+    Json find(string collection, string id) {
+        load(collection);
+        return cache.find(collection, id);
+    }
+
+    void upsert(string collection, string id, Json document) {
+        load(collection);
+        cache.upsert(collection, id, document);
+        flush(collection);
+    }
+
+    bool remove(string collection, string id) {
+        load(collection);
+        auto removed = cache.remove(collection, id);
+        if (removed) flush(collection);
+        return removed;
+    }
+
+    size_t count(string collection) {
+        load(collection);
+        return cache.count(collection);
+    }
+
+    bool healthy() {
+        return (() @trusted => exists(directory))();
+    }
+
+    private string fileOf(string collection) const {
+        return buildPath(directory, collection ~ ".json");
+    }
+
+    private void load(string collection) {
+        if (collection in loaded) return;
+        loaded[collection] = true;
+        auto path = fileOf(collection);
+        if (!(() @trusted => exists(path))()) return;
+        try {
+            auto docs = parseJsonString((() @trusted => readText(path))());
+            foreach (doc; docs.byValue)
+                if (auto id = "id" in doc)
+                    cache.upsert(collection, id.get!string, doc);
+        } catch (Exception e) {
+            throw new StorageUnavailableException("cannot read " ~ path ~ ": " ~ e.msg);
+        }
+    }
+
+    private void flush(string collection) {
+        auto arr = Json.emptyArray;
+        foreach (doc; cache.list(collection)) arr ~= doc;
+        auto path = fileOf(collection);
+        auto tmp = path ~ ".tmp";
+        try {
+            () @trusted {
+                write(tmp, arr.toPrettyString());
+                rename(tmp, path);
+            }();
+        } catch (Exception e) {
+            throw new StorageUnavailableException("cannot write " ~ path ~ ": " ~ e.msg);
+        }
+    }
+}
+
+unittest {
+    import std.file : tempDir, rmdirRecurse;
+    import std.conv : to;
+    import std.datetime.systime : Clock;
+
+    auto dir = buildPath(tempDir, "eam-file-store-" ~ Clock.currStdTime.to!string);
+    scope (exit) () @trusted { rmdirRecurse(dir); }();
+    auto store = new FileDocumentStore(dir);
+    store.upsert("c", "1", Json(["id": Json("1"), "tenantId": Json("t")]));
+    auto reopened = new FileDocumentStore(dir);
+    assert(reopened.find("c", "1")["tenantId"].get!string == "t");
+    assert(reopened.remove("c", "1"));
+    assert(new FileDocumentStore(dir).count("c") == 0);
+}
