@@ -177,7 +177,10 @@ class ManageRolesUseCase {
         return false;
     }
 
+    /// Custom roles only: built-in roles are part of the authorization model and read only.
     private RoleDefinition load(const ref Principal actor, RoleId id) {
+        if (isBuiltInRole(id))
+            throw new ConflictException("error.roleBuiltIn", [id]);
         RoleDefinition role;
         if (!roles.tryFind(actor.tenantId, id, role))
             throw new NotFoundException("roles", id);

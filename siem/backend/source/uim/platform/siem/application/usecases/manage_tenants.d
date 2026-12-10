@@ -224,7 +224,7 @@ class ManageTenantsUseCase {
         return j;
     }
 
-    private Json withStatistics(const ref Tenant t) {
+    private Json withStatistics(const Tenant t) {
         auto j = view(t);
         j["provider"] = directory.isProvider(t.id);
         j["userCount"] = cast(long) users.findAll(t.id).length;

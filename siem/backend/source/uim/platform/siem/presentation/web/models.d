@@ -71,7 +71,7 @@ struct WebPage {
         return tr !is null ? tr(key, fallback, null) : fallback;
     }
 
-    /// Label of a field ("receivedQuantity" → "Received Quantity" / "Gelieferte Menge").
+    /// Label of a field ("riskScore" → "Risk Score" / "Risikowert").
     string field(string name) {
         return label("field." ~ name, humanize(name));
     }
@@ -81,12 +81,12 @@ struct WebPage {
         return v.length ? label("value." ~ v, humanize(v)) : v;
     }
 
-    /// Label of an entity set ("purchase-orders" → "Purchase Orders" / "Bestellungen").
+    /// Label of an entity set ("security-events" → "Security Events" / "Sicherheitsereignisse").
     string entity(string entitySet) {
         return label("entity." ~ entitySet, humanize(entitySet));
     }
 
-    /// Singular label of an entity set ("purchase-orders" → "Purchase Order").
+    /// Singular label of an entity set ("security-events" → "Security Event").
     string entityOne(string entitySet) {
         return label("entity." ~ entitySet ~ ".one", singularOf(humanize(entitySet)));
     }
@@ -211,44 +211,46 @@ struct AlertView {
     string href;
 }
 
-/// Purchase order due for delivery.
-struct DeliveryView {
+/// Open alert with the highest risk.
+struct TopAlertView {
     string href;
     string number;
-    string vendor;
-    string material;
-    string date;
-    string status;
-    string statusColor;
-    string quantity;          /// "received / ordered unit"
-    long receivedPercent;
-    bool overdue;
+    string title;
+    string severity;
+    string severityColor;
+    long riskScore;
+    string assignedTo;
+    string lastSeenAt;
 }
 
-/// Material below its reorder point.
-struct ReorderView {
+/// Count of a dimension (severity, source IP, tactic) with its share of the maximum.
+struct CountView {
+    string label;
     string href;
-    string number;
-    string name;
-    string stock;             /// "unrestricted unit"
-    string reorderPoint;
-    string openOrders;
+    long count;
+    long percent;
+    string color;
 }
 
-/// Overview page.
+/// Overview page of the security operations center.
 struct DashboardView {
     TileView[] tiles;
     AlertView[] alerts;
-    DeliveryView[] deliveries;
-    ReorderView[] reorder;
-    long openOrders;
-    string openOrderValue;    /// "12,345.00 EUR · 900.00 USD"
-    string stockValue;
-    long receiptsToday;
-    long returnsToday;
-    long onTimeDelivery;
-    long requisitionsOpen;
-    long stockItems;
+    TopAlertView[] topAlerts;
+    CountView[] severity;
+    CountView[] sources;
+    CountView[] tactics;
+    long openAlerts;
+    long alertsLast24h;
+    long eventsLast24h;
+    long activeIncidents;
+    long slaCompliance;
+    long mttaMinutes;
+    string mttrHours;
+    long falsePositiveRate;
+    long rulesEnabled;
+    long indicatorsActive;
+    long assetsMonitored;
     string generatedAt;
 }
 
@@ -318,15 +320,12 @@ immutable string[][string] contextHelp;
 shared static this() {
     contextHelp = [
         "": ["gettingStarted", "notifications"],
-        "plants": ["masterData"],
-        "storage-locations": ["masterData", "inventory"],
-        "materials": ["masterData", "inventory"],
-        "vendors": ["masterData", "purchaseOrders"],
-        "purchasing-info-records": ["masterData", "purchaseOrders"],
-        "purchase-requisitions": ["requisitions", "approvals"],
-        "purchase-orders": ["purchaseOrders", "approvals"],
-        "goods-receipts": ["goodsReceipts", "inventory"],
-        "stock-items": ["inventory"],
+        "security-events": ["events"],
+        "alerts": ["alerts", "incidents"],
+        "incidents": ["incidents", "roles"],
+        "correlation-rules": ["rules"],
+        "threat-indicators": ["rules"],
+        "assets": ["alerts"],
         "search": ["notifications"],
         "notifications": ["notifications"],
         "profile": ["roles"],
@@ -336,9 +335,8 @@ shared static this() {
 
 /// All help topics: id and tabler icon, in the order of the help page.
 static immutable string[2][] helpTopicIndex = [
-    ["gettingStarted", "rocket"], ["roles", "shield-lock"], ["masterData", "building-warehouse"],
-    ["requisitions", "file-text"], ["purchaseOrders", "shopping-cart"], ["approvals", "checklist"],
-    ["goodsReceipts", "truck"], ["inventory", "packages"], ["notifications", "bell"], ["api", "api"],
+    ["gettingStarted", "rocket"], ["roles", "shield-lock"], ["events", "activity"], ["alerts", "alert-triangle"],
+    ["incidents", "shield"], ["rules", "link"], ["notifications", "bell"], ["api", "api"],
 ];
 
 /// Builds a localized help topic (paragraphs help.<id>.p1, p2, … until the first missing one).
@@ -357,7 +355,7 @@ HelpTopic helpTopic(ref WebPage page, string id) {
     return h;
 }
 
-/// First path segment below /ui ("/ui/purchase-orders/PO1" → "purchase-orders", "/ui/" → "").
+/// First path segment below /ui ("/ui/incidents/INC1" → "incidents", "/ui/" → "").
 string pageKey(string path) pure {
     enum prefix = "/ui/";
     if (path.length <= prefix.length || path[0 .. prefix.length] != prefix)
@@ -404,7 +402,7 @@ string humanize(string name) pure {
         upperNext = false;
     }
     auto s = r.data;
-    // "Id" suffix of reference fields reads better without it: "Vendor Id" → "Vendor".
+    // "Id" suffix of reference fields reads better without it: "Asset Id" → "Asset".
     if (s.length > 3 && s[$ - 3 .. $] == " Id")
         s = s[0 .. $ - 3];
     return s;
@@ -413,21 +411,18 @@ string humanize(string name) pure {
 /// Tabler icon for an entity (the domain declares SAP icons for the Fiori frontend).
 string tablerIcon(string sapIcon) pure {
     switch (sapIcon) {
-    case "sap-icon://factory": return "building-factory-2";
-    case "sap-icon://building": return "building-warehouse";
-    case "sap-icon://product": return "package";
-    case "sap-icon://supplier": return "truck-delivery";
-    case "sap-icon://sales-quote": return "file-dollar";
-    case "sap-icon://request": return "file-text";
-    case "sap-icon://sales-order": return "shopping-cart";
-    case "sap-icon://shipping-status": return "truck";
-    case "sap-icon://inventory": return "packages";
-    case "sap-icon://lateness": return "calendar-due";
+    case "sap-icon://shield": return "shield";
     case "sap-icon://alert": return "alert-triangle";
-    case "sap-icon://approvals": return "checklist";
-    case "sap-icon://inspection": return "microscope";
-    case "sap-icon://locked": return "lock";
+    case "sap-icon://activity-items": return "activity";
+    case "sap-icon://chain-link": return "link";
+    case "sap-icon://target-group": return "target";
+    case "sap-icon://it-host": return "server";
+    case "sap-icon://lateness": return "calendar-due";
+    case "sap-icon://employee-rejections": return "user-question";
+    case "sap-icon://warning": return "alert-circle";
+    case "sap-icon://lab": return "flask";
     case "sap-icon://past": return "history";
+    case "sap-icon://locked": return "lock";
     default: return "file";
     }
 }
@@ -435,31 +430,33 @@ string tablerIcon(string sapIcon) pure {
 /// Navigation group (i18n key suffix "group.<key>") of an entity set.
 string navGroup(string entitySet) pure {
     switch (entitySet) {
-    case "purchase-requisitions", "purchase-orders": return "procurement";
-    case "goods-receipts", "stock-items": return "inventory";
-    default: return "masterData";
+    case "incidents", "alerts", "security-events": return "response";
+    case "correlation-rules", "threat-indicators": return "detection";
+    default: return "inventory";
     }
 }
 
 /// Tabler color of a status value.
 string statusColor(string status) pure {
     switch (status) {
-    case "active", "released", "received", "posted", "closed":
+    case "active", "enabled", "resolved", "recovered", "closed", "success":
         return "green";
-    case "blocked", "cancelled", "discontinued", "reversed":
+    case "critical", "failure", "red":
         return "red";
-    case "open", "expired", "urgent", "qualityInspection":
+    case "open", "high", "amber", "testing", "maintenance":
         return "orange";
-    case "created", "high", "returnToVendor":
+    case "acknowledged", "investigating", "medium", "correlated":
+        return "yellow";
+    case "escalated", "contained", "eradicated", "low", "processed":
         return "blue";
-    case "partiallyReceived", "converted":
-        return "cyan";
+    case "green":
+        return "green";
     default:
         return "secondary";
     }
 }
 
-/// "Purchase Orders" → "Purchase Order", "Batches" → "Batch", "Storage Locations" → "Storage Location".
+/// "Security Events" → "Security Event", "Batches" → "Batch", "Threat Indicators" → "Threat Indicator".
 string singularOf(string label) pure {
     if (label.length > 3 && label[$ - 3 .. $] == "ies") return label[0 .. $ - 3] ~ "y";
     if (label.length > 4 && label[$ - 4 .. $] == "ches") return label[0 .. $ - 2];
@@ -516,21 +513,22 @@ string formatNumber(double d) pure {
 }
 
 unittest {
-    assert(humanize("receivedQuantity") == "Received Quantity");
-    assert(humanize("storage-locations") == "Storage Locations");
-    assert(humanize("vendorId") == "Vendor");
-    assert(statusColor("released") == "green");
-    assert(initialsOf("Purchasing Manager") == "PM");
-    assert(singularOf("Purchase Orders") == "Purchase Order" && singularOf("Purchase Requisitions") == "Purchase Requisition");
+    assert(humanize("riskScore") == "Risk Score");
+    assert(humanize("threat-indicators") == "Threat Indicators");
+    assert(humanize("assetId") == "Asset");
+    assert(statusColor("enabled") == "green");
+    assert(initialsOf("Security Analyst") == "SA");
+    assert(singularOf("Security Events") == "Security Event" && singularOf("Correlation Rules") == "Correlation Rule");
     assert(singularOf("Purchasing Info Records") == "Purchasing Info Record");
     WebPage page;
-    assert(page.field("netPrice") == "Net Price" && page.t("ui.save") == "ui.save");
+    assert(page.field("riskScore") == "Risk Score" && page.t("ui.save") == "ui.save");
     assert(formatNumber(12) == "12" && formatNumber(12.5) == "12.5");
     assert(formatAmount(12345.5) == "12,345.50" && formatAmount(999) == "999.00" && formatAmount(-1000) == "-1,000.00");
-    assert(tablerIcon("sap-icon://factory") == "building-factory-2" && tablerIcon("sap-icon://inventory") == "packages");
-    assert(navGroup("goods-receipts") == "inventory" && navGroup("vendors") == "masterData");
-    assert(pageKey("/ui/purchase-orders/PO1") == "purchase-orders" && pageKey("/ui/") == "" && pageKey("/ui/help") == "help");
-    assert(withQueryParam("/ui/vendors?search=x&lang=en", "lang", "de") == "/ui/vendors?search=x&lang=de");
-    assert(withQueryParam("/ui/vendors?lang=en", "lang", "") == "/ui/vendors");
-    assert(contextHelp["purchase-orders"][0] == "purchaseOrders");
+    assert(tablerIcon("sap-icon://shield") == "shield" && tablerIcon("sap-icon://it-host") == "server");
+    assert(navGroup("alerts") == "response" && navGroup("correlation-rules") == "detection" && navGroup("assets") == "inventory");
+    assert(pageKey("/ui/incidents/INC1") == "incidents" && pageKey("/ui/") == "" && pageKey("/ui/help") == "help");
+    assert(withQueryParam("/ui/alerts?search=x&lang=en", "lang", "de") == "/ui/alerts?search=x&lang=de");
+    assert(withQueryParam("/ui/alerts?lang=en", "lang", "") == "/ui/alerts");
+    assert(contextHelp["incidents"][0] == "incidents");
+    assert(statusColor("critical") == "red" && statusColor("enabled") == "green");
 }

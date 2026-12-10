@@ -8,7 +8,8 @@ module uim.platform.siem.presentation.web.controller;
 import std.algorithm : map, max, min, sort;
 import std.array : array, join;
 import std.conv : ConvException, to;
-import std.string : strip;
+import std.string : strip, toLower;
+import std.traits : FieldNameTuple;
 import vibe.core.log : logError;
 import vibe.data.json : Json;
 import vibe.http.router : URLRouter;
@@ -29,7 +30,7 @@ import uim.platform.siem.presentation.web.session;
 /// A driving adapter like the REST API: it calls the same use cases with the principal of the
 /// signed-in user, whose JWT is kept in the server-side session.
 ///
-///   GET  /ui/                     overview (KPIs, alerts, procurement figures, deliveries due, reorder list)
+///   GET  /ui/                     overview (needs attention, SOC key figures, top alerts, severity, sources, tactics)
 ///   GET  /ui/help                 help topics
 ///   GET  /ui/search?q=            global search over all entity sets
 ///   GET  /ui/notifications        notifications of the top bar (htmx fragment)
@@ -58,7 +59,7 @@ class WebController {
         // Group the sidebar (stable: keeps the domain's order within a group).
         import std.algorithm.mutation : SwapStrategy;
         import std.algorithm.searching : countUntil;
-        static immutable groupOrder = ["masterData", "procurement", "inventory"];
+        static immutable groupOrder = ["response", "detection", "inventory"];
         navItems.sort!((a, b) => groupOrder.countUntil(a.group) < groupOrder.countUntil(b.group), SwapStrategy.stable);
     }
 
@@ -238,13 +239,14 @@ class WebController {
     private void loginSubmit(HTTPServerRequest req, HTTPServerResponse res) {
         applyHeaders(res);
         auto username = req.form.get("username", "").strip;
+        auto tenant = req.form.get("tenant", "").strip.toLower;
         auto next = req.form.get("next", "");
         if (!sessions.checkCsrf(req)) {
             renderLogin(req, res, username, next, c.messages.text(sessions.language(req), "ui.formExpired"));
             return;
         }
         try {
-            auto result = c.authentication.login(username, req.form.get("password", ""));
+            auto result = c.authentication.login(tenant, username, req.form.get("password", ""));
             // The user's stored preference wins; otherwise keep a language picked on the sign-in page.
             auto picked = req.session ? req.session.get!string("lang", "") : "";
             sessions.begin(req, res, result.token.token, result.user.language.length ? result.user.language : picked);
@@ -303,47 +305,47 @@ class WebController {
 
         v.alerts = alertsOf(page, o["alerts"]);
 
-        auto p = o["performance"];
-        v.openOrders = p["openOrders"].get!long;
-        v.openOrderValue = amountsText(p["openOrderValue"]);
-        v.stockValue = amountsText(p["stockValue"]);
-        v.receiptsToday = p["receiptsToday"].get!long;
-        v.returnsToday = p["returnsToday"].get!long;
-        v.onTimeDelivery = cast(long) (p["onTimeDelivery"].to!double + 0.5);
-        v.requisitionsOpen = p["requisitionsOpen"].get!long;
-        v.stockItems = p["stockItems"].get!long;
+        auto m = o["metrics"];
+        long metric(string key) { return key in m ? cast(long) (m[key].to!double + 0.5) : 0; }
+        v.openAlerts = metric("openAlerts");
+        v.alertsLast24h = metric("alertsLast24h");
+        v.eventsLast24h = metric("eventsLast24h");
+        v.activeIncidents = metric("activeIncidents");
+        v.slaCompliance = metric("slaCompliance");
+        v.mttaMinutes = metric("mttaMinutes");
+        v.mttrHours = "mttrHours" in m ? formatNumber(m["mttrHours"].to!double) : "0";
+        v.falsePositiveRate = metric("falsePositiveRate");
+        v.rulesEnabled = metric("rulesEnabled");
+        v.indicatorsActive = metric("indicatorsActive");
+        v.assetsMonitored = metric("assetsMonitored");
 
-        string[string] materials, vendors;
-        foreach (m; options(w.principal, "materials")) materials[m.value] = m.label;
-        foreach (x; options(w.principal, "vendors")) vendors[x.value] = x.label;
-        foreach (d; o["deliveries"].byValue) {
-            DeliveryView dv;
-            dv.href = basePath ~ "/purchase-orders/" ~ urlEncode(d["id"].get!string);
-            dv.number = d["orderNumber"].get!string;
-            auto mat = d["materialId"].get!string;
-            dv.material = materials.get(mat, mat);
-            auto ven = d["vendorId"].get!string;
-            dv.vendor = vendors.get(ven, ven);
-            dv.date = d["deliveryDate"].get!string;
-            dv.status = page.value(d["status"].get!string);
-            dv.statusColor = statusColor(d["status"].get!string);
-            dv.quantity = formatNumber(d["receivedQuantity"].to!double) ~ " / "
-                ~ formatNumber(d["quantity"].to!double) ~ " " ~ d["unit"].get!string;
-            dv.receivedPercent = cast(long) d["receivedPercent"].to!double;
-            dv.overdue = d["overdue"].get!bool;
-            v.deliveries ~= dv;
+        foreach (a; o["topAlerts"].byValue) {
+            TopAlertView t;
+            t.href = basePath ~ "/alerts/" ~ urlEncode(a["id"].get!string);
+            t.number = a["alertNumber"].get!string;
+            t.title = a["title"].get!string;
+            auto sev = a["severity"].get!string;
+            t.severity = page.value(sev);
+            t.severityColor = statusColor(sev);
+            t.riskScore = a["riskScore"].get!long;
+            t.assignedTo = a["assignedTo"].get!string;
+            t.lastSeenAt = a["lastSeenAt"].get!string;
+            v.topAlerts ~= t;
         }
-        foreach (m; o["reorder"].byValue) {
-            ReorderView rv;
-            rv.href = basePath ~ "/materials/" ~ urlEncode(m["id"].get!string);
-            rv.number = m["materialNumber"].get!string;
-            rv.name = m["name"].get!string;
-            auto unit = " " ~ m["unit"].get!string;
-            rv.stock = formatNumber(m["unrestrictedQuantity"].to!double) ~ unit;
-            rv.reorderPoint = formatNumber(m["reorderPoint"].to!double) ~ unit;
-            rv.openOrders = formatNumber(m["openOrderQuantity"].to!double) ~ unit;
-            v.reorder ~= rv;
+        CountView[] counts(Json list, string labelKey, string delegate(string) @safe href, bool translate) {
+            CountView[] result;
+            long top = 1;
+            foreach (x; list.byValue) top = max(top, x["count"].get!long);
+            foreach (x; list.byValue) {
+                auto key = x[labelKey].get!string;
+                auto n = x["count"].get!long;
+                result ~= CountView(translate ? page.value(key) : key, href(key), n, n * 100 / top, statusColor(key));
+            }
+            return result;
         }
+        v.severity = counts(o["severity"], "severity", (k) => basePath ~ "/alerts?severity=" ~ urlEncode(k), true);
+        v.sources = counts(o["topSources"], "sourceIp", (k) => basePath ~ "/alerts?search=" ~ urlEncode(k), false);
+        v.tactics = counts(o["tactics"], "tactic", (k) => basePath ~ "/alerts?search=" ~ urlEncode(k), false);
         v.generatedAt = o["generatedAt"].get!string;
 
         page.title = page.t("ui.overview");
@@ -351,20 +353,15 @@ class WebController {
         w.res.render!("dashboard.dt", page, v);
     }
 
-    /// "12,345.00 EUR · 900.00 USD"; "0" without amounts.
-    private static string amountsText(Json amounts) @trusted {
-        string[] parts;
-        foreach (a; amounts.byValue)
-            parts ~= formatAmount(a["value"].to!double) ~ " " ~ a["currency"].get!string;
-        return parts.length ? parts.join(" · ") : "0";
-    }
-
     /// Alert counters of the overview (also the notifications of the top bar), from the attention catalog.
     private static AlertView[] alertsOf(ref WebPage page, Json a) @trusted {
         AlertView[] result;
         foreach (x; attentionCatalog) {
             auto n = x.key in a;
-            auto href = basePath ~ "/" ~ x.entitySet ~ (x.status.length ? "?status=" ~ x.status : "");
+            string[] query;
+            if (x.status.length) query ~= "status=" ~ x.status;
+            if (x.filter.length) query ~= x.filter;
+            auto href = basePath ~ "/" ~ x.entitySet ~ (query.length ? "?" ~ query.join("&") : "");
             immutable color = x.severity == "Error" ? "red" : (x.severity == "Warning" ? "orange" : "blue");
             result ~= AlertView(page.t("alert." ~ x.key), tablerIcon(x.icon), n ? n.get!long : 0, color, href);
         }
@@ -587,6 +584,13 @@ class WebController {
         q.orderBy = w.req.query.get("sort", "");
         q.descending = w.req.query.get("dir", "") == "desc";
         q.top = pageSize;
+        // Field filters of deep links (overview, notifications), e.g. /ui/alerts?severity=critical.
+        static foreach (name; FieldNameTuple!T) {{
+            static if (name != "status" && name != "tenantId") {
+                if (auto f = name in w.req.query)
+                    if ((*f).length) q.filters[name] = *f;
+            }
+        }}
         try q.skip = w.req.query.get("skip", "0").to!size_t;
         catch (ConvException) q.skip = 0;
 

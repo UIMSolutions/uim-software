@@ -144,7 +144,8 @@ class SystemController {
         string assignee;
         if (body_.type == Json.Type.object && "assignee" in body_ && body_["assignee"].type == Json.Type.string)
             assignee = body_["assignee"].get!string;
-        ctx.send(toJson(c.operations.assign(ctx.principal, ctx.param("id"), assignee)));
+        auto alert = c.operations.assign(ctx.principal, ctx.param("id"), assignee);
+        ctx.send(toJson(alert));
     }
 
     private void escalate(ref ApiContext ctx) {
