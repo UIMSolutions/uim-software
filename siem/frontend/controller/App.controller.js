@@ -2,15 +2,10 @@ sap.ui.define([
     "uim/siem/controller/BaseController",
     "sap/ui/model/json/JSONModel",
     "sap/ui/core/Fragment",
-    "sap/m/ResponsivePopover",
-    "sap/m/List",
-    "sap/m/StandardListItem",
     "sap/m/SuggestionItem",
-    "sap/m/Button",
     "sap/base/i18n/Localization",
     "sap/ui/core/Theming"
-], function (BaseController, JSONModel, Fragment, ResponsivePopover, List, StandardListItem, SuggestionItem, Button,
-    Localization, Theming) {
+], function (BaseController, JSONModel, Fragment, SuggestionItem, Localization, Theming) {
     "use strict";
 
     // Notifications are refreshed in the background while signed in.
@@ -48,7 +43,7 @@ sap.ui.define([
             if (this.session.isAuthenticated()) {
                 this._poll = setInterval(() => this._loadNotifications(), NOTIFICATION_POLL_MS);
             } else {
-                this.getModel("notifications").setData({ total: 0, items: [] });
+                this.getModel("notifications").setData({ unread: 0, total: 0, items: [], attention: [], attentionTotal: 0 });
             }
         },
 
@@ -57,7 +52,11 @@ sap.ui.define([
                 return;
             }
             try {
-                this.getModel("notifications").setData(await this.api.get("siem/notifications"));
+                const data = await this.api.get("siem/notifications");
+                (data.items || []).forEach((n) => {
+                    n.actorText = n.actor && n.actor !== "system" ? this.text("notifications.by", [n.actor]) : this.text("notifications.system");
+                });
+                this.getModel("notifications").setData(data);
             } catch (e) {
                 // keep the last state; 401 is handled centrally
             }
@@ -65,34 +64,66 @@ sap.ui.define([
 
         onNotifications: async function (event) {
             const source = event.getParameter("button");
-            await this._loadNotifications();
-            const data = this.getModel("notifications").getData();
-            const list = new List({ noDataText: this.text("alerts.none") });
-            (data.items || []).forEach((n) => list.addItem(new StandardListItem({
-                title: this.text("alerts." + n.key, [n.count]),
-                icon: n.icon,
-                type: "Navigation",
-                highlight: n.severity,
-                wrapping: true,
-                press: () => {
-                    popover.close();
-                    this.getRouter().navTo("list", n.status ? { set: n.entitySet, "?query": { status: n.status } } : { set: n.entitySet });
-                }
-            })));
-            const popover = new ResponsivePopover({
-                title: this.text("alerts.title"),
-                placement: "Bottom",
-                contentWidth: "24rem",
-                content: [list],
-                endButton: new Button({ icon: "sap-icon://refresh", tooltip: this.text("common.refresh"), press: async () => {
-                    popover.close();
-                    await this._loadNotifications();
-                    this.onNotifications(event);
-                } }),
-                afterClose: () => popover.destroy()
-            });
-            this.getView().addDependent(popover);
-            popover.openBy(source);
+            if (!this._notifications) {
+                this._notifications = await Fragment.load({ id: this.getView().getId(), name: "uim.siem.view.fragments.Notifications", controller: this });
+                this.getView().addDependent(this._notifications);
+            }
+            this._loadNotifications();
+            this._notifications.openBy(source);
+        },
+
+        formatAttention: function (key, count) {
+            return key ? this.text("alerts." + key, [count]) : "";
+        },
+
+        onRefreshNotifications: function () {
+            this._loadNotifications();
+        },
+
+        /** Opens the object of a notification and marks it as read. */
+        onNotificationPress: async function (event) {
+            const n = event.getSource().getBindingContext("notifications").getObject();
+            if (!n.read) {
+                await this.api.post("siem/notifications/" + encodeURIComponent(n.id) + "/read").catch(() => null);
+            }
+            this._loadNotifications();
+            if (n.entitySet && n.entityId && this.meta(n.entitySet)) {
+                this._notifications.close();
+                this.getRouter().navTo("detail", { set: n.entitySet, id: encodeURIComponent(n.entityId) });
+            } else if (n.entitySet === "users" && this.session.can("admin")) {
+                this._notifications.close();
+                this.getRouter().navTo("users");
+            }
+        },
+
+        onNotificationClose: async function (event) {
+            const n = event.getSource().getBindingContext("notifications").getObject();
+            try {
+                await this.api.del("siem/notifications/" + encodeURIComponent(n.id));
+            } catch (e) {
+                this.showError(e);
+            }
+            this._loadNotifications();
+        },
+
+        onReadAllNotifications: async function () {
+            await this.api.post("siem/notifications/read-all").catch((e) => this.showError(e));
+            this._loadNotifications();
+        },
+
+        onDismissAllNotifications: async function () {
+            if (!(await this.confirm("notifications.confirmDismissAll"))) {
+                return;
+            }
+            await this.api.del("siem/notifications").catch((e) => this.showError(e));
+            this._loadNotifications();
+        },
+
+        /** "Needs attention" entry → filtered list report (status and field filter of the backend catalog). */
+        onAttentionPress: function (event) {
+            const a = event.getSource().getBindingContext("notifications").getObject();
+            this._notifications.close();
+            this.openFilteredList(a.entitySet, a.status, a.filter);
         },
 
         // --- Central search (GET /api/v1/siem/search) ----------------------------------------------
@@ -146,10 +177,15 @@ sap.ui.define([
             this._userMenu.openBy(avatar);
         },
 
-        /** "Buyer, Purchasing Manager" from role ids. */
+        /** "Security Analyst, SOC Manager" from role ids. */
         formatRoleNames: function (roles) {
             const bundle = this.getBundle();
             return (roles || []).map((r) => bundle.hasText("roleName." + r) ? bundle.getText("roleName." + r) : r).join(", ");
+        },
+
+        /** "Tenant: ACME Corp SOC (acme)". */
+        formatTenant: function (label, name, id) {
+            return (label || "") + ": " + (name && name !== id ? name + " (" + id + ")" : (id || ""));
         },
 
         _closeUserMenu: function () {
@@ -161,6 +197,16 @@ sap.ui.define([
         onOpenUsers: function () {
             this._closeUserMenu();
             this.getRouter().navTo("users");
+        },
+
+        onOpenRoles: function () {
+            this._closeUserMenu();
+            this.getRouter().navTo("users", { tab: "roles" });
+        },
+
+        onOpenTenants: function () {
+            this._closeUserMenu();
+            this.getRouter().navTo("tenants");
         },
 
         onHelpFromMenu: function () {

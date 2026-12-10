@@ -1,29 +1,153 @@
 {
   "xsappname": "siem",
   "tenant-mode": "dedicated",
-  "description": "Materials Management - authorization model",
+  "description": "Security Information and Event Management - authorization model",
   "scopes": [
-    { "name": "$XSAPPNAME.Display", "description": "Read materials management data" },
-    { "name": "$XSAPPNAME.Edit", "description": "Maintain master data, requisitions and purchase orders; post goods receipts and returns; maintain stock" },
-    { "name": "$XSAPPNAME.Approve", "description": "Purchasing decisions: release requisitions and purchase orders, close orders, reverse goods receipts" },
-    { "name": "$XSAPPNAME.Admin", "description": "Identity and access management, metrics" }
+    {
+      "name": "$XSAPPNAME.Display",
+      "description": "Read security events, alerts, incidents, rules, indicators and assets"
+    },
+    {
+      "name": "$XSAPPNAME.Edit",
+      "description": "Ingest events, triage alerts, maintain assets and threat indicators"
+    },
+    {
+      "name": "$XSAPPNAME.Respond",
+      "description": "Incident response: escalate alerts, work on incidents"
+    },
+    {
+      "name": "$XSAPPNAME.Engineer",
+      "description": "Detection engineering: maintain and test correlation rules"
+    },
+    {
+      "name": "$XSAPPNAME.Approve",
+      "description": "SOC decisions: enable rules, close incidents, suppress events"
+    },
+    {
+      "name": "$XSAPPNAME.Admin",
+      "description": "Tenant administration: users, roles, metrics"
+    },
+    {
+      "name": "$XSAPPNAME.TenantAdmin",
+      "description": "Platform operation: onboard, suspend and offboard tenants"
+    }
   ],
   "role-templates": [
-    { "name": "Viewer", "description": "Reads all materials management data", "scope-references": ["$XSAPPNAME.Display"] },
-    { "name": "WarehouseClerk", "description": "Goods receipts, returns to vendor, stock and storage locations", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit"] },
-    { "name": "Buyer", "description": "Master data, purchase requisitions, purchase orders and info records", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit"] },
-    { "name": "PurchasingManager", "description": "Buyer plus approvals: release of requisitions and orders, closing, reversals", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit", "$XSAPPNAME.Approve"] },
-    { "name": "Administrator", "description": "Full access", "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit", "$XSAPPNAME.Approve", "$XSAPPNAME.Admin"] }
+    {
+      "name": "Viewer",
+      "description": "Reads all SIEM data",
+      "scope-references": [
+        "$XSAPPNAME.Display"
+      ]
+    },
+    {
+      "name": "SecurityAnalyst",
+      "description": "Triage of alerts, assets and threat indicators",
+      "scope-references": [
+        "$XSAPPNAME.Display",
+        "$XSAPPNAME.Edit"
+      ]
+    },
+    {
+      "name": "IncidentResponder",
+      "description": "Analyst plus escalation and incident handling",
+      "scope-references": [
+        "$XSAPPNAME.Display",
+        "$XSAPPNAME.Edit",
+        "$XSAPPNAME.Respond"
+      ]
+    },
+    {
+      "name": "DetectionEngineer",
+      "description": "Analyst plus correlation rule engineering",
+      "scope-references": [
+        "$XSAPPNAME.Display",
+        "$XSAPPNAME.Edit",
+        "$XSAPPNAME.Engineer"
+      ]
+    },
+    {
+      "name": "SocManager",
+      "description": "All SOC work plus approvals",
+      "scope-references": [
+        "$XSAPPNAME.Display",
+        "$XSAPPNAME.Edit",
+        "$XSAPPNAME.Respond",
+        "$XSAPPNAME.Engineer",
+        "$XSAPPNAME.Approve"
+      ]
+    },
+    {
+      "name": "Administrator",
+      "description": "Full access within the tenant",
+      "scope-references": [
+        "$XSAPPNAME.Display",
+        "$XSAPPNAME.Edit",
+        "$XSAPPNAME.Respond",
+        "$XSAPPNAME.Engineer",
+        "$XSAPPNAME.Approve",
+        "$XSAPPNAME.Admin"
+      ]
+    },
+    {
+      "name": "PlatformOperator",
+      "description": "Tenant lifecycle of the provider",
+      "scope-references": [
+        "$XSAPPNAME.Display",
+        "$XSAPPNAME.TenantAdmin"
+      ]
+    }
   ],
   "role-collections": [
-    { "name": "SIEM_Viewer", "role-template-references": ["$XSAPPNAME.Viewer"] },
-    { "name": "SIEM_WarehouseClerk", "role-template-references": ["$XSAPPNAME.WarehouseClerk"] },
-    { "name": "SIEM_Buyer", "role-template-references": ["$XSAPPNAME.Buyer"] },
-    { "name": "SIEM_PurchasingManager", "role-template-references": ["$XSAPPNAME.PurchasingManager"] },
-    { "name": "SIEM_Administrator", "role-template-references": ["$XSAPPNAME.Administrator"] }
+    {
+      "name": "SIEM_Viewer",
+      "role-template-references": [
+        "$XSAPPNAME.Viewer"
+      ]
+    },
+    {
+      "name": "SIEM_SecurityAnalyst",
+      "role-template-references": [
+        "$XSAPPNAME.SecurityAnalyst"
+      ]
+    },
+    {
+      "name": "SIEM_IncidentResponder",
+      "role-template-references": [
+        "$XSAPPNAME.IncidentResponder"
+      ]
+    },
+    {
+      "name": "SIEM_DetectionEngineer",
+      "role-template-references": [
+        "$XSAPPNAME.DetectionEngineer"
+      ]
+    },
+    {
+      "name": "SIEM_SocManager",
+      "role-template-references": [
+        "$XSAPPNAME.SocManager"
+      ]
+    },
+    {
+      "name": "SIEM_Administrator",
+      "role-template-references": [
+        "$XSAPPNAME.Administrator"
+      ]
+    },
+    {
+      "name": "SIEM_PlatformOperator",
+      "role-template-references": [
+        "$XSAPPNAME.PlatformOperator"
+      ]
+    }
   ],
   "oauth2-configuration": {
     "token-validity": 3600,
-    "redirect-uris": ["https://*.hana.ondemand.com/**", "http://localhost:5000/**"]
+    "redirect-uris": [
+      "https://*.hana.ondemand.com/**",
+      "https://*.cfapps.*.hana.ondemand.com/**",
+      "http://localhost:5000/**"
+    ]
   }
 }

@@ -1,6 +1,6 @@
 // Metadata
 name "siem"
-description "Materials Management service (plants, storage locations, materials, vendors, info records, purchase requisitions, purchase orders, goods receipts, stock) with a Fiori 3 / OpenUI5 frontend"
+description "Security Information and Event Management (event ingestion, correlation rules, alerts, incidents, threat intelligence, assets) with multi-tenancy, IAM and notifications; Fiori 3 / OpenUI5 frontend"
 authors "Ozan Nurettin Süel"
 copyright "Copyright © 2018-2026, Ozan Nurettin Süel"
 license "Apache-2.0"

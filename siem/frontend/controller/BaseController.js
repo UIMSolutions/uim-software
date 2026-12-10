@@ -61,6 +61,11 @@ sap.ui.define([
             });
         },
 
+        /** One line of a backend error with its field messages (for message strips in dialogs). */
+        errorText: function (error) {
+            return [error.message].concat((error.details || []).map((d) => d.message)).filter(Boolean).join(" ");
+        },
+
         confirm: function (messageKey, args) {
             return new Promise((resolve) => {
                 MessageBox.confirm(this.text(messageKey, args), {
@@ -79,6 +84,24 @@ sap.ui.define([
 
         onNavBack: function () {
             this.navBack();
+        },
+
+        /**
+         * Opens a list report with an optional status and a field filter of the backend ("severity=critical",
+         * "slaBreached=true"), e.g. #/alerts?status=open&severity=critical.
+         */
+        openFilteredList: function (set, status, filter) {
+            const query = {};
+            if (status) {
+                query.status = status;
+            }
+            (filter || "").split("&").filter(Boolean).forEach((pair) => {
+                const [key, value] = pair.split("=");
+                if (key) {
+                    query[key] = value || "";
+                }
+            });
+            this.getRouter().navTo("list", Object.keys(query).length ? { set: set, "?query": query } : { set: set });
         },
 
         onNavHome: function () {

@@ -12,7 +12,7 @@
                     <Title text="{i18n>iam.title}"/>
                 </f:heading>
                 <f:expandedContent>
-                    <Text text="{i18n>iam.subtitle}"/>
+                    <Text text="{parts: ['i18n>iam.subtitle', 'session>/tenant/name'], formatter: '.formatSubtitle'}"/>
                 </f:expandedContent>
                 <f:actions>
                     <Button text="{i18n>iam.createUser}" icon="sap-icon://add-employee" type="Emphasized" press=".onCreate"
@@ -41,7 +41,7 @@
                                             <f:Avatar initials="{path: 'iam>displayName', formatter: '.formatter.initials'}" displaySize="XS" class="sapUiSmallMarginEnd"/>
                                             <ObjectIdentifier title="{iam>displayName}" text="{iam>username}"/>
                                         </HBox>
-                                        <Text text="{path: 'iam>roles', formatter: '.formatter.rolesText'}"/>
+                                        <Text text="{path: 'iam>roles', formatter: '.roleNames'}"/>
                                         <ObjectStatus
                                             text="{= ${iam>locked} ? ${i18n>iam.locked} : (${iam>active} ? ${i18n>iam.active} : ${i18n>iam.inactive}) }"
                                             state="{= ${iam>locked} ? 'Error' : (${iam>active} ? 'Success' : 'Warning') }"
@@ -56,16 +56,43 @@
                             </items>
                         </Table>
                     </IconTabFilter>
-                    <IconTabFilter key="roles" icon="sap-icon://role" text="{i18n>iam.tab.roles}">
-                        <List items="{iam>/roles}">
-                            <CustomListItem>
-                                <VBox class="sapUiSmallMargin">
-                                    <Title text="{iam>name}" level="H3" titleStyle="H6"/>
-                                    <Text text="{parts: ['iam>name'], formatter: '.roleDescription'}"/>
-                                    <Text text="{parts: ['iam>scopes'], formatter: '.scopesText'}" class="siemMuted sapUiTinyMarginTop"/>
-                                </VBox>
-                            </CustomListItem>
-                        </List>
+                    <IconTabFilter key="roles" icon="sap-icon://role" text="{i18n>iam.tab.roles}" count="{= ${iam>/roles}.length }">
+                        <!-- Role management: built-in templates (read only) and custom roles of the tenant -->
+                        <Table id="rolesTable" items="{iam>/roles}" growing="true" growingThreshold="50" sticky="ColumnHeaders" popinLayout="GridSmall">
+                            <headerToolbar>
+                                <OverflowToolbar>
+                                    <Title text="{i18n>iam.tab.roles}" level="H2"/>
+                                    <ToolbarSpacer/>
+                                    <Button text="{i18n>iam.createRole}" icon="sap-icon://add" press=".onCreateRole"/>
+                                </OverflowToolbar>
+                            </headerToolbar>
+                            <columns>
+                                <Column><Text text="{i18n>iam.role}"/></Column>
+                                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>iam.scopes}"/></Column>
+                                <Column minScreenWidth="Tablet" demandPopin="true" hAlign="End" width="7rem"><Text text="{i18n>iam.userCount}"/></Column>
+                                <Column hAlign="End" width="6rem"><Text text=""/></Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem type="{= ${iam>builtIn} ? 'Inactive' : 'Active' }" press=".onEditRole">
+                                    <cells>
+                                        <VBox>
+                                            <HBox alignItems="Center">
+                                                <Title text="{path: 'iam>name', formatter: '.roleTitle'}" level="H3" titleStyle="H6"/>
+                                                <ObjectStatus text="{i18n>iam.builtIn}" state="Information" visible="{iam>builtIn}" class="sapUiTinyMarginBegin"/>
+                                            </HBox>
+                                            <Text text="{parts: ['iam>name', 'iam>description'], formatter: '.roleDescription'}" class="siemMuted"/>
+                                        </VBox>
+                                        <Text text="{path: 'iam>scopes', formatter: '.scopeList'}"/>
+                                        <ObjectNumber number="{iam>userCount}"/>
+                                        <HBox justifyContent="End">
+                                            <Button icon="sap-icon://edit" tooltip="{i18n>common.edit}" type="Transparent" visible="{= !${iam>builtIn} }" press=".onEditRole"/>
+                                            <Button icon="sap-icon://delete" tooltip="{i18n>common.delete}" type="Transparent" visible="{= !${iam>builtIn} }"
+                                                enabled="{= !${iam>userCount} }" press=".onDeleteRole"/>
+                                        </HBox>
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
                     </IconTabFilter>
                     <IconTabFilter key="audit" icon="sap-icon://history" text="{i18n>iam.tab.audit}">
                         <Table items="{iam>/audit}" growing="true" growingThreshold="50" sticky="ColumnHeaders" popinLayout="GridSmall">

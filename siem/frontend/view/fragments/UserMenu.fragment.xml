@@ -1,17 +1,23 @@
 <core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
-    <!-- Fiori 3 user menu: identity, language switch (EN / DE), profile, settings, password, users, help, sign out -->
+    <!-- Fiori 3 user menu: identity and tenant, language switch (EN / DE), profile, settings, password,
+         user / role / tenant administration, help, sign out -->
     <ResponsivePopover showHeader="false" placement="Bottom" contentWidth="20rem" class="siemUserMenu">
         <VBox class="sapUiSmallMargin" alignItems="Center">
             <Avatar initials="{session>/user/initials}" displaySize="M" class="sapUiTinyMarginBottom"/>
             <Title text="{session>/user/displayName}" level="H3" titleStyle="H5" wrapping="true" textAlign="Center"/>
-            <Text text="{path: 'session>/user/roles', formatter: '.formatRoleNames'}" textAlign="Center"/>
+            <Text text="{session>/user/username}" textAlign="Center" class="siemMuted"/>
+            <Text text="{path: 'session>/user/roles', formatter: '.formatRoleNames'}" textAlign="Center" class="sapUiTinyMarginTop"/>
+            <ObjectStatus visible="{session>/multiTenant}" class="sapUiTinyMarginTop"
+                icon="{= ${session>/tenant/provider} ? 'sap-icon://building' : 'sap-icon://company-view' }"
+                text="{parts: ['i18n>shell.tenant', 'session>/tenant/name', 'session>/tenant/id'], formatter: '.formatTenant'}"
+                state="{= ${session>/tenant/provider} ? 'Information' : 'None' }"/>
         </VBox>
         <HBox alignItems="Center" justifyContent="SpaceBetween" class="sapUiSmallMarginBeginEnd sapUiSmallMarginBottom">
             <Label text="{i18n>shell.language}" labelFor="languageSwitch"/>
             <SegmentedButton id="languageSwitch" selectedKey="{app>/language}" selectionChange=".onLanguageSelect">
                 <items>
-                    <SegmentedButtonItem key="en" text="EN" tooltip="{i18n>language.en}"/>
-                    <SegmentedButtonItem key="de" text="DE" tooltip="{i18n>language.de}"/>
+                    <SegmentedButtonItem key="en" text="EN" tooltip="{i18n>language.en}" width="3rem"/>
+                    <SegmentedButtonItem key="de" text="DE" tooltip="{i18n>language.de}" width="3rem"/>
                 </items>
             </SegmentedButton>
         </HBox>
@@ -22,6 +28,10 @@
                 visible="{session>/localLogin}"/>
             <StandardListItem title="{i18n>shell.users}" icon="sap-icon://group" type="Active" press=".onOpenUsers"
                 visible="{session>/can/admin}"/>
+            <StandardListItem title="{i18n>shell.roles}" icon="sap-icon://role" type="Active" press=".onOpenRoles"
+                visible="{session>/can/admin}"/>
+            <StandardListItem title="{i18n>shell.tenants}" icon="sap-icon://building" type="Active" press=".onOpenTenants"
+                visible="{session>/can/tenantAdmin}"/>
             <StandardListItem title="{i18n>shell.help}" icon="sap-icon://sys-help" type="Active" press=".onHelpFromMenu"/>
             <StandardListItem title="{i18n>shell.logout}" icon="sap-icon://log" type="Active" press=".onLogout"/>
         </List>

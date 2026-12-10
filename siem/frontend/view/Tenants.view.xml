@@ -1,0 +1,71 @@
+<mvc:View
+    controllerName="uim.siem.controller.Tenants"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:f="sap.f">
+    <!-- Multi-tenancy: tenant administration of the platform operator (GET/POST/PUT/DELETE /api/v1/platform/tenants) -->
+    <f:DynamicPage id="tenantsPage" toggleHeaderOnTitleClick="false">
+        <f:title>
+            <f:DynamicPageTitle>
+                <f:heading>
+                    <Title text="{i18n>tenants.title}"/>
+                </f:heading>
+                <f:expandedContent>
+                    <Text text="{i18n>tenants.subtitle}"/>
+                </f:expandedContent>
+                <f:actions>
+                    <Button text="{i18n>tenants.create}" icon="sap-icon://add" type="Emphasized" press=".onCreate"/>
+                    <Button icon="sap-icon://sys-help" tooltip="{i18n>shell.help}" press=".onHelp" type="Transparent"/>
+                </f:actions>
+            </f:DynamicPageTitle>
+        </f:title>
+        <f:content>
+            <Table id="tenantsTable" items="{tenants>/items}" growing="true" growingThreshold="50" sticky="ColumnHeaders"
+                popinLayout="GridSmall" noDataText="{i18n>tenants.none}">
+                <headerToolbar>
+                    <OverflowToolbar>
+                        <Title text="{parts: ['i18n>tenants.count', 'tenants>/items'], formatter: '.formatCount'}" level="H2"/>
+                        <ToolbarSpacer/>
+                        <SearchField value="{tenants>/filter}" liveChange=".onFilter" width="16rem"/>
+                        <OverflowToolbarButton icon="sap-icon://refresh" text="{i18n>common.refresh}" tooltip="{i18n>common.refresh}" press=".onRefresh"/>
+                    </OverflowToolbar>
+                </headerToolbar>
+                <columns>
+                    <Column><Text text="{i18n>tenants.tenant}"/></Column>
+                    <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>tenants.status}"/></Column>
+                    <Column minScreenWidth="Tablet" demandPopin="true" hAlign="End"><Text text="{i18n>tenants.users}"/></Column>
+                    <Column minScreenWidth="Desktop" demandPopin="true" hAlign="End"><Text text="{i18n>tenants.documents}"/></Column>
+                    <Column minScreenWidth="Desktop" demandPopin="true" hAlign="End"><Text text="{i18n>tenants.retention}"/></Column>
+                    <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tenants.contact}"/></Column>
+                    <Column hAlign="End" width="9rem"><Text text=""/></Column>
+                </columns>
+                <items>
+                    <ColumnListItem type="Active" press=".onEdit" highlight="{= ${tenants>status} === 'suspended' ? 'Warning' : 'None' }">
+                        <cells>
+                            <VBox>
+                                <ObjectIdentifier title="{tenants>name}" text="{tenants>id}"/>
+                                <ObjectStatus text="{i18n>tenants.provider}" state="Information" icon="sap-icon://building" visible="{tenants>provider}"/>
+                            </VBox>
+                            <ObjectStatus text="{path: 'tenants>status', formatter: '.statusText'}"
+                                state="{= ${tenants>status} === 'active' ? 'Success' : 'Warning' }"
+                                icon="{= ${tenants>status} === 'active' ? 'sap-icon://sys-enter-2' : 'sap-icon://pause' }"/>
+                            <ObjectNumber number="{tenants>userCount}" unit="{= ${tenants>maxUsers} > 0 ? '/ ' + ${tenants>maxUsers} : '' }"
+                                state="{= ${tenants>maxUsers} > 0 &amp;&amp; ${tenants>userCount} >= ${tenants>maxUsers} ? 'Warning' : 'None' }"/>
+                            <ObjectNumber number="{tenants>documentCount}"/>
+                            <ObjectNumber number="{tenants>retentionDays}" unit="{i18n>tenants.days}"/>
+                            <Text text="{tenants>contactEmail}"/>
+                            <HBox justifyContent="End">
+                                <Button icon="sap-icon://pause" tooltip="{i18n>tenants.suspend}" type="Transparent" press=".onSuspend"
+                                    visible="{= !${tenants>provider} &amp;&amp; ${tenants>status} === 'active' }"/>
+                                <Button icon="sap-icon://media-play" tooltip="{i18n>tenants.resume}" type="Transparent" press=".onResume"
+                                    visible="{= ${tenants>status} === 'suspended' }"/>
+                                <Button icon="sap-icon://delete" tooltip="{i18n>tenants.offboard}" type="Transparent" press=".onDelete"
+                                    visible="{= !${tenants>provider} }" enabled="{= ${tenants>status} === 'suspended' }"/>
+                            </HBox>
+                        </cells>
+                    </ColumnListItem>
+                </items>
+            </Table>
+        </f:content>
+    </f:DynamicPage>
+</mvc:View>

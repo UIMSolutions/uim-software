@@ -1,0 +1,97 @@
+{
+ "attention": [
+  {
+   "key": "criticalAlerts",
+   "count": 2,
+   "severity": "Error",
+   "entitySet": "alerts",
+   "filter": "severity=critical",
+   "icon": "sap-icon://alert",
+   "status": ""
+  },
+  {
+   "key": "unassignedAlerts",
+   "count": 5,
+   "severity": "Warning",
+   "entitySet": "alerts",
+   "filter": "",
+   "icon": "sap-icon://employee-rejections",
+   "status": "open"
+  },
+  {
+   "key": "highAlerts",
+   "count": 2,
+   "severity": "Warning",
+   "entitySet": "alerts",
+   "filter": "severity=high",
+   "icon": "sap-icon://warning",
+   "status": ""
+  },
+  {
+   "key": "activeIncidents",
+   "count": 2,
+   "severity": "Warning",
+   "entitySet": "incidents",
+   "filter": "",
+   "icon": "sap-icon://shield",
+   "status": "investigating"
+  }
+ ],
+ "attentionTotal": 11,
+ "unread": 4,
+ "total": 4,
+ "items": [
+  {
+   "id": "NTF-DE9260B8",
+   "severity": "Warning",
+   "entitySet": "alerts",
+   "title": "notification.alertRaised",
+   "actor": "system",
+   "createdAt": "2026-12-10T06:34:50Z",
+   "messageKey": "notification.alertRaised",
+   "category": "alert",
+   "entityId": "ALR-09AD29E0",
+   "read": false,
+   "broadcast": true
+  },
+  {
+   "id": "NTF-86729E74",
+   "severity": "Warning",
+   "entitySet": "alerts",
+   "title": "notification.alertRaised",
+   "actor": "system",
+   "createdAt": "2026-12-10T06:34:50Z",
+   "messageKey": "notification.alertRaised",
+   "category": "alert",
+   "entityId": "ALR-5EE92520",
+   "read": false,
+   "broadcast": true
+  },
+  {
+   "id": "NTF-58F9635A",
+   "severity": "Error",
+   "entitySet": "alerts",
+   "title": "notification.alertRaised",
+   "actor": "system",
+   "createdAt": "2026-12-10T06:34:50Z",
+   "messageKey": "notification.alertRaised",
+   "category": "alert",
+   "entityId": "ALR-730ABCF0",
+   "read": false,
+   "broadcast": true
+  },
+  {
+   "id": "NTF-1EBECA35",
+   "severity": "Error",
+   "entitySet": "alerts",
+   "title": "notification.alertRaised",
+   "actor": "system",
+   "createdAt": "2026-12-10T06:34:50Z",
+   "messageKey": "notification.alertRaised",
+   "category": "alert",
+   "entityId": "ALR-CEC7954E",
+   "read": false,
+   "broadcast": true
+  }
+ ]
+}

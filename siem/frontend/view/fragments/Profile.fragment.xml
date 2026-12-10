@@ -19,6 +19,8 @@
         <form:SimpleForm editable="false" layout="ResponsiveGridLayout" labelSpanM="4" labelSpanL="4" title="{i18n>profile.account}">
             <Label text="{i18n>profile.username}"/>
             <Text text="{profile>/username}"/>
+            <Label text="{i18n>shell.tenant}" visible="{session>/multiTenant}"/>
+            <Text text="{parts: ['session>/tenant/name', 'session>/tenant/id'], formatter: '.formatter.nameAndKey'}" visible="{session>/multiTenant}"/>
             <Label text="{i18n>profile.roles}"/>
             <Text text="{path: 'profile>/roles', formatter: '.formatRoleNames'}"/>
             <Label text="{i18n>profile.scopes}"/>

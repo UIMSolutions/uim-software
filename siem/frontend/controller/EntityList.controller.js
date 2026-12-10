@@ -11,9 +11,10 @@ sap.ui.define([
     "use strict";
 
     // First column that identifies a row; the subtitle (code / version) is shown below it.
-    const TITLE_FIELDS = ["orderNumber", "requisitionNumber", "documentNumber", "materialNumber", "vendorNumber", "plantCode",
-        "storageLocationCode", "name"];
-    const SUBTITLE_FIELDS = ["name", "materialId", "vendorId", "purchaseOrderId", "plantId", "storageLocationId"];
+    const TITLE_FIELDS = ["incidentNumber", "alertNumber", "ruleCode", "assetTag", "value", "message", "name"];
+    const SUBTITLE_FIELDS = ["title", "name"];
+    // Query parameters of a deep link that are not field filters.
+    const RESERVED = ["status", "search"];
     const MAX_COLUMNS = 7;
 
     return BaseController.extend("uim.siem.controller.EntityList", {
@@ -39,10 +40,16 @@ sap.ui.define([
                 this._setupModel();
                 this._buildTable();
             }
-            // Deep link from the launchpad / notifications, e.g. #/tasks?status=blocked
-            if (query.status !== undefined || query.search !== undefined) {
-                this.getModel("list").setProperty("/status", query.status || "");
-                this.getModel("list").setProperty("/search", query.search || "");
+            // Deep link from the launchpad / notifications, e.g. #/alerts?status=open&severity=critical
+            const list = this.getModel("list");
+            if (Object.keys(query).length) {
+                list.setProperty("/status", query.status || "");
+                list.setProperty("/search", query.search || "");
+                const filters = Object.keys(query).filter((k) => RESERVED.indexOf(k) < 0 && meta.fields.some((f) => f.name === k))
+                    .map((k) => ({ field: k, value: query[k], text: this._filterText(k, query[k]) }));
+                list.setProperty("/filters", filters);
+            } else {
+                list.setProperty("/filters", []);
             }
             this._load();
         },
@@ -69,6 +76,7 @@ sap.ui.define([
                 statusOptions: statusOptions,
                 sortOptions: sortOptions,
                 resources: [],
+                filters: [],
                 countText: ""
             });
             this.helpTopic = "entity_" + this._set;
@@ -123,10 +131,9 @@ sap.ui.define([
                     icon: f.name === "status" || f.name === "severity" ? { path: path, formatter: (v) => this.formatter.statusIcon(v, f.enum) } : ""
                 });
             }
-            const unit = f.type === "number" ? this.formatter.unitBinding(f.name, "list>") : "";
-            if (unit) {
-                return new ObjectNumber({ number: { path: path, formatter: this.formatter.number }, unit: unit,
-                    state: f.name === "scrapQuantity" ? { path: path, formatter: (v) => v > 0 ? "Warning" : "None" } : "None" });
+            if (f.name === "riskScore") {
+                return new ObjectNumber({ number: { path: path, formatter: this.formatter.number }, unit: "%",
+                    state: { path: path, formatter: this.formatter.riskState } });
             }
             return new Text({
                 text: { path: path, formatter: (v) => (v === undefined || v === null || v === "") ? "" : this.formatter.display(bundle, f, v) },
@@ -140,15 +147,17 @@ sap.ui.define([
             const table = this.byId("table");
             table.setBusy(true);
             try {
-                const result = await this.api.get("siem/" + this._set, {
+                const params = {
                     search: d.search,
                     status: d.status,
                     orderby: d.orderBy + (d.descending ? " desc" : " asc"),
                     $top: 1000
-                });
+                };
+                (d.filters || []).forEach((x) => { params[x.field] = x.value; });
+                const result = await this.api.get("siem/" + this._set, params);
                 list.setProperty("/resources", result.resources);
                 list.setProperty("/countText", this.text("list.count", [this.setTitle(this._set), result.total]));
-                list.setProperty("/noDataText", d.search || d.status ? this.text("list.noMatch") : this.text("list.noData"));
+                list.setProperty("/noDataText", d.search || d.status || (d.filters || []).length ? this.text("list.noMatch") : this.text("list.noData"));
             } catch (e) {
                 list.setProperty("/resources", []);
                 this.showError(e);
@@ -166,8 +175,25 @@ sap.ui.define([
             this._searchTimer = setTimeout(() => this._load(), 350);
         },
 
+        /** "Severity: Critical" of a deep-link field filter. */
+        _filterText: function (name, value) {
+            const bundle = this.getBundle();
+            const field = this._meta.fields.find((f) => f.name === name) || { name: name, type: "string" };
+            const shown = field.type === "boolean" ? this.text(value === "true" ? "common.yes" : "common.no")
+                : this.formatter.display(bundle, field, value);
+            return this.formatter.fieldLabel(bundle, name, this._set) + ": " + shown;
+        },
+
+        onRemoveFilter: function (event) {
+            const removed = (event.getParameter("tokens") || []).map((t) => t.getKey());
+            const list = this.getModel("list");
+            list.setProperty("/filters", list.getProperty("/filters").filter((x) => removed.indexOf(x.field) < 0));
+            this._load();
+        },
+
         onReset: function () {
             const list = this.getModel("list");
+            list.setProperty("/filters", []);
             list.setProperty("/search", "");
             list.setProperty("/status", "");
             list.setProperty("/orderBy", "createdAt");

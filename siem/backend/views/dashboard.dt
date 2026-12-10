@@ -1,6 +1,6 @@
 extends layout
-//- Overview (procurement and inventory monitor): exceptions, procurement figures, deliveries due, materials to
-//- reorder, KPI tiles per entity set. Expects page (WebPage), v (DashboardView).
+//- Overview of the security operations center: needs attention, SOC key figures, highest risk alerts, open alerts
+//- by severity, top source IPs, MITRE ATT&CK tactics, KPI tiles per entity set. Expects page (WebPage), v (DashboardView).
 
 block actions
   span.text-secondary.small
@@ -8,121 +8,122 @@ block actions
     | #{page.t("ui.asOf", v.generatedAt.length >= 16 ? v.generatedAt[0 .. 10] ~ " " ~ v.generatedAt[11 .. 16] : v.generatedAt)}
 
 block content
-  - import std.conv : to;
   .row.row-deck.row-cards
     - foreach (a; v.alerts)
-      .col-sm-6.col-lg-3
-        a.card.card-sm.card-link.text-reset.text-decoration-none(href=a.href)
-          .card-body
-            .row.align-items-center
-              .col-auto
-                span(class="avatar text-white bg-" ~ a.color)
-                  i(class="ti ti-" ~ a.icon)
-              .col
-                .h2.mb-0 #{a.count}
-                .text-secondary #{a.label}
+      - if (a.count > 0)
+        .col-sm-6.col-lg-3
+          a.card.card-sm.card-link.text-reset.text-decoration-none(href=a.href)
+            .card-body
+              .row.align-items-center
+                .col-auto
+                  span(class="avatar text-white bg-" ~ a.color)
+                    i(class="ti ti-" ~ a.icon)
+                .col
+                  .h2.mb-0 #{a.count}
+                  .text-secondary #{a.label}
 
     .col-lg-4
       .card
         .card-header
           h3.card-title
             i.ti.ti-chart-bar.me-2
-            | #{page.t("dashboard.procurement")}
+            | #{page.t("dashboard.soc")}
         .card-body
           .d-flex.mb-2
-            div #{page.t("dashboard.onTimeDelivery")}
-            .ms-auto.fw-bold #{v.onTimeDelivery}%
+            div #{page.t("dashboard.slaCompliance")}
+            .ms-auto.fw-bold #{v.slaCompliance}%
           .progress.progress-sm.mb-3
-            .progress-bar(class=v.onTimeDelivery >= 95 ? "bg-green" : (v.onTimeDelivery >= 80 ? "bg-yellow" : "bg-red"), style="width: #{v.onTimeDelivery}%", role="progressbar", aria-valuenow=v.onTimeDelivery, aria-valuemin="0", aria-valuemax="100", aria-label=page.t("dashboard.onTimeDelivery"))
+            .progress-bar(class=v.slaCompliance >= 95 ? "bg-green" : (v.slaCompliance >= 80 ? "bg-yellow" : "bg-red"), style="width: #{v.slaCompliance}%", role="progressbar", aria-valuenow=v.slaCompliance, aria-valuemin="0", aria-valuemax="100", aria-label=page.t("dashboard.slaCompliance"))
           .datagrid
             .datagrid-item
-              .datagrid-title #{page.t("dashboard.openOrders")}
-              .datagrid-content #{v.openOrders}
+              .datagrid-title #{page.t("dashboard.openAlerts")}
+              .datagrid-content #{v.openAlerts}
             .datagrid-item
-              .datagrid-title #{page.t("dashboard.openOrderValue")}
-              .datagrid-content #{v.openOrderValue}
+              .datagrid-title #{page.t("dashboard.alerts24h")}
+              .datagrid-content #{v.alertsLast24h}
             .datagrid-item
-              .datagrid-title #{page.t("dashboard.requisitionsOpen")}
-              .datagrid-content #{v.requisitionsOpen}
+              .datagrid-title #{page.t("dashboard.activeIncidents")}
+              .datagrid-content #{v.activeIncidents}
             .datagrid-item
-              .datagrid-title #{page.t("dashboard.receiptsToday")}
-              .datagrid-content #{v.receiptsToday}
+              .datagrid-title #{page.t("dashboard.events24h")}
+              .datagrid-content #{v.eventsLast24h}
             .datagrid-item
-              .datagrid-title #{page.t("dashboard.returnsToday")}
-              .datagrid-content #{v.returnsToday}
+              .datagrid-title #{page.t("dashboard.mtta")}
+              .datagrid-content #{v.mttaMinutes}
             .datagrid-item
-              .datagrid-title #{page.t("dashboard.stockItems")}
-              .datagrid-content #{v.stockItems}
+              .datagrid-title #{page.t("dashboard.mttr")}
+              .datagrid-content #{v.mttrHours}
             .datagrid-item
-              .datagrid-title #{page.t("dashboard.stockValue")}
-              .datagrid-content #{v.stockValue}
+              .datagrid-title #{page.t("dashboard.falsePositiveRate")}
+              .datagrid-content #{v.falsePositiveRate}%
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.rulesEnabled")}
+              .datagrid-content #{v.rulesEnabled}
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.indicatorsActive")}
+              .datagrid-content #{v.indicatorsActive}
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.assetsMonitored")}
+              .datagrid-content #{v.assetsMonitored}
 
     .col-lg-8
       .card
         .card-header
           h3.card-title
-            i.ti.ti-truck.me-2
-            | #{page.t("dashboard.deliveriesDue")}
+            i.ti.ti-alert-triangle.me-2
+            | #{page.t("dashboard.topAlerts")}
           .card-actions
-            a.btn.btn-sm(href="/ui/purchase-orders") #{page.t("dashboard.allOrders")}
-        - if (v.deliveries.length == 0)
-          .card-body.text-secondary #{page.t("dashboard.noDeliveries")}
+            a.btn.btn-sm(href="/ui/alerts?status=open") #{page.t("dashboard.allAlerts")}
+        - if (v.topAlerts.length == 0)
+          .card-body.text-secondary #{page.t("dashboard.noAlerts")}
         - else
           .table-responsive
             table.table.table-vcenter.card-table
               thead
                 tr
-                  th #{page.field("orderNumber")}
-                  th #{page.field("vendorId")}
-                  th #{page.field("materialId")}
-                  th #{page.field("deliveryDate")}
-                  th #{page.field("status")}
-                  th #{page.field("receivedQuantity")}
+                  th #{page.field("alertNumber")}
+                  th #{page.field("severity")}
+                  th #{page.field("riskScore")}
+                  th #{page.field("assignedTo")}
+                  th #{page.field("lastSeenAt")}
               tbody
-                - foreach (d; v.deliveries)
+                - foreach (t; v.topAlerts)
                   tr
                     td
-                      a(href=d.href) #{d.number}
-                    td #{d.vendor}
-                    td #{d.material}
-                    td.text-nowrap
-                      | #{d.date}
-                      - if (d.overdue)
-                        div
-                          span.badge.bg-red-lt
-                            i.ti.ti-calendar-due.me-1
-                            | #{page.t("dashboard.overdue")}
+                      a(href=t.href) #{t.number}
+                      .small.text-secondary #{t.title}
                     td
-                      span(class="badge bg-" ~ d.statusColor ~ "-lt") #{d.status}
-                    td(style="min-width: 9rem")
-                      .small.mb-1 #{d.quantity}
+                      span(class="badge bg-" ~ t.severityColor ~ "-lt") #{t.severity}
+                    td(style="min-width: 8rem")
+                      .small.mb-1 #{t.riskScore} / 100
                       .progress.progress-sm
-                        .progress-bar(style="width: #{d.receivedPercent}%", role="progressbar", aria-label=page.field("receivedQuantity"))
+                        .progress-bar(class=t.riskScore >= 80 ? "bg-red" : (t.riskScore >= 50 ? "bg-orange" : "bg-blue"), style="width: #{t.riskScore}%", role="progressbar", aria-label=page.field("riskScore"))
+                    td
+                      - if (t.assignedTo.length)
+                        | #{t.assignedTo}
+                      - else
+                        span.badge.bg-orange-lt #{page.t("dashboard.unassigned")}
+                    td.text-nowrap.small #{t.lastSeenAt.length >= 16 ? t.lastSeenAt[0 .. 10] ~ " " ~ t.lastSeenAt[11 .. 16] : t.lastSeenAt}
 
-    - if (v.reorder.length)
-      .col-12
+    - foreach (block; [["dashboard.severity", "chart-bar"], ["dashboard.topSources", "world"], ["dashboard.tactics", "target"]])
+      - auto items = block[0] == "dashboard.severity" ? v.severity : (block[0] == "dashboard.topSources" ? v.sources : v.tactics);
+      .col-lg-4
         .card
           .card-header
             h3.card-title
-              i.ti.ti-alert-triangle.me-2.text-red
-              | #{page.t("dashboard.reorder")}
-          .table-responsive
-            table.table.table-vcenter.card-table
-              thead
-                tr
-                  th #{page.entityOne("materials")}
-                  th #{page.field("unrestrictedQuantity")}
-                  th #{page.field("reorderPoint")}
-                  th #{page.t("dashboard.openOrderQuantity")}
-              tbody
-                - foreach (r; v.reorder)
-                  tr
-                    td
-                      a(href=r.href) #{r.number}
-                      .small.text-secondary #{r.name}
-                    td.text-red.fw-bold #{r.stock}
-                    td #{r.reorderPoint}
-                    td #{r.openOrders}
+              i(class="ti ti-" ~ block[1] ~ " me-2")
+              | #{page.t(block[0])}
+          - if (items.length == 0)
+            .card-body.text-secondary #{page.t("dashboard.noData")}
+          - else
+            .list-group.list-group-flush
+              - foreach (c; items)
+                a.list-group-item.list-group-item-action(href=c.href)
+                  .d-flex.align-items-center.mb-1
+                    span #{c.label}
+                    span.ms-auto.fw-bold #{c.count}
+                  .progress.progress-sm
+                    .progress-bar(class="bg-" ~ (c.color == "secondary" ? "primary" : c.color), style="width: #{c.percent}%", role="progressbar", aria-label=c.label)
 
     .col-12
       .row.row-cards

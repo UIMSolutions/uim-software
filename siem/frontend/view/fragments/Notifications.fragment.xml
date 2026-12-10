@@ -1,0 +1,47 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+    <!-- Notification center: personal inbox (GET /api/v1/siem/notifications) and the "needs attention" counters -->
+    <ResponsivePopover title="{i18n>notifications.title}" placement="Bottom" contentWidth="26rem" contentHeight="32rem"
+        class="siemNotifications">
+        <customHeader>
+            <Bar>
+                <contentLeft>
+                    <Title text="{i18n>notifications.title}" level="H2"/>
+                </contentLeft>
+                <contentRight>
+                    <Button icon="sap-icon://refresh" tooltip="{i18n>common.refresh}" type="Transparent" press=".onRefreshNotifications"/>
+                    <Button icon="sap-icon://complete" tooltip="{i18n>notifications.readAll}" type="Transparent" press=".onReadAllNotifications"
+                        enabled="{= ${notifications>/unread} > 0 }"/>
+                    <Button icon="sap-icon://clear-all" tooltip="{i18n>notifications.dismissAll}" type="Transparent" press=".onDismissAllNotifications"
+                        enabled="{= ${notifications>/items}.length > 0 }"/>
+                </contentRight>
+            </Bar>
+        </customHeader>
+        <IconTabBar id="notificationTabs" expandable="false" stretchContentHeight="true" applyContentPadding="false" headerMode="Inline">
+            <items>
+                <IconTabFilter key="inbox" text="{i18n>notifications.inbox}" count="{= ${notifications>/unread} > 0 ? String(${notifications>/unread}) : '' }">
+                    <List id="notificationList" items="{notifications>/items}" noDataText="{i18n>notifications.none}" showSeparators="All">
+                        <NotificationListItem
+                            title="{notifications>title}"
+                            description="{notifications>actorText}"
+                            datetime="{path: 'notifications>createdAt', formatter: '.formatter.relativeTime'}"
+                            unread="{= !${notifications>read} }"
+                            priority="{path: 'notifications>severity', formatter: '.formatter.notificationPriority'}"
+                            showCloseButton="true"
+                            truncate="false"
+                            authorInitials="{path: 'notifications>actor', formatter: '.formatter.initials'}"
+                            authorAvatarColor="Accent6"
+                            press=".onNotificationPress"
+                            close=".onNotificationClose"/>
+                    </List>
+                </IconTabFilter>
+                <IconTabFilter key="attention" text="{i18n>alerts.title}" count="{= ${notifications>/attention}.length > 0 ? String(${notifications>/attentionTotal}) : '' }">
+                    <List items="{notifications>/attention}" noDataText="{i18n>alerts.none}">
+                        <StandardListItem title="{parts: ['notifications>key', 'notifications>count'], formatter: '.formatAttention'}"
+                            icon="{notifications>icon}" highlight="{notifications>severity}" type="Navigation" wrapping="true"
+                            press=".onAttentionPress"/>
+                    </List>
+                </IconTabFilter>
+            </items>
+        </IconTabBar>
+    </ResponsivePopover>
+</core:FragmentDefinition>

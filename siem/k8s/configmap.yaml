@@ -17,10 +17,13 @@ data:
   SIEM_AUTH_MODE: "local"
   SIEM_TOKEN_TTL_MINUTES: "60"
   SIEM_SEED_DEMO: "false"
-  SIEM_OVERDELIVERY_TOLERANCE: "10"
-  SIEM_REQUIRE_RELEASED_REQUISITION: "true"
-  SIEM_REQUIRE_INFO_RECORD: "false"
-  SIEM_CLOSE_REQUISITION_WITH_ORDER: "true"
+  # detection: alert de-duplication window, lookback of threshold rules, minimum severity for notifications
+  SIEM_ALERT_DEDUP_MINUTES: "60"
+  SIEM_LOOKBACK_MINUTES: "1440"
+  SIEM_NOTIFY_SEVERITY: "high"
+  # multi-tenancy: provider tenant key, demo tenant "acme" (with SIEM_SEED_DEMO)
+  SIEM_PROVIDER_TENANT: "default"
+  SIEM_DEMO_TENANT: "false"
 ---
 # Create the secret out of band, e.g.
 #   kubectl -n uim-platform create secret generic siem-secrets \

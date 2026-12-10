@@ -4,11 +4,11 @@
     "entitySets": [
         {
             "key": "id",
-            "entity": "Plant",
-            "entitySet": "plants",
-            "statusEnum": "PlantStatus",
-            "icon": "sap-icon://factory",
-            "path": "/api/v1/siem/plants",
+            "entity": "Incident",
+            "entitySet": "incidents",
+            "statusEnum": "IncidentStatus",
+            "icon": "sap-icon://shield",
+            "path": "/api/v1/siem/incidents",
             "fields": [
                 {
                     "type": "string",
@@ -28,63 +28,172 @@
                     "type": "string",
                     "column": true,
                     "system": false,
-                    "required": true,
-                    "name": "plantCode"
+                    "required": false,
+                    "name": "incidentNumber"
                 },
                 {
                     "type": "string",
                     "column": true,
                     "system": false,
                     "required": true,
-                    "name": "name"
+                    "name": "title"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "medium",
+                    "values": [
+                        "informational",
+                        "low",
+                        "medium",
+                        "high",
+                        "critical"
+                    ],
+                    "name": "severity",
+                    "enum": "Severity",
+                    "type": "enum"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "other",
+                    "values": [
+                        "malware",
+                        "phishing",
+                        "unauthorizedAccess",
+                        "dataExfiltration",
+                        "denialOfService",
+                        "insiderThreat",
+                        "policyViolation",
+                        "vulnerabilityExploit",
+                        "other"
+                    ],
+                    "name": "category",
+                    "enum": "IncidentCategory",
+                    "type": "enum"
                 },
                 {
                     "type": "string",
                     "column": true,
                     "system": false,
                     "required": false,
-                    "name": "companyCode"
+                    "name": "leadAnalyst"
                 },
                 {
                     "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "attackVector"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "mitreTactics"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "affectedAssets"
+                },
+                {
+                    "type": "integer",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "alertCount"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "detectedAt"
+                },
+                {
+                    "type": "datetime",
                     "column": true,
-                    "length": 2,
-                    "system": false,
+                    "system": true,
                     "required": false,
-                    "name": "country"
+                    "name": "slaDueAt"
+                },
+                {
+                    "type": "boolean",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "slaBreached"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "containedAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "closedAt"
                 },
                 {
                     "type": "string",
                     "column": false,
-                    "system": false,
+                    "system": true,
                     "required": false,
-                    "name": "city"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "purchasingOrg"
+                    "name": "closedBy"
                 },
                 {
                     "type": "text",
                     "column": false,
                     "system": false,
                     "required": false,
-                    "name": "description"
+                    "name": "summary"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "containmentActions"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "rootCause"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "lessonsLearned"
                 },
                 {
                     "column": true,
                     "system": false,
                     "required": false,
-                    "default": "active",
+                    "default": "open",
                     "values": [
-                        "active",
-                        "inactive"
+                        "open",
+                        "investigating",
+                        "contained",
+                        "eradicated",
+                        "recovered",
+                        "closed"
                     ],
                     "name": "status",
-                    "enum": "PlantStatus",
+                    "enum": "IncidentStatus",
                     "type": "enum"
                 },
                 {
@@ -119,11 +228,11 @@
         },
         {
             "key": "id",
-            "entity": "StorageLocation",
-            "entitySet": "storage-locations",
-            "statusEnum": "StorageLocationStatus",
-            "icon": "sap-icon://building",
-            "path": "/api/v1/siem/storage-locations",
+            "entity": "Alert",
+            "entitySet": "alerts",
+            "statusEnum": "AlertStatus",
+            "icon": "sap-icon://alert",
+            "path": "/api/v1/siem/alerts",
             "fields": [
                 {
                     "type": "string",
@@ -143,23 +252,182 @@
                     "type": "string",
                     "column": true,
                     "system": false,
-                    "required": true,
-                    "name": "storageLocationCode"
+                    "required": false,
+                    "name": "alertNumber"
                 },
                 {
                     "type": "string",
                     "column": true,
                     "system": false,
                     "required": true,
-                    "name": "name"
+                    "name": "title"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "medium",
+                    "values": [
+                        "informational",
+                        "low",
+                        "medium",
+                        "high",
+                        "critical"
+                    ],
+                    "name": "severity",
+                    "enum": "Severity",
+                    "type": "enum"
+                },
+                {
+                    "type": "integer",
+                    "column": true,
+                    "system": true,
+                    "required": false,
+                    "name": "riskScore"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "correlation-rules",
+                    "name": "correlationRuleId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "threat-indicators",
+                    "name": "indicatorId"
                 },
                 {
                     "type": "string",
                     "column": true,
                     "system": false,
-                    "required": true,
-                    "ref": "plants",
-                    "name": "plantId"
+                    "required": false,
+                    "ref": "assets",
+                    "name": "assetId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "groupKey"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "sourceIp"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "destinationIp"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "username"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "hostname"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "mitreTactic"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "mitreTechnique"
+                },
+                {
+                    "type": "integer",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "eventCount"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "firstSeenAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "lastSeenAt"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "assignedTo"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "incidents",
+                    "name": "incidentId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "acknowledgedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "acknowledgedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "resolvedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "resolvedAt"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "resolution"
                 },
                 {
                     "type": "text",
@@ -172,13 +440,17 @@
                     "column": true,
                     "system": false,
                     "required": false,
-                    "default": "active",
+                    "default": "open",
                     "values": [
-                        "active",
-                        "blocked"
+                        "open",
+                        "acknowledged",
+                        "investigating",
+                        "escalated",
+                        "resolved",
+                        "falsePositive"
                     ],
                     "name": "status",
-                    "enum": "StorageLocationStatus",
+                    "enum": "AlertStatus",
                     "type": "enum"
                 },
                 {
@@ -213,11 +485,11 @@
         },
         {
             "key": "id",
-            "entity": "Material",
-            "entitySet": "materials",
-            "statusEnum": "MaterialStatus",
-            "icon": "sap-icon://product",
-            "path": "/api/v1/siem/materials",
+            "entity": "SecurityEvent",
+            "entitySet": "security-events",
+            "statusEnum": "EventStatus",
+            "icon": "sap-icon://activity-items",
+            "path": "/api/v1/siem/security-events",
             "fields": [
                 {
                     "type": "string",
@@ -234,34 +506,54 @@
                     "name": "tenantId"
                 },
                 {
-                    "type": "string",
+                    "type": "datetime",
                     "column": true,
                     "system": false,
                     "required": true,
-                    "name": "materialNumber"
+                    "name": "timestamp"
                 },
                 {
                     "type": "string",
                     "column": true,
                     "system": false,
                     "required": true,
-                    "name": "name"
+                    "name": "message"
                 },
                 {
                     "column": true,
                     "system": false,
                     "required": false,
-                    "default": "rawMaterial",
+                    "default": "syslog",
                     "values": [
-                        "rawMaterial",
-                        "semiFinished",
-                        "finished",
-                        "consumable",
-                        "tradingGoods",
-                        "packaging"
+                        "syslog",
+                        "cef",
+                        "leef",
+                        "json",
+                        "windows",
+                        "linux",
+                        "cloud",
+                        "firewall",
+                        "endpoint",
+                        "application"
                     ],
-                    "name": "materialType",
-                    "enum": "MaterialType",
+                    "name": "source",
+                    "enum": "EventSource",
+                    "type": "enum"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "informational",
+                    "values": [
+                        "informational",
+                        "low",
+                        "medium",
+                        "high",
+                        "critical"
+                    ],
+                    "name": "severity",
+                    "enum": "Severity",
                     "type": "enum"
                 },
                 {
@@ -269,160 +561,109 @@
                     "column": true,
                     "system": false,
                     "required": false,
-                    "name": "materialGroup"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "default": "EA",
-                    "system": false,
-                    "required": true,
-                    "name": "baseUnit"
+                    "name": "category"
                 },
                 {
                     "type": "string",
                     "column": false,
                     "system": false,
                     "required": false,
-                    "name": "valuationClass"
+                    "name": "eventType"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "action"
                 },
                 {
                     "column": false,
                     "system": false,
                     "required": false,
-                    "min": 0,
-                    "max": 1000000000000,
-                    "name": "standardPrice",
-                    "type": "number"
-                },
-                {
-                    "column": false,
-                    "length": 3,
-                    "system": false,
-                    "required": false,
-                    "default": "EUR",
-                    "name": "currency",
-                    "type": "string"
-                },
-                {
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "min": 0,
-                    "max": 1000000000000,
-                    "name": "reorderPoint",
-                    "type": "number"
-                },
-                {
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "min": 0,
-                    "max": 1000000000000,
-                    "name": "safetyStock",
-                    "type": "number"
-                },
-                {
-                    "type": "text",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "description"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "default": "active",
+                    "default": "unknown",
                     "values": [
-                        "active",
-                        "blocked",
-                        "discontinued"
+                        "unknown",
+                        "success",
+                        "failure"
                     ],
-                    "name": "status",
-                    "enum": "MaterialStatus",
+                    "name": "outcome",
+                    "enum": "EventOutcome",
                     "type": "enum"
                 },
                 {
                     "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdBy"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedBy"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdAt"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedAt"
-                }
-            ]
-        },
-        {
-            "key": "id",
-            "entity": "Vendor",
-            "entitySet": "vendors",
-            "statusEnum": "VendorStatus",
-            "icon": "sap-icon://supplier",
-            "path": "/api/v1/siem/vendors",
-            "fields": [
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "id"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "tenantId"
-                },
-                {
-                    "type": "string",
                     "column": true,
                     "system": false,
-                    "required": true,
-                    "name": "vendorNumber"
+                    "required": false,
+                    "name": "sourceIp"
                 },
                 {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "name": "name"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "length": 2,
+                    "column": false,
                     "system": false,
                     "required": false,
-                    "name": "country"
+                    "min": 0,
+                    "max": 65535,
+                    "name": "sourcePort",
+                    "type": "integer"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "destinationIp"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 65535,
+                    "name": "destinationPort",
+                    "type": "integer"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "protocol"
                 },
                 {
                     "type": "string",
                     "column": true,
                     "system": false,
                     "required": false,
-                    "name": "city"
+                    "name": "username"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "hostname"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "url"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "fileHash"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "fileName"
                 },
                 {
                     "type": "string",
@@ -436,57 +677,73 @@
                     "column": false,
                     "system": false,
                     "required": false,
-                    "name": "phone"
+                    "name": "userAgent"
                 },
                 {
                     "type": "string",
                     "column": false,
                     "system": false,
                     "required": false,
-                    "name": "purchasingOrg"
-                },
-                {
-                    "column": false,
-                    "length": 3,
-                    "system": false,
-                    "required": false,
-                    "default": "EUR",
-                    "name": "currency",
-                    "type": "string"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "paymentTerms"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "incoterms"
+                    "ref": "assets",
+                    "name": "assetId"
                 },
                 {
                     "type": "text",
                     "column": false,
                     "system": false,
                     "required": false,
-                    "name": "notes"
+                    "name": "rawLog"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "receivedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "ref": "alerts",
+                    "name": "alertId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "matchedRules"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "matchedIndicators"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "suppressionReason"
                 },
                 {
                     "column": true,
                     "system": false,
                     "required": false,
-                    "default": "active",
+                    "default": "received",
                     "values": [
-                        "active",
-                        "blocked",
+                        "received",
+                        "processed",
+                        "correlated",
+                        "suppressed",
                         "archived"
                     ],
                     "name": "status",
-                    "enum": "VendorStatus",
+                    "enum": "EventStatus",
                     "type": "enum"
                 },
                 {
@@ -521,11 +778,11 @@
         },
         {
             "key": "id",
-            "entity": "PurchasingInfoRecord",
-            "entitySet": "purchasing-info-records",
-            "statusEnum": "InfoRecordStatus",
-            "icon": "sap-icon://sales-quote",
-            "path": "/api/v1/siem/purchasing-info-records",
+            "entity": "CorrelationRule",
+            "entitySet": "correlation-rules",
+            "statusEnum": "RuleStatus",
+            "icon": "sap-icon://chain-link",
+            "path": "/api/v1/siem/correlation-rules",
             "fields": [
                 {
                     "type": "string",
@@ -546,65 +803,129 @@
                     "column": true,
                     "system": false,
                     "required": true,
-                    "ref": "materials",
-                    "name": "materialId"
+                    "name": "ruleCode"
                 },
                 {
                     "type": "string",
                     "column": true,
                     "system": false,
                     "required": true,
-                    "ref": "vendors",
-                    "name": "vendorId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "ref": "plants",
-                    "name": "plantId"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "purchasingOrg"
+                    "name": "name"
                 },
                 {
                     "column": true,
                     "system": false,
                     "required": false,
-                    "min": 0,
-                    "max": 1000000000000,
-                    "name": "netPrice",
-                    "type": "number"
+                    "default": "singleEvent",
+                    "values": [
+                        "singleEvent",
+                        "threshold",
+                        "threatIntel"
+                    ],
+                    "name": "ruleType",
+                    "enum": "RuleType",
+                    "type": "enum"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "medium",
+                    "values": [
+                        "informational",
+                        "low",
+                        "medium",
+                        "high",
+                        "critical"
+                    ],
+                    "name": "severity",
+                    "enum": "Severity",
+                    "type": "enum"
                 },
                 {
                     "column": false,
-                    "length": 3,
                     "system": false,
                     "required": false,
-                    "default": "EUR",
-                    "name": "currency",
-                    "type": "string"
+                    "default": "informational",
+                    "values": [
+                        "informational",
+                        "low",
+                        "medium",
+                        "high",
+                        "critical"
+                    ],
+                    "name": "minSeverity",
+                    "enum": "Severity",
+                    "type": "enum"
                 },
                 {
                     "type": "string",
                     "column": false,
-                    "default": "EA",
                     "system": false,
                     "required": false,
-                    "name": "orderUnit"
+                    "name": "matchCategory"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "matchEventType"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "matchField"
                 },
                 {
                     "column": false,
                     "system": false,
                     "required": false,
-                    "min": 0,
-                    "max": 3650,
-                    "name": "leadTimeDays",
+                    "default": "equals",
+                    "values": [
+                        "equals",
+                        "notEquals",
+                        "contains",
+                        "startsWith",
+                        "endsWith"
+                    ],
+                    "name": "matchOperator",
+                    "enum": "MatchOperator",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "matchValue"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "default": "sourceIp",
+                    "values": [
+                        "none",
+                        "sourceIp",
+                        "destinationIp",
+                        "username",
+                        "hostname",
+                        "assetId"
+                    ],
+                    "name": "groupBy",
+                    "enum": "GroupBy",
+                    "type": "enum"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 1,
+                    "max": 100000,
+                    "name": "threshold",
                     "type": "integer"
                 },
                 {
@@ -612,35 +933,80 @@
                     "system": false,
                     "required": false,
                     "min": 0,
-                    "max": 1000000000000,
-                    "name": "minimumOrderQuantity",
-                    "type": "number"
+                    "max": 604800,
+                    "name": "windowSeconds",
+                    "type": "integer"
                 },
                 {
-                    "type": "date",
-                    "column": true,
+                    "type": "string",
+                    "column": false,
                     "system": false,
                     "required": false,
-                    "name": "validTo"
+                    "name": "mitreTactic"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "mitreTechnique"
+                },
+                {
+                    "type": "integer",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "hitCount"
+                },
+                {
+                    "type": "integer",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "alertCount"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "lastTriggeredAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "approvedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "approvedAt"
                 },
                 {
                     "type": "text",
                     "column": false,
                     "system": false,
                     "required": false,
-                    "name": "note"
+                    "name": "description"
                 },
                 {
                     "column": true,
                     "system": false,
                     "required": false,
-                    "default": "active",
+                    "default": "draft",
                     "values": [
-                        "active",
-                        "expired"
+                        "draft",
+                        "testing",
+                        "enabled",
+                        "disabled",
+                        "retired"
                     ],
                     "name": "status",
-                    "enum": "InfoRecordStatus",
+                    "enum": "RuleStatus",
                     "type": "enum"
                 },
                 {
@@ -675,11 +1041,11 @@
         },
         {
             "key": "id",
-            "entity": "PurchaseRequisition",
-            "entitySet": "purchase-requisitions",
-            "statusEnum": "RequisitionStatus",
-            "icon": "sap-icon://request",
-            "path": "/api/v1/siem/purchase-requisitions",
+            "entity": "ThreatIndicator",
+            "entitySet": "threat-indicators",
+            "statusEnum": "IndicatorStatus",
+            "icon": "sap-icon://target-group",
+            "path": "/api/v1/siem/threat-indicators",
             "fields": [
                 {
                     "type": "string",
@@ -699,78 +1065,233 @@
                     "type": "string",
                     "column": true,
                     "system": false,
+                    "required": true,
+                    "name": "value"
+                },
+                {
+                    "column": true,
+                    "system": false,
                     "required": false,
-                    "name": "requisitionNumber"
+                    "default": "ip",
+                    "values": [
+                        "ip",
+                        "domain",
+                        "url",
+                        "fileHash",
+                        "email",
+                        "fileName",
+                        "userAgent"
+                    ],
+                    "name": "indicatorType",
+                    "enum": "IndicatorType",
+                    "type": "enum"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "high",
+                    "values": [
+                        "informational",
+                        "low",
+                        "medium",
+                        "high",
+                        "critical"
+                    ],
+                    "name": "severity",
+                    "enum": "Severity",
+                    "type": "enum"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "default": "medium",
+                    "values": [
+                        "low",
+                        "medium",
+                        "high"
+                    ],
+                    "name": "confidence",
+                    "enum": "Confidence",
+                    "type": "enum"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "default": "amber",
+                    "values": [
+                        "clear",
+                        "green",
+                        "amber",
+                        "red"
+                    ],
+                    "name": "tlp",
+                    "enum": "TlpLevel",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "threatActor"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "malwareFamily"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "campaign"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "source"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "tags"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "validUntil"
+                },
+                {
+                    "type": "integer",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "hitCount"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "lastSeenAt"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "active",
+                    "values": [
+                        "active",
+                        "expired",
+                        "revoked"
+                    ],
+                    "name": "status",
+                    "enum": "IndicatorStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "Asset",
+            "entitySet": "assets",
+            "statusEnum": "AssetStatus",
+            "icon": "sap-icon://it-host",
+            "path": "/api/v1/siem/assets",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
                 },
                 {
                     "type": "string",
                     "column": true,
                     "system": false,
                     "required": true,
-                    "ref": "materials",
-                    "name": "materialId"
+                    "name": "assetTag"
                 },
                 {
                     "type": "string",
                     "column": true,
                     "system": false,
                     "required": true,
-                    "ref": "plants",
-                    "name": "plantId"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "ref": "storage-locations",
-                    "name": "storageLocationId"
+                    "name": "name"
                 },
                 {
                     "column": true,
                     "system": false,
                     "required": false,
-                    "min": 0,
-                    "max": 1000000000000,
-                    "name": "quantity",
-                    "type": "number"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "default": "EA",
-                    "system": false,
-                    "required": false,
-                    "name": "unit"
-                },
-                {
-                    "type": "date",
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "name": "requiredDate"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "ref": "vendors",
-                    "name": "desiredVendorId"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "requestedBy"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "accountAssignment"
+                    "default": "server",
+                    "values": [
+                        "server",
+                        "workstation",
+                        "networkDevice",
+                        "cloudInstance",
+                        "container",
+                        "iot",
+                        "mobile",
+                        "application"
+                    ],
+                    "name": "assetType",
+                    "enum": "AssetType",
+                    "type": "enum"
                 },
                 {
                     "column": true,
@@ -781,563 +1302,95 @@
                         "low",
                         "medium",
                         "high",
-                        "urgent"
+                        "critical"
                     ],
-                    "name": "priority",
-                    "enum": "Priority",
+                    "name": "criticality",
+                    "enum": "AssetCriticality",
                     "type": "enum"
                 },
                 {
                     "type": "string",
-                    "column": false,
-                    "system": true,
+                    "column": true,
+                    "system": false,
                     "required": false,
-                    "ref": "purchase-orders",
-                    "name": "purchaseOrderId"
+                    "name": "ipAddress"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "hostname"
                 },
                 {
                     "type": "string",
                     "column": false,
-                    "system": true,
+                    "system": false,
                     "required": false,
-                    "name": "releasedBy"
+                    "name": "macAddress"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "operatingSystem"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "owner"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "department"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "location"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "tags"
                 },
                 {
                     "type": "datetime",
                     "column": false,
                     "system": true,
                     "required": false,
-                    "name": "releasedAt"
+                    "name": "lastSeenAt"
                 },
                 {
                     "type": "text",
                     "column": false,
                     "system": false,
                     "required": false,
-                    "name": "notes"
+                    "name": "description"
                 },
                 {
                     "column": true,
                     "system": false,
                     "required": false,
-                    "default": "open",
+                    "default": "active",
                     "values": [
-                        "open",
-                        "released",
-                        "converted",
-                        "closed",
-                        "cancelled"
+                        "active",
+                        "maintenance",
+                        "decommissioned"
                     ],
                     "name": "status",
-                    "enum": "RequisitionStatus",
+                    "enum": "AssetStatus",
                     "type": "enum"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdBy"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedBy"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdAt"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedAt"
-                }
-            ]
-        },
-        {
-            "key": "id",
-            "entity": "PurchaseOrder",
-            "entitySet": "purchase-orders",
-            "statusEnum": "PurchaseOrderStatus",
-            "icon": "sap-icon://sales-order",
-            "path": "/api/v1/siem/purchase-orders",
-            "fields": [
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "id"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "tenantId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "name": "orderNumber"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "ref": "vendors",
-                    "name": "vendorId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "ref": "materials",
-                    "name": "materialId"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": true,
-                    "ref": "plants",
-                    "name": "plantId"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "ref": "storage-locations",
-                    "name": "storageLocationId"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "purchasingOrg"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "min": 0,
-                    "max": 1000000000000,
-                    "name": "quantity",
-                    "type": "number"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "default": "EA",
-                    "system": false,
-                    "required": false,
-                    "name": "unit"
-                },
-                {
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "min": 0,
-                    "max": 1000000000000,
-                    "name": "netPrice",
-                    "type": "number"
-                },
-                {
-                    "column": false,
-                    "length": 3,
-                    "system": false,
-                    "required": false,
-                    "default": "EUR",
-                    "name": "currency",
-                    "type": "string"
-                },
-                {
-                    "type": "number",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "netValue"
-                },
-                {
-                    "type": "number",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "receivedQuantity"
-                },
-                {
-                    "type": "date",
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "name": "deliveryDate"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "ref": "purchase-requisitions",
-                    "name": "requisitionId"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "releasedBy"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "releasedAt"
-                },
-                {
-                    "type": "text",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "notes"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "default": "created",
-                    "values": [
-                        "created",
-                        "released",
-                        "partiallyReceived",
-                        "received",
-                        "closed",
-                        "cancelled"
-                    ],
-                    "name": "status",
-                    "enum": "PurchaseOrderStatus",
-                    "type": "enum"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdBy"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedBy"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdAt"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedAt"
-                }
-            ]
-        },
-        {
-            "key": "id",
-            "entity": "GoodsReceipt",
-            "entitySet": "goods-receipts",
-            "statusEnum": "GoodsReceiptStatus",
-            "icon": "sap-icon://shipping-status",
-            "path": "/api/v1/siem/goods-receipts",
-            "fields": [
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "id"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "tenantId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "name": "documentNumber"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "ref": "purchase-orders",
-                    "name": "purchaseOrderId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "ref": "materials",
-                    "name": "materialId"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "ref": "plants",
-                    "name": "plantId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "ref": "storage-locations",
-                    "name": "storageLocationId"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "default": "goodsReceipt",
-                    "values": [
-                        "goodsReceipt",
-                        "returnToVendor"
-                    ],
-                    "name": "movementType",
-                    "enum": "MovementType",
-                    "type": "enum"
-                },
-                {
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "default": "unrestricted",
-                    "values": [
-                        "unrestricted",
-                        "qualityInspection",
-                        "blocked"
-                    ],
-                    "name": "stockType",
-                    "enum": "StockType",
-                    "type": "enum"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "min": 0,
-                    "max": 1000000000000,
-                    "name": "quantity",
-                    "type": "number"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "default": "EA",
-                    "system": false,
-                    "required": false,
-                    "name": "unit"
-                },
-                {
-                    "type": "date",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "postingDate"
-                },
-                {
-                    "type": "date",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "documentDate"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "deliveryNote"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "postedBy"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "postedAt"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": false,
-                    "required": false,
-                    "name": "reversalReason"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "default": "posted",
-                    "values": [
-                        "posted",
-                        "reversed"
-                    ],
-                    "name": "status",
-                    "enum": "GoodsReceiptStatus",
-                    "type": "enum"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdBy"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedBy"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "createdAt"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "modifiedAt"
-                }
-            ]
-        },
-        {
-            "icon": "sap-icon://inventory",
-            "entity": "StockItem",
-            "key": "id",
-            "path": "/api/v1/siem/stock-items",
-            "entitySet": "stock-items",
-            "fields": [
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "id"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "tenantId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "ref": "materials",
-                    "name": "materialId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "ref": "plants",
-                    "name": "plantId"
-                },
-                {
-                    "type": "string",
-                    "column": true,
-                    "system": false,
-                    "required": true,
-                    "ref": "storage-locations",
-                    "name": "storageLocationId"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "min": 0,
-                    "max": 1000000000000,
-                    "name": "unrestrictedQuantity",
-                    "type": "number"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "min": 0,
-                    "max": 1000000000000,
-                    "name": "qualityInspectionQuantity",
-                    "type": "number"
-                },
-                {
-                    "column": true,
-                    "system": false,
-                    "required": false,
-                    "min": 0,
-                    "max": 1000000000000,
-                    "name": "blockedQuantity",
-                    "type": "number"
-                },
-                {
-                    "type": "string",
-                    "column": false,
-                    "default": "EA",
-                    "system": false,
-                    "required": false,
-                    "name": "unit"
-                },
-                {
-                    "type": "datetime",
-                    "column": false,
-                    "system": true,
-                    "required": false,
-                    "name": "lastMovementAt"
                 },
                 {
                     "type": "string",

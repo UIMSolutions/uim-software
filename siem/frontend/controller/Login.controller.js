@@ -11,7 +11,7 @@ sap.ui.define([
 
         onInit: function () {
             this.setModel(new JSONModel({
-                username: "", password: "", busy: false, state: "None", message: "", messageType: "Information",
+                tenant: this.session.lastTenant(), username: "", password: "", busy: false, state: "None", message: "", messageType: "Information",
                 language: Localization.getLanguage().slice(0, 2)
             }), "login");
             this.getRouter().getRoute("login").attachPatternMatched(this._onMatched, this);
@@ -27,7 +27,8 @@ sap.ui.define([
             const notice = this.getModel("session").getProperty("/notice");
             login.setProperty("/message", notice ? this.text("login." + notice) : "");
             login.setProperty("/messageType", "Warning");
-            setTimeout(() => { const input = this.byId("username"); if (input) input.focus(); }, 300);
+            const first = login.getProperty("/tenant") || !this.getModel("session").getProperty("/multiTenant") ? "username" : "tenant";
+            setTimeout(() => { const input = this.byId(first); if (input) input.focus(); }, 300);
         },
 
         onLogin: async function () {
@@ -41,7 +42,7 @@ sap.ui.define([
             }
             login.setProperty("/busy", true);
             try {
-                await this.session.login(d.username.trim(), d.password);
+                await this.session.login(d.tenant, d.username.trim(), d.password);
                 login.setData(Object.assign(login.getData(), { password: "", state: "None", message: "" }));
                 const target = this.getOwnerComponent().takeReturnHash();
                 if (target) {

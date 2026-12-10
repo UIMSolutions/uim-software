@@ -1,4 +1,4 @@
-/* IBP - small additions on top of the SAP Fiori 3 (Quartz) theme. Uses theme parameters only. */
+/* SIEM - small additions on top of the SAP Fiori 3 (Quartz) theme. Uses theme parameters only. */
 .siemShell { background: var(--sapBackgroundColor); }
 
 .siemLogin .sapMPageEnableScrolling { background: var(--sapShell_Background, var(--sapBackgroundColor)); }
@@ -20,3 +20,8 @@
     border: 1px solid var(--sapField_BorderColor); border-radius: 0.25rem; padding: 0 0.25rem;
     font-family: var(--sapFontFamily); background: var(--sapField_Background);
 }
+
+/* SIEM launchpad and notification center */
+.siemSeverityLabel { min-width: 7rem; }
+.siemNotifications .sapMITBContent { padding: 0; }
+.siemUserMenu .sapMObjStatus { justify-content: center; }

@@ -1,0 +1,22 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:form="sap.ui.layout.form">
+    <!-- Custom role: a named set of scopes (POST / PUT /api/v1/iam/roles); the name is the key and stays -->
+    <Dialog title="{= ${role>/isNew} ? ${i18n>iam.createRole} : ${i18n>iam.editRole} }" contentWidth="32rem" class="sapUiContentPadding">
+        <MessageStrip text="{role>/error}" type="Error" showIcon="true" visible="{= !!${role>/error} }" class="sapUiSmallMarginBottom"/>
+        <form:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanM="4" labelSpanL="4">
+            <Label text="{i18n>iam.roleName}" required="true" labelFor="roleName"/>
+            <Input id="roleName" value="{role>/name}" editable="{role>/isNew}" maxLength="40" placeholder="{i18n>iam.roleNameHint}"/>
+            <Label text="{i18n>field.description}" labelFor="roleDescription"/>
+            <TextArea id="roleDescription" value="{role>/description}" rows="2" growing="true" maxLength="200"/>
+            <Label text="{i18n>iam.scopes}" required="true"/>
+            <VBox items="{role>/scopeOptions}">
+                <CheckBox text="{role>text}" selected="{role>selected}" enabled="{= ${role>name} !== 'Display' }" wrapping="true"/>
+            </VBox>
+        </form:SimpleForm>
+        <beginButton>
+            <Button text="{i18n>common.save}" type="Emphasized" press=".onSaveRole"/>
+        </beginButton>
+        <endButton>
+            <Button text="{i18n>common.cancel}" press=".onCloseRole"/>
+        </endButton>
+    </Dialog>
+</core:FragmentDefinition>

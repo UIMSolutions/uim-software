@@ -2,6 +2,8 @@
     <Dialog title="{= ${user>/isNew} ? ${i18n>iam.createUser} : ${i18n>iam.editUser} }" contentWidth="32rem" class="sapUiContentPadding">
         <MessageStrip text="{user>/error}" type="Error" showIcon="true" visible="{= !!${user>/error} }" class="sapUiSmallMarginBottom"/>
         <form:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanM="4" labelSpanL="4">
+            <Label text="{i18n>shell.tenant}" visible="{session>/multiTenant}"/>
+            <Text text="{session>/tenant/name}" visible="{session>/multiTenant}"/>
             <Label text="{i18n>iam.username}" required="true" labelFor="userName"/>
             <Input id="userName" value="{user>/username}" editable="{user>/isNew}"/>
             <Label text="{i18n>iam.displayName}" labelFor="userDisplay"/>
@@ -15,7 +17,7 @@
             </Select>
             <Label text="{i18n>iam.roles}" required="true" labelFor="userRoles"/>
             <MultiComboBox id="userRoles" selectedKeys="{user>/roles}" items="{iam>/roles}">
-                <core:Item key="{iam>name}" text="{iam>name}"/>
+                <core:Item key="{iam>name}" text="{path: 'iam>name', formatter: '.roleTitle'}"/>
             </MultiComboBox>
             <Label text="{i18n>iam.active}" labelFor="userActive"/>
             <Switch id="userActive" state="{user>/active}"/>

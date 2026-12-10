@@ -26,6 +26,9 @@ html(lang=page.lang)
                 input(type="hidden", name="_csrf", value=page.csrf)
                 input(type="hidden", name="next", value=next)
                 .mb-3
+                  label.form-label(for="tenant") #{page.t("ui.tenant")}
+                  input#tenant.form-control(type="text", name="tenant", placeholder="default", autocomplete="organization")
+                .mb-3
                   label.form-label(for="username") #{page.t("ui.username")}
                   input#username.form-control(type="text", name="username", value=username, autocomplete="username", required, autofocus)
                 .mb-2

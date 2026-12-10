@@ -42,6 +42,12 @@
                             <ToggleButton icon="sap-icon://sort-descending" pressed="{list>/descending}" press=".onSearch" tooltip="{i18n>list.descending}"/>
                         </HBox>
                     </VBox>
+                    <VBox class="sapUiSmallMarginEnd" visible="{= ${list>/filters}.length > 0 }">
+                        <Label text="{i18n>list.filters}"/>
+                        <Tokenizer tokens="{list>/filters}" tokenDelete=".onRemoveFilter" width="20rem">
+                            <Token key="{list>field}" text="{list>text}"/>
+                        </Tokenizer>
+                    </VBox>
                     <Button text="{i18n>list.reset}" press=".onReset" type="Transparent"/>
                 </FlexBox>
             </f:DynamicPageHeader>

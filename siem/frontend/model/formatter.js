@@ -5,29 +5,23 @@ sap.ui.define([
     "use strict";
 
     // Semantic colors per enumeration (Fiori 3 value states: Success / Warning / Error / Information / None).
-    // Values are interpreted per enum: "blocked" is an error for materials and vendors, "open" needs a decision.
+    // Values are interpreted per enum: "open" is a warning for alerts, "enabled" a success for rules.
     const STATES = {
-        PlantStatus: { active: "Success", inactive: "None" },
-        StorageLocationStatus: { active: "Success", blocked: "Error" },
-        MaterialStatus: { active: "Success", blocked: "Error", discontinued: "None" },
-        VendorStatus: { active: "Success", blocked: "Error", archived: "None" },
-        InfoRecordStatus: { active: "Success", expired: "Warning" },
-        RequisitionStatus: { open: "Warning", released: "Information", converted: "Success", closed: "Success", cancelled: "None" },
-        PurchaseOrderStatus: { created: "Warning", released: "Information", partiallyReceived: "Information", received: "Success", closed: "Success", cancelled: "None" },
-        GoodsReceiptStatus: { posted: "Success", reversed: "None" },
-        MovementType: { goodsReceipt: "Success", returnToVendor: "Warning" },
-        StockType: { unrestricted: "Success", qualityInspection: "Warning", blocked: "Error" },
-        MaterialType: {},
-        Priority: { low: "None", medium: "Information", high: "Warning", urgent: "Error" }
+        Severity: { informational: "None", low: "Information", medium: "Warning", high: "Error", critical: "Error" },
+        AlertStatus: { open: "Error", acknowledged: "Warning", investigating: "Warning", escalated: "Information", resolved: "Success", falsePositive: "None" },
+        IncidentStatus: { open: "Error", investigating: "Warning", contained: "Information", eradicated: "Information", recovered: "Success", closed: "Success" },
+        EventStatus: { received: "None", processed: "Information", correlated: "Warning", suppressed: "None", archived: "None" },
+        EventOutcome: { unknown: "None", success: "Success", failure: "Error" },
+        RuleStatus: { draft: "None", testing: "Warning", enabled: "Success", disabled: "None", retired: "None" },
+        IndicatorStatus: { active: "Error", expired: "None", revoked: "None" },
+        Confidence: { low: "None", medium: "Information", high: "Warning" },
+        TlpLevel: { clear: "None", green: "Success", amber: "Warning", red: "Error" },
+        AssetStatus: { active: "Success", maintenance: "Warning", decommissioned: "None" },
+        AssetCriticality: { low: "None", medium: "Information", high: "Warning", critical: "Error" }
     };
-    // Units of numeric fields: amounts carry the currency, quantities the unit of measure.
-    const AMOUNT_FIELDS = ["netPrice", "netValue", "standardPrice", "stockValue"];
-    const QUANTITY_FIELDS = ["quantity", "receivedQuantity", "unrestrictedQuantity", "qualityInspectionQuantity", "blockedQuantity",
-        "reorderPoint", "safetyStock", "minimumOrderQuantity", "totalQuantity", "openOrderQuantity"];
-    const DAY_FIELDS = ["leadTimeDays"];
-    const PERCENT_FIELDS = [];
-    // Unit-of-measure field of a row: documents and stock use "unit", materials "baseUnit", info records "orderUnit".
-    const unitOf = (row) => row && (row.unit || row.baseUnit || row.orderUnit);
+    // Units of numeric fields.
+    const PERCENT_FIELDS = ["riskScore"];
+    const SECOND_FIELDS = ["windowSeconds"];
     const ICONS = {
         Success: "sap-icon://sys-enter-2",
         Warning: "sap-icon://alert",
@@ -37,6 +31,7 @@ sap.ui.define([
 
     const dateFormat = DateFormat.getDateInstance({ style: "medium" });
     const dateTimeFormat = DateFormat.getDateTimeInstance({ style: "medium" });
+    const relativeFormat = DateFormat.getDateTimeInstance({ relative: true, relativeScale: "auto", relativeStyle: "wide" });
 
     const formatter = {
         /** Value state of an enum value (see STATES); unknown values are neutral. */
@@ -91,29 +86,14 @@ sap.ui.define([
             return NumberFormat.getFloatInstance({ maxFractionDigits: 2, groupingEnabled: true }).format(Number(value));
         },
 
-        /** Amount with currency symbol (e.g. "8.950,00 €"); without a currency just the number with two decimals. */
-        amount: function (value, currency) {
-            if (value === null || value === undefined || value === "") {
-                return "";
-            }
-            return currency
-                ? NumberFormat.getCurrencyInstance({ currencyCode: false }).format(Number(value), currency)
-                : NumberFormat.getFloatInstance({ minFractionDigits: 2, maxFractionDigits: 2, groupingEnabled: true }).format(Number(value));
-        },
-
-        /** Unit binding of a numeric field for a model (e.g. "{edit>/unit}"), "%" for rates, "" otherwise. */
-        unitBinding: function (name, prefix) {
-            if (AMOUNT_FIELDS.indexOf(name) >= 0) return "{" + prefix + "currency}";
-            if (QUANTITY_FIELDS.indexOf(name) >= 0) {
-                return name === "reorderPoint" || name === "safetyStock" ? "{" + prefix + "baseUnit}"
-                    : name === "minimumOrderQuantity" ? "{" + prefix + "orderUnit}" : "{" + prefix + "unit}";
-            }
+        /** Unit binding of a numeric field: "%" for scores, "s" for time windows, "" otherwise. */
+        unitBinding: function (name) {
             if (PERCENT_FIELDS.indexOf(name) >= 0) return "%";
-            if (DAY_FIELDS.indexOf(name) >= 0) return "d";
+            if (SECOND_FIELDS.indexOf(name) >= 0) return "s";
             return "";
         },
 
-        /** Value state of a fulfilment rate (percent, e.g. received quantity, on-time delivery) against a minimum (default 95). */
+        /** Value state of a rate (percent, e.g. SLA compliance) against a minimum (default 95). */
         coverageState: function (value, minimum) {
             const v = Number(value);
             const min = Number(minimum) || 95;
@@ -143,15 +123,49 @@ sap.ui.define([
                 case "date": return formatter.date(value);
                 case "datetime": return formatter.dateTime(value);
                 case "number":
-                    if (AMOUNT_FIELDS.indexOf(field.name) >= 0 && row) return formatter.amount(value, row.currency);
-                    if (PERCENT_FIELDS.indexOf(field.name) >= 0) return formatter.number(value) + " %";
-                    if (QUANTITY_FIELDS.indexOf(field.name) >= 0 && unitOf(row)) return formatter.number(value) + " " + unitOf(row);
-                    return formatter.number(value);
                 case "integer":
-                    if (DAY_FIELDS.indexOf(field.name) >= 0) return formatter.number(value) + " d";
+                    if (PERCENT_FIELDS.indexOf(field.name) >= 0) return formatter.number(value) + " %";
+                    if (SECOND_FIELDS.indexOf(field.name) >= 0) return formatter.duration(value);
                     return formatter.number(value);
                 default: return String(value);
             }
+        },
+
+        /** "45 s", "10 min", "2 h", "1 d" of a duration in seconds. */
+        duration: function (seconds) {
+            const s = Number(seconds) || 0;
+            if (s >= 86400 && s % 86400 === 0) return formatter.number(s / 86400) + " d";
+            if (s >= 3600 && s % 3600 === 0) return formatter.number(s / 3600) + " h";
+            if (s >= 60 && s % 60 === 0) return formatter.number(s / 60) + " min";
+            return formatter.number(s) + " s";
+        },
+
+        /** Relative time ("5 minutes ago") of an ISO timestamp, for notifications and timelines. */
+        relativeTime: function (value) {
+            if (!value) {
+                return "";
+            }
+            const d = new Date(value);
+            return isNaN(d) ? value : relativeFormat.format(d);
+        },
+
+        /** Priority of a notification (sap.ui.core.Priority) from its Fiori value state. */
+        notificationPriority: function (severity) {
+            return { Error: "High", Warning: "Medium", Success: "Low", Information: "Low" }[severity] || "None";
+        },
+
+        /** Value state of a risk score 0..100. */
+        riskState: function (score) {
+            const v = Number(score) || 0;
+            if (v >= 80) return "Error";
+            if (v >= 50) return "Warning";
+            if (v > 0) return "Information";
+            return "None";
+        },
+
+        /** "ACME Corp SOC (acme)"; just the key if both are equal. */
+        nameAndKey: function (name, key) {
+            return name && name !== key ? name + " (" + key + ")" : (key || name || "");
         },
 
         initials: function (name) {

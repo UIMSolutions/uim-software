@@ -22,8 +22,8 @@ sap.ui.define([
             this.setModel(models.createDeviceModel(), "device");
             this.setModel(session.model, "session");
             this.setModel(new JSONModel({ entitySets: [], bySet: {} }), "meta");
-            this.setModel(new JSONModel({ tiles: [], alerts: {}, alertCount: 0, deliveries: [], reorder: [], performance: {} }), "overview");
-            this.setModel(new JSONModel({ total: 0, items: [] }), "notifications");
+            this.setModel(new JSONModel({ tiles: [], alerts: {}, alertCount: 0, metrics: {}, severity: [], topAlerts: [], topSources: [], tactics: [], trend: [] }), "overview");
+            this.setModel(new JSONModel({ unread: 0, total: 0, items: [], attention: [], attentionTotal: 0 }), "notifications");
 
             api.onUnauthorized(this._onUnauthorized.bind(this));
             this._ready = this._bootstrap();
@@ -56,9 +56,7 @@ sap.ui.define([
                 api.get("auth/config").catch(() => ({ mode: "local", localLogin: true })),
                 api.get("siem/$metadata").catch(() => ({ entitySets: [] }))
             ]);
-            session.model.setProperty("/authMode", config.mode);
-            session.model.setProperty("/localLogin", config.localLogin);
-            session.model.setProperty("/storage", config.storage || "");
+            session.configure(config);
 
             const bySet = {};
             metadata.entitySets.forEach((s) => { bySet[s.entitySet] = s; });
@@ -67,7 +65,7 @@ sap.ui.define([
             await session.restore(config.localLogin);
         },
 
-        /** Initial values for the next "new" object page of a set (e.g. a goods receipt for a purchase order). */
+        /** Initial values for the next "new" object page of a set (e.g. an incident escalated from alerts). */
         setPrefill: function (set, values) {
             this._prefill = { set: set, values: values };
         },

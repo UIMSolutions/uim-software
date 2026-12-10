@@ -22,9 +22,9 @@
                 <f:actions>
                     <!-- lifecycle quick actions are inserted here by the controller -->
                     <Button text="{i18n>common.edit}" type="Emphasized" press=".onEdit"
-                        visible="{= !${detail>/editMode} &amp;&amp; ${session>/can/edit} }"/>
+                        visible="{= !${detail>/editMode} &amp;&amp; ${detail>/canEdit} }"/>
                     <Button text="{i18n>common.delete}" press=".onDelete"
-                        visible="{= !${detail>/editMode} &amp;&amp; ${session>/can/edit} }"/>
+                        visible="{= !${detail>/editMode} &amp;&amp; ${detail>/canEdit} }"/>
                 </f:actions>
             </f:DynamicPageTitle>
         </f:title>
@@ -35,15 +35,20 @@
                         <Label text="{i18n>field.status}"/>
                         <ObjectStatus text="{detail>/statusText}" state="{detail>/statusState}" icon="{detail>/statusIcon}" class="sapMObjectStatusLarge"/>
                     </VBox>
-                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= !!${detail>/stock} }">
-                        <Label text="{i18n>stock.unrestricted}"/>
-                        <ObjectNumber number="{path: 'detail>/stock/unrestrictedQuantity', formatter: '.formatter.number'}" unit="{detail>/stock/unit}"
-                            state="{= ${detail>/stock/belowReorderPoint} ? 'Error' : 'Success' }" class="sapMObjectNumberLarge"/>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= !!${edit>/severity} }">
+                        <Label text="{i18n>field.severity}"/>
+                        <ObjectStatus text="{path: 'edit>/severity', formatter: '.severityText'}" state="{path: 'edit>/severity', formatter: '.severityState'}"
+                            icon="sap-icon://alert" class="sapMObjectStatusLarge"/>
                     </VBox>
-                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= !!${detail>/order} }">
-                        <Label text="{i18n>order.received}"/>
-                        <ObjectNumber number="{path: 'detail>/order/percent', formatter: '.formatter.percent'}"
-                            state="{= ${detail>/order/overdue} ? 'Error' : (${detail>/order/percent} >= 100 ? 'Success' : 'None') }" class="sapMObjectNumberLarge"/>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= ${edit>/riskScore} !== undefined || !!${detail>/risk} }">
+                        <Label text="{i18n>field.riskScore}"/>
+                        <ObjectNumber number="{= ${detail>/risk} ? ${detail>/risk/riskScore} : ${edit>/riskScore} }" unit="/ 100"
+                            state="{path: 'edit>/riskScore', formatter: '.formatter.riskState'}" class="sapMObjectNumberLarge"/>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= !!${edit>/slaDueAt} }">
+                        <Label text="{i18n>field.slaDueAt}"/>
+                        <ObjectStatus text="{path: 'edit>/slaDueAt', formatter: '.formatter.dateTime'}"
+                            state="{= ${edit>/slaBreached} ? 'Error' : 'None' }" icon="{= ${edit>/slaBreached} ? 'sap-icon://lateness' : 'sap-icon://appointment-2' }"/>
                     </VBox>
                     <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
                         <Label text="{i18n>field.id}"/>
@@ -62,64 +67,70 @@
         </f:header>
         <f:content>
             <VBox renderType="Bare">
-                <!-- Stock overview of a material (GET materials/:id/stock) -->
-                <Panel headerText="{i18n>detail.section.stock}" visible="{= !!${detail>/stock} &amp;&amp; !${detail>/editMode} }" class="sapUiResponsiveMargin">
+                <!-- Incident timeline (GET incidents/:id/timeline): phases, escalated alerts and their events -->
+                <Panel headerText="{parts: ['i18n>detail.section.timeline', 'detail>/timeline/alerts', 'detail>/timeline/events'], formatter: '.formatTimelineHeader'}"
+                    visible="{= !!${detail>/timeline} &amp;&amp; !${detail>/editMode} }" expandable="true" expanded="true" class="sapUiResponsiveMargin">
+                    <List items="{detail>/timeline/entries}" noDataText="{i18n>timeline.none}" showSeparators="Inner">
+                        <StandardListItem title="{detail>title}" description="{parts: ['detail>kindText', 'detail>actor'], formatter: '.formatTimelineDescription'}"
+                            info="{path: 'detail>time', formatter: '.formatter.dateTime'}"
+                            highlight="{path: 'detail>severity', formatter: '.severityState'}"
+                            icon="{path: 'detail>kind', formatter: '.timelineIcon'}" type="Navigation" press=".onTimelinePress" wrapping="true"/>
+                    </List>
+                </Panel>
+                <!-- Risk of an asset (GET assets/:id/risk) -->
+                <Panel headerText="{i18n>detail.section.risk}" visible="{= !!${detail>/risk} &amp;&amp; !${detail>/editMode} }" class="sapUiResponsiveMargin">
                     <FlexBox wrap="Wrap" alignItems="Start">
-                        <VBox width="20rem" class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
-                            <Label text="{parts: ['i18n>stock.reorderPoint', 'detail>/stock/reorderPoint', 'detail>/stock/safetyStock', 'detail>/stock/unit'], formatter: '.formatReorderInfo'}"/>
-                            <ProgressIndicator percentValue="{detail>/stock/coverage}" displayOnly="true"
-                                displayValue="{path: 'detail>/stock/unrestrictedQuantity', formatter: '.formatter.number'}"
-                                state="{= ${detail>/stock/belowReorderPoint} ? 'Error' : 'Success' }"/>
-                            <ObjectStatus text="{i18n>stock.belowReorderPoint}" state="Error" icon="sap-icon://alert" visible="{= !!${detail>/stock/belowReorderPoint} }"/>
+                        <VBox width="16rem" class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                            <Label text="{i18n>field.riskScore}"/>
+                            <ProgressIndicator percentValue="{detail>/risk/riskScore}" displayValue="{detail>/risk/riskScore} / 100" displayOnly="true"
+                                state="{path: 'detail>/risk/riskScore', formatter: '.formatter.riskState'}"/>
                         </VBox>
                         <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
-                            <Label text="{i18n>stock.inspection}"/>
-                            <ObjectNumber number="{path: 'detail>/stock/qualityInspectionQuantity', formatter: '.formatter.number'}" unit="{detail>/stock/unit}"
-                                state="{= ${detail>/stock/qualityInspectionQuantity} > 0 ? 'Warning' : 'None' }"/>
+                            <Label text="{i18n>risk.openAlerts}"/>
+                            <ObjectNumber number="{detail>/risk/openAlerts}" state="{= ${detail>/risk/openAlerts} > 0 ? 'Error' : 'Success' }"/>
                         </VBox>
                         <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
-                            <Label text="{i18n>stock.blocked}"/>
-                            <ObjectNumber number="{path: 'detail>/stock/blockedQuantity', formatter: '.formatter.number'}" unit="{detail>/stock/unit}"
-                                state="{= ${detail>/stock/blockedQuantity} > 0 ? 'Error' : 'None' }"/>
+                            <Label text="{i18n>risk.activeIncidents}"/>
+                            <ObjectNumber number="{detail>/risk/activeIncidents}" state="{= ${detail>/risk/activeIncidents} > 0 ? 'Warning' : 'None' }"/>
                         </VBox>
                         <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
-                            <Label text="{i18n>stock.onOrder}"/>
-                            <ObjectNumber number="{path: 'detail>/stock/openOrderQuantity', formatter: '.formatter.number'}" unit="{detail>/stock/unit}"/>
+                            <Label text="{i18n>risk.events24h}"/>
+                            <ObjectNumber number="{detail>/risk/eventsLast24h}"/>
                         </VBox>
                         <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
-                            <Label text="{i18n>stock.value}"/>
-                            <ObjectNumber number="{parts: ['detail>/stock/stockValue', 'detail>/stock/currency'], formatter: '.formatter.amount'}"/>
+                            <Label text="{i18n>field.lastSeenAt}"/>
+                            <Text text="{path: 'detail>/risk/lastSeenAt', formatter: '.formatter.dateTime'}"/>
                         </VBox>
                     </FlexBox>
-                    <Table items="{detail>/stock/locations}" noDataText="{i18n>stock.none}">
+                    <List items="{detail>/risk/alerts}" noDataText="{i18n>risk.noAlerts}" headerText="{i18n>risk.alerts}">
+                        <ObjectListItem title="{detail>alertNumber} · {detail>title}" type="Navigation" press=".onRiskAlertPress"
+                            number="{detail>riskScore}" numberUnit="%" numberState="{path: 'detail>riskScore', formatter: '.formatter.riskState'}"
+                            highlight="{path: 'detail>severity', formatter: '.severityState'}">
+                            <firstStatus>
+                                <ObjectStatus text="{path: 'detail>status', formatter: '.alertStatusText'}" state="{path: 'detail>status', formatter: '.alertStatusState'}"/>
+                            </firstStatus>
+                        </ObjectListItem>
+                    </List>
+                </Panel>
+                <!-- Retro hunt of an indicator (GET threat-indicators/:id/sightings) -->
+                <Panel headerText="{parts: ['i18n>detail.section.sightings', 'detail>/sightings/total'], formatter: '.formatCountHeader'}"
+                    visible="{= !!${detail>/sightings} &amp;&amp; !${detail>/editMode} }" expandable="true" expanded="true" class="sapUiResponsiveMargin">
+                    <Table items="{detail>/sightings/events}" noDataText="{i18n>sightings.none}" growing="true" growingThreshold="10" popinLayout="GridSmall">
                         <columns>
-                            <Column><Text text="{i18n>stock.location}"/></Column>
-                            <Column hAlign="End"><Text text="{i18n>stock.unrestricted}"/></Column>
-                            <Column hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>stock.inspection}"/></Column>
-                            <Column hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>stock.blocked}"/></Column>
-                            <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>stock.lastMovement}"/></Column>
+                            <Column width="11rem"><Text text="{i18n>field.timestamp}"/></Column>
+                            <Column><Text text="{i18n>field.message}"/></Column>
+                            <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>field.sourceIp}"/></Column>
+                            <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>field.hostname}"/></Column>
+                            <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>field.alertId}"/></Column>
                         </columns>
-                        <ColumnListItem type="Navigation" press=".onStockLocationPress">
-                            <ObjectIdentifier title="{detail>storageLocation}" text="{detail>plantId}"/>
-                            <ObjectNumber number="{path: 'detail>unrestrictedQuantity', formatter: '.formatter.number'}" unit="{detail>/stock/unit}"/>
-                            <ObjectNumber number="{path: 'detail>qualityInspectionQuantity', formatter: '.formatter.number'}" unit="{detail>/stock/unit}"/>
-                            <ObjectNumber number="{path: 'detail>blockedQuantity', formatter: '.formatter.number'}" unit="{detail>/stock/unit}"/>
-                            <Text text="{path: 'detail>lastMovementAt', formatter: '.formatter.dateTime'}"/>
+                        <ColumnListItem type="Navigation" press=".onSightingPress">
+                            <Text text="{path: 'detail>timestamp', formatter: '.formatter.dateTime'}"/>
+                            <Text text="{detail>message}"/>
+                            <Text text="{detail>sourceIp}"/>
+                            <Text text="{detail>hostname}"/>
+                            <Text text="{detail>alertId}"/>
                         </ColumnListItem>
                     </Table>
-                </Panel>
-                <!-- Delivery progress of a purchase order -->
-                <Panel headerText="{i18n>detail.section.order}" visible="{= !!${detail>/order} &amp;&amp; !${detail>/editMode} }" class="sapUiResponsiveMargin">
-                    <FlexBox wrap="Wrap" alignItems="Center">
-                        <VBox width="20rem" class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
-                            <Label text="{i18n>order.received}"/>
-                            <ProgressIndicator percentValue="{detail>/order/display}" displayOnly="true"
-                                displayValue="{path: 'detail>/order/percent', formatter: '.formatter.percent'}"
-                                state="{= ${detail>/order/percent} >= 100 ? 'Success' : (${detail>/order/overdue} ? 'Error' : 'Information') }"/>
-                        </VBox>
-                        <Text text="{parts: ['i18n>order.open', 'detail>/order/open', 'edit>/unit'], formatter: '.formatOpenQuantity'}" class="sapUiMediumMarginEnd sapUiSmallMarginBottom"/>
-                    </FlexBox>
-                    <MessageStrip text="{i18n>order.overdue}" type="Error" showIcon="true" visible="{= !!${detail>/order/overdue} }"/>
                 </Panel>
                 <VBox id="formContainer" renderType="Bare"/>
             </VBox>

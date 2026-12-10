@@ -25,74 +25,75 @@ sap.ui.define([
     "sap/m/ColumnListItem",
     "sap/m/ObjectIdentifier",
     "sap/m/DateTimePicker",
-    "sap/m/Dialog"
+    "sap/m/Dialog",
+    "sap/m/MessageStrip"
 ], function (BaseController, JSONModel, SimpleForm, Title, Item, ListItem, Label, Text, Input, TextArea, StepInput,
     Switch, DatePicker, Select, ComboBox, ObjectStatus, Link, MessagePopover, MessageItem, Button, Panel, Table,
-    Column, ColumnListItem, ObjectIdentifier, DateTimePicker, Dialog) {
+    Column, ColumnListItem, ObjectIdentifier, DateTimePicker, Dialog, MessageStrip) {
     "use strict";
 
-    const TITLE_FIELDS = ["orderNumber", "requisitionNumber", "documentNumber", "materialNumber", "vendorNumber", "plantCode",
-        "storageLocationCode", "name", "id"];
-    const DISPLAY_FIELDS = ["name", "materialId", "vendorId", "plantId", "storageLocationId", "purchaseOrderId"];
+    const TITLE_FIELDS = ["incidentNumber", "alertNumber", "ruleCode", "assetTag", "value", "name", "title", "id"];
+    const DISPLAY_FIELDS = ["title", "name", "message", "indicatorType", "hostname"];
     // Value help texts of references: number and name of the referenced object.
-    const LABEL_FIELDS = ["orderNumber", "requisitionNumber", "documentNumber", "materialNumber", "vendorNumber", "plantCode",
-        "storageLocationCode", "name"];
+    const LABEL_FIELDS = ["incidentNumber", "alertNumber", "ruleCode", "assetTag", "value", "title", "name"];
+    const OPEN_ALERT = ["open", "acknowledged", "investigating"];
+    const ACTIVE_INCIDENT = ["open", "investigating", "contained", "eradicated", "recovered"];
 
     /**
      * Lifecycle quick actions per entity set: shown in the header when the object is in one of the `from`
      * states and the user holds the scope. The backend enforces the same rules (status policy, approvals,
-     * released order, over-delivery tolerance), so the buttons are a convenience, not the security boundary.
+     * assignees, escalation), so the buttons are a convenience, not the security boundary.
      * `prompt` asks for a reason field before the change; `handler` runs a controller function instead of a
-     * status change (create a purchase order from a requisition, post a goods receipt for an order).
+     * status change (assign, escalate, dry run of a rule).
      */
     const ACTIONS = {
-        plants: [
-            { key: "deactivate", to: "inactive", from: ["active"], scope: "edit", type: "Reject", icon: "sap-icon://decline" },
-            { key: "activate", to: "active", from: ["inactive"], scope: "edit", type: "Accept", icon: "sap-icon://activate" }
+        alerts: [
+            { key: "assignToMe", from: OPEN_ALERT, scope: "edit", icon: "sap-icon://employee", handler: "_assignToMe" },
+            { key: "acknowledge", to: "acknowledged", from: ["open"], scope: "edit", icon: "sap-icon://accept" },
+            { key: "investigate", to: "investigating", from: ["open", "acknowledged"], scope: "edit", icon: "sap-icon://inspection" },
+            { key: "escalate", from: OPEN_ALERT, scope: "respond", type: "Emphasized", icon: "sap-icon://shield", handler: "_escalate" },
+            { key: "resolve", to: "resolved", from: OPEN_ALERT.concat("escalated"), scope: "edit", type: "Accept", icon: "sap-icon://complete", prompt: "resolution" },
+            { key: "falsePositive", to: "falsePositive", from: OPEN_ALERT, scope: "edit", type: "Reject", icon: "sap-icon://decline", prompt: "resolution" },
+            { key: "reopen", to: "investigating", from: ["resolved"], scope: "edit", icon: "sap-icon://undo" }
         ],
-        "storage-locations": [
-            { key: "block", to: "blocked", from: ["active"], scope: "edit", type: "Reject", icon: "sap-icon://locked" },
-            { key: "unblock", to: "active", from: ["blocked"], scope: "edit", type: "Accept", icon: "sap-icon://unlocked" }
+        incidents: [
+            { key: "investigate", to: "investigating", from: ["open"], scope: "respond", icon: "sap-icon://inspection" },
+            { key: "contain", to: "contained", from: ["open", "investigating"], scope: "respond", type: "Emphasized", icon: "sap-icon://locked", prompt: "containmentActions" },
+            { key: "eradicate", to: "eradicated", from: ["contained"], scope: "respond", icon: "sap-icon://delete" },
+            { key: "recover", to: "recovered", from: ["eradicated"], scope: "respond", type: "Accept", icon: "sap-icon://restart" },
+            { key: "closeIncident", to: "closed", from: ACTIVE_INCIDENT, scope: "approve", icon: "sap-icon://complete", prompt: ["summary", "lessonsLearned"] }
         ],
-        materials: [
-            { key: "block", to: "blocked", from: ["active"], scope: "edit", type: "Reject", icon: "sap-icon://locked" },
-            { key: "unblock", to: "active", from: ["blocked"], scope: "edit", type: "Accept", icon: "sap-icon://unlocked" },
-            { key: "discontinue", to: "discontinued", from: ["active", "blocked"], scope: "edit", icon: "sap-icon://past" }
+        "security-events": [
+            { key: "suppress", to: "suppressed", from: ["received", "processed", "correlated"], scope: "edit", icon: "sap-icon://hide", prompt: "suppressionReason" },
+            { key: "archive", to: "archived", from: ["received", "processed", "correlated", "suppressed"], scope: "edit", icon: "sap-icon://attachment-zip-file" }
         ],
-        vendors: [
-            { key: "block", to: "blocked", from: ["active"], scope: "approve", type: "Reject", icon: "sap-icon://locked" },
-            { key: "unblock", to: "active", from: ["blocked"], scope: "edit", type: "Accept", icon: "sap-icon://unlocked" },
-            { key: "archive", to: "archived", from: ["active", "blocked"], scope: "approve", icon: "sap-icon://attachment-zip-file" }
+        "correlation-rules": [
+            { key: "testRule", from: ["draft", "testing", "enabled", "disabled"], scope: "engineer", icon: "sap-icon://lab", handler: "_testRule" },
+            { key: "startTest", to: "testing", from: ["draft", "disabled"], scope: "engineer", icon: "sap-icon://process" },
+            { key: "enable", to: "enabled", from: ["draft", "testing", "disabled"], scope: "approve", type: "Accept", icon: "sap-icon://activate" },
+            { key: "disable", to: "disabled", from: ["enabled"], scope: "engineer", type: "Reject", icon: "sap-icon://pause" },
+            { key: "retire", to: "retired", from: ["draft", "testing", "disabled"], scope: "engineer", icon: "sap-icon://past" }
         ],
-        "purchasing-info-records": [
+        "threat-indicators": [
             { key: "expire", to: "expired", from: ["active"], scope: "edit", icon: "sap-icon://past" },
-            { key: "activate", to: "active", from: ["expired"], scope: "edit", type: "Accept", icon: "sap-icon://activate" }
+            { key: "activate", to: "active", from: ["expired"], scope: "edit", type: "Accept", icon: "sap-icon://activate" },
+            { key: "revoke", to: "revoked", from: ["active", "expired"], scope: "approve", type: "Reject", icon: "sap-icon://decline" }
         ],
-        "purchase-requisitions": [
-            { key: "release", to: "released", from: ["open"], scope: "approve", type: "Accept", icon: "sap-icon://approvals" },
-            { key: "convert", from: ["released"], scope: "edit", type: "Emphasized", icon: "sap-icon://sales-order", handler: "_convertRequisition" },
-            { key: "reopen", to: "open", from: ["released"], scope: "edit", icon: "sap-icon://undo" },
-            { key: "close", to: "closed", from: ["converted"], scope: "edit", icon: "sap-icon://complete" },
-            { key: "cancel", to: "cancelled", from: ["open", "released"], scope: "edit", type: "Reject", icon: "sap-icon://decline" }
-        ],
-        "purchase-orders": [
-            { key: "release", to: "released", from: ["created"], scope: "approve", type: "Accept", icon: "sap-icon://approvals" },
-            { key: "receive", from: ["released", "partiallyReceived"], scope: "edit", type: "Emphasized", icon: "sap-icon://shipping-status", handler: "_postReceipt" },
-            { key: "reset", to: "created", from: ["released"], scope: "edit", icon: "sap-icon://undo" },
-            { key: "close", to: "closed", from: ["partiallyReceived", "received"], scope: "approve", icon: "sap-icon://locked" },
-            { key: "cancel", to: "cancelled", from: ["created", "released"], scope: "edit", type: "Reject", icon: "sap-icon://decline" }
-        ],
-        "goods-receipts": [
-            { key: "reverse", to: "reversed", from: ["posted"], scope: "approve", type: "Reject", icon: "sap-icon://undo", prompt: "reversalReason" }
+        assets: [
+            { key: "maintenance", to: "maintenance", from: ["active"], scope: "edit", icon: "sap-icon://wrench" },
+            { key: "activate", to: "active", from: ["maintenance"], scope: "edit", type: "Accept", icon: "sap-icon://activate" },
+            { key: "decommission", to: "decommissioned", from: ["active", "maintenance"], scope: "approve", type: "Reject", icon: "sap-icon://decline" }
         ]
     };
+    // Scope needed to create, change and delete objects of a set (backend editScopeOf).
+    const EDIT_SCOPE = { incidents: "respond", "correlation-rules": "engineer" };
 
     return BaseController.extend("uim.siem.controller.EntityDetail", {
         helpTopic: "objectPage",
 
         onInit: function () {
             this.setModel(new JSONModel({}), "edit");
-            this.setModel(new JSONModel({ editMode: false, isNew: false, errors: [], stock: null, order: null }), "detail");
+            this.setModel(new JSONModel({ editMode: false, isNew: false, canEdit: false, errors: [], timeline: null, risk: null, sightings: null }), "detail");
             this._refCache = {};
             this.getRouter().getRoute("detail").attachPatternMatched(this._onMatched, this);
         },
@@ -109,7 +110,8 @@ sap.ui.define([
             this.helpTopic = "entity_" + this._set;
             const isNew = this._id === "new";
             const detail = this.getModel("detail");
-            detail.setData({ set: this._set, editMode: isNew, isNew: isNew, errors: [], stock: null, order: null });
+            const editable = this._set !== "security-events" && this.session.can(EDIT_SCOPE[this._set] || "edit");
+            detail.setData({ set: this._set, editMode: isNew, isNew: isNew, canEdit: editable, errors: [], timeline: null, risk: null, sightings: null });
 
             if (isNew) {
                 this.getModel("edit").setData(Object.assign(this._defaults(), this.getOwnerComponent().takePrefill(this._set)));
@@ -199,18 +201,25 @@ sap.ui.define([
             });
         },
 
-        /** Asks for the reason field of a status change (e.g. hold reason, reversal reason, block reason). */
+        /** Asks for the reason field(s) of a status change (resolution, containment actions, summary and lessons
+         * learned, suppression reason); `action.prompt` is a field name or a list of field names. */
         _promptStatus: function (target, action) {
-            const area = new TextArea({ width: "100%", rows: 3, value: this.getModel("edit").getProperty("/" + action.prompt) || "" });
+            const edit = this.getModel("edit");
+            const fields = [].concat(action.prompt);
+            const areas = fields.map((name) => new TextArea({ width: "100%", rows: 3, value: edit.getProperty("/" + name) || "" }));
+            const content = [];
+            fields.forEach((name, i) => content.push(
+                new Label({ text: this.formatter.fieldLabel(this.getBundle(), name, this._set), labelFor: areas[i], required: true }), areas[i]));
             const dialog = new Dialog({
                 title: this.text("action." + action.key),
                 type: "Message",
-                content: [new Label({ text: this.formatter.fieldLabel(this.getBundle(), action.prompt, this._set), labelFor: area, required: true }), area],
+                contentWidth: "28rem",
+                content: content,
                 beginButton: new Button({
                     text: this.text("common.ok"), type: "Emphasized",
                     press: () => {
                         const payload = {};
-                        payload[action.prompt] = area.getValue().trim();
+                        fields.forEach((name, i) => { payload[name] = areas[i].getValue().trim(); });
                         dialog.close();
                         this._setStatus(target, payload);
                     }
@@ -222,78 +231,136 @@ sap.ui.define([
             dialog.open();
         },
 
-        /** Process panels of the object page: stock overview of a material, delivery progress of a purchase order. */
+        /** Process panels of the object page: incident timeline, asset risk, indicator sightings. */
         _loadProcess: async function () {
             const detail = this.getModel("detail");
-            detail.setProperty("/stock", null);
-            detail.setProperty("/order", null);
-            const data = this.getModel("edit").getData();
+            detail.setProperty("/timeline", null);
+            detail.setProperty("/risk", null);
+            detail.setProperty("/sightings", null);
+            const id = encodeURIComponent(this._id);
             try {
-                if (this._set === "materials") {
-                    const stock = await this.api.get("siem/materials/" + encodeURIComponent(this._id) + "/stock");
-                    stock.coverage = stock.reorderPoint > 0
-                        ? Math.max(0, Math.min(100, Math.round(100 * stock.unrestrictedQuantity / stock.reorderPoint))) : 100;
-                    detail.setProperty("/stock", stock);
-                } else if (this._set === "purchase-orders") {
-                    const ordered = Number(data.quantity) || 0;
-                    const received = Number(data.receivedQuantity) || 0;
-                    const receiving = ["released", "partiallyReceived"].indexOf(data.status) >= 0;
-                    detail.setProperty("/order", {
-                        percent: ordered > 0 ? Math.round(100 * received / ordered) : 0,
-                        display: Math.min(100, ordered > 0 ? Math.round(100 * received / ordered) : 0),
-                        open: Math.max(0, ordered - received),
-                        overdue: receiving && !!data.deliveryDate && data.deliveryDate < new Date().toISOString().slice(0, 10)
+                if (this._set === "incidents") {
+                    const t = await this.api.get("siem/incidents/" + id + "/timeline");
+                    detail.setProperty("/timeline", {
+                        alerts: (t.alerts || []).length,
+                        events: t.eventCount || 0,
+                        entries: (t.entries || []).map((e) => Object.assign(e, { kindText: this.text("timeline." + e.kind) }))
                     });
+                } else if (this._set === "assets") {
+                    detail.setProperty("/risk", await this.api.get("siem/assets/" + id + "/risk"));
+                } else if (this._set === "threat-indicators") {
+                    const r = await this.api.get("siem/threat-indicators/" + id + "/sightings");
+                    detail.setProperty("/sightings", { events: r.events || [], total: (r.events || []).length });
                 }
             } catch (e) {
-                detail.setProperty("/stock", null);
+                // panels are optional; the object itself is shown anyway
             }
         },
 
-        formatOpenQuantity: function (pattern, open, unit) {
-            return (pattern || "").replace("{0}", this.formatter.number(open) + " " + (unit || ""));
+        severityText: function (v) {
+            return this.formatter.enumText(this.getBundle(), "Severity", v);
         },
 
-        formatReorderInfo: function (pattern, reorderPoint, safetyStock, unit) {
-            const n = (v) => this.formatter.number(v || 0) + " " + (unit || "");
-            return (pattern || "").replace("{0}", n(reorderPoint)).replace("{1}", n(safetyStock));
+        severityState: function (v) {
+            return this.formatter.statusState(v, "Severity");
         },
 
-        onStockLocationPress: function (event) {
-            const id = event.getSource().getBindingContext("detail").getProperty("stockItemId");
-            this.getRouter().navTo("detail", { set: "stock-items", id: encodeURIComponent(id) });
+        alertStatusText: function (v) {
+            return this.formatter.enumText(this.getBundle(), "AlertStatus", v);
         },
 
-        /** Requisition → purchase order (POST purchase-requisitions/:id/convert); the vendor may be chosen. */
-        _convertRequisition: function (data) {
-            const vendor = new ComboBox({ width: "100%", showSecondaryValues: true, selectedKey: data.desiredVendorId || "" });
-            this._loadRef("vendors").then((items) => items.filter((v) => v.status === "active").forEach((v) =>
-                vendor.addItem(new ListItem({ key: v.id, text: v.label || v.id, additionalText: v.id }))));
+        alertStatusState: function (v) {
+            return this.formatter.statusState(v, "AlertStatus");
+        },
+
+        formatTimelineHeader: function (pattern, alerts, events) {
+            return (pattern || "").replace("{0}", alerts || 0).replace("{1}", events || 0);
+        },
+
+        formatTimelineDescription: function (kind, actor) {
+            return [kind, actor].filter(Boolean).join(" \u00b7 ");
+        },
+
+        formatCountHeader: function (pattern, count) {
+            return (pattern || "").replace("{0}", count || 0);
+        },
+
+        timelineIcon: function (kind) {
+            return {
+                incidentDetected: "sap-icon://flag", incidentContained: "sap-icon://locked", incidentClosed: "sap-icon://complete",
+                alertRaised: "sap-icon://alert", alertAcknowledged: "sap-icon://accept", event: "sap-icon://activity-items"
+            }[kind] || "sap-icon://circle-task";
+        },
+
+        onTimelinePress: function (event) {
+            const e = event.getSource().getBindingContext("detail").getObject();
+            if (e.entitySet && e.id && !(e.entitySet === this._set && e.id === this._id)) {
+                this.getRouter().navTo("detail", { set: e.entitySet, id: encodeURIComponent(e.id) });
+            }
+        },
+
+        onRiskAlertPress: function (event) {
+            const id = event.getSource().getBindingContext("detail").getProperty("id");
+            this.getRouter().navTo("detail", { set: "alerts", id: encodeURIComponent(id) });
+        },
+
+        onSightingPress: function (event) {
+            const id = event.getSource().getBindingContext("detail").getProperty("id");
+            this.getRouter().navTo("detail", { set: "security-events", id: encodeURIComponent(id) });
+        },
+
+        /** POST /alerts/:id/assign without assignee: the alert goes to the caller (open alerts become acknowledged). */
+        _assignToMe: async function (data) {
+            await this._run(async () => {
+                const saved = await this.api.post("siem/alerts/" + encodeURIComponent(data.id) + "/assign", {});
+                this._show(saved);
+                this.toast("alert.assigned", [saved.alertNumber || saved.id, saved.assignedTo]);
+            });
+        },
+
+        /** Escalation into a new or an active incident (POST /alerts/escalate). */
+        _escalate: function (data) {
+            const incident = new ComboBox({ width: "100%", showSecondaryValues: true, placeholder: this.text("escalate.newIncident") });
+            this.api.get("siem/incidents", { $top: 200, orderby: "createdAt desc" }).then((r) => r.resources
+                .filter((i) => ACTIVE_INCIDENT.indexOf(i.status) >= 0)
+                .forEach((i) => incident.addItem(new ListItem({ key: i.id, text: i.incidentNumber + " – " + i.title, additionalText: i.severity }))))
+                .catch(() => null);
+            const title = new Input({ width: "100%", value: data.title });
+            const category = new Select({ width: "100%", selectedKey: "other",
+                items: this.meta("incidents").fields.find((f) => f.name === "category").values
+                    .map((v) => new Item({ key: v, text: this.formatter.enumText(this.getBundle(), "IncidentCategory", v) })) });
+            const summary = new TextArea({ width: "100%", rows: 3, value: data.description || "" });
+            const newOnly = [title, category, summary];
+            incident.attachSelectionChange(() => newOnly.forEach((c) => c.setEnabled(!incident.getSelectedKey())));
             const dialog = new Dialog({
-                title: this.text("convert.title"),
-                type: "Message",
-                contentWidth: "28rem",
-                content: [
-                    new Text({ text: this.text("convert.text", [data.requisitionNumber || data.id]) }).addStyleClass("sapUiSmallMarginBottom"),
-                    new Label({ text: this.text("convert.vendor"), labelFor: vendor }), vendor
-                ],
+                title: this.text("escalate.title"),
+                contentWidth: "30rem",
+                content: [new SimpleForm({
+                    editable: true, layout: "ResponsiveGridLayout", labelSpanM: 12, labelSpanL: 12,
+                    content: [
+                        new Text({ text: this.text("escalate.text", [data.alertNumber || data.id]) }),
+                        new Label({ text: this.text("escalate.incident"), labelFor: incident }), incident,
+                        new Label({ text: this.formatter.fieldLabel(this.getBundle(), "title", "incidents"), labelFor: title }), title,
+                        new Label({ text: this.formatter.fieldLabel(this.getBundle(), "category", "incidents"), labelFor: category }), category,
+                        new Label({ text: this.formatter.fieldLabel(this.getBundle(), "summary", "incidents"), labelFor: summary }), summary
+                    ]
+                })],
                 beginButton: new Button({
-                    text: this.text("action.convert"), type: "Emphasized",
+                    text: this.text("action.escalate"), type: "Emphasized",
                     press: async () => {
                         dialog.close();
-                        const body = vendor.getSelectedKey() ? { vendorId: vendor.getSelectedKey() } : {};
-                        const page = this.byId("detailPage");
-                        page.setBusy(true);
-                        try {
-                            const order = await this.api.post("siem/purchase-requisitions/" + encodeURIComponent(data.id) + "/convert", body);
-                            this.toast("convert.done", [order.orderNumber || order.id]);
-                            this._refCache = {};
-                            this.getRouter().navTo("detail", { set: "purchase-orders", id: encodeURIComponent(order.id) });
-                        } catch (e) {
-                            this.showError(e);
-                        } finally {
-                            page.setBusy(false);
+                        const body = { alertIds: [data.id] };
+                        if (incident.getSelectedKey()) {
+                            body.incidentId = incident.getSelectedKey();
+                        } else {
+                            Object.assign(body, { title: title.getValue().trim(), category: category.getSelectedKey(), summary: summary.getValue().trim() });
                         }
+                        await this._run(async () => {
+                            const created = await this.api.post("siem/alerts/escalate", body);
+                            this._refCache = {};
+                            this.toast("escalate.done", [created.incidentNumber || created.id]);
+                            this.getRouter().navTo("detail", { set: "incidents", id: encodeURIComponent(created.id) });
+                        });
                     }
                 }),
                 endButton: new Button({ text: this.text("common.cancel"), press: () => dialog.close() }),
@@ -303,19 +370,59 @@ sap.ui.define([
             dialog.open();
         },
 
-        /** Opens a new goods receipt for this purchase order; material, plant and unit are derived by the backend. */
-        _postReceipt: function (data) {
-            const open = Math.max(0, (Number(data.quantity) || 0) - (Number(data.receivedQuantity) || 0));
-            this.getOwnerComponent().setPrefill("goods-receipts", {
-                purchaseOrderId: data.id,
-                storageLocationId: data.storageLocationId || "",
-                quantity: open,
-                movementType: "goodsReceipt",
-                stockType: "unrestricted",
-                postingDate: new Date().toISOString().slice(0, 10),
-                documentDate: new Date().toISOString().slice(0, 10)
+        /** Dry run of a rule against the stored events of the lookback window (POST correlation-rules/:id/test). */
+        _testRule: async function (data) {
+            await this._run(async () => {
+                const r = await this.api.post("siem/correlation-rules/" + encodeURIComponent(data.id) + "/test");
+                const model = new JSONModel(r);
+                const samples = new Table({
+                    noDataText: this.text("ruleTest.noMatches"),
+                    columns: [new Column({ header: new Text({ text: this.formatter.fieldLabel(this.getBundle(), "timestamp") }), width: "11rem" }),
+                        new Column({ header: new Text({ text: this.formatter.fieldLabel(this.getBundle(), "message") }) }),
+                        new Column({ header: new Text({ text: this.text("ruleTest.group") }), minScreenWidth: "Tablet", demandPopin: true })],
+                    items: { path: "test>/samples", template: new ColumnListItem({ type: "Navigation",
+                        press: (e) => { dialog.close(); this.getRouter().navTo("detail", { set: "security-events", id: encodeURIComponent(e.getSource().getBindingContext("test").getProperty("id")) }); },
+                        cells: [new Text({ text: { path: "test>timestamp", formatter: this.formatter.dateTime } }), new Text({ text: "{test>message}" }), new Text({ text: "{test>groupKey}" })] }) }
+                });
+                const dialog = new Dialog({
+                    title: this.text("ruleTest.title", [data.ruleCode || data.id]),
+                    contentWidth: "44rem",
+                    content: [
+                        new MessageStrip({
+                            text: this.text("ruleTest.summary", [r.evaluated, r.matched, r.alerts, Math.round((r.lookbackMinutes || 0) / 60)]),
+                            type: r.alerts > 0 ? "Warning" : "Success", showIcon: true
+                        }).addStyleClass("sapUiSmallMargin"),
+                        samples
+                    ],
+                    endButton: new Button({ text: this.text("common.close"), press: () => dialog.close() }),
+                    afterClose: () => dialog.destroy()
+                });
+                dialog.setModel(model, "test");
+                this.getView().addDependent(dialog);
+                dialog.open();
             });
-            this.getRouter().navTo("detail", { set: "goods-receipts", id: "new" });
+        },
+
+        /** Runs a page action with busy indicator and central error display. */
+        _run: async function (fn) {
+            const page = this.byId("detailPage");
+            page.setBusy(true);
+            try {
+                await fn();
+            } catch (e) {
+                this.showError(e);
+            } finally {
+                page.setBusy(false);
+            }
+        },
+
+        /** Shows a saved object in display mode. */
+        _show: function (saved) {
+            this._original = saved;
+            this.getModel("edit").setData(JSON.parse(JSON.stringify(saved)));
+            this._updateHeader();
+            this._buildForms(false);
+            this._loadProcess();
         },
 
         /** Builds the object page sections from the entity metadata (business data / administrative data). */
@@ -337,7 +444,7 @@ sap.ui.define([
 
         /**
          * "Related Objects": one collapsible table per entity set that references this set (from the metadata),
-         * e.g. a demand plan shows its supply plans and scenarios. Loaded lazily with a field filter.
+         * e.g. an incident shows its alerts, an asset its alerts and events. Loaded lazily with a field filter.
          */
         _relatedSections: function () {
             const bundle = this.getBundle();
@@ -457,15 +564,16 @@ sap.ui.define([
                 case "integer":
                     return new StepInput({
                         value: { path: path, type: "sap.ui.model.type.Integer" },
-                        min: f.min !== undefined ? f.min : undefined,
+                        min: f.min !== undefined ? f.min : 0,
                         max: f.max !== undefined ? f.max : undefined,
+                        description: this.formatter.unitBinding(f.name),
                         width: "100%"
                     });
                 case "number":
                     return new Input({
                         value: { path: path, type: "sap.ui.model.type.Float", formatOptions: { maxFractionDigits: 2 } },
                         type: "Number",
-                        description: this.formatter.unitBinding(f.name, "edit>/")
+                        description: this.formatter.unitBinding(f.name)
                     });
                 case "date":
                     return new DatePicker({ value: "{" + path + "}", valueFormat: "yyyy-MM-dd", displayFormat: "medium", width: "100%" });
@@ -481,8 +589,7 @@ sap.ui.define([
                     }
                     return new Input({
                         value: "{" + path + "}",
-                        maxLength: f.length || 0,
-                        placeholder: f.length ? "EUR" : ""
+                        maxLength: f.length || 0
                     });
             }
         },
@@ -622,11 +729,7 @@ sap.ui.define([
             page.setBusy(true);
             try {
                 const saved = await this.api.put("siem/" + this._set + "/" + encodeURIComponent(this._id), Object.assign({ status: status }, extra || {}));
-                this._original = saved;
-                this.getModel("edit").setData(JSON.parse(JSON.stringify(saved)));
-                this._updateHeader();
-                this._buildForms(false);
-                this._loadProcess();
+                this._show(saved);
                 const statusField = this._meta.fields.find((f) => f.name === "status");
                 this.toast("msg.statusChanged", [this.formatter.enumText(this.getBundle(), statusField.enum, saved.status)]);
             } catch (e) {

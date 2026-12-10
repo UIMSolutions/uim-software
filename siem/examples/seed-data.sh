@@ -1,31 +1,42 @@
 #!/usr/bin/env bash
-# Run once against a service (ids are fixed). Creates a small procurement scenario through the REST API:
-# material, vendor, info record, requisition, release, conversion into a purchase order, release and goods receipt.
-#   BASE_URL=http://localhost:8175 USER_NAME=manager PASSWORD=... examples/seed-data.sh
+# Run once against a service (ids are fixed). Plays a small detection scenario through the REST API:
+# asset, threshold rule (engineered, enabled by the SOC manager), a brute-force burst that raises an alert,
+# assignment and escalation to an incident.
+#   BASE_URL=http://localhost:8175 TENANT= USER_NAME=manager PASSWORD=... examples/seed-data.sh
 set -euo pipefail
 BASE_URL="${BASE_URL:-http://localhost:8175}"
-USER="${USER_NAME:-manager}"
+TENANT="${TENANT:-}"
+USER="${USER_NAME:-manager}"   # needs Edit, Engineer, Approve and Respond (SocManager)
 PASSWORD="${PASSWORD:?set PASSWORD}"
 API="$BASE_URL/api/v1/siem"
 
 TOKEN=$(curl -sS -X POST "$BASE_URL/api/v1/auth/login" -H 'Content-Type: application/json' \
-  --data "{\"username\":\"$USER\",\"password\":\"$PASSWORD\"}" | python3 -c 'import sys,json; print(json.load(sys.stdin)["access_token"])')
+  --data "{\"tenant\":\"$TENANT\",\"username\":\"$USER\",\"password\":\"$PASSWORD\"}" \
+  | python3 -c 'import sys,json; print(json.load(sys.stdin)["access_token"])')
 call() { # method path [body]
   curl -sS -X "$1" "$API/$2" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' ${3:+--data "$3"}
   echo
 }
 field() { python3 -c "import sys,json; print(json.load(sys.stdin)$1)"; }
 
-echo "Seeding an example procurement to $BASE_URL as $USER"
-call POST plants '{"id":"PL-EX1","plantCode":"EX01","name":"Example plant","currency":"EUR"}'
-call POST storage-locations '{"id":"SL-EX1","storageLocationCode":"0001","name":"Example store","plantId":"PL-EX1"}'
-call POST materials '{"id":"MAT-EX1","materialNumber":"EX-1000","name":"Example bearing","materialType":"rawMaterial","baseUnit":"PC","standardPrice":2.5,"currency":"EUR","reorderPoint":100,"safetyStock":20}'
-call POST vendors '{"id":"VEN-EX1","vendorNumber":"EX-100","name":"Example Supplies Ltd.","currency":"EUR"}'
-call POST purchasing-info-records '{"id":"PIR-EX1","materialId":"MAT-EX1","vendorId":"VEN-EX1","netPrice":2.2,"currency":"EUR","orderUnit":"PC","leadTimeDays":5}'
-call POST purchase-requisitions '{"id":"PR-EX1","materialId":"MAT-EX1","plantId":"PL-EX1","storageLocationId":"SL-EX1","quantity":200,"unit":"PC","requiredDate":"2027-01-15"}'
-call PUT purchase-requisitions/PR-EX1 '{"status":"released"}'
-PO=$(call POST purchase-requisitions/PR-EX1/convert '{}' | field '["id"]')
-call PUT "purchase-orders/$PO" '{"status":"released"}'
-call POST goods-receipts "{\"id\":\"GR-EX1\",\"purchaseOrderId\":\"$PO\",\"quantity\":200}"
-call GET "purchase-orders/$PO"
-call GET materials/MAT-EX1/stock
+echo "Seeding an example detection scenario to $BASE_URL (tenant '${TENANT:-provider}') as $USER"
+call POST assets '{"id":"AST-EX1","assetTag":"EX-VPN","name":"Example VPN gateway","hostname":"vpn-ex.corp.local","ipAddress":"10.9.0.1","assetType":"networkDevice","criticality":"high"}'
+call POST correlation-rules '{"id":"RUL-EX1","ruleCode":"EX-AUTH-1","name":"Example VPN brute force","ruleType":"threshold","matchCategory":"authentication","matchField":"outcome","matchValue":"failure","groupBy":"sourceIp","threshold":5,"windowSeconds":300,"severity":"high","mitreTactic":"Credential Access","mitreTechnique":"T1110"}'
+call PUT correlation-rules/RUL-EX1 '{"status":"enabled"}'
+
+# five failed logins from one source within a minute
+batch="["
+for i in 0 1 2 3 4; do
+  ts=$(date -u -d "-$((5 - i)) seconds" +%Y-%m-%dT%H:%M:%SZ)
+  batch+="{\"timestamp\":\"$ts\",\"message\":\"VPN login failed\",\"source\":\"firewall\",\"category\":\"authentication\",\"eventType\":\"login\",\"outcome\":\"failure\",\"username\":\"svc-backup\",\"hostname\":\"vpn-ex.corp.local\",\"sourceIp\":\"192.0.2.77\"}"
+  [[ $i -lt 4 ]] && batch+=","
+done
+batch+="]"
+curl -sS -X POST "$API/ingest" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' --data "$batch"; echo
+
+ALERT=$(call GET "alerts?correlationRuleId=RUL-EX1&\$top=1" | field '["resources"][0]["id"]')
+call POST "alerts/$ALERT/assign" '{}'
+INC=$(call POST alerts/escalate "{\"alertIds\":[\"$ALERT\"],\"title\":\"VPN brute force against svc-backup\",\"category\":\"unauthorizedAccess\"}" | field '["id"]')
+call GET "incidents/$INC"
+call GET "incidents/$INC/timeline"
+call GET assets/AST-EX1/risk

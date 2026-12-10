@@ -1,0 +1,39 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:form="sap.ui.layout.form">
+    <!-- Onboarding (new tenant with its first administrator) and maintenance of a tenant -->
+    <Dialog title="{= ${tenant>/isNew} ? ${i18n>tenants.create} : ${i18n>tenants.edit} }" contentWidth="34rem" class="sapUiContentPadding">
+        <MessageStrip text="{tenant>/error}" type="Error" showIcon="true" visible="{= !!${tenant>/error} }" class="sapUiSmallMarginBottom"/>
+        <form:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanM="4" labelSpanL="4" title="{i18n>tenants.section.tenant}">
+            <Label text="{i18n>tenants.key}" required="true" labelFor="tenantKey"/>
+            <Input id="tenantKey" value="{tenant>/id}" editable="{tenant>/isNew}" maxLength="32" placeholder="{i18n>tenants.keyHint}"/>
+            <Label text="{i18n>tenants.name}" required="true" labelFor="tenantName"/>
+            <Input id="tenantName" value="{tenant>/name}" maxLength="80"/>
+            <Label text="{i18n>field.description}" labelFor="tenantDescription"/>
+            <TextArea id="tenantDescription" value="{tenant>/description}" rows="2" growing="true"/>
+            <Label text="{i18n>tenants.contact}" labelFor="tenantContact"/>
+            <Input id="tenantContact" type="Email" value="{tenant>/contactEmail}"/>
+            <Label text="{i18n>tenants.maxUsers}" labelFor="tenantMaxUsers"/>
+            <StepInput id="tenantMaxUsers" value="{tenant>/maxUsers}" min="0" max="100000" description="{i18n>tenants.maxUsersHint}"/>
+            <Label text="{i18n>tenants.retention}" labelFor="tenantRetention"/>
+            <StepInput id="tenantRetention" value="{tenant>/retentionDays}" min="1" max="3650" description="{i18n>tenants.days}"/>
+        </form:SimpleForm>
+        <form:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanM="4" labelSpanL="4" title="{i18n>tenants.section.admin}"
+            visible="{tenant>/isNew}">
+            <Label text="{i18n>iam.username}" required="true" labelFor="tenantAdminUser"/>
+            <Input id="tenantAdminUser" value="{tenant>/adminUsername}"/>
+            <Label text="{i18n>iam.displayName}" labelFor="tenantAdminName"/>
+            <Input id="tenantAdminName" value="{tenant>/adminDisplayName}"/>
+            <Label text="{i18n>iam.email}" labelFor="tenantAdminEmail"/>
+            <Input id="tenantAdminEmail" type="Email" value="{tenant>/adminEmail}"/>
+            <Label text="{i18n>login.password}" required="true" labelFor="tenantAdminPassword"/>
+            <Input id="tenantAdminPassword" type="Password" value="{tenant>/adminPassword}"/>
+            <Label text=""/>
+            <Text text="{i18n>password.policy}"/>
+        </form:SimpleForm>
+        <beginButton>
+            <Button text="{i18n>common.save}" type="Emphasized" press=".onSave"/>
+        </beginButton>
+        <endButton>
+            <Button text="{i18n>common.cancel}" press=".onClose"/>
+        </endButton>
+    </Dialog>
+</core:FragmentDefinition>

@@ -33,10 +33,15 @@
   "seed": {
     "demoData": true
   },
-  "procurement": {
-    "overdeliveryTolerance": 10,
-    "requireReleasedRequisition": true,
-    "requireInfoRecord": false,
-    "closeRequisitionWithOrder": true
+  "detection": {
+    "alertDedupMinutes": 60,
+    "notifySeverity": "high",
+    "lookbackMinutes": 1440,
+    "notificationRetentionDays": 30
+  },
+  "tenancy": {
+    "providerTenant": "default",
+    "providerName": "Provider SOC",
+    "demoTenant": true
   }
 }

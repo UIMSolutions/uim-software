@@ -6,16 +6,27 @@ sap.ui.define([
 
     // The token lives in sessionStorage: it survives reloads but not the browser tab.
     const STORAGE_KEY = "siem.session";
+    // The last tenant is remembered per browser so that tenant users do not retype it.
+    const TENANT_KEY = "siem.tenant";
     const REFRESH_MARGIN_SECONDS = 120;
+    // Scopes of the backend (domain Scope enum) → flags of the session model ({session>/can/respond}).
+    const SCOPES = {
+        display: "Display", edit: "Edit", respond: "Respond", engineer: "Engineer",
+        approve: "Approve", admin: "Admin", tenantAdmin: "TenantAdmin"
+    };
+    const NOTHING = Object.keys(SCOPES).reduce((o, k) => { o[k] = false; return o; }, {});
 
     const model = new JSONModel({
         authenticated: false,
         authMode: "local",
         localLogin: true,
+        multiTenant: false,
+        defaultTenant: "default",
         storage: "",
         notice: "",
         user: { displayName: "", username: "", initials: "", roles: [], scopes: [] },
-        can: { display: false, edit: false, approve: false, admin: false },
+        tenant: { id: "", name: "", provider: false },
+        can: Object.assign({}, NOTHING),
         expiresAt: 0
     });
     let refreshTimer = null;
@@ -26,13 +37,17 @@ sap.ui.define([
 
     function applyUser(user, expiresAt) {
         const scopes = user.scopes || [];
+        const can = {};
+        Object.keys(SCOPES).forEach((k) => { can[k] = scopes.indexOf(SCOPES[k]) >= 0; });
+        // Tenant administration is reserved to the platform operator of the provider tenant.
+        can.tenantAdmin = can.tenantAdmin && user.provider !== false;
         model.setProperty("/user", Object.assign({}, user, { initials: initials(user.displayName || user.username) }));
-        model.setProperty("/can", {
-            display: scopes.indexOf("Display") >= 0,
-            edit: scopes.indexOf("Edit") >= 0,
-            approve: scopes.indexOf("Approve") >= 0,
-            admin: scopes.indexOf("Admin") >= 0
+        model.setProperty("/tenant", {
+            id: user.tenantId || "",
+            name: user.tenantName || model.getProperty("/tenant/name") || user.tenantId || "",
+            provider: user.provider !== undefined ? !!user.provider : model.getProperty("/tenant/provider")
         });
+        model.setProperty("/can", can);
         model.setProperty("/expiresAt", expiresAt || user.expiresAt || 0);
         model.setProperty("/authenticated", true);
         model.setProperty("/notice", "");
@@ -64,13 +79,40 @@ sap.ui.define([
 
         can: (what) => !!model.getProperty("/can/" + what),
 
-        login: async function (username, password) {
-            const response = await api.post("auth/login", { username: username, password: password });
+        /** Tenant proposed on the sign-in page: the last one used in this browser, else the provider tenant. */
+        lastTenant: () => localStorage.getItem(TENANT_KEY) || "",
+
+        /** Applies GET /auth/config (login mode, tenancy, storage). */
+        configure: function (config) {
+            model.setProperty("/authMode", config.mode || "local");
+            model.setProperty("/localLogin", config.localLogin !== false);
+            model.setProperty("/multiTenant", !!config.multiTenant);
+            model.setProperty("/defaultTenant", config.defaultTenant || "default");
+            model.setProperty("/storage", config.storage || "");
+        },
+
+        login: async function (tenant, username, password) {
+            const tenantKey = (tenant || "").trim().toLowerCase();
+            const response = await api.post("auth/login", { tenant: tenantKey, username: username, password: password });
             store(response);
-            if (response.language) {
-                localStorage.setItem("siem.language", localStorage.getItem("siem.language") || response.language);
+            if (tenantKey) {
+                localStorage.setItem(TENANT_KEY, tenantKey);
+            } else {
+                localStorage.removeItem(TENANT_KEY);
             }
+            if (response.language && !localStorage.getItem("siem.language")) {
+                localStorage.setItem("siem.language", response.language);
+            }
+            // Tenant name and provider flag come with /auth/me.
+            this.loadIdentity().catch(() => null);
             return response;
+        },
+
+        /** Reloads /auth/me (display name, tenant name, scopes) into the session model. */
+        loadIdentity: async function () {
+            const me = await api.get("auth/me");
+            applyUser(me, me.expiresAt);
+            return me;
         },
 
         /** Restores a stored local session, or picks up the XSUAA session forwarded by the approuter. */
@@ -84,8 +126,7 @@ sap.ui.define([
                 api.setToken(stored.token);
             }
             try {
-                const me = await api.get("auth/me");
-                applyUser(me, me.expiresAt);
+                const me = await this.loadIdentity();
                 scheduleRefresh(me.expiresAt);
                 return true;
             } catch (e) {
@@ -97,11 +138,11 @@ sap.ui.define([
         /** Re-issues the token (local sign-in) so that changed profile data (display name, language) is in the session. */
         refresh: async function () {
             if (model.getProperty("/localLogin") === false) {
-                const me = await api.get("auth/me");
-                applyUser(me, me.expiresAt);
-                return me;
+                return this.loadIdentity();
             }
-            return store(await api.post("auth/refresh"));
+            const response = store(await api.post("auth/refresh"));
+            await this.loadIdentity().catch(() => null);
+            return response;
         },
 
         /** Updates user fields of the session model without a new token (e.g. after saving the profile). */
@@ -124,7 +165,7 @@ sap.ui.define([
             api.setToken(null);
             sessionStorage.removeItem(STORAGE_KEY);
             model.setProperty("/authenticated", false);
-            model.setProperty("/can", { display: false, edit: false, approve: false, admin: false });
+            model.setProperty("/can", Object.assign({}, NOTHING));
         }
     };
 });

@@ -2,7 +2,7 @@
   "name": "uim-siem-frontend",
   "version": "1.0.0",
   "private": true,
-  "description": "Manufacturing Execution System - SAP Fiori 3 / OpenUI5 frontend",
+  "description": "Security Information and Event Management - SAP Fiori 3 / OpenUI5 frontend",
   "scripts": {
     "start": "ui5 serve --port 8080 --open index.html",
     "start:mock": "ui5 serve --port 8080 --open \"index.html?mock=true\"",

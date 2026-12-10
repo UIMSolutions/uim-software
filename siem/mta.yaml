@@ -1,7 +1,7 @@
 _schema-version: "3.2"
 ID: uim-siem
 version: 1.0.0
-description: Materials Management - vibe.d backend, SAP Fiori 3 frontend, approuter with XSUAA
+description: SIEM - vibe.d backend, SAP Fiori 3 frontend, approuter with XSUAA
 
 parameters:
   enable-parallel-deployments: true

@@ -8,34 +8,33 @@ sap.ui.define([
     const TOPICS = [
         ["gettingStarted", "sap-icon://home"],
         ["signIn", "sap-icon://log"],
+        ["tenancy", "sap-icon://building"],
         ["launchpad", "sap-icon://grid"],
         ["search", "sap-icon://search"],
         ["notifications", "sap-icon://bell"],
         ["listReport", "sap-icon://list"],
         ["objectPage", "sap-icon://detail-view"],
-        ["masterData", "sap-icon://product"],
-        ["requisitions", "sap-icon://request"],
-        ["purchaseOrders", "sap-icon://sales-order"],
-        ["approvals", "sap-icon://approvals"],
-        ["goodsReceipts", "sap-icon://shipping-status"],
-        ["inventory", "sap-icon://inventory"],
+        ["events", "sap-icon://activity-items"],
+        ["alerts", "sap-icon://alert"],
+        ["incidents", "sap-icon://shield"],
+        ["rules", "sap-icon://chain-link"],
+        ["indicators", "sap-icon://target-group"],
+        ["assets", "sap-icon://it-host"],
         ["roles", "sap-icon://role"],
         ["iam", "sap-icon://key-user-settings"],
+        ["tenants", "sap-icon://company-view"],
         ["profile", "sap-icon://person-placeholder"],
         ["settings", "sap-icon://action-settings"],
         ["api", "sap-icon://source-code"]
     ];
     // Context help of list reports and object pages (helpTopic "entity_<set>") → domain topic.
     const ALIASES = {
-        "entity_plants": "masterData",
-        "entity_storage-locations": "masterData",
-        "entity_materials": "masterData",
-        "entity_vendors": "masterData",
-        "entity_purchasing-info-records": "masterData",
-        "entity_purchase-requisitions": "requisitions",
-        "entity_purchase-orders": "purchaseOrders",
-        "entity_goods-receipts": "goodsReceipts",
-        "entity_stock-items": "inventory"
+        "entity_security-events": "events",
+        "entity_alerts": "alerts",
+        "entity_incidents": "incidents",
+        "entity_correlation-rules": "rules",
+        "entity_threat-indicators": "indicators",
+        "entity_assets": "assets"
     };
 
     return BaseController.extend("uim.siem.controller.Help", {

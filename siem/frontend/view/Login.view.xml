@@ -8,7 +8,7 @@
         <FlexBox height="100%" alignItems="Center" justifyContent="Center" direction="Column">
             <VBox class="siemLoginCard sapUiContentPadding" width="24rem">
                 <HBox alignItems="Center" class="sapUiSmallMarginBottom">
-                    <core:Icon src="sap-icon://process" size="2.5rem" color="#0a6ed1" class="sapUiSmallMarginEnd"/>
+                    <core:Icon src="sap-icon://shield" size="2.5rem" color="#0a6ed1" class="sapUiSmallMarginEnd"/>
                     <VBox>
                         <Title text="{i18n>appTitle}" level="H1" titleStyle="H3"/>
                         <Text text="{i18n>login.subtitle}"/>
@@ -19,6 +19,10 @@
                     visible="{= !!${login>/message} }" class="sapUiSmallMarginBottom"/>
 
                 <VBox visible="{session>/localLogin}">
+                    <!-- Multi-tenancy: the tenant key selects the SOC; empty means the provider tenant -->
+                    <Label text="{i18n>login.tenant}" labelFor="tenant" visible="{session>/multiTenant}"/>
+                    <Input id="tenant" value="{login>/tenant}" submit=".onLogin" visible="{session>/multiTenant}"
+                        placeholder="{session>/defaultTenant}" class="sapUiSmallMarginBottom"/>
                     <Label text="{i18n>login.username}" labelFor="username" required="true"/>
                     <Input id="username" value="{login>/username}" submit=".onLogin"
                         valueState="{login>/state}" class="sapUiSmallMarginBottom"/>

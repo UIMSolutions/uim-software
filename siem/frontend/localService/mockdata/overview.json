@@ -1,0 +1,285 @@
+{
+ "topAlerts": [
+  {
+   "eventCount": 1,
+   "id": "ALR-730ABCF0",
+   "alertNumber": "ALR-730ABCF0",
+   "severity": "critical",
+   "assignedTo": "",
+   "title": "Remote service execution (PsExec)",
+   "lastSeenAt": "2026-12-10T04:34:50Z",
+   "riskScore": 100,
+   "status": "open"
+  },
+  {
+   "eventCount": 1,
+   "id": "ALR-CEC7954E",
+   "alertNumber": "ALR-CEC7954E",
+   "severity": "critical",
+   "assignedTo": "",
+   "title": "IOC domain: evil-update.example",
+   "lastSeenAt": "2026-12-10T06:04:50Z",
+   "riskScore": 90,
+   "status": "open"
+  },
+  {
+   "eventCount": 7,
+   "id": "ALR-09AD29E0",
+   "alertNumber": "ALR-09AD29E0",
+   "severity": "high",
+   "assignedTo": "",
+   "title": "Brute force login",
+   "lastSeenAt": "2026-12-10T05:50:50Z",
+   "riskScore": 80,
+   "status": "open"
+  },
+  {
+   "eventCount": 7,
+   "id": "ALR-5EE92520",
+   "alertNumber": "ALR-5EE92520",
+   "severity": "high",
+   "assignedTo": "",
+   "title": "IOC ip: 185.220.101.47 (APT-Unknown)",
+   "lastSeenAt": "2026-12-10T05:50:50Z",
+   "riskScore": 80,
+   "status": "open"
+  },
+  {
+   "eventCount": 1,
+   "id": "ALR-D57ED549",
+   "alertNumber": "ALR-D57ED549",
+   "severity": "medium",
+   "assignedTo": "",
+   "title": "SQL injection attempt",
+   "lastSeenAt": "2026-12-10T05:19:50Z",
+   "riskScore": 60,
+   "status": "open"
+  }
+ ],
+ "tactics": [
+  {
+   "tactic": "Command and Control",
+   "count": 2
+  },
+  {
+   "tactic": "Credential Access",
+   "count": 1
+  },
+  {
+   "tactic": "Initial Access",
+   "count": 1
+  },
+  {
+   "tactic": "Lateral Movement",
+   "count": 1
+  }
+ ],
+ "alerts": {
+  "criticalAlerts": 2,
+  "rulesInTesting": 1,
+  "unassignedAlerts": 5,
+  "highAlerts": 2,
+  "expiringIndicators": 1,
+  "slaBreachedIncidents": 0,
+  "activeIncidents": 2
+ },
+ "metrics": {
+  "mttaMinutes": 0,
+  "slaCompliance": 100,
+  "rulesEnabled": 4,
+  "assetsMonitored": 6,
+  "alertsLast24h": 5,
+  "falsePositiveRate": 0,
+  "eventsLast24h": 13,
+  "mttrHours": 0,
+  "openAlerts": 5,
+  "activeIncidents": 2,
+  "indicatorsActive": 4
+ },
+ "topSources": [
+  {
+   "sourceIp": "185.220.101.47",
+   "count": 7
+  },
+  {
+   "sourceIp": "10.0.10.42",
+   "count": 4
+  },
+  {
+   "sourceIp": "10.0.2.20",
+   "count": 1
+  },
+  {
+   "sourceIp": "198.51.100.23",
+   "count": 1
+  }
+ ],
+ "severity": [
+  {
+   "severity": "critical",
+   "count": 2
+  },
+  {
+   "severity": "high",
+   "count": 2
+  },
+  {
+   "severity": "medium",
+   "count": 1
+  },
+  {
+   "severity": "low",
+   "count": 0
+  },
+  {
+   "severity": "informational",
+   "count": 0
+  }
+ ],
+ "trend": [
+  {
+   "alerts": 0,
+   "events": 0,
+   "hour": "2026-12-09T07:00:00Z"
+  },
+  {
+   "alerts": 0,
+   "events": 0,
+   "hour": "2026-12-09T08:00:00Z"
+  },
+  {
+   "alerts": 0,
+   "events": 0,
+   "hour": "2026-12-09T09:00:00Z"
+  },
+  {
+   "alerts": 0,
+   "events": 0,
+   "hour": "2026-12-09T10:00:00Z"
+  },
+  {
+   "alerts": 0,
+   "events": 0,
+   "hour": "2026-12-09T11:00:00Z"
+  },
+  {
+   "alerts": 0,
+   "events": 0,
+   "hour": "2026-12-09T12:00:00Z"
+  },
+  {
+   "alerts": 0,
+   "events": 0,
+   "hour": "2026-12-09T13:00:00Z"
+  },
+  {
+   "alerts": 0,
+   "events": 0,
+   "hour": "2026-12-09T14:00:00Z"
+  },
+  {
+   "alerts": 0,
+   "events": 0,
+   "hour": "2026-12-09T15:00:00Z"
+  },
+  {
+   "alerts": 0,
+   "events": 0,
+   "hour": "2026-12-09T16:00:00Z"
+  },
+  {
+   "alerts": 0,
+   "events": 0,
+   "hour": "2026-12-09T17:00:00Z"
+  },
+  {
+   "alerts": 0,
+   "events": 0,
+   "hour": "2026-12-09T18:00:00Z"
+  },
+  {
+   "alerts": 0,
+   "events": 0,
+   "hour": "2026-12-09T19:00:00Z"
+  },
+  {
+   "alerts": 0,
+   "events": 0,
+   "hour": "2026-12-09T20:00:00Z"
+  },
+  {
+   "alerts": 0,
+   "events": 0,
+   "hour": "2026-12-09T21:00:00Z"
+  },
+  {
+   "alerts": 0,
+   "events": 0,
+   "hour": "2026-12-09T22:00:00Z"
+  },
+  {
+   "alerts": 0,
+   "events": 0,
+   "hour": "2026-12-09T23:00:00Z"
+  },
+  {
+   "alerts": 0,
+   "events": 0,
+   "hour": "2026-12-10T00:00:00Z"
+  },
+  {
+   "alerts": 0,
+   "events": 0,
+   "hour": "2026-12-10T01:00:00Z"
+  },
+  {
+   "alerts": 0,
+   "events": 0,
+   "hour": "2026-12-10T02:00:00Z"
+  },
+  {
+   "alerts": 0,
+   "events": 0,
+   "hour": "2026-12-10T03:00:00Z"
+  },
+  {
+   "alerts": 0,
+   "events": 1,
+   "hour": "2026-12-10T04:00:00Z"
+  },
+  {
+   "alerts": 0,
+   "events": 9,
+   "hour": "2026-12-10T05:00:00Z"
+  },
+  {
+   "alerts": 5,
+   "events": 3,
+   "hour": "2026-12-10T06:00:00Z"
+  }
+ ],
+ "incidents": [
+  {
+   "slaDueAt": "",
+   "id": "INC-0001",
+   "severity": "high",
+   "title": "Phishing campaign targeting finance",
+   "slaBreached": false,
+   "alertCount": 0,
+   "leadAnalyst": "responder",
+   "incidentNumber": "INC-0001",
+   "status": "contained"
+  },
+  {
+   "slaDueAt": "",
+   "id": "INC-0002",
+   "severity": "critical",
+   "title": "Suspicious lateral movement on domain controller",
+   "slaBreached": false,
+   "alertCount": 0,
+   "leadAnalyst": "manager",
+   "incidentNumber": "INC-0002",
+   "status": "investigating"
+  }
+ ]
+}

@@ -12,7 +12,7 @@
       "fallbackLocale": "en"
     },
     "applicationVersion": {
-      "version": "1.1.0"
+      "version": "1.2.0"
     },
     "title": "{{appTitle}}",
     "description": "{{appDescription}}",
@@ -26,7 +26,7 @@
   "sap.ui": {
     "technology": "UI5",
     "icons": {
-      "icon": "sap-icon://product"
+      "icon": "sap-icon://shield"
     },
     "deviceTypes": {
       "desktop": true,
@@ -102,8 +102,13 @@
         },
         {
           "name": "users",
-          "pattern": "admin/users",
+          "pattern": "admin/users/:tab:",
           "target": "users"
+        },
+        {
+          "name": "tenants",
+          "pattern": "admin/tenants",
+          "target": "tenants"
         },
         {
           "name": "search",
@@ -161,6 +166,11 @@
           "id": "notFound",
           "name": "NotFound",
           "transition": "show"
+        },
+        "tenants": {
+          "id": "tenants",
+          "name": "Tenants",
+          "level": 2
         }
       }
     }
