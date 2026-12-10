@@ -28,7 +28,8 @@ URLRouter buildRouter(Container c) {
 
     new SystemController(c).registerRoutes(router, api);
     new AuthController(c).registerRoutes(router, api);
-    new IamController(c.iam).registerRoutes(router, api);
+    new IamController(c.iam, c.roleManagement).registerRoutes(router, api);
+    new TenantController(c.tenants).registerRoutes(router, api);
     static foreach (T; BusinessEntities)
         new EntityController!T(c.useCase!T).registerRoutes(router, api);
 

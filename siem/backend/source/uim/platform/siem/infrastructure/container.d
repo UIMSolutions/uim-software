@@ -32,6 +32,11 @@ class Container {
     IIntegrationGateway integration;
 
     IUserRepository users;
+    IRoleRepository roles;
+    ITenantRepository tenantRepository;
+    INotificationRepository notificationRepository;
+    RoleResolver roleResolver;
+    TenantDirectory tenantDirectory;
     IPasswordHasher hasher;
     JwtTokenService tokens;
     MemoryAuditLog audit;
@@ -40,7 +45,10 @@ class Container {
 
     AuthenticationUseCase authentication;
     ManageUsersUseCase iam;
-    ProcurementOperationsUseCase procurement;
+    ManageRolesUseCase roleManagement;
+    ManageTenantsUseCase tenants;
+    NotificationsUseCase notifications;
+    SecurityOperationsUseCase operations;
     OverviewUseCase overview;
     GlobalSearchUseCase search;
 
@@ -49,7 +57,7 @@ class Container {
         mixin("ManageEntitiesUseCase!" ~ T.stringof ~ " manage" ~ T.stringof ~ ";");
     }
 
-    /// Use case of an entity, e.g. container.useCase!PurchaseOrder.
+    /// Use case of an entity, e.g. container.useCase!Alert.
     auto useCase(T)() {
         return mixin("manage" ~ T.stringof);
     }
@@ -100,6 +108,12 @@ Container buildContainer(AppConfig config, IDocumentStore store = null) {
     c.audit = new MemoryAuditLog;
     c.hasher = new Pbkdf2PasswordHasher(config.auth.passwordIterations);
     c.users = new DocumentUserRepository(c.store);
+    c.roles = new DocumentRoleRepository(c.store);
+    c.tenantRepository = new DocumentTenantRepository(c.store);
+    c.notificationRepository = new DocumentNotificationRepository(c.store);
+    c.roleResolver = new RoleResolver(c.roles);
+    c.tenantDirectory = new TenantDirectory(c.tenantRepository, config.tenancy.providerTenant, config.auth.mode != "xsuaa");
+    c.notifications = new NotificationsUseCase(c.notificationRepository, c.clock, c.ids);
 
     // --- JWT ----------------------------------------------------------------------------------
     if (config.auth.mode == "xsuaa") {
@@ -136,110 +150,147 @@ Container buildContainer(AppConfig config, IDocumentStore store = null) {
     policy.maxFailedLogins = config.auth.maxFailedLogins;
     policy.lockMinutes = config.auth.lockMinutes;
     policy.minPasswordLength = config.auth.minPasswordLength;
-    c.authentication = new AuthenticationUseCase(c.users, c.hasher, c.tokens, c.audit, c.clock, policy);
-    c.iam = new ManageUsersUseCase(c.users, c.hasher, c.audit, c.clock, c.ids, policy);
+    c.authentication = new AuthenticationUseCase(c.users, c.hasher, c.tokens, c.audit, c.clock, policy,
+        c.roleResolver, c.tenantDirectory, c.notifications);
+    c.iam = new ManageUsersUseCase(c.users, c.hasher, c.audit, c.clock, c.ids, policy, c.roleResolver,
+        c.tenantDirectory, c.notifications);
+    c.roleManagement = new ManageRolesUseCase(c.roles, c.users, c.roleResolver, c.tenantDirectory, c.audit, c.clock, c.ids);
+    c.tenants = new ManageTenantsUseCase(c.tenantRepository, c.users, c.store, tenantCollections(), c.tenantDirectory,
+        c.hasher, c.audit, c.clock, c.ids, policy, c.notifications);
 
-    // --- Procurement and inventory: rules, derivations, postings -------------------------------
-    ProcurementSources src;
-    src.plants = c.repoPlant;
-    src.storageLocations = c.repoStorageLocation;
-    src.materials = c.repoMaterial;
-    src.vendors = c.repoVendor;
-    src.infoRecords = c.repoPurchasingInfoRecord;
-    src.requisitions = c.repoPurchaseRequisition;
-    src.orders = c.repoPurchaseOrder;
-    src.receipts = c.repoGoodsReceipt;
-    src.stock = c.repoStockItem;
-    ProcurementPolicy policy_;
-    policy_.overdeliveryTolerance = config.procurement.overdeliveryTolerance;
-    policy_.requireReleasedRequisition = config.procurement.requireReleasedRequisition;
-    policy_.requireInfoRecord = config.procurement.requireInfoRecord;
-    policy_.closeRequisitionWithOrder = config.procurement.closeRequisitionWithOrder;
-    c.procurement = new ProcurementOperationsUseCase(src, policy_, c.clock, c.ids);
-    c.procurement.useOrders(c.managePurchaseOrder);
-    auto o = c.procurement;
-
+    // --- Security operations: rules, derivations, correlation ------------------------------------
+    SecuritySources src;
+    src.assets = c.repoAsset;
+    src.indicators = c.repoThreatIndicator;
+    src.rules = c.repoCorrelationRule;
+    src.events = c.repoSecurityEvent;
+    src.alerts = c.repoAlert;
+    src.incidents = c.repoIncident;
+    DetectionPolicy detection;
+    detection.alertDedupMinutes = config.detection.alertDedupMinutes;
+    detection.lookbackMinutes = config.detection.lookbackMinutes;
+    c.operations = new SecurityOperationsUseCase(src, detection, c.clock);
+    c.operations.useInteractors(c.manageSecurityEvent, c.manageAlert, c.manageIncident);
+    auto users = c.users;
+    c.operations.useDirectory((TenantId tenant, string username) @safe {
+        User u;
+        return users.tryFindByUsername(tenant, username, u) && u.active;
+    });
+    auto o = c.operations;
     // Unique business keys.
-    c.managePlant.addRule((const ref Principal a, const ref Plant b, const ref Plant x) @safe =>
-        o.uniqueRule!(Plant, "plantCode")(a, b, x));
-    c.manageStorageLocation.addRule((const ref Principal a, const ref StorageLocation b, const ref StorageLocation x) @safe =>
-        o.uniqueRule!(StorageLocation, "storageLocationCode", "plantId")(a, b, x));
-    c.manageMaterial.addRule((const ref Principal a, const ref Material b, const ref Material x) @safe =>
-        o.uniqueRule!(Material, "materialNumber")(a, b, x));
-    c.manageVendor.addRule((const ref Principal a, const ref Vendor b, const ref Vendor x) @safe =>
-        o.uniqueRule!(Vendor, "vendorNumber")(a, b, x));
-    c.manageStockItem.addRule((const ref Principal a, const ref StockItem b, const ref StockItem x) @safe =>
-        o.stockRule(a, b, x));
+    c.manageAsset.addRule((const ref Principal a, const ref Asset b, const ref Asset x) @safe =>
+        o.uniqueRule!(Asset, "assetTag")(a, b, x));
+    c.manageCorrelationRule.addRule((const ref Principal a, const ref CorrelationRule b, const ref CorrelationRule x) @safe =>
+        o.uniqueRule!(CorrelationRule, "ruleCode")(a, b, x));
+    c.manageThreatIndicator.addRule((const ref Principal a, const ref ThreatIndicator b, const ref ThreatIndicator x) @safe =>
+        o.indicatorRule(a, b, x));
+    // Events: received time, asset.
+    c.manageSecurityEvent.addDerivation((const ref Principal a, const ref SecurityEvent b, ref SecurityEvent x) @safe =>
+        o.eventDerivation(a, b, x));
+    // Alerts: number, first / last seen, risk score; assignee and incident checks.
+    c.manageAlert.addDerivation((const ref Principal a, const ref Alert b, ref Alert x) @safe =>
+        o.alertDerivation(a, b, x));
+    c.manageAlert.addRule((const ref Principal a, const ref Alert b, const ref Alert x) @safe =>
+        o.uniqueRule!(Alert, "alertNumber")(a, b, x));
+    c.manageAlert.addRule((const ref Principal a, const ref Alert b, const ref Alert x) @safe =>
+        o.alertRule(a, b, x));
+    // Incidents: number, detection time, lead analyst, SLA.
+    c.manageIncident.addDerivation((const ref Principal a, const ref Incident b, ref Incident x) @safe =>
+        o.incidentDerivation(a, b, x));
+    c.manageIncident.addRule((const ref Principal a, const ref Incident b, const ref Incident x) @safe =>
+        o.uniqueRule!(Incident, "incidentNumber")(a, b, x));
+    c.manageIncident.addRule((const ref Principal a, const ref Incident b, const ref Incident x) @safe =>
+        o.incidentRule(a, b, x));
 
-    // Requisitions: number, requester, unit; active material and plant.
-    c.managePurchaseRequisition.addDerivation((const ref Principal a, const ref PurchaseRequisition b,
-        ref PurchaseRequisition x) @safe => o.requisitionDerivation(a, b, x));
-    c.managePurchaseRequisition.addDerivation((const ref Principal a, const ref PurchaseRequisition b,
-        ref PurchaseRequisition x) @safe => o.unitDerivation!PurchaseRequisition(a, b, x));
-    c.managePurchaseRequisition.addRule((const ref Principal a, const ref PurchaseRequisition b,
-        const ref PurchaseRequisition x) @safe => o.uniqueRule!(PurchaseRequisition, "requisitionNumber")(a, b, x));
-    c.managePurchaseRequisition.addRule((const ref Principal a, const ref PurchaseRequisition b,
-        const ref PurchaseRequisition x) @safe => o.requisitionRule(a, b, x));
-
-    // Purchase orders: unit, defaults from the info record, net value; vendor / material / plant checks.
-    c.managePurchaseOrder.addDerivation((const ref Principal a, const ref PurchaseOrder b, ref PurchaseOrder x) @safe =>
-        o.unitDerivation!PurchaseOrder(a, b, x));
-    c.managePurchaseOrder.addDerivation((const ref Principal a, const ref PurchaseOrder b, ref PurchaseOrder x) @safe =>
-        o.orderDerivation(a, b, x));
-    c.managePurchaseOrder.addRule((const ref Principal a, const ref PurchaseOrder b, const ref PurchaseOrder x) @safe =>
-        o.uniqueRule!(PurchaseOrder, "orderNumber")(a, b, x));
-    c.managePurchaseOrder.addRule((const ref Principal a, const ref PurchaseOrder b, const ref PurchaseOrder x) @safe =>
-        o.orderRule(a, b, x));
-
-    // Goods receipts: references from the order; tolerance, storage location and stock checks.
-    c.manageGoodsReceipt.addDerivation((const ref Principal a, const ref GoodsReceipt b, ref GoodsReceipt x) @safe =>
-        o.receiptDerivation(a, b, x));
-    c.manageGoodsReceipt.addRule((const ref Principal a, const ref GoodsReceipt b, const ref GoodsReceipt x) @safe =>
-        o.uniqueRule!(GoodsReceipt, "documentNumber")(a, b, x));
-    c.manageGoodsReceipt.addRule((const ref Principal a, const ref GoodsReceipt b, const ref GoodsReceipt x) @safe =>
-        o.receiptRule(a, b, x));
-
-    // Stock: plant and unit from location and material, last movement of adjustments.
-    c.manageStockItem.addDerivation((const ref Principal a, const ref StockItem b, ref StockItem x) @safe =>
-        o.stockDerivation(a, b, x));
-
-    c.overview = new OverviewUseCase(kpis, src, c.procurement, c.clock);
-
-    wireIntegrations(c);
+    c.overview = new OverviewUseCase(kpis, src, c.clock);
+    wireSecurityProcesses(c);
     return c;
 }
 
-/// Procurement events with follow-up postings and the ERP integration.
-private void wireIntegrations(Container c) {
-    auto gateway = c.integration;
-    auto o = c.procurement;
+/// Every collection that holds tenant data (offboarding purges them).
+string[] tenantCollections() {
+    string[] names;
+    static foreach (T; BusinessEntities)
+        names ~= T.collection;
+    names ~= [User.collection, RoleDefinition.collection, Notification.collection];
+    return names;
+}
 
-    // Goods receipts book stock and roll up to the purchase order (also reversals and deleted postings) and are
-    // reported to the ERP (material documents).
-    c.events.subscribe("goods-receipts.", (DomainEvent e) @safe {
-        auto r = fromRecord!GoodsReceipt(e.payload);
-        if (e.topic == "goods-receipts.deleted") {
-            if (r.status == GoodsReceiptStatus.posted) o.postReceipt(r, true);
-        } else if (e.topic == "goods-receipts.created" && r.status == GoodsReceiptStatus.posted) {
-            o.postReceipt(r, false);
-            gateway.trigger("erp-material-document", e.tenantId, e.payload);
-        } else if (e.enteredStatus("reversed")) {
-            o.postReceipt(r, true);
-            gateway.trigger("erp-material-document-reversal", e.tenantId, e.payload);
-        }
+/// Domain events: correlation of received events, follow-ups of incidents, notifications and integrations.
+private void wireSecurityProcesses(Container c) {
+    auto gateway = c.integration;
+    auto o = c.operations;
+    auto n = c.notifications;
+    Severity notifyFrom = Severity.high;
+    try notifyFrom = c.config.detection.notifySeverity.to!Severity;
+    catch (Exception) logWarn("Unknown detection.notifySeverity '%s' - using high", c.config.detection.notifySeverity);
+
+    // Every received event is correlated with the rules and the threat intelligence of its tenant.
+    c.events.subscribe("security-events.created", (DomainEvent e) @safe {
+        o.correlate(fromRecord!SecurityEvent(e.payload));
     });
 
-    // Purchase orders: release is transmitted to the vendor (EDI / e-mail); cancelled and deleted orders release
-    // their requisition again; closing closes the requisition.
-    c.events.subscribe("purchase-orders.", (DomainEvent e) @safe {
-        auto order = fromRecord!PurchaseOrder(e.payload);
-        if (e.topic == "purchase-orders.deleted" || e.enteredStatus("cancelled")) {
-            o.orderWithdrawn(order);
+    c.events.subscribe("alerts.", (DomainEvent e) @safe {
+        if (e.topic == "alerts.deleted") return;
+        auto alert = fromRecord!Alert(e.payload);
+        if (e.topic == "alerts.created" && alert.severity >= notifyFrom)
+            n.broadcast(e.tenantId, Scope.Display, NotificationMessage(alert.severity == Severity.critical ? "Error" : "Warning",
+                "alert", "notification.alertRaised", [alert.alertNumber, alert.title, alert.severity.to!string],
+                Alert.entitySet, alert.id), e.actor);
+        if (alert.assignedTo.length && e.changed("assignedTo"))
+            n.notifyUser(e.tenantId, alert.assignedTo, NotificationMessage("Information", "alert",
+                "notification.alertAssigned", [alert.alertNumber, alert.title], Alert.entitySet, alert.id), e.actor);
+    });
+
+    c.events.subscribe("incidents.", (DomainEvent e) @safe {
+        auto incident = fromRecord!Incident(e.payload);
+        if (e.topic == "incidents.deleted") {
+            o.incidentWithdrawn(incident);
             return;
         }
-        if (e.enteredStatus("released"))
-            gateway.trigger("vendor-order-transmission", e.tenantId, e.payload);
-        if (e.enteredStatus("closed"))
-            o.orderClosed(order);
+        if (e.topic == "incidents.created") {
+            n.broadcast(e.tenantId, Scope.Respond, NotificationMessage(incident.severity >= Severity.high ? "Error" : "Warning",
+                "incident", "notification.incidentOpened", [incident.incidentNumber, incident.title, incident.severity.to!string],
+                Incident.entitySet, incident.id), e.actor);
+            if (incident.severity == Severity.critical)
+                gateway.trigger("ticketing-major-incident", e.tenantId, e.payload);
+        }
+        if (incident.leadAnalyst.length && e.changed("leadAnalyst"))
+            n.notifyUser(e.tenantId, incident.leadAnalyst, NotificationMessage("Information", "incident",
+                "notification.incidentAssigned", [incident.incidentNumber, incident.title], Incident.entitySet, incident.id), e.actor);
+        if (e.enteredStatus("closed")) {
+            o.incidentClosed(incident);
+            n.broadcast(e.tenantId, Scope.Respond, NotificationMessage("Success", "incident",
+                "notification.incidentClosed", [incident.incidentNumber, incident.title], Incident.entitySet, incident.id), e.actor);
+        }
     });
+
+    c.events.subscribe("correlation-rules.updated", (DomainEvent e) @safe {
+        if (!e.enteredStatus("enabled")) return;
+        auto rule = fromRecord!CorrelationRule(e.payload);
+        n.broadcast(e.tenantId, Scope.Engineer, NotificationMessage("Information", "rule",
+            "notification.ruleEnabled", [rule.ruleCode, rule.name], CorrelationRule.entitySet, rule.id), e.actor);
+    });
+
+    c.events.subscribe("assets.updated", (DomainEvent e) @safe {
+        if (e.changed("criticality")) o.assetChanged(fromRecord!Asset(e.payload));
+    });
+}
+
+/// Business housekeeping of all tenants: indicator expiry, SLA breaches (notified), event retention and old
+/// notifications.
+void runHousekeeping(Container c) {
+    auto n = c.notifications;
+    foreach (tenant; c.tenantDirectory.ids()) {
+        auto result = c.operations.housekeeping(tenant, c.tenantDirectory.retentionDays(tenant), (Incident i) @safe {
+            auto m = NotificationMessage("Error", "incident", "notification.slaBreached", [i.incidentNumber, i.title],
+                Incident.entitySet, i.id);
+            n.broadcast(i.tenantId, Scope.Respond, m);
+            if (i.leadAnalyst.length) n.notifyUser(i.tenantId, i.leadAnalyst, m);
+        });
+        n.purge(tenant, c.config.detection.notificationRetentionDays);
+        if (result.expiredIndicators || result.breachedIncidents || result.purgedEvents)
+            logInfo("housekeeping %s: %s indicator(s) expired, %s SLA breach(es), %s event(s) purged", tenant,
+                result.expiredIndicators, result.breachedIncidents, result.purgedEvents);
+    }
 }

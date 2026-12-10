@@ -128,7 +128,7 @@ class ManageEntitiesUseCase(T) : IManageEntities!T if (isEntity!T) {
         applyLifecycleStamps(item, none, actor, item.createdAt);
         foreach (rule; rules) rule(actor, none, item);
         repo.save(item);
-        publish("created", actor, item, "");
+        publish("created", actor, item, "", Json.undefined);
         return item;
     }
 
@@ -163,9 +163,9 @@ class ManageEntitiesUseCase(T) : IManageEntities!T if (isEntity!T) {
         foreach (rule; rules) rule(actor, before, item);
         repo.save(item);
         static if (__traits(hasMember, T, "status"))
-            publish("updated", actor, item, before.status.to!string);
+            publish("updated", actor, item, before.status.to!string, toJson(before));
         else
-            publish("updated", actor, item, "");
+            publish("updated", actor, item, "", toJson(before));
         return item;
     }
 
@@ -176,9 +176,9 @@ class ManageEntitiesUseCase(T) : IManageEntities!T if (isEntity!T) {
             throw new NotFoundException(T.entitySet, id);
         repo.remove(actor.tenantId, id);
         static if (__traits(hasMember, T, "status"))
-            publish("deleted", actor, item, item.status.to!string);
+            publish("deleted", actor, item, item.status.to!string, toJson(item));
         else
-            publish("deleted", actor, item, "");
+            publish("deleted", actor, item, "", toJson(item));
     }
 
     size_t[string] statusCounts(const ref Principal actor) {
@@ -204,9 +204,9 @@ class ManageEntitiesUseCase(T) : IManageEntities!T if (isEntity!T) {
             throw new ValidationException(errors);
     }
 
-    private void publish(string action, const ref Principal actor, const ref T item, string previousStatus) {
+    private void publish(string action, const ref Principal actor, const ref T item, string previousStatus, Json previous) {
         if (events is null) return;
         events.publish(DomainEvent(T.entitySet ~ "." ~ action, item.tenantId, item.id, actor.username,
-            clock.nowIso(), toJson(item), previousStatus));
+            clock.nowIso(), toJson(item), previousStatus, previous));
     }
 }

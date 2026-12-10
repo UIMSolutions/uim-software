@@ -9,5 +9,6 @@ public {
     import uim.platform.siem.presentation.http.controllers.entities;
     import uim.platform.siem.presentation.http.controllers.auth;
     import uim.platform.siem.presentation.http.controllers.iam;
+    import uim.platform.siem.presentation.http.controllers.tenants;
     import uim.platform.siem.presentation.http.controllers.system;
 }

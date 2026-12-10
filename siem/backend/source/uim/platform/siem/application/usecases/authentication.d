@@ -8,6 +8,7 @@ module uim.platform.siem.application.usecases.authentication;
 import std.conv : ConvException, to;
 import std.string : strip, toLower;
 import uim.platform.siem.application.services;
+import uim.platform.siem.application.usecases.notifications;
 import uim.platform.siem.domain;
 import uim.platform.siem.ports;
 
@@ -34,29 +35,43 @@ class AuthenticationUseCase {
     private IAuditLog audit;
     private IClock clock;
     private AuthPolicy policy;
+    private RoleResolver resolver;
+    private TenantDirectory tenants;
+    private NotificationsUseCase notifier;
     private string dummyHash;
 
     this(IUserRepository users, IPasswordHasher hasher, ITokenService tokens, IAuditLog audit, IClock clock,
-        AuthPolicy policy) {
+        AuthPolicy policy, RoleResolver resolver, TenantDirectory tenants, NotificationsUseCase notifier = null) {
         this.users = users;
         this.hasher = hasher;
         this.tokens = tokens;
         this.audit = audit;
         this.clock = clock;
         this.policy = policy;
+        this.resolver = resolver;
+        this.tenants = tenants;
+        this.notifier = notifier;
     }
 
-    LoginResult login(string username, string password) {
+    /// Signs a user of a tenant in (empty tenant: the provider tenant). Unknown tenants and users get the same
+    /// answer as a wrong password; suspended tenants are rejected.
+    LoginResult login(string tenant, string username, string password) {
         if (!tokens.canIssue)
             throw new AuthenticationException("error.localLoginDisabled");
 
+        auto tenantId = tenant.strip.toLower;
+        if (!tenantId.length) tenantId = tenants.providerTenant;
         auto name = username.strip.toLower;
+        if (tenants.exists(tenantId) && !tenants.isActive(tenantId)) {
+            record(tenantId, name, "login", false, "tenant suspended");
+            throw new AuthenticationException("error.tenantSuspended");
+        }
         User user;
-        if (!users.tryFindByUsername(name, user)) {
+        if (!tenants.exists(tenantId) || !users.tryFindByUsername(tenantId, name, user)) {
             // Same work as a real check, so the response time does not reveal unknown users.
             if (dummyHash.length == 0) dummyHash = hasher.hash("timing-equaliser");
             hasher.verify(password, dummyHash);
-            record("", name, "login", false, "unknown user");
+            record(tenantId, name, "login", false, "unknown user");
             throw new AuthenticationException("error.invalidCredentials");
         }
 
@@ -74,6 +89,9 @@ class AuthenticationUseCase {
             if (user.failedLogins >= policy.maxFailedLogins) {
                 user.lockedUntil = clock.iso(clock.nowUnix() + policy.lockMinutes * 60);
                 record(user.tenantId, name, "lock", true, "too many failed logins");
+                if (notifier !is null)
+                    notifier.broadcast(user.tenantId, Scope.Admin, NotificationMessage("Warning", "security",
+                        "notification.accountLocked", [user.username], "users", user.id));
             }
             users.save(user);
             record(user.tenantId, name, "login", false, "wrong password");
@@ -87,7 +105,7 @@ class AuthenticationUseCase {
 
         LoginResult result;
         result.user = user;
-        result.principal = principalOf(user);
+        result.principal = resolver.principalOf(user);
         result.token = tokens.issue(result.principal);
         result.principal.tokenId = result.token.tokenId;
         result.principal.expiresAt = result.token.expiresAt;
@@ -100,14 +118,16 @@ class AuthenticationUseCase {
         if (!actor.authenticated) throw new AuthenticationException();
         if (!tokens.canIssue) throw new AuthenticationException("error.localLoginDisabled");
         User user;
-        if (!users.tryFindById(actor.userId, user) || !user.active)
+        if (!users.tryFindById(actor.userId, user) || !user.active || user.tenantId != actor.tenantId)
             throw new AuthenticationException();
+        if (!tenants.isActive(user.tenantId))
+            throw new AuthenticationException("error.tenantSuspended");
         if (user.lockedUntil.length && user.lockedUntil > clock.nowIso())
             throw new AccountLockedException();
 
         LoginResult result;
         result.user = user;
-        result.principal = principalOf(user);
+        result.principal = resolver.principalOf(user);
         result.token = tokens.issue(result.principal);
         result.principal.tokenId = result.token.tokenId;
         result.principal.expiresAt = result.token.expiresAt;
@@ -139,6 +159,9 @@ class AuthenticationUseCase {
         user.modifiedAt = user.passwordChangedAt;
         users.save(user);
         record(user.tenantId, user.username, "changePassword", true, "");
+        if (notifier !is null)
+            notifier.notifyUser(user.tenantId, user.username, NotificationMessage("Success", "security",
+                "notification.passwordChanged", null, "", ""));
     }
 
     /// Own user record of the signed-in user, without the password hash. False when the identity comes from an
@@ -203,22 +226,9 @@ class AuthenticationUseCase {
         return at > 0 && dot > at + 1 && dot < cast(long) s.length - 1 && s.indexOf(' ') < 0 && s.indexOf('@', at + 1) < 0;
     }
 
-    /// Builds the principal of a user; unknown role names are ignored.
-    static Principal principalOf(const ref User user) {
-        Principal p;
-        p.userId = user.id;
-        p.username = user.username;
-        p.displayName = user.displayName.length ? user.displayName : user.username;
-        p.tenantId = user.tenantId;
-        p.roles = user.roles.dup;
-        foreach (name; user.roles) {
-            try {
-                foreach (s; scopesOf(name.to!Role))
-                    if (!p.has(s)) p.scopes ~= s;
-            } catch (ConvException) {
-            }
-        }
-        return p;
+    /// Builds the principal of a user (built-in and custom roles; unknown role names are ignored).
+    Principal principalOf(const ref User user) {
+        return resolver.principalOf(user);
     }
 
     private void record(string tenant, string actor, string action, bool success, string detail) {

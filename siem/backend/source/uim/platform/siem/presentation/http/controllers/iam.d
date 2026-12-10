@@ -5,7 +5,7 @@
 *****************************************************************************************************************/
 module uim.platform.siem.presentation.http.controllers.iam;
 
-import std.conv : to;
+import std.conv : ConvException, to;
 import vibe.data.json : Json;
 import vibe.http.router : URLRouter;
 import uim.platform.siem.application;
@@ -14,14 +14,19 @@ import uim.platform.siem.presentation.http.pipeline;
 
 @safe:
 
-/// Identity & access management API (scope Admin):
-///   GET/POST /api/v1/iam/users, GET/PUT/DELETE /api/v1/iam/users/:id
-///   GET /api/v1/iam/roles, GET /api/v1/iam/audit
+/// Identity & access management API of a tenant:
+///   GET/POST /api/v1/iam/users, GET/PUT/PATCH/DELETE /api/v1/iam/users/:id        (Admin)
+///   GET /api/v1/iam/directory          active users for assignee value helps        (Display)
+///   GET/POST /api/v1/iam/roles, GET/PUT/PATCH/DELETE /api/v1/iam/roles/:id        (list: Display, rest: Admin)
+///   GET /api/v1/iam/scopes             scope catalog of the role editor             (Admin)
+///   GET /api/v1/iam/audit              security audit log                           (Admin)
 class IamController {
     private ManageUsersUseCase iam;
+    private ManageRolesUseCase roles;
 
-    this(ManageUsersUseCase iam) {
+    this(ManageUsersUseCase iam, ManageRolesUseCase roles) {
         this.iam = iam;
+        this.roles = roles;
     }
 
     void registerRoutes(URLRouter router, ApiPipeline api) {
@@ -31,7 +36,14 @@ class IamController {
         router.put("/api/v1/iam/users/:id", api.secured(&update));
         router.patch("/api/v1/iam/users/:id", api.secured(&update));
         router.delete_("/api/v1/iam/users/:id", api.secured(&remove));
-        router.get("/api/v1/iam/roles", api.secured(&roles));
+        router.get("/api/v1/iam/directory", api.secured(&directory));
+        router.get("/api/v1/iam/roles", api.secured(&listRoles));
+        router.post("/api/v1/iam/roles", api.secured(&createRole));
+        router.get("/api/v1/iam/roles/:id", api.secured(&getRole));
+        router.put("/api/v1/iam/roles/:id", api.secured(&updateRole));
+        router.patch("/api/v1/iam/roles/:id", api.secured(&updateRole));
+        router.delete_("/api/v1/iam/roles/:id", api.secured(&removeRole));
+        router.get("/api/v1/iam/scopes", api.secured(&scopes));
         router.get("/api/v1/iam/audit", api.secured(&auditTrail));
     }
 
@@ -62,15 +74,49 @@ class IamController {
         ctx.noContent();
     }
 
-    private void roles(ref ApiContext ctx) {
+    private void directory(ref ApiContext ctx) {
+        auto arr = iam.directory(ctx.principal);
+        ctx.send(Json(["count": Json(cast(long) arr.length), "resources": arr]));
+    }
+
+    private void listRoles(ref ApiContext ctx) {
+        auto arr = roles.list(ctx.principal);
+        ctx.send(Json(["count": Json(cast(long) arr.length), "resources": arr]));
+    }
+
+    private void getRole(ref ApiContext ctx) {
+        auto r = roles.get(ctx.principal, ctx.param("id"));
+        ctx.send(ManageRolesUseCase.view(r));
+    }
+
+    private void createRole(ref ApiContext ctx) {
+        auto r = roles.create(ctx.principal, ctx.body_);
+        ctx.res.headers["Location"] = "/api/v1/iam/roles/" ~ r.id;
+        ctx.send(ManageRolesUseCase.view(r), 201);
+    }
+
+    private void updateRole(ref ApiContext ctx) {
+        auto r = roles.update(ctx.principal, ctx.param("id"), ctx.body_);
+        ctx.send(ManageRolesUseCase.view(r));
+    }
+
+    private void removeRole(ref ApiContext ctx) {
+        roles.remove(ctx.principal, ctx.param("id"));
+        ctx.noContent();
+    }
+
+    private void scopes(ref ApiContext ctx) {
         requireScope(ctx.principal, Scope.Admin);
-        ctx.send(Json(["resources": ManageUsersUseCase.roleCatalog()]));
+        ctx.send(Json(["resources": ManageRolesUseCase.scopeCatalog()]));
     }
 
     private void auditTrail(ref ApiContext ctx) {
         size_t max = 200;
-        auto top = ctx.query("$top", ctx.query("top"));
-        if (top.length) max = top.to!size_t;
+        try {
+            auto top = ctx.query("$top", ctx.query("top"));
+            if (top.length) max = top.to!size_t;
+        } catch (ConvException) {
+        }
         auto arr = Json.emptyArray;
         foreach (e; iam.auditTrail(ctx.principal, max)) {
             auto j = Json.emptyObject;

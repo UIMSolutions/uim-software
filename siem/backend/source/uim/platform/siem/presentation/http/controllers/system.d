@@ -16,13 +16,22 @@ import uim.platform.siem.presentation.http.pipeline;
 
 @safe:
 
-/// Health, metrics, metadata, OpenAPI, launchpad overview, notifications, central search and the procurement
-/// actions:
-///   GET  /api/v1/siem/overview                               KPIs, alerts, procurement figures, deliveries due
-///   GET  /api/v1/siem/notifications                          exceptions for the notification bell
-///   GET  /api/v1/siem/search?q=&top=                         central search over all entity sets
-///   POST /api/v1/siem/purchase-requisitions/:id/convert      requisition → purchase order
-///   GET  /api/v1/siem/materials/:id/stock                    stock overview of a material
+/// Health, metrics, metadata, OpenAPI, SOC overview, notification center, central search, ingestion and the
+/// security operations:
+///   GET  /api/v1/siem/overview                             KPIs, attention, SOC metrics, trend, top alerts
+///   GET  /api/v1/siem/notifications?top=&unread=           inbox of the user plus the attention items
+///   POST /api/v1/siem/notifications/:id/read               mark one read
+///   POST /api/v1/siem/notifications/read-all               mark all read
+///   DELETE /api/v1/siem/notifications/:id                  dismiss one
+///   DELETE /api/v1/siem/notifications                      dismiss all
+///   GET  /api/v1/siem/search?q=&top=                       central search over all entity sets
+///   POST /api/v1/siem/ingest                               batch of security events → correlation
+///   POST /api/v1/siem/alerts/:id/assign                    {assignee} (empty: me)
+///   POST /api/v1/siem/alerts/escalate                      {alertIds, incidentId?, title?, ...} → incident
+///   GET  /api/v1/siem/incidents/:id/timeline               phases, alerts and events of an incident
+///   GET  /api/v1/siem/assets/:id/risk                      risk view of an asset
+///   POST /api/v1/siem/correlation-rules/:id/test           dry run against the stored events
+///   GET  /api/v1/siem/threat-indicators/:id/sightings      retro hunt of an indicator
 class SystemController {
     private Container c;
     private Json metadataCache;
@@ -46,17 +55,24 @@ class SystemController {
         router.get("/api/v1/siem/overview", api.secured(&overview));
         router.get("/api/v1/siem/summary", api.secured(&overview));
         router.get("/api/v1/siem/notifications", api.secured(&notifications));
+        router.post("/api/v1/siem/notifications/read-all", api.secured(&readAll));
+        router.post("/api/v1/siem/notifications/:id/read", api.secured(&read));
+        router.delete_("/api/v1/siem/notifications", api.secured(&dismissAll));
+        router.delete_("/api/v1/siem/notifications/:id", api.secured(&dismiss));
         router.get("/api/v1/siem/search", api.secured(&search));
-        router.post("/api/v1/siem/purchase-requisitions/:id/convert", api.secured(&convert));
-        // v0 path of the conversion, kept for existing clients
-        router.post("/api/v1/siem/purchase-requisition-conversions/:id", api.secured(&convert));
-        router.get("/api/v1/siem/materials/:id/stock", api.secured(&materialStock));
+        router.post("/api/v1/siem/ingest", api.secured(&ingest));
+        router.post("/api/v1/siem/alerts/escalate", api.secured(&escalate));
+        router.post("/api/v1/siem/alerts/:id/assign", api.secured(&assign));
+        router.get("/api/v1/siem/incidents/:id/timeline", api.secured(&timeline));
+        router.get("/api/v1/siem/assets/:id/risk", api.secured(&assetRisk));
+        router.post("/api/v1/siem/correlation-rules/:id/test", api.secured(&testRule));
+        router.get("/api/v1/siem/threat-indicators/:id/sightings", api.secured(&sightings));
     }
 
     private void health(ref ApiContext ctx) {
         auto healthy = c.store.healthy();
         auto j = Json.emptyObject;
-        j["service"] = "Materials Management";
+        j["service"] = "Security Information and Event Management";
         j["status"] = healthy ? "ok" : "degraded";
         j["storage"] = c.store.kind;
         j["auth"] = c.tokens.mode;
@@ -80,29 +96,85 @@ class SystemController {
         ctx.send(c.overview.overview(ctx.principal));
     }
 
+    /// Inbox (translated into the language of the request) plus the attention items of the overview.
     private void notifications(ref ApiContext ctx) {
-        ctx.send(c.overview.notifications(ctx.principal));
+        auto language = ctx.language;
+        auto messages = c.messages;
+        immutable top = bounded(ctx.query("top"), 50, 1, 200);
+        immutable unreadOnly = ctx.query("unread") == "true";
+        auto inbox = c.notifications.inbox(ctx.principal,
+            (string key, const string[] args) @safe => messages.text(language, key, args), top, unreadOnly);
+        auto attention = c.overview.attention(ctx.principal);
+        inbox["attention"] = attention["items"];
+        inbox["attentionTotal"] = attention["total"];
+        ctx.send(inbox);
+    }
+
+    private void read(ref ApiContext ctx) {
+        c.notifications.markRead(ctx.principal, ctx.param("id"));
+        ctx.noContent();
+    }
+
+    private void readAll(ref ApiContext ctx) {
+        c.notifications.markAllRead(ctx.principal);
+        ctx.noContent();
+    }
+
+    private void dismiss(ref ApiContext ctx) {
+        c.notifications.dismiss(ctx.principal, ctx.param("id"));
+        ctx.noContent();
+    }
+
+    private void dismissAll(ref ApiContext ctx) {
+        c.notifications.dismissAll(ctx.principal);
+        ctx.noContent();
     }
 
     private void search(ref ApiContext ctx) {
-        size_t top = 5;
+        ctx.send(c.search.search(ctx.principal, ctx.query("q"), bounded(ctx.query("top"), 5, 1, 50)));
+    }
+
+    private void ingest(ref ApiContext ctx) {
+        auto result = c.operations.ingest(ctx.principal, ctx.body_);
+        ctx.send(result, result["accepted"].get!long > 0 ? 201 : 400);
+    }
+
+    private void assign(ref ApiContext ctx) {
+        auto body_ = ctx.body_;
+        string assignee;
+        if (body_.type == Json.Type.object && "assignee" in body_ && body_["assignee"].type == Json.Type.string)
+            assignee = body_["assignee"].get!string;
+        ctx.send(toJson(c.operations.assign(ctx.principal, ctx.param("id"), assignee)));
+    }
+
+    private void escalate(ref ApiContext ctx) {
+        auto incident = c.operations.escalate(ctx.principal, ctx.body_);
+        ctx.res.headers["Location"] = "/api/v1/siem/incidents/" ~ incident.id;
+        ctx.send(toJson(incident), 201);
+    }
+
+    private void timeline(ref ApiContext ctx) {
+        ctx.send(c.operations.incidentTimeline(ctx.principal, ctx.param("id")));
+    }
+
+    private void assetRisk(ref ApiContext ctx) {
+        ctx.send(c.operations.assetRisk(ctx.principal, ctx.param("id")));
+    }
+
+    private void testRule(ref ApiContext ctx) {
+        ctx.send(c.operations.testRule(ctx.principal, ctx.param("id")));
+    }
+
+    private void sightings(ref ApiContext ctx) {
+        ctx.send(c.operations.indicatorSightings(ctx.principal, ctx.param("id")));
+    }
+
+    private static size_t bounded(string value, size_t fallback, size_t lowest, size_t highest) {
+        size_t n = fallback;
         try {
-            auto t = ctx.query("top");
-            if (t.length) top = t.to!size_t;
+            if (value.length) n = value.to!size_t;
         } catch (ConvException) {
         }
-        if (top < 1) top = 1;
-        if (top > 50) top = 50;
-        ctx.send(c.search.search(ctx.principal, ctx.query("q"), top));
-    }
-
-    private void convert(ref ApiContext ctx) {
-        auto order = c.procurement.convertRequisition(ctx.principal, ctx.param("id"), ctx.body_);
-        ctx.res.headers["Location"] = "/api/v1/siem/purchase-orders/" ~ order.id;
-        ctx.send(toJson(order), 201);
-    }
-
-    private void materialStock(ref ApiContext ctx) {
-        ctx.send(c.procurement.materialStock(ctx.principal, ctx.param("id")));
+        return n < lowest ? lowest : (n > highest ? highest : n);
     }
 }

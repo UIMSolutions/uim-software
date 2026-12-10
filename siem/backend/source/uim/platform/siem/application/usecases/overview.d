@@ -5,12 +5,13 @@
 *****************************************************************************************************************/
 module uim.platform.siem.application.usecases.overview;
 
-import std.algorithm : canFind, count, filter, min, sort;
+import std.algorithm : canFind, count, filter, max, min, sort;
 import std.array : array;
 import std.conv : to;
+import std.traits : EnumMembers;
 import vibe.data.json : Json;
 import uim.platform.siem.application.services;
-import uim.platform.siem.application.usecases.procurement_operations;
+import uim.platform.siem.application.usecases.security_operations;
 import uim.platform.siem.domain;
 import uim.platform.siem.ports;
 
@@ -23,47 +24,49 @@ struct KpiSource {
     size_t[string] delegate(const ref Principal actor) @safe statusCounts;
 }
 
-/// An exception that needs attention: launchpad "needs attention" card, notification bell of the header and
-/// the alert cards of the web UI. `entitySet` / `status` name the list report the notification opens.
+/// A situation that needs attention: launchpad "needs attention" card, the attention section of the
+/// notification center and the alert cards of the web UI. `entitySet`, `status` and `filter` (field=value)
+/// name the list report it opens.
 struct Attention {
     string key;
     string entitySet;
     string status;
+    string filter;
     string severity;    /// Error | Warning | Information (Fiori message types)
     string icon;        /// SAP icon
 }
 
-/// Exceptions in order of severity.
+/// Situations in order of severity.
 static immutable Attention[] attentionCatalog = [
-    Attention("overdueDeliveries", "purchase-orders", "", "Error", "sap-icon://lateness"),
-    Attention("belowReorderPoint", "materials", "", "Error", "sap-icon://alert"),
-    Attention("ordersToRelease", "purchase-orders", "created", "Warning", "sap-icon://approvals"),
-    Attention("requisitionsToRelease", "purchase-requisitions", "open", "Warning", "sap-icon://request"),
-    Attention("requisitionsToConvert", "purchase-requisitions", "released", "Warning", "sap-icon://sales-order"),
-    Attention("stockInQualityInspection", "stock-items", "", "Warning", "sap-icon://inspection"),
-    Attention("blockedStock", "stock-items", "", "Warning", "sap-icon://locked"),
-    Attention("expiredInfoRecords", "purchasing-info-records", "active", "Warning", "sap-icon://past"),
-    Attention("blockedVendors", "vendors", "blocked", "Information", "sap-icon://supplier"),
+    Attention("criticalAlerts", "alerts", "", "severity=critical", "Error", "sap-icon://alert"),
+    Attention("slaBreachedIncidents", "incidents", "", "slaBreached=true", "Error", "sap-icon://lateness"),
+    Attention("unassignedAlerts", "alerts", "open", "", "Warning", "sap-icon://employee-rejections"),
+    Attention("highAlerts", "alerts", "", "severity=high", "Warning", "sap-icon://warning"),
+    Attention("activeIncidents", "incidents", "investigating", "", "Warning", "sap-icon://shield"),
+    Attention("rulesInTesting", "correlation-rules", "testing", "", "Information", "sap-icon://lab"),
+    Attention("expiringIndicators", "threat-indicators", "active", "", "Information", "sap-icon://past"),
 ];
 
-/// Launchpad overview (procurement and inventory monitor): tile KPIs, exceptions that need attention,
-/// procurement figures, the next deliveries due and the materials to reorder.
+/// Security operations overview: tile KPIs, situations that need attention, SOC metrics (MTTA, MTTR, false
+/// positive rate, SLA compliance), open alerts by severity, the event trend of the last 24 hours, the riskiest
+/// open alerts, active incidents by SLA, top talkers and MITRE tactics.
 class OverviewUseCase {
     private KpiSource[] tiles;
-    private ProcurementSources src;
-    private ProcurementOperationsUseCase operations;
+    private SecuritySources src;
     private IClock clock;
 
-    this(KpiSource[] tiles, ProcurementSources src, ProcurementOperationsUseCase operations, IClock clock) {
+    this(KpiSource[] tiles, SecuritySources src, IClock clock) {
         this.tiles = tiles;
         this.src = src;
-        this.operations = operations;
         this.clock = clock;
     }
 
     Json overview(const ref Principal actor) {
         requireScope(actor, Scope.Display);
         immutable tenant = actor.tenantId;
+        immutable nowIso = clock.nowIso();
+        immutable nowUnix = clock.nowUnix();
+        immutable dayAgo = nowUnix - 86_400;
 
         auto tileArr = Json.emptyArray;
         foreach (t; tiles) {
@@ -82,124 +85,155 @@ class OverviewUseCase {
             tileArr ~= tile;
         }
 
-        immutable nowIso = clock.nowIso();
-        immutable today = nowIso[0 .. 10];
-        auto orders = src.orders.findAll(tenant);
-        auto requisitions = src.requisitions.findAll(tenant);
-        auto receipts = src.receipts.findAll(tenant);
-        auto stock = src.stock.findAll(tenant);
-        auto materials = src.materials.findAll(tenant);
+        auto alerts = src.alerts.findAll(tenant);
+        auto incidents = src.incidents.findAll(tenant);
+        auto events = src.events.findAll(tenant);
+        auto rules = src.rules.findAll(tenant);
+        auto indicators = src.indicators.findAll(tenant);
+        auto open = alerts.filter!(a => DetectionEngine.isOpen(a.status)).array;
+        auto active = incidents.filter!(i => DetectionEngine.isActive(i.status)).array;
 
-        double[string] unrestrictedOf;
-        foreach (ref s; stock) unrestrictedOf[s.materialId] += s.unrestrictedQuantity;
-        auto toReorder = materials.filter!(m => ProcurementOperationsUseCase.isBelowReorderPoint(m,
-            unrestrictedOf.get(m.id, 0))).array;
+        auto attention = Json.emptyObject;
+        attention["criticalAlerts"] = cast(long) open.count!(a => a.severity == Severity.critical);
+        attention["slaBreachedIncidents"] = cast(long) active.count!(i => i.slaBreached);
+        attention["unassignedAlerts"] = cast(long) open.count!(a => a.status == AlertStatus.open && !a.assignedTo.length);
+        attention["highAlerts"] = cast(long) open.count!(a => a.severity == Severity.high);
+        attention["activeIncidents"] = cast(long) active.length;
+        attention["rulesInTesting"] = cast(long) rules.count!(r => r.status == RuleStatus.testing);
+        attention["expiringIndicators"] = cast(long) indicators.count!((ref i) {
+            if (i.status != IndicatorStatus.active || !i.validUntil.length) return false;
+            immutable until = isoToUnix(i.validUntil);
+            return until != long.min && until - nowUnix <= 7 * 86_400;
+        });
 
-        auto alerts = Json.emptyObject;
-        alerts["overdueDeliveries"] = cast(long) orders.count!(o => isOverdue(o, today));
-        alerts["belowReorderPoint"] = cast(long) toReorder.length;
-        alerts["ordersToRelease"] = cast(long) orders.count!(o => o.status == PurchaseOrderStatus.created);
-        alerts["requisitionsToRelease"] = cast(long) requisitions.count!(r => r.status == RequisitionStatus.open);
-        alerts["requisitionsToConvert"] = cast(long) requisitions.count!(r => r.status == RequisitionStatus.released);
-        alerts["stockInQualityInspection"] = cast(long) stock.count!(s => s.qualityInspectionQuantity > 0);
-        alerts["blockedStock"] = cast(long) stock.count!(s => s.blockedQuantity > 0);
-        alerts["expiredInfoRecords"] = cast(long) src.infoRecords.findAll(tenant)
-            .count!(i => i.status == InfoRecordStatus.active && i.validTo.length && i.validTo < today);
-        alerts["blockedVendors"] = cast(long) src.vendors.findAll(tenant).count!(v => v.status == VendorStatus.blocked);
-
-        // Procurement figures: open order value per currency, today's receipts, on-time delivery, stock value.
-        auto performance = Json.emptyObject;
-        double[string] openValue, stockValue;
-        long openOrders;
-        foreach (ref o; orders) {
-            if (!ProcurementOperationsUseCase.isReceiving(o.status) && o.status != PurchaseOrderStatus.created) continue;
-            openOrders++;
-            openValue[o.currency] += InventoryLedger.openQuantity(o) * o.netPrice;
-        }
-        Material[string] materialById;
-        foreach (ref m; materials) materialById[m.id] = m;
-        foreach (ref s; stock)
-            if (auto m = s.materialId in materialById)
-                stockValue[m.currency] += InventoryLedger.total(s) * m.standardPrice;
-        PurchaseOrder[string] orderById;
-        foreach (ref o; orders) orderById[o.id] = o;
-        long receiptsToday, returnsToday, timed, onTime;
-        foreach (ref r; receipts) {
-            if (r.status != GoodsReceiptStatus.posted) continue;
-            if (r.postingDate == today) {
-                if (r.movementType == MovementType.goodsReceipt) receiptsToday++;
-                else returnsToday++;
+        // SOC metrics.
+        auto metrics = Json.emptyObject;
+        long ackSum, ackN, fixSum, fixN, fp, resolved, slaN, slaOk;
+        foreach (ref a; alerts) {
+            if (a.acknowledgedAt.length) {
+                immutable d = isoToUnix(a.acknowledgedAt) - isoToUnix(a.createdAt);
+                if (d >= 0) { ackSum += d; ackN++; }
             }
-            if (r.movementType != MovementType.goodsReceipt) continue;
-            if (auto o = r.purchaseOrderId in orderById) {
-                if (!o.deliveryDate.length || !r.postingDate.length) continue;
-                timed++;
-                if (r.postingDate <= o.deliveryDate) onTime++;
+            if (a.status == AlertStatus.falsePositive) fp++;
+            if (a.status == AlertStatus.resolved) resolved++;
+        }
+        foreach (ref i; incidents) {
+            if (i.status != IncidentStatus.closed || !i.closedAt.length) continue;
+            immutable d = isoToUnix(i.closedAt) - isoToUnix(i.detectedAt);
+            if (d >= 0) { fixSum += d; fixN++; }
+            if (i.slaDueAt.length) {
+                slaN++;
+                if (i.closedAt <= i.slaDueAt) slaOk++;
             }
         }
-        performance["openOrders"] = openOrders;
-        performance["openOrderValue"] = amounts(openValue);
-        performance["stockValue"] = amounts(stockValue);
-        performance["receiptsToday"] = receiptsToday;
-        performance["returnsToday"] = returnsToday;
-        performance["onTimeDelivery"] = timed ? 100.0 * onTime / timed : 100.0;
-        performance["stockItems"] = cast(long) stock.length;
-        performance["requisitionsOpen"] = cast(long) requisitions.count!(r => r.status == RequisitionStatus.open
-            || r.status == RequisitionStatus.released);
+        long eventsDay, alertsDay;
+        foreach (ref e; events) if (isoToUnix(e.timestamp) >= dayAgo) eventsDay++;
+        foreach (ref a; alerts) if (isoToUnix(a.createdAt) >= dayAgo) alertsDay++;
+        metrics["eventsLast24h"] = eventsDay;
+        metrics["alertsLast24h"] = alertsDay;
+        metrics["openAlerts"] = cast(long) open.length;
+        metrics["activeIncidents"] = cast(long) active.length;
+        metrics["mttaMinutes"] = ackN ? cast(double) ackSum / ackN / 60.0 : 0.0;
+        metrics["mttrHours"] = fixN ? cast(double) fixSum / fixN / 3600.0 : 0.0;
+        metrics["falsePositiveRate"] = fp + resolved ? 100.0 * fp / (fp + resolved) : 0.0;
+        metrics["slaCompliance"] = slaN ? 100.0 * slaOk / slaN : 100.0;
+        metrics["rulesEnabled"] = cast(long) rules.count!(r => r.status == RuleStatus.enabled);
+        metrics["indicatorsActive"] = cast(long) indicators.count!(i => i.status == IndicatorStatus.active);
+        metrics["assetsMonitored"] = cast(long) src.assets.findAll(tenant).count!(a => a.status != AssetStatus.decommissioned);
 
-        // Next deliveries due.
-        auto due = orders.filter!(o => ProcurementOperationsUseCase.isReceiving(o.status)).array;
-        due.sort!((a, b) => a.deliveryDate != b.deliveryDate ? a.deliveryDate < b.deliveryDate : a.orderNumber < b.orderNumber);
-        auto deliveries = Json.emptyArray;
-        foreach (o; due.length > 6 ? due[0 .. 6] : due) {
+        // Open alerts by severity (most severe first).
+        auto bySeverity = Json.emptyArray;
+        foreach_reverse (s; EnumMembers!Severity) {
             auto j = Json.emptyObject;
-            j["id"] = o.id;
-            j["orderNumber"] = o.orderNumber;
-            j["vendorId"] = o.vendorId;
-            j["materialId"] = o.materialId;
-            j["quantity"] = o.quantity;
-            j["receivedQuantity"] = o.receivedQuantity;
-            j["receivedPercent"] = o.quantity > 0 ? min(100.0, 100.0 * o.receivedQuantity / o.quantity) : 0.0;
-            j["unit"] = o.unit;
-            j["deliveryDate"] = o.deliveryDate;
-            j["overdue"] = isOverdue(o, today);
-            j["status"] = o.status.to!string;
-            deliveries ~= j;
+            j["severity"] = s.to!string;
+            j["count"] = cast(long) open.count!(a => a.severity == s);
+            bySeverity ~= j;
         }
 
-        // Materials to reorder (largest shortfall first).
-        toReorder.sort!((a, b) => a.reorderPoint - unrestrictedOf.get(a.id, 0) > b.reorderPoint - unrestrictedOf.get(b.id, 0));
-        auto reorder = Json.emptyArray;
-        foreach (m; toReorder.length > 6 ? toReorder[0 .. 6] : toReorder) {
-            auto j = Json.emptyObject;
-            j["id"] = m.id;
-            j["materialNumber"] = m.materialNumber;
-            j["name"] = m.name;
-            j["unrestrictedQuantity"] = unrestrictedOf.get(m.id, 0);
-            j["reorderPoint"] = m.reorderPoint;
-            j["safetyStock"] = m.safetyStock;
-            j["openOrderQuantity"] = operations.openOrderQuantity(tenant, m.id);
-            j["unit"] = m.baseUnit;
-            reorder ~= j;
+        // Events and alerts per hour of the last 24 hours.
+        long[24] eventBuckets, alertBuckets;
+        immutable start = (nowUnix / 3600 - 23) * 3600;
+        foreach (ref e; events) {
+            immutable t = isoToUnix(e.timestamp);
+            if (t >= start && t < start + 24 * 3600) eventBuckets[(t - start) / 3600]++;
         }
+        foreach (ref a; alerts) {
+            immutable t = isoToUnix(a.createdAt);
+            if (t >= start && t < start + 24 * 3600) alertBuckets[(t - start) / 3600]++;
+        }
+        auto trend = Json.emptyArray;
+        foreach (h; 0 .. 24) {
+            auto j = Json.emptyObject;
+            j["hour"] = clock.iso(start + h * 3600L);
+            j["events"] = eventBuckets[h];
+            j["alerts"] = alertBuckets[h];
+            trend ~= j;
+        }
+
+        // Riskiest open alerts.
+        auto ranked = open.dup;
+        ranked.sort!((a, b) => a.riskScore != b.riskScore ? a.riskScore > b.riskScore : a.lastSeenAt > b.lastSeenAt);
+        auto topAlerts = Json.emptyArray;
+        foreach (ref a; ranked.length > 6 ? ranked[0 .. 6] : ranked) {
+            auto j = Json.emptyObject;
+            j["id"] = a.id;
+            j["alertNumber"] = a.alertNumber;
+            j["title"] = a.title;
+            j["severity"] = a.severity.to!string;
+            j["riskScore"] = a.riskScore;
+            j["status"] = a.status.to!string;
+            j["assignedTo"] = a.assignedTo;
+            j["eventCount"] = a.eventCount;
+            j["lastSeenAt"] = a.lastSeenAt;
+            topAlerts ~= j;
+        }
+
+        // Active incidents by SLA due date.
+        active.sort!((a, b) => a.slaDueAt < b.slaDueAt);
+        auto incidentList = Json.emptyArray;
+        foreach (ref i; active.length > 6 ? active[0 .. 6] : active) {
+            auto j = Json.emptyObject;
+            j["id"] = i.id;
+            j["incidentNumber"] = i.incidentNumber;
+            j["title"] = i.title;
+            j["severity"] = i.severity.to!string;
+            j["status"] = i.status.to!string;
+            j["leadAnalyst"] = i.leadAnalyst;
+            j["slaDueAt"] = i.slaDueAt;
+            j["slaBreached"] = i.slaBreached;
+            j["alertCount"] = i.alertCount;
+            incidentList ~= j;
+        }
+
+        // Top source addresses of the last 24 hours and MITRE tactics of the open alerts.
+        long[string] talkers, tactics;
+        foreach (ref e; events)
+            if (e.sourceIp.length && isoToUnix(e.timestamp) >= dayAgo) talkers[e.sourceIp]++;
+        foreach (ref a; open)
+            if (a.mitreTactic.length) tactics[a.mitreTactic]++;
 
         auto j = Json.emptyObject;
         j["tiles"] = tileArr;
-        j["alerts"] = alerts;
-        j["performance"] = performance;
-        j["deliveries"] = deliveries;
-        j["reorder"] = reorder;
+        j["alerts"] = attention;          // name kept for the launchpad / web UI ("needs attention")
+        j["metrics"] = metrics;
+        j["severity"] = bySeverity;
+        j["trend"] = trend;
+        j["topAlerts"] = topAlerts;
+        j["incidents"] = incidentList;
+        j["topSources"] = ranking(talkers, "sourceIp", 5);
+        j["tactics"] = ranking(tactics, "tactic", 5);
         j["generatedAt"] = nowIso;
         return j;
     }
 
-    /// Notifications of the header (exceptions with a count, informational ones left out), most severe first.
-    Json notifications(const ref Principal actor) {
-        auto alerts = overview(actor)["alerts"];
+    /// Situations with a count (informational ones left out), most severe first: attention part of the
+    /// notification center.
+    Json attention(const ref Principal actor) {
+        auto counts = overview(actor)["alerts"];
         auto items = Json.emptyArray;
         long total;
         foreach (a; attentionCatalog) {
-            immutable n = alerts[a.key].get!long;
+            immutable n = counts[a.key].get!long;
             if (n <= 0 || a.severity == "Information") continue;
             auto j = Json.emptyObject;
             j["key"] = a.key;
@@ -208,6 +242,7 @@ class OverviewUseCase {
             j["icon"] = a.icon;
             j["entitySet"] = a.entitySet;
             j["status"] = a.status;
+            j["filter"] = a.filter;
             items ~= j;
             total += n;
         }
@@ -218,18 +253,14 @@ class OverviewUseCase {
         return j;
     }
 
-    private static bool isOverdue(const ref PurchaseOrder o, string today) pure {
-        return o.deliveryDate.length && o.deliveryDate < today && ProcurementOperationsUseCase.isReceiving(o.status);
-    }
-
-    private static Json amounts(double[string] byCurrency) @trusted {
-        auto keys = byCurrency.keys;
-        keys.sort();
+    private static Json ranking(long[string] counts, string keyName, size_t top) @trusted {
+        auto keys = counts.keys;
+        keys.sort!((a, b) => counts[a] != counts[b] ? counts[a] > counts[b] : a < b);
         auto arr = Json.emptyArray;
-        foreach (k; keys) {
+        foreach (k; keys.length > top ? keys[0 .. top] : keys) {
             auto j = Json.emptyObject;
-            j["currency"] = k;
-            j["value"] = byCurrency[k];
+            j[keyName] = k;
+            j["count"] = counts[k];
             arr ~= j;
         }
         return arr;

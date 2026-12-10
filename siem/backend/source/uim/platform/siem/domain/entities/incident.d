@@ -31,6 +31,7 @@ struct Incident {
     @System long alertCount;                              /// escalated alerts (system)
     @DateTimeValue string detectedAt;                     /// defaults to now
     @System @Column @DateTimeValue string slaDueAt;       /// detectedAt + response time of the severity (system)
+    @System bool slaBreached;                             /// SLA passed while the incident was active (system)
     @System @DateTimeValue string containedAt;
     @System @DateTimeValue string closedAt;
     @System UserId closedBy;

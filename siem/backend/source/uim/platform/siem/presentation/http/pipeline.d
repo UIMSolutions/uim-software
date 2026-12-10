@@ -54,12 +54,19 @@ alias ApiHandler = void delegate(ref ApiContext ctx) @safe;
 /// Throws AuthenticationException when the token is invalid, expired or revoked.
 Principal authenticateToken(Container c, string token) {
     auto p = c.tokens.verify(token);
-    // Local IAM: deactivated or locked users lose access immediately, not only at token expiry.
+    // Suspended tenants lose access immediately.
+    if (!c.tenantDirectory.isActive(p.tenantId))
+        throw new AuthenticationException("error.tenantSuspended");
+    // Local IAM: deactivated or locked users lose access immediately, not only at token expiry, and changed
+    // role assignments or custom roles take effect with the next request.
     if (c.tokens.mode == "local") {
         User u;
-        if (!c.users.tryFindById(p.userId, u) || !u.active
+        if (!c.users.tryFindById(p.userId, u) || !u.active || u.tenantId != p.tenantId
                 || (u.lockedUntil.length && u.lockedUntil > c.clock.nowIso()))
             throw new AuthenticationException("error.tokenInvalid");
+        p.roles = u.roles.dup;
+        p.scopes = c.roleResolver.scopesOfRoles(u.tenantId, u.roles);
+        p.displayName = u.displayName.length ? u.displayName : u.username;
     }
     return p;
 }

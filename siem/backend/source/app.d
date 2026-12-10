@@ -29,7 +29,7 @@ int main(string[] args) {
         return 1;
     }
     auto config = container.config;
-    startHousekeeping(container.tokens);
+    auto housekeeping = startHousekeeping(container.tokens, () @safe { runHousekeeping(container); });
 
     auto settings = new HTTPServerSettings;
     settings.bindAddresses = [config.server.host];
@@ -40,11 +40,13 @@ int main(string[] args) {
 
     listenHTTP(settings, buildRouter(container));
 
-    logInfo("Integrated Business Planning service %s", serviceVersion);
+    logInfo("Security Information and Event Management service %s", serviceVersion);
     logInfo("  listening : http://%s:%s", config.server.host, config.server.port);
     logInfo("  config    : %s", config.configSource);
     logInfo("  storage   : %s", container.store.kind);
     logInfo("  auth      : %s (JWT)", container.tokens.mode);
+    logInfo("  tenants   : %s registered, provider '%s'", container.tenantDirectory.ids().length,
+        container.tenantDirectory.providerTenant);
     logInfo("  frontend  : %s", config.server.frontendPath);
     logInfo("  web UI    : http://%s:%s/ui/", config.server.host, config.server.port);
     logInfo("  API docs  : /api/v1/openapi.json");

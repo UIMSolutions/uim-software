@@ -16,13 +16,14 @@ import uim.platform.siem.presentation.http.pipeline;
 
 /// Authentication API:
 ///   GET  /api/v1/auth/config     public: auth mode, languages
-///   POST /api/v1/auth/login      {username, password} → JWT
+///   POST /api/v1/auth/login      {tenant, username, password} → JWT (empty tenant: provider tenant)
 ///   POST /api/v1/auth/refresh    new JWT with current roles
 ///   POST /api/v1/auth/logout     revokes the current JWT
 ///   GET  /api/v1/auth/me         current principal
 ///   POST /api/v1/auth/password   {currentPassword, newPassword}
 ///   GET  /api/v1/auth/profile      own user record (local IAM)
 ///   PUT  /api/v1/auth/profile      {displayName, email, language}
+///   GET  /api/v1/auth/tenant       own tenant (name, limits; provider flag)
 class AuthController {
     private Container c;
 
@@ -40,6 +41,7 @@ class AuthController {
         router.get("/api/v1/auth/profile", api.secured(&profile));
         router.put("/api/v1/auth/profile", api.secured(&updateProfile));
         router.patch("/api/v1/auth/profile", api.secured(&updateProfile));
+        router.get("/api/v1/auth/tenant", api.secured(&tenant));
     }
 
     private void config(ref ApiContext ctx) {
@@ -51,12 +53,15 @@ class AuthController {
         j["languages"] = langs;
         j["language"] = ctx.language;
         j["storage"] = c.store.kind;
+        j["multiTenant"] = true;
+        j["defaultTenant"] = c.tenantDirectory.providerTenant;
+        j["minPasswordLength"] = cast(long) c.config.auth.minPasswordLength;
         ctx.send(j);
     }
 
     private void login(ref ApiContext ctx) {
         auto body_ = ctx.body_;
-        auto result = c.authentication.login(str(body_, "username"), str(body_, "password"));
+        auto result = c.authentication.login(str(body_, "tenant"), str(body_, "username"), str(body_, "password"));
         ctx.send(tokenResponse(result));
     }
 
@@ -71,7 +76,14 @@ class AuthController {
     }
 
     private void me(ref ApiContext ctx) {
-        ctx.send(principalView(ctx.principal));
+        auto j = principalView(ctx.principal);
+        j["tenantName"] = c.tenantDirectory.nameOf(ctx.principal.tenantId);
+        j["provider"] = c.tenantDirectory.isProvider(ctx.principal.tenantId);
+        ctx.send(j);
+    }
+
+    private void tenant(ref ApiContext ctx) {
+        ctx.send(c.tenants.current(ctx.principal));
     }
 
     private void password(ref ApiContext ctx) {
@@ -126,6 +138,7 @@ class AuthController {
         j["expires_in"] = r.token.expiresIn;
         j["expires_at"] = r.token.expiresAt;
         j["user"] = principalView(r.principal);
+        j["tenantId"] = r.principal.tenantId;
         j["language"] = r.user.language;
         return j;
     }

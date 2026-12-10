@@ -9,4 +9,6 @@ public {
     import uim.platform.siem.application.services.authorization;
     import uim.platform.siem.application.services.references;
     import uim.platform.siem.application.services.password_policy;
+    import uim.platform.siem.application.services.role_resolver;
+    import uim.platform.siem.application.services.tenancy;
 }
