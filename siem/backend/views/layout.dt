@@ -8,7 +8,7 @@ html(lang=page.lang, data-bs-theme=page.themeAttribute)
     title #{page.title} · #{page.t("app.short")}
     link(rel="stylesheet", href="/ui/assets/siem.css")
     script(src="/ui/assets/siem.js")
-    script(src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js", defer)
+    script(src="/ui/assets/htmx.min.js", defer)
   body
     a.visually-hidden-focusable.position-absolute.p-2(href="#main") #{page.t("ui.skipToContent")}
     .page

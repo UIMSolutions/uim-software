@@ -5,6 +5,7 @@ RUN apk add --no-cache ldc dub gcc musl-dev openssl-dev zlib-dev
 WORKDIR /build/backend
 COPY backend/dub.sdl backend/dub.selections.json ./
 COPY backend/source/ source/
+COPY backend/public/ public/
 # String imports: i18n catalogs and Diet templates are compiled into the binary.
 COPY backend/data/i18n/ data/i18n/
 COPY backend/views/ views/

@@ -6,6 +6,8 @@ WORKDIR /build/backend
 COPY backend/dub.sdl backend/dub.selections.json* ./
 COPY backend/config/ config/
 COPY backend/source/ source/
+COPY backend/views/ views/
+COPY backend/public/ public/
 RUN dub build --compiler=ldc2 -b release
 
 FROM alpine:3.20

@@ -1,0 +1,22 @@
+name: Offline web assets
+on:
+  pull_request:
+    paths:
+      - '**/backend/views/**'
+      - '**/backend/public/vendor/**'
+      - '**/backend/source/offline_web_assets.d'
+      - 'scripts/check-offline-web-assets.py'
+      - '.github/workflows/offline-web-assets.yml'
+  push:
+    branches: [main]
+    paths:
+      - '**/backend/views/**'
+      - '**/backend/public/vendor/**'
+      - 'scripts/check-offline-web-assets.py'
+      - '.github/workflows/offline-web-assets.yml'
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/check-offline-web-assets.py
