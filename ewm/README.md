@@ -246,8 +246,7 @@ live search / sorting / paging, and vibe.d Diet templates from `backend/views/`.
 - **Security:** the JWT stays in a server-side session (HttpOnly, SameSite=Strict cookie `ewm.session`),
   is renewed 10 minutes before expiry, and every POST carries a per-session CSRF token. Scopes are
   enforced by the use cases (Viewer: read-only; Edit for create/change/delete).
-- **Assets** (tabler core 1.0.0, tabler icons 3.19.0, htmx 2.0.4) load from `cdn.jsdelivr.net`, which
-  the page CSP allows. For air-gapped installs, vendor them and change `views/head.dt` / `views/layout.dt`.
+- **Assets** (Tabler Core 1.0.0, Tabler Icons 3.19.0, HTMX 2.0.4) are embedded from `backend/public/vendor/` and served by the backend on `/ui/assets/`. The Diet web UI needs no CDN, and the CSP only permits same-origin scripts and styles.
 - Sessions are in memory: run one instance, or use sticky sessions, when scaling out.
 
 ## REST API
