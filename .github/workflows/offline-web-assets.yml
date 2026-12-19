@@ -2,27 +2,78 @@ name: Offline web assets
 on:
   pull_request:
     paths:
-      - '**/backend/views/**'
-      - '**/backend/public/vendor/**'
-      - '**/Dockerfile'
-      - '**/Containerfile'
-      - '**/backend/dub.sdl'
-      - '**/backend/source/offline_web_assets.d'
+      - 'mm/backend/**'
+      - 'mm/Dockerfile'
+      - 'mm/Containerfile'
+      - 'eam/backend/**'
+      - 'eam/Dockerfile'
+      - 'eam/Containerfile'
+      - 'ewm/backend/**'
+      - 'ewm/Dockerfile'
+      - 'ewm/Containerfile'
+      - 'mes/backend/**'
+      - 'mes/Dockerfile'
+      - 'mes/Containerfile'
+      - 'siem/backend/**'
+      - 'siem/Dockerfile'
+      - 'siem/Containerfile'
+      - 'asset-performance/backend/**'
+      - 'asset-performance/Dockerfile'
+      - 'asset-performance/Containerfile'
+      - 'defense/backend/**'
+      - 'defense/Dockerfile'
+      - 'defense/Containerfile'
+      - 'scripts/smoke-offline-web-assets.py'
       - 'scripts/check-offline-web-assets.py'
       - '.github/workflows/offline-web-assets.yml'
   push:
     branches: [main]
     paths:
-      - '**/backend/views/**'
-      - '**/backend/public/vendor/**'
-      - '**/Dockerfile'
-      - '**/Containerfile'
-      - '**/backend/dub.sdl'
+      - 'mm/backend/**'
+      - 'mm/Dockerfile'
+      - 'mm/Containerfile'
+      - 'eam/backend/**'
+      - 'eam/Dockerfile'
+      - 'eam/Containerfile'
+      - 'ewm/backend/**'
+      - 'ewm/Dockerfile'
+      - 'ewm/Containerfile'
+      - 'mes/backend/**'
+      - 'mes/Dockerfile'
+      - 'mes/Containerfile'
+      - 'siem/backend/**'
+      - 'siem/Dockerfile'
+      - 'siem/Containerfile'
+      - 'asset-performance/backend/**'
+      - 'asset-performance/Dockerfile'
+      - 'asset-performance/Containerfile'
+      - 'defense/backend/**'
+      - 'defense/Dockerfile'
+      - 'defense/Containerfile'
+      - 'scripts/smoke-offline-web-assets.py'
       - 'scripts/check-offline-web-assets.py'
       - '.github/workflows/offline-web-assets.yml'
+permissions:
+  contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/check-offline-web-assets.py
+  runtime:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [mm, eam, ewm, mes, siem, asset-performance, defense]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ldc-latest
+      - run: sudo apt-get update && sudo apt-get install -y libssl-dev libsqlite3-dev libpq-dev zlib1g-dev libcurl4-openssl-dev
+      - name: Build and verify local HTTP asset delivery
+        run: python3 scripts/smoke-offline-web-assets.py ${{ matrix.project }} --build
