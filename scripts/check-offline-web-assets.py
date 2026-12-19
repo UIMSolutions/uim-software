@@ -26,3 +26,12 @@ for app in PROJECTS:
     assert (backend / "public/vendor/tabler-icons.woff2").read_bytes().startswith(b"wOF2")
     assert 'url("tabler-icons.woff2?' in (backend / "public/vendor/tabler-icons.min.css").read_text()
 print(f"Verified offline assets in {len(PROJECTS)} applications")
+
+# Both container recipe variants must copy the compile-time asset directory.
+for app in PROJECTS:
+    for recipe in ("Containerfile", "Dockerfile"):
+        path = ROOT / app / recipe
+        if path.exists():
+            assert "COPY backend/public/ public/" in path.read_text(), path
+            assert "COPY backend/public/vendor/LICENSE.*" in path.read_text(), path
+    assert '"public"' in (ROOT / app / "backend/dub.sdl").read_text(), app

@@ -15,6 +15,7 @@ RUN apk add --no-cache libgcc openssl sqlite-libs libpq \
     && adduser -D -u 10001 apm
 WORKDIR /app/backend
 COPY --from=build /build/backend/build/uim-asset-performance-service ./
+COPY backend/public/vendor/LICENSE.* /usr/share/licenses/uim-asset-performance-web/
 COPY backend/config/ config/
 COPY frontend/ /app/frontend/
 RUN mkdir -p /app/backend/data && chown apm /app/backend/data

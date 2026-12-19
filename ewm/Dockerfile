@@ -13,6 +13,7 @@ FROM alpine:3.20
 RUN apk add --no-cache libgcc openssl zlib && adduser -D -H ewm
 WORKDIR /app/backend
 COPY --from=build /build/backend/build/uim-ewm-platform-service ./build/
+COPY backend/public/vendor/LICENSE.* /usr/share/licenses/uim-ewm-web/
 COPY backend/config/ config/
 COPY backend/data/seed/ data/seed/
 COPY frontend/ /app/frontend/

@@ -4,6 +4,9 @@ on:
     paths:
       - '**/backend/views/**'
       - '**/backend/public/vendor/**'
+      - '**/Dockerfile'
+      - '**/Containerfile'
+      - '**/backend/dub.sdl'
       - '**/backend/source/offline_web_assets.d'
       - 'scripts/check-offline-web-assets.py'
       - '.github/workflows/offline-web-assets.yml'
@@ -12,6 +15,9 @@ on:
     paths:
       - '**/backend/views/**'
       - '**/backend/public/vendor/**'
+      - '**/Dockerfile'
+      - '**/Containerfile'
+      - '**/backend/dub.sdl'
       - 'scripts/check-offline-web-assets.py'
       - '.github/workflows/offline-web-assets.yml'
 jobs:
