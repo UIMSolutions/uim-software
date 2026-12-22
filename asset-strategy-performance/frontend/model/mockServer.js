@@ -9,23 +9,23 @@ sap.ui.define([], function () {
     const cache = {};
     const now = () => new Date().toISOString();
     const user = {
-        id: "USR-MOCK", username: "admin", displayName: "Mock Administrator", tenantId: "default", tenantName: "Provider Engineering", provider: true,
+        id: "USR-MOCK", username: "admin", displayName: "Mock Administrator", tenantId: "default", tenantName: "Provider Operations", provider: true,
         roles: ["Administrator", "PlatformOperator"], scopes: ["Display", "Collaborate", "Edit", "Approve", "Admin", "TenantAdmin"],
         expiresAt: Math.floor(Date.now() / 1000) + 3600
     };
     const roles = [
-        { id: "Viewer", name: "Viewer", scopes: ["Display"], builtIn: true, userCount: 0, description: "" },
-        { id: "Collaborator", name: "Collaborator", scopes: ["Display", "Collaborate"], builtIn: true, userCount: 0, description: "" },
-        { id: "ProductEngineer", name: "ProductEngineer", scopes: ["Display", "Collaborate", "Edit"], builtIn: true, userCount: 0, description: "" },
-        { id: "ChangeManager", name: "ChangeManager", scopes: ["Display", "Collaborate", "Edit", "Approve"], builtIn: true, userCount: 0, description: "" },
+        { id: "Viewer", name: "Viewer", scopes: ["Display"], builtIn: true, userCount: 1, description: "" },
+        { id: "Technician", name: "Technician", scopes: ["Display", "Collaborate"], builtIn: true, userCount: 1, description: "" },
+        { id: "ReliabilityEngineer", name: "ReliabilityEngineer", scopes: ["Display", "Collaborate", "Edit"], builtIn: true, userCount: 1, description: "" },
+        { id: "AssetManager", name: "AssetManager", scopes: ["Display", "Collaborate", "Edit", "Approve"], builtIn: true, userCount: 1, description: "" },
         { id: "Administrator", name: "Administrator", scopes: ["Display", "Collaborate", "Edit", "Approve", "Admin"], builtIn: true, userCount: 1, description: "" },
         { id: "PlatformOperator", name: "PlatformOperator", scopes: ["Display", "TenantAdmin"], builtIn: true, userCount: 1, description: "" }
     ];
     const scopes = ["Display", "Collaborate", "Edit", "Approve", "Admin"].map((s) => ({ name: s, grantable: true }))
         .concat([{ name: "TenantAdmin", grantable: false }]);
     const tenants = [
-        { id: "default", name: "Provider Engineering", status: "active", provider: true, userCount: 1, documentCount: 40, maxUsers: 0, retentionDays: 365, contactEmail: "", description: "" },
-        { id: "acme", name: "ACME Appliances", status: "active", provider: false, userCount: 2, documentCount: 6, maxUsers: 25, retentionDays: 365, contactEmail: "engineering@acme.example", description: "" }
+        { id: "default", name: "Provider Operations", status: "active", provider: true, userCount: 1, documentCount: 40, maxUsers: 0, retentionDays: 365, contactEmail: "", description: "" },
+        { id: "acme", name: "ACME Utilities", status: "active", provider: false, userCount: 2, documentCount: 8, maxUsers: 25, retentionDays: 365, contactEmail: "assets@acme.example", description: "" }
     ];
     let notifications = null;
 
@@ -48,7 +48,7 @@ sap.ui.define([], function () {
     }
 
     function titleOf(i) {
-        return [i.productNumber || i.bomNumber || i.specificationNumber || i.recipeNumber || i.documentNumber || i.changeNumber || "", i.name || ""]
+        return [i.equipmentNumber || i.locationNumber || i.modelNumber || i.instructionNumber || "", i.name || ""]
             .filter(Boolean).join(" · ") || i.id;
     }
 
@@ -139,12 +139,18 @@ sap.ui.define([], function () {
             }
             return { query: q, total: groups.reduce((n, g) => n + g.total, 0), groups: groups };
         }
-        if (["explosion", "where-used", "impact"].indexOf(segments[3]) >= 0) {
+        if (segments[1] === "risk-matrix") {
+            return ((await json("mockdata/overview.json")) || {}).riskMatrix || { total: 0, unassessed: 0, cells: [] };
+        }
+        if (["risk-profile", "equipment"].indexOf(segments[3]) >= 0) {
             // snapshot of the backend analyses (localService/mockdata/insights.json), empty for other objects
             const insights = (await json("mockdata/insights.json")) || {};
             const key = segments.slice(1).join("/");
-            const empty = { explosion: { lines: [], lineCount: 0 }, "where-used": { entries: [], count: 0 }, impact: { affected: [], usedIn: [], affectedCount: 0, openCollaborations: 0 } };
-            return insights[key] || Object.assign({ id: segments[2] }, empty[segments[3]]);
+            const empty = {
+                "risk-profile": { equipmentId: segments[2], failureModes: [], indicators: [], assessments: [], instructions: [] },
+                equipment: { locationId: segments[2], count: 0, entries: [] }
+            };
+            return insights[key] || empty[segments[3]];
         }
         const set = segments[1];
         const id = segments[2];

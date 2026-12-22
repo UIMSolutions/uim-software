@@ -65,7 +65,7 @@ sap.ui.define([
             await session.restore(config.localLogin);
         },
 
-        /** Initial values for the next "new" object page of a set (e.g. a change request raised for a BOM). */
+        /** Initial values for the next "new" object page of a set (e.g. a failure mode reported for a piece of equipment). */
         setPrefill: function (set, values) {
             this._prefill = { set: set, values: values };
         },

@@ -5,16 +5,22 @@ sap.ui.define([
     "use strict";
 
     // Semantic colors per enumeration (Fiori 3 value states: Success / Warning / Error / Information / None).
-    // Values are interpreted per enum: "inReview" is progress for a BOM, "submitted" waits for a decision.
+    // Values are interpreted per enum: "completed" waits for approval in an assessment, "critical" is an alarm for an indicator.
     const STATES = {
-        ProductStatus: { inDesign: "None", inReview: "Information", released: "Success", phaseOut: "Warning", blocked: "Error", obsolete: "None" },
+        LocationStatus: { active: "Success", inactive: "Warning", underConstruction: "Information", decommissioned: "None" },
+        ModelStatus: { draft: "None", published: "Success", obsolete: "None" },
+        EquipmentStatus: { planned: "None", active: "Success", inMaintenance: "Warning", standby: "Information", decommissioned: "None" },
+        FunctionStatus: { operational: "Success", degraded: "Warning", failed: "Error", unknown: "None" },
+        FailureModeStatus: { identified: "Warning", analyzed: "Information", mitigationPlanned: "Information", mitigated: "Success", accepted: "Success", closed: "None" },
+        AssessmentStatus: { draft: "None", inProgress: "Information", completed: "Warning", approved: "Success", rejected: "Error", archived: "None" },
         ReleaseStatus: { draft: "None", inReview: "Information", released: "Success", obsolete: "None" },
-        ChangeStatus: { draft: "None", submitted: "Warning", inReview: "Information", approved: "Success", rejected: "Error", implemented: "Success", closed: "None", cancelled: "None" },
-        CollaborationStatus: { open: "Warning", inProgress: "Information", resolved: "Success", closed: "None", cancelled: "None" },
+        IndicatorStatus: { unknown: "None", normal: "Success", warning: "Warning", critical: "Error" },
+        Criticality: { unassessed: "None", low: "Success", medium: "Warning", high: "Error" },
+        RiskLevel: { low: "Success", medium: "Information", high: "Warning", critical: "Error" },
         Priority: { low: "None", medium: "Information", high: "Warning", critical: "Error" }
     };
     // Units of numeric fields.
-    const PERCENT_FIELDS = [];
+    const PERCENT_FIELDS = ["availability", "assessedShare"];
     const ICONS = {
         Success: "sap-icon://sys-enter-2",
         Warning: "sap-icon://alert",

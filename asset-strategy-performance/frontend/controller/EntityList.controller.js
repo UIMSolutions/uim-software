@@ -10,13 +10,13 @@ sap.ui.define([
 ], function (BaseController, JSONModel, Column, ColumnListItem, Text, ObjectIdentifier, ObjectStatus, ProgressIndicator) {
     "use strict";
 
-    // First column that identifies a row; the name is shown below the document number.
-    const TITLE_FIELDS = ["productNumber", "bomNumber", "specificationNumber", "recipeNumber", "documentNumber", "changeNumber", "name"];
+    // First column that identifies a row; the name is shown below the object number.
+    const TITLE_FIELDS = ["equipmentNumber", "locationNumber", "modelNumber", "instructionNumber", "name"];
     const SUBTITLE_FIELDS = ["name"];
     // Due dates turn red as soon as the work item is overdue.
-    const PLANNED_FIELDS = ["dueDate"];
-    // Newest first; structures in BOM order.
-    const SORT = { "product-structures": "position" };
+    const PLANNED_FIELDS = ["dueDate", "nextReviewDate"];
+    // Newest first; failure modes by risk, assessments by score.
+    const SORT = { "failure-modes": "riskPriorityNumber", assessments: "score" };
     // Query parameters of a deep link that are not field filters.
     const RESERVED = ["status", "search"];
     const MAX_COLUMNS = 7;
@@ -44,7 +44,7 @@ sap.ui.define([
                 this._setupModel();
                 this._buildTable();
             }
-            // Deep link from the launchpad / notifications, e.g. #/change-requests?overdue=true
+            // Deep link from the launchpad / notifications, e.g. #/equipment?maintenanceOverdue=true
             const list = this.getModel("list");
             list.setProperty("/canCreate", this.session.canEdit(set));
             if (Object.keys(query).length) {
@@ -183,13 +183,13 @@ sap.ui.define([
             }
         },
 
-        /** Names of the objects referenced in the columns: { "locations/LOC-MUC": "Plant Munich" }. */
+        /** Names of the objects referenced in the columns: { "locations/FL-0001": "Power Plant Hamburg" }. */
         _names: async function () {
             const sets = [...new Set(this._meta.fields.filter((f) => f.column && f.ref).map((f) => f.ref))];
             const names = {};
             await Promise.all(sets.map(async (set) => {
                 const result = await this.api.get("asp/" + set, { $top: 1000 }).catch(() => ({ resources: [] }));
-                result.resources.forEach((r) => { names[set + "/" + r.id] = r.name || r.productNumber || r.bomNumber || r.documentNumber || r.changeNumber; });
+                result.resources.forEach((r) => { names[set + "/" + r.id] = r.name || r.equipmentNumber || r.locationNumber || r.modelNumber || r.instructionNumber; });
             }));
             return names;
         },

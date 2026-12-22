@@ -65,7 +65,7 @@ struct LifecycleConfig {
 /// Multi-tenancy: the provider tenant operates the platform (tenant administration).
 struct TenancyConfig {
     string providerTenant = "default";    /// tenant of the platform operator
-    string providerName = "Provider Engineering";
+    string providerName = "Provider Operations";
     bool demoTenant = true;               /// seed a second tenant ("acme") to show tenant isolation
 }
 

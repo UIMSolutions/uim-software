@@ -8,7 +8,7 @@ sap.ui.define([
     const bundle = {
         texts: {
             "enum.ReleaseStatus.inReview": "In Review", "field.name": "Name", "field.revision": "Revision",
-            "field.boms.revision": "BOM Revision", "common.yes": "Yes", "common.no": "No"
+            "field.instructions.revision": "Instruction Revision", "common.yes": "Yes", "common.no": "No"
         },
         hasText: function (k) { return k in this.texts; },
         getText: function (k) { return this.texts[k]; }
@@ -17,12 +17,13 @@ sap.ui.define([
     QUnit.module("formatter");
 
     QUnit.test("statusState interprets values per enumeration", function (assert) {
-        assert.strictEqual(formatter.statusState("blocked", "ProductStatus"), "Error");
-        assert.strictEqual(formatter.statusState("phaseOut", "ProductStatus"), "Warning");
+        assert.strictEqual(formatter.statusState("critical", "IndicatorStatus"), "Error");
+        assert.strictEqual(formatter.statusState("inMaintenance", "EquipmentStatus"), "Warning");
         assert.strictEqual(formatter.statusState("inReview", "ReleaseStatus"), "Information");
-        assert.strictEqual(formatter.statusState("submitted", "ChangeStatus"), "Warning");
-        assert.strictEqual(formatter.statusState("rejected", "ChangeStatus"), "Error");
-        assert.strictEqual(formatter.statusState("open", "CollaborationStatus"), "Warning");
+        assert.strictEqual(formatter.statusState("completed", "AssessmentStatus"), "Warning");
+        assert.strictEqual(formatter.statusState("rejected", "AssessmentStatus"), "Error");
+        assert.strictEqual(formatter.statusState("high", "Criticality"), "Error");
+        assert.strictEqual(formatter.statusState("identified", "FailureModeStatus"), "Warning");
         assert.strictEqual(formatter.statusState("critical", "Priority"), "Error");
         assert.strictEqual(formatter.statusState("unknown", "ReleaseStatus"), "None");
         assert.strictEqual(formatter.statusState("", "ReleaseStatus"), "None");
@@ -34,8 +35,8 @@ sap.ui.define([
         assert.strictEqual(formatter.enumText(bundle, "ReleaseStatus", "inReview"), "In Review");
         assert.strictEqual(formatter.enumText(bundle, "ReleaseStatus", "unknown"), "unknown");
         assert.strictEqual(formatter.fieldLabel(bundle, "name"), "Name");
-        assert.strictEqual(formatter.fieldLabel(bundle, "revision", "boms"), "BOM Revision");
-        assert.strictEqual(formatter.fieldLabel(bundle, "revision", "documents"), "Revision");
+        assert.strictEqual(formatter.fieldLabel(bundle, "revision", "instructions"), "Instruction Revision");
+        assert.strictEqual(formatter.fieldLabel(bundle, "revision", "models"), "Revision");
         assert.strictEqual(formatter.fieldLabel(bundle, "other"), "other");
     });
 
@@ -45,11 +46,11 @@ sap.ui.define([
         assert.ok(formatter.display(bundle, { type: "date" }, "2026-12-03").length > 0);
         assert.ok(formatter.display(bundle, { type: "datetime" }, "2026-12-03T06:00:00Z").length > 0);
         assert.strictEqual(formatter.display(bundle, { type: "enum", enum: "ReleaseStatus" }, "inReview"), "In Review");
-        assert.ok(/36/.test(formatter.display(bundle, { type: "number", name: "quantity" }, 36)));
+        assert.ok(/36/.test(formatter.display(bundle, { type: "number", name: "currentValue" }, 36)));
     });
 
     QUnit.test("units", function (assert) {
-        assert.strictEqual(formatter.unitBinding("quantity"), "");
+        assert.strictEqual(formatter.unitBinding("availability"), "%");
         assert.strictEqual(formatter.unitBinding("name"), "");
     });
 
@@ -57,14 +58,14 @@ sap.ui.define([
         assert.strictEqual(formatter.notificationPriority("Error"), "High");
         assert.strictEqual(formatter.notificationPriority("Warning"), "Medium");
         assert.strictEqual(formatter.notificationPriority(""), "None");
-        assert.strictEqual(formatter.nameAndKey("ACME Appliances", "acme"), "ACME Appliances (acme)");
+        assert.strictEqual(formatter.nameAndKey("ACME Utilities", "acme"), "ACME Utilities (acme)");
         assert.strictEqual(formatter.nameAndKey("default", "default"), "default");
         assert.ok(formatter.relativeTime(new Date().toISOString()).length > 0);
         assert.strictEqual(formatter.coverageState(100, 100), "Success");
         assert.strictEqual(formatter.coverageState(90, "100"), "Warning");
         assert.strictEqual(formatter.kpiColor(96, 95), "Good");
         assert.ok(formatter.percent(87.4).indexOf("87") === 0);
-        assert.strictEqual(formatter.initials("Maria Change Manager"), "MC");
+        assert.strictEqual(formatter.initials("Maria Asset Manager"), "MA");
     });
 
     QUnit.module("attention");

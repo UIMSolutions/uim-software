@@ -26,7 +26,7 @@
   "sap.ui": {
     "technology": "UI5",
     "icons": {
-      "icon": "sap-icon://product"
+      "icon": "sap-icon://machine"
     },
     "deviceTypes": {
       "desktop": true,

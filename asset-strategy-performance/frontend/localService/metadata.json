@@ -4,11 +4,11 @@
  "entitySets": [
   {
    "key": "id",
-   "entity": "Product",
-   "entitySet": "products",
-   "statusEnum": "ProductStatus",
-   "icon": "sap-icon://product",
-   "path": "/api/v1/asset-strategy-performance/products",
+   "entity": "Location",
+   "entitySet": "locations",
+   "statusEnum": "LocationStatus",
+   "icon": "sap-icon://factory",
+   "path": "/api/v1/asset-strategy-performance/locations",
    "fields": [
     {
      "type": "string",
@@ -29,7 +29,7 @@
      "column": true,
      "system": false,
      "required": false,
-     "name": "productNumber"
+     "name": "locationNumber"
     },
     {
      "type": "string",
@@ -49,18 +49,16 @@
      "column": true,
      "system": false,
      "required": false,
-     "default": "finishedGood",
+     "default": "functional",
      "values": [
-      "finishedGood",
-      "semiFinished",
-      "component",
-      "rawMaterial",
-      "packaging",
-      "software",
-      "service"
+      "site",
+      "functional",
+      "spatial",
+      "processRelated",
+      "system"
      ],
-     "name": "productType",
-     "enum": "ProductType",
+     "name": "locationType",
+     "enum": "LocationType",
      "type": "enum"
     },
     {
@@ -68,380 +66,8 @@
      "column": true,
      "system": false,
      "required": false,
-     "name": "category"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "default": "PC",
-     "system": false,
-     "required": true,
-     "name": "baseUnit"
-    },
-    {
-     "type": "string",
-     "column": true,
-     "default": "A",
-     "system": false,
-     "required": false,
-     "name": "revision"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "brand"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "gtin"
-    },
-    {
-     "type": "number",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "netWeight"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "default": "KG",
-     "system": false,
-     "required": false,
-     "name": "weightUnit"
-    },
-    {
-     "type": "date",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "validFrom"
-    },
-    {
-     "type": "date",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "validTo"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "productManager"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "releasedBy"
-    },
-    {
-     "type": "datetime",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "releasedAt"
-    },
-    {
-     "type": "integer",
-     "column": true,
-     "system": true,
-     "required": false,
-     "name": "openChanges"
-    },
-    {
-     "column": true,
-     "system": false,
-     "required": false,
-     "default": "inDesign",
-     "values": [
-      "inDesign",
-      "inReview",
-      "released",
-      "phaseOut",
-      "blocked",
-      "obsolete"
-     ],
-     "name": "status",
-     "enum": "ProductStatus",
-     "type": "enum"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "createdBy"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "modifiedBy"
-    },
-    {
-     "type": "datetime",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "createdAt"
-    },
-    {
-     "type": "datetime",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "modifiedAt"
-    }
-   ]
-  },
-  {
-   "key": "id",
-   "entity": "ProductStructure",
-   "entitySet": "product-structures",
-   "statusEnum": "ReleaseStatus",
-   "icon": "sap-icon://org-chart",
-   "path": "/api/v1/asset-strategy-performance/product-structures",
-   "fields": [
-    {
-     "type": "string",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "id"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "tenantId"
-    },
-    {
-     "type": "string",
-     "column": true,
-     "system": false,
-     "required": true,
-     "name": "name"
-    },
-    {
-     "type": "text",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "description"
-    },
-    {
-     "type": "string",
-     "column": true,
-     "system": false,
-     "required": true,
-     "ref": "products",
-     "name": "productId"
-    },
-    {
-     "column": true,
-     "system": false,
-     "required": false,
-     "default": "assembly",
-     "values": [
-      "assembly",
-      "module",
-      "part",
-      "software",
-      "document"
-     ],
-     "name": "nodeType",
-     "enum": "NodeType",
-     "type": "enum"
-    },
-    {
-     "type": "string",
-     "column": true,
-     "system": false,
-     "required": false,
-     "ref": "product-structures",
-     "name": "parentNodeId"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": false,
-     "required": false,
-     "ref": "products",
-     "name": "componentProductId"
-    },
-    {
-     "type": "integer",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "position"
-    },
-    {
-     "column": false,
-     "system": false,
-     "required": false,
-     "min": 0,
-     "max": 1000000000,
-     "name": "quantity",
-     "type": "number"
-    },
-    {
-     "type": "boolean",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "mandatory"
-    },
-    {
-     "type": "integer",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "level"
-    },
-    {
-     "type": "string",
-     "column": true,
-     "default": "A",
-     "system": false,
-     "required": false,
-     "name": "revision"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "releasedBy"
-    },
-    {
-     "type": "datetime",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "releasedAt"
-    },
-    {
-     "column": true,
-     "system": false,
-     "required": false,
-     "default": "draft",
-     "values": [
-      "draft",
-      "inReview",
-      "released",
-      "obsolete"
-     ],
-     "name": "status",
-     "enum": "ReleaseStatus",
-     "type": "enum"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "createdBy"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "modifiedBy"
-    },
-    {
-     "type": "datetime",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "createdAt"
-    },
-    {
-     "type": "datetime",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "modifiedAt"
-    }
-   ]
-  },
-  {
-   "key": "id",
-   "entity": "BillOfMaterial",
-   "entitySet": "boms",
-   "statusEnum": "ReleaseStatus",
-   "icon": "sap-icon://tree",
-   "path": "/api/v1/asset-strategy-performance/boms",
-   "fields": [
-    {
-     "type": "string",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "id"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "tenantId"
-    },
-    {
-     "type": "string",
-     "column": true,
-     "system": false,
-     "required": false,
-     "name": "bomNumber"
-    },
-    {
-     "type": "string",
-     "column": true,
-     "system": false,
-     "required": true,
-     "name": "name"
-    },
-    {
-     "type": "text",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "description"
-    },
-    {
-     "type": "string",
-     "column": true,
-     "system": false,
-     "required": true,
-     "ref": "products",
-     "name": "productId"
-    },
-    {
-     "column": true,
-     "system": false,
-     "required": false,
-     "default": "engineering",
-     "values": [
-      "engineering",
-      "manufacturing",
-      "sales",
-      "service"
-     ],
-     "name": "bomType",
-     "enum": "BomType",
-     "type": "enum"
+     "ref": "locations",
+     "name": "parentLocationId"
     },
     {
      "type": "string",
@@ -451,407 +77,401 @@
      "name": "plant"
     },
     {
+     "type": "string",
      "column": false,
      "system": false,
      "required": false,
-     "min": 0,
-     "max": 1000000000,
-     "name": "baseQuantity",
-     "type": "number"
+     "name": "address"
     },
     {
      "type": "string",
      "column": false,
-     "default": "PC",
      "system": false,
      "required": false,
-     "name": "baseUnit"
+     "name": "building"
     },
     {
-     "type": "text",
+     "type": "string",
      "column": false,
      "system": false,
      "required": false,
-     "name": "components"
+     "name": "floor"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "room"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "min": -90,
+     "max": 90,
+     "name": "latitude",
+     "type": "number"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "min": -180,
+     "max": 180,
+     "name": "longitude",
+     "type": "number"
     },
     {
      "type": "integer",
      "column": false,
      "system": true,
      "required": false,
-     "name": "componentCount"
+     "name": "level"
+    },
+    {
+     "type": "integer",
+     "column": true,
+     "system": true,
+     "required": false,
+     "name": "equipmentCount"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "active",
+     "values": [
+      "active",
+      "inactive",
+      "underConstruction",
+      "decommissioned"
+     ],
+     "name": "status",
+     "enum": "LocationStatus",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  },
+  {
+   "key": "id",
+   "entity": "Model",
+   "entitySet": "models",
+   "statusEnum": "ModelStatus",
+   "icon": "sap-icon://product",
+   "path": "/api/v1/asset-strategy-performance/models",
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "modelNumber"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "name"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "manufacturer"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "mechanical",
+     "values": [
+      "mechanical",
+      "electrical",
+      "electronic",
+      "hydraulic",
+      "pneumatic",
+      "rotating",
+      "structural",
+      "instrumentation",
+      "custom"
+     ],
+     "name": "category",
+     "enum": "ModelCategory",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "default": "1",
+     "system": false,
+     "required": false,
+     "name": "modelVersion"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "isoStandard"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "supportedIndicators"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "min": 0,
+     "max": 200,
+     "name": "designLifeYears",
+     "type": "integer"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "min": 0,
+     "max": 10000000,
+     "name": "mtbfHours",
+     "type": "number"
+    },
+    {
+     "type": "integer",
+     "column": true,
+     "system": true,
+     "required": false,
+     "name": "equipmentCount"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "publishedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "publishedAt"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "draft",
+     "values": [
+      "draft",
+      "published",
+      "obsolete"
+     ],
+     "name": "status",
+     "enum": "ModelStatus",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  },
+  {
+   "key": "id",
+   "entity": "Equipment",
+   "entitySet": "equipment",
+   "statusEnum": "EquipmentStatus",
+   "icon": "sap-icon://machine",
+   "path": "/api/v1/asset-strategy-performance/equipment",
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "equipmentNumber"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "name"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "ref": "models",
+     "name": "modelId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "ref": "locations",
+     "name": "locationId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "serialNumber"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "manufacturer"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "operatorName"
     },
     {
      "type": "date",
      "column": false,
      "system": false,
      "required": false,
-     "name": "validFrom"
+     "name": "installationDate"
     },
     {
-     "type": "string",
-     "column": true,
-     "default": "A",
+     "type": "date",
+     "column": false,
      "system": false,
      "required": false,
-     "name": "revision"
+     "name": "commissioningDate"
     },
     {
-     "type": "string",
+     "type": "date",
      "column": false,
-     "system": true,
+     "system": false,
      "required": false,
-     "name": "releasedBy"
-    },
-    {
-     "type": "datetime",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "releasedAt"
+     "name": "warrantyEndDate"
     },
     {
      "column": true,
      "system": false,
      "required": false,
-     "default": "draft",
+     "default": "timeBased",
      "values": [
-      "draft",
-      "inReview",
-      "released",
-      "obsolete"
+      "runToFailure",
+      "timeBased",
+      "conditionBased",
+      "predictive",
+      "reliabilityCentered"
      ],
-     "name": "status",
-     "enum": "ReleaseStatus",
+     "name": "maintenanceStrategy",
+     "enum": "MaintenanceStrategy",
      "type": "enum"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "createdBy"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "modifiedBy"
-    },
-    {
-     "type": "datetime",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "createdAt"
-    },
-    {
-     "type": "datetime",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "modifiedAt"
-    }
-   ]
-  },
-  {
-   "key": "id",
-   "entity": "Specification",
-   "entitySet": "specifications",
-   "statusEnum": "ReleaseStatus",
-   "icon": "sap-icon://measure",
-   "path": "/api/v1/asset-strategy-performance/specifications",
-   "fields": [
-    {
-     "type": "string",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "id"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "tenantId"
-    },
-    {
-     "type": "string",
-     "column": true,
-     "system": false,
-     "required": false,
-     "name": "specificationNumber"
-    },
-    {
-     "type": "string",
-     "column": true,
-     "system": false,
-     "required": true,
-     "name": "name"
-    },
-    {
-     "type": "text",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "description"
-    },
-    {
-     "type": "string",
-     "column": true,
-     "system": false,
-     "required": true,
-     "ref": "products",
-     "name": "productId"
-    },
-    {
-     "column": true,
-     "system": false,
-     "required": false,
-     "default": "quality",
-     "values": [
-      "material",
-      "quality",
-      "performance",
-      "safety",
-      "regulatory",
-      "packaging"
-     ],
-     "name": "specificationType",
-     "enum": "SpecificationType",
-     "type": "enum"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": false,
-     "required": true,
-     "name": "property"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "targetValue"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "lowerLimit"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "upperLimit"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "unit"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "testMethod"
-    },
-    {
-     "type": "string",
-     "column": true,
-     "system": false,
-     "required": false,
-     "name": "complianceStandard"
-    },
-    {
-     "type": "string",
-     "column": true,
-     "default": "A",
-     "system": false,
-     "required": false,
-     "name": "revision"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "releasedBy"
-    },
-    {
-     "type": "datetime",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "releasedAt"
-    },
-    {
-     "column": true,
-     "system": false,
-     "required": false,
-     "default": "draft",
-     "values": [
-      "draft",
-      "inReview",
-      "released",
-      "obsolete"
-     ],
-     "name": "status",
-     "enum": "ReleaseStatus",
-     "type": "enum"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "createdBy"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "modifiedBy"
-    },
-    {
-     "type": "datetime",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "createdAt"
-    },
-    {
-     "type": "datetime",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "modifiedAt"
-    }
-   ]
-  },
-  {
-   "key": "id",
-   "entity": "Recipe",
-   "entitySet": "recipes",
-   "statusEnum": "ReleaseStatus",
-   "icon": "sap-icon://lab",
-   "path": "/api/v1/asset-strategy-performance/recipes",
-   "fields": [
-    {
-     "type": "string",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "id"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "tenantId"
-    },
-    {
-     "type": "string",
-     "column": true,
-     "system": false,
-     "required": false,
-     "name": "recipeNumber"
-    },
-    {
-     "type": "string",
-     "column": true,
-     "system": false,
-     "required": true,
-     "name": "name"
-    },
-    {
-     "type": "text",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "description"
-    },
-    {
-     "type": "string",
-     "column": true,
-     "system": false,
-     "required": true,
-     "ref": "products",
-     "name": "productId"
-    },
-    {
-     "column": true,
-     "system": false,
-     "required": false,
-     "default": "general",
-     "values": [
-      "general",
-      "master",
-      "site",
-      "control"
-     ],
-     "name": "recipeType",
-     "enum": "RecipeType",
-     "type": "enum"
-    },
-    {
-     "type": "text",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "ingredients"
-    },
-    {
-     "type": "integer",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "ingredientCount"
-    },
-    {
-     "column": false,
-     "system": false,
-     "required": false,
-     "min": 0,
-     "max": 1000000000,
-     "name": "yieldValue",
-     "type": "number"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "default": "KG",
-     "system": false,
-     "required": false,
-     "name": "yieldUnit"
-    },
-    {
-     "column": false,
-     "system": false,
-     "required": false,
-     "min": 0,
-     "max": 1000000000,
-     "name": "batchSize",
-     "type": "number"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "default": "KG",
-     "system": false,
-     "required": false,
-     "name": "batchUnit"
     },
     {
      "column": false,
@@ -859,223 +479,102 @@
      "required": false,
      "min": 0,
      "max": 36500,
-     "name": "shelfLifeDays",
+     "name": "maintenanceIntervalDays",
      "type": "integer"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "storageConditions"
-    },
-    {
-     "type": "text",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "instructions"
-    },
-    {
-     "type": "string",
-     "column": true,
-     "default": "A",
-     "system": false,
-     "required": false,
-     "name": "revision"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "releasedBy"
-    },
-    {
-     "type": "datetime",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "releasedAt"
-    },
-    {
-     "column": true,
-     "system": false,
-     "required": false,
-     "default": "draft",
-     "values": [
-      "draft",
-      "inReview",
-      "released",
-      "obsolete"
-     ],
-     "name": "status",
-     "enum": "ReleaseStatus",
-     "type": "enum"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "createdBy"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "modifiedBy"
-    },
-    {
-     "type": "datetime",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "createdAt"
-    },
-    {
-     "type": "datetime",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "modifiedAt"
-    }
-   ]
-  },
-  {
-   "key": "id",
-   "entity": "Document",
-   "entitySet": "documents",
-   "statusEnum": "ReleaseStatus",
-   "icon": "sap-icon://document",
-   "path": "/api/v1/asset-strategy-performance/documents",
-   "fields": [
-    {
-     "type": "string",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "id"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "tenantId"
-    },
-    {
-     "type": "string",
-     "column": true,
-     "system": false,
-     "required": false,
-     "name": "documentNumber"
-    },
-    {
-     "type": "string",
-     "column": true,
-     "system": false,
-     "required": true,
-     "name": "name"
-    },
-    {
-     "type": "text",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "description"
-    },
-    {
-     "type": "string",
-     "column": true,
-     "system": false,
-     "required": false,
-     "ref": "products",
-     "name": "productId"
-    },
-    {
-     "column": true,
-     "system": false,
-     "required": false,
-     "default": "drawing",
-     "values": [
-      "drawing",
-      "cadModel",
-      "specificationSheet",
-      "certificate",
-      "testReport",
-      "manual",
-      "other"
-     ],
-     "name": "documentType",
-     "enum": "DocumentType",
-     "type": "enum"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "default": "en",
-     "system": false,
-     "required": false,
-     "name": "language"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "author"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "fileName"
     },
     {
      "type": "date",
      "column": false,
      "system": false,
      "required": false,
-     "name": "validUntil"
+     "name": "lastMaintenanceDate"
     },
     {
-     "type": "string",
-     "column": true,
-     "default": "A",
+     "type": "date",
+     "column": false,
      "system": false,
      "required": false,
-     "name": "revision"
+     "name": "nextMaintenanceDate"
+    },
+    {
+     "type": "boolean",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "maintenanceOverdue"
     },
     {
      "type": "string",
      "column": false,
-     "system": true,
+     "system": false,
      "required": false,
-     "name": "releasedBy"
-    },
-    {
-     "type": "datetime",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "releasedAt"
+     "name": "firmwareVersion"
     },
     {
      "column": true,
-     "system": false,
+     "system": true,
      "required": false,
-     "default": "draft",
+     "default": "unassessed",
      "values": [
-      "draft",
-      "inReview",
-      "released",
-      "obsolete"
+      "unassessed",
+      "low",
+      "medium",
+      "high"
+     ],
+     "name": "criticality",
+     "enum": "Criticality",
+     "type": "enum"
+    },
+    {
+     "type": "integer",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "riskScore"
+    },
+    {
+     "type": "integer",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "highestRpn"
+    },
+    {
+     "type": "integer",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "openFailureModes"
+    },
+    {
+     "column": true,
+     "system": true,
+     "required": false,
+     "default": "unknown",
+     "values": [
+      "unknown",
+      "normal",
+      "warning",
+      "critical"
+     ],
+     "name": "conditionStatus",
+     "enum": "IndicatorStatus",
+     "type": "enum"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "planned",
+     "values": [
+      "planned",
+      "active",
+      "inMaintenance",
+      "standby",
+      "decommissioned"
      ],
      "name": "status",
-     "enum": "ReleaseStatus",
+     "enum": "EquipmentStatus",
      "type": "enum"
     },
     {
@@ -1110,11 +609,11 @@
   },
   {
    "key": "id",
-   "entity": "ChangeRequest",
-   "entitySet": "change-requests",
-   "statusEnum": "ChangeStatus",
-   "icon": "sap-icon://request",
-   "path": "/api/v1/asset-strategy-performance/change-requests",
+   "entity": "Function",
+   "entitySet": "functions",
+   "statusEnum": "FunctionStatus",
+   "icon": "sap-icon://process",
+   "path": "/api/v1/asset-strategy-performance/functions",
    "fields": [
     {
      "type": "string",
@@ -1129,13 +628,6 @@
      "system": true,
      "required": false,
      "name": "tenantId"
-    },
-    {
-     "type": "string",
-     "column": true,
-     "system": false,
-     "required": false,
-     "name": "changeNumber"
     },
     {
      "type": "string",
@@ -1156,39 +648,21 @@
      "column": true,
      "system": false,
      "required": true,
-     "ref": "products",
-     "name": "productId"
+     "ref": "equipment",
+     "name": "equipmentId"
     },
     {
      "column": true,
      "system": false,
      "required": false,
-     "default": "design",
+     "default": "primary",
      "values": [
-      "design",
-      "bom",
-      "document",
-      "specification",
-      "recipe",
-      "process"
+      "primary",
+      "secondary",
+      "protective"
      ],
-     "name": "changeType",
-     "enum": "ChangeType",
-     "type": "enum"
-    },
-    {
-     "column": true,
-     "system": false,
-     "required": false,
-     "default": "medium",
-     "values": [
-      "low",
-      "medium",
-      "high",
-      "critical"
-     ],
-     "name": "priority",
-     "enum": "Priority",
+     "name": "functionType",
+     "enum": "FunctionType",
      "type": "enum"
     },
     {
@@ -1196,21 +670,231 @@
      "column": false,
      "system": false,
      "required": false,
-     "name": "reason"
-    },
-    {
-     "type": "text",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "impact"
+     "name": "operatingContext"
     },
     {
      "type": "string",
      "column": false,
      "system": false,
      "required": false,
-     "name": "requestedBy"
+     "name": "performanceStandard"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "failureDefinition"
+    },
+    {
+     "type": "boolean",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "redundant"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "operational",
+     "values": [
+      "operational",
+      "degraded",
+      "failed",
+      "unknown"
+     ],
+     "name": "status",
+     "enum": "FunctionStatus",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  },
+  {
+   "key": "id",
+   "entity": "FailureMode",
+   "entitySet": "failure-modes",
+   "statusEnum": "FailureModeStatus",
+   "icon": "sap-icon://quality-issue",
+   "path": "/api/v1/asset-strategy-performance/failure-modes",
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "name"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "ref": "equipment",
+     "name": "equipmentId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "ref": "models",
+     "name": "modelId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "ref": "functions",
+     "name": "functionId"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "mechanical",
+     "values": [
+      "mechanical",
+      "electrical",
+      "instrumentation",
+      "processRelated",
+      "structural",
+      "corrosion",
+      "fatigue",
+      "wear",
+      "external",
+      "other"
+     ],
+     "name": "category",
+     "enum": "FailureCategory",
+     "type": "enum"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "cause"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "effect"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "detectionMethod"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "mitigation"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "min": 1,
+     "max": 10,
+     "name": "severity",
+     "type": "integer"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "min": 1,
+     "max": 10,
+     "name": "occurrence",
+     "type": "integer"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "min": 1,
+     "max": 10,
+     "name": "detection",
+     "type": "integer"
+    },
+    {
+     "type": "integer",
+     "column": true,
+     "system": true,
+     "required": false,
+     "name": "riskPriorityNumber"
+    },
+    {
+     "column": true,
+     "system": true,
+     "required": false,
+     "default": "low",
+     "values": [
+      "low",
+      "medium",
+      "high",
+      "critical"
+     ],
+     "name": "riskLevel",
+     "enum": "RiskLevel",
+     "type": "enum"
     },
     {
      "type": "string",
@@ -1218,34 +902,6 @@
      "system": false,
      "required": false,
      "name": "assignedTo"
-    },
-    {
-     "type": "text",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "affectedBomIds"
-    },
-    {
-     "type": "text",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "affectedSpecificationIds"
-    },
-    {
-     "type": "text",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "affectedRecipeIds"
-    },
-    {
-     "type": "text",
-     "column": false,
-     "system": false,
-     "required": false,
-     "name": "affectedDocumentIds"
     },
     {
      "type": "date",
@@ -1276,29 +932,20 @@
      "name": "decidedAt"
     },
     {
-     "type": "datetime",
-     "column": false,
-     "system": true,
-     "required": false,
-     "name": "implementedAt"
-    },
-    {
      "column": true,
      "system": false,
      "required": false,
-     "default": "draft",
+     "default": "identified",
      "values": [
-      "draft",
-      "submitted",
-      "inReview",
-      "approved",
-      "rejected",
-      "implemented",
-      "closed",
-      "cancelled"
+      "identified",
+      "analyzed",
+      "mitigationPlanned",
+      "mitigated",
+      "accepted",
+      "closed"
      ],
      "name": "status",
-     "enum": "ChangeStatus",
+     "enum": "FailureModeStatus",
      "type": "enum"
     },
     {
@@ -1333,11 +980,11 @@
   },
   {
    "key": "id",
-   "entity": "Collaboration",
-   "entitySet": "collaborations",
-   "statusEnum": "CollaborationStatus",
-   "icon": "sap-icon://group",
-   "path": "/api/v1/asset-strategy-performance/collaborations",
+   "entity": "Assessment",
+   "entitySet": "assessments",
+   "statusEnum": "AssessmentStatus",
+   "icon": "sap-icon://inspection",
+   "path": "/api/v1/asset-strategy-performance/assessments",
    "fields": [
     {
      "type": "string",
@@ -1372,23 +1019,300 @@
      "column": true,
      "system": false,
      "required": true,
-     "ref": "products",
-     "name": "productId"
+     "ref": "equipment",
+     "name": "equipmentId"
     },
     {
      "column": true,
      "system": false,
      "required": false,
-     "default": "designReview",
+     "default": "riskCriticality",
      "values": [
-      "designReview",
-      "supplierInquiry",
-      "qualityIssue",
-      "complianceCheck",
-      "task"
+      "riskCriticality",
+      "fmea",
+      "rcm",
+      "checklist"
      ],
-     "name": "collaborationType",
-     "enum": "CollaborationType",
+     "name": "assessmentType",
+     "enum": "AssessmentType",
+     "type": "enum"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "min": 1,
+     "max": 5,
+     "name": "likelihood",
+     "type": "integer"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "min": 1,
+     "max": 5,
+     "name": "safetyImpact",
+     "type": "integer"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "min": 1,
+     "max": 5,
+     "name": "environmentalImpact",
+     "type": "integer"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "min": 1,
+     "max": 5,
+     "name": "productionImpact",
+     "type": "integer"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "min": 1,
+     "max": 5,
+     "name": "costImpact",
+     "type": "integer"
+    },
+    {
+     "type": "integer",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "consequence"
+    },
+    {
+     "type": "integer",
+     "column": true,
+     "system": true,
+     "required": false,
+     "name": "score"
+    },
+    {
+     "column": true,
+     "system": true,
+     "required": false,
+     "default": "low",
+     "values": [
+      "low",
+      "medium",
+      "high",
+      "critical"
+     ],
+     "name": "riskLevel",
+     "enum": "RiskLevel",
+     "type": "enum"
+    },
+    {
+     "column": true,
+     "system": true,
+     "required": false,
+     "default": "unassessed",
+     "values": [
+      "unassessed",
+      "low",
+      "medium",
+      "high"
+     ],
+     "name": "criticality",
+     "enum": "Criticality",
+     "type": "enum"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "findings"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "recommendations"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "assessedBy"
+    },
+    {
+     "type": "date",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "assessmentDate"
+    },
+    {
+     "type": "date",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "nextReviewDate"
+    },
+    {
+     "type": "boolean",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "overdue"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "approvedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "approvedAt"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "draft",
+     "values": [
+      "draft",
+      "inProgress",
+      "completed",
+      "approved",
+      "rejected",
+      "archived"
+     ],
+     "name": "status",
+     "enum": "AssessmentStatus",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  },
+  {
+   "key": "id",
+   "entity": "Instruction",
+   "entitySet": "instructions",
+   "statusEnum": "ReleaseStatus",
+   "icon": "sap-icon://wrench",
+   "path": "/api/v1/asset-strategy-performance/instructions",
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "instructionNumber"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "name"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "ref": "equipment",
+     "name": "equipmentId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "ref": "models",
+     "name": "modelId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "ref": "failure-modes",
+     "name": "failureModeId"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "maintenance",
+     "values": [
+      "maintenance",
+      "inspection",
+      "repair",
+      "replacement",
+      "calibration",
+      "lubrication",
+      "cleaning",
+      "testing"
+     ],
+     "name": "instructionType",
+     "enum": "InstructionType",
      "type": "enum"
     },
     {
@@ -1407,77 +1331,266 @@
      "type": "enum"
     },
     {
-     "type": "string",
-     "column": true,
-     "system": false,
-     "required": false,
-     "name": "assignedTo"
-    },
-    {
-     "type": "string",
+     "type": "text",
      "column": false,
      "system": false,
      "required": false,
-     "name": "participants"
+     "name": "steps"
     },
     {
-     "type": "string",
-     "column": false,
-     "system": false,
-     "required": false,
-     "ref": "documents",
-     "name": "relatedDocumentId"
-    },
-    {
-     "type": "string",
-     "column": false,
-     "system": false,
-     "required": false,
-     "ref": "change-requests",
-     "name": "relatedChangeRequestId"
-    },
-    {
-     "type": "date",
-     "column": true,
-     "system": false,
-     "required": false,
-     "name": "dueDate"
-    },
-    {
-     "type": "boolean",
+     "type": "integer",
      "column": false,
      "system": true,
      "required": false,
-     "name": "overdue"
+     "name": "stepCount"
     },
     {
      "type": "text",
      "column": false,
      "system": false,
      "required": false,
-     "name": "resolution"
+     "name": "safetyNotes"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "requiredTools"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "min": 0,
+     "max": 10000,
+     "name": "estimatedHours",
+     "type": "number"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "min": 0,
+     "max": 36500,
+     "name": "intervalDays",
+     "type": "integer"
+    },
+    {
+     "type": "date",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "effectiveDate"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "default": "A",
+     "system": false,
+     "required": false,
+     "name": "revision"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "releasedBy"
     },
     {
      "type": "datetime",
      "column": false,
      "system": true,
      "required": false,
-     "name": "resolvedAt"
+     "name": "releasedAt"
     },
     {
      "column": true,
      "system": false,
      "required": false,
-     "default": "open",
+     "default": "draft",
      "values": [
-      "open",
-      "inProgress",
-      "resolved",
-      "closed",
-      "cancelled"
+      "draft",
+      "inReview",
+      "released",
+      "obsolete"
      ],
      "name": "status",
-     "enum": "CollaborationStatus",
+     "enum": "ReleaseStatus",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  },
+  {
+   "key": "id",
+   "entity": "Indicator",
+   "entitySet": "indicators",
+   "statusEnum": "IndicatorStatus",
+   "icon": "sap-icon://line-chart",
+   "path": "/api/v1/asset-strategy-performance/indicators",
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "name"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "ref": "equipment",
+     "name": "equipmentId"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "temperature",
+     "values": [
+      "temperature",
+      "pressure",
+      "vibration",
+      "humidity",
+      "voltage",
+      "current",
+      "rpm",
+      "flowRate",
+      "oilAnalysis",
+      "corrosionRate",
+      "custom"
+     ],
+     "name": "indicatorType",
+     "enum": "IndicatorType",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": true,
+     "name": "unit"
+    },
+    {
+     "type": "number",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "currentValue"
+    },
+    {
+     "type": "datetime",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "measuredAt"
+    },
+    {
+     "type": "number",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "thresholdWarning"
+    },
+    {
+     "type": "number",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "thresholdCritical"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "default": "above",
+     "values": [
+      "above",
+      "below"
+     ],
+     "name": "direction",
+     "enum": "ThresholdDirection",
+     "type": "enum"
+    },
+    {
+     "type": "number",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "previousValue"
+    },
+    {
+     "type": "integer",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "breaches"
+    },
+    {
+     "column": true,
+     "system": true,
+     "required": false,
+     "default": "unknown",
+     "values": [
+      "unknown",
+      "normal",
+      "warning",
+      "critical"
+     ],
+     "name": "status",
+     "enum": "IndicatorStatus",
      "type": "enum"
     },
     {

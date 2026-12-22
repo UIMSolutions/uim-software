@@ -15,7 +15,7 @@ sap.ui.define([
         approve: "Approve", admin: "Admin", tenantAdmin: "TenantAdmin"
     };
     // Scope needed to create and change / to delete objects of a set, if it is not Edit (backend editScopeOf, deleteScopeOf).
-    const EDIT_SCOPE = { "change-requests": "collaborate", "collaborations": "collaborate" };
+    const EDIT_SCOPE = { "failure-modes": "collaborate", assessments: "collaborate", indicators: "collaborate" };
     const DELETE_SCOPE = {};
     const NOTHING = Object.keys(SCOPES).reduce((o, k) => { o[k] = false; return o; }, {});
 

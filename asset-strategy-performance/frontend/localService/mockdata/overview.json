@@ -1,0 +1,389 @@
+{
+ "alerts": {
+  "criticalCondition": 1,
+  "overdueReviews": 1,
+  "instructionsInReview": 1,
+  "warningIndicators": 2,
+  "unassessedEquipment": 5,
+  "newCriticalRisks": 1,
+  "criticalIndicators": 1,
+  "overdueMitigations": 1,
+  "pendingAssessments": 1,
+  "overdueMaintenance": 3
+ },
+ "metrics": {
+  "averageRpn": 120.8571428571429,
+  "criticalEquipment": 2,
+  "maintenanceOverdue": 3,
+  "availability": 87.5,
+  "inMaintenance": 1,
+  "highRiskFailureModes": 5,
+  "openFailureModes": 7,
+  "indicatorsCritical": 1,
+  "indicatorsWarning": 2,
+  "assessedShare": 44.44444444444444,
+  "releasedInstructions": 4,
+  "equipment": 9
+ },
+ "hotspots": [
+  {
+   "criticality": "high",
+   "equipmentId": "EQ-1001",
+   "openFailureModes": 3,
+   "name": "Boiler feed pump A",
+   "highestRpn": 168,
+   "conditionStatus": "warning",
+   "riskScore": 12,
+   "equipmentNumber": "P-101A",
+   "status": "active"
+  },
+  {
+   "criticality": "high",
+   "equipmentId": "EQ-1006",
+   "openFailureModes": 0,
+   "name": "Main transformer",
+   "highestRpn": 0,
+   "conditionStatus": "critical",
+   "riskScore": 10,
+   "equipmentNumber": "T-401",
+   "status": "active"
+  },
+  {
+   "criticality": "medium",
+   "equipmentId": "EQ-1004",
+   "openFailureModes": 1,
+   "name": "Lube oil pump",
+   "highestRpn": 60,
+   "conditionStatus": "warning",
+   "riskScore": 10,
+   "equipmentNumber": "P-201",
+   "status": "active"
+  },
+  {
+   "criticality": "medium",
+   "equipmentId": "EQ-1007",
+   "openFailureModes": 0,
+   "name": "Instrument air compressor",
+   "highestRpn": 0,
+   "conditionStatus": "normal",
+   "riskScore": 6,
+   "equipmentNumber": "C-501",
+   "status": "active"
+  },
+  {
+   "criticality": "unassessed",
+   "equipmentId": "EQ-1005",
+   "openFailureModes": 1,
+   "name": "Cooling water pump",
+   "highestRpn": 252,
+   "conditionStatus": "unknown",
+   "riskScore": 0,
+   "equipmentNumber": "P-301",
+   "status": "inMaintenance"
+  },
+  {
+   "criticality": "unassessed",
+   "equipmentId": "EQ-1003",
+   "openFailureModes": 1,
+   "name": "Feed pump motor A",
+   "highestRpn": 90,
+   "conditionStatus": "normal",
+   "riskScore": 0,
+   "equipmentNumber": "M-101A",
+   "status": "active"
+  }
+ ],
+ "riskMatrix": {
+  "total": 9,
+  "cells": [
+   {
+    "consequence": 1,
+    "score": 1,
+    "count": 0,
+    "riskLevel": "low",
+    "equipmentIds": [],
+    "likelihood": 1
+   },
+   {
+    "consequence": 2,
+    "score": 2,
+    "count": 0,
+    "riskLevel": "low",
+    "equipmentIds": [],
+    "likelihood": 1
+   },
+   {
+    "consequence": 3,
+    "score": 3,
+    "count": 0,
+    "riskLevel": "low",
+    "equipmentIds": [],
+    "likelihood": 1
+   },
+   {
+    "consequence": 4,
+    "score": 4,
+    "count": 0,
+    "riskLevel": "low",
+    "equipmentIds": [],
+    "likelihood": 1
+   },
+   {
+    "consequence": 5,
+    "score": 5,
+    "count": 0,
+    "riskLevel": "medium",
+    "equipmentIds": [],
+    "likelihood": 1
+   },
+   {
+    "consequence": 1,
+    "score": 2,
+    "count": 0,
+    "riskLevel": "low",
+    "equipmentIds": [],
+    "likelihood": 2
+   },
+   {
+    "consequence": 2,
+    "score": 4,
+    "count": 0,
+    "riskLevel": "low",
+    "equipmentIds": [],
+    "likelihood": 2
+   },
+   {
+    "consequence": 3,
+    "score": 6,
+    "count": 0,
+    "riskLevel": "medium",
+    "equipmentIds": [],
+    "likelihood": 2
+   },
+   {
+    "consequence": 4,
+    "score": 8,
+    "count": 0,
+    "riskLevel": "medium",
+    "equipmentIds": [],
+    "likelihood": 2
+   },
+   {
+    "consequence": 5,
+    "score": 10,
+    "count": 2,
+    "riskLevel": "high",
+    "equipmentIds": [
+     "EQ-1004",
+     "EQ-1006"
+    ],
+    "likelihood": 2
+   },
+   {
+    "consequence": 1,
+    "score": 3,
+    "count": 0,
+    "riskLevel": "low",
+    "equipmentIds": [],
+    "likelihood": 3
+   },
+   {
+    "consequence": 2,
+    "score": 6,
+    "count": 1,
+    "riskLevel": "medium",
+    "equipmentIds": [
+     "EQ-1007"
+    ],
+    "likelihood": 3
+   },
+   {
+    "consequence": 3,
+    "score": 9,
+    "count": 0,
+    "riskLevel": "medium",
+    "equipmentIds": [],
+    "likelihood": 3
+   },
+   {
+    "consequence": 4,
+    "score": 12,
+    "count": 1,
+    "riskLevel": "high",
+    "equipmentIds": [
+     "EQ-1001"
+    ],
+    "likelihood": 3
+   },
+   {
+    "consequence": 5,
+    "score": 15,
+    "count": 0,
+    "riskLevel": "critical",
+    "equipmentIds": [],
+    "likelihood": 3
+   },
+   {
+    "consequence": 1,
+    "score": 4,
+    "count": 0,
+    "riskLevel": "low",
+    "equipmentIds": [],
+    "likelihood": 4
+   },
+   {
+    "consequence": 2,
+    "score": 8,
+    "count": 0,
+    "riskLevel": "medium",
+    "equipmentIds": [],
+    "likelihood": 4
+   },
+   {
+    "consequence": 3,
+    "score": 12,
+    "count": 0,
+    "riskLevel": "high",
+    "equipmentIds": [],
+    "likelihood": 4
+   },
+   {
+    "consequence": 4,
+    "score": 16,
+    "count": 0,
+    "riskLevel": "critical",
+    "equipmentIds": [],
+    "likelihood": 4
+   },
+   {
+    "consequence": 5,
+    "score": 20,
+    "count": 0,
+    "riskLevel": "critical",
+    "equipmentIds": [],
+    "likelihood": 4
+   },
+   {
+    "consequence": 1,
+    "score": 5,
+    "count": 0,
+    "riskLevel": "medium",
+    "equipmentIds": [],
+    "likelihood": 5
+   },
+   {
+    "consequence": 2,
+    "score": 10,
+    "count": 0,
+    "riskLevel": "high",
+    "equipmentIds": [],
+    "likelihood": 5
+   },
+   {
+    "consequence": 3,
+    "score": 15,
+    "count": 0,
+    "riskLevel": "critical",
+    "equipmentIds": [],
+    "likelihood": 5
+   },
+   {
+    "consequence": 4,
+    "score": 20,
+    "count": 0,
+    "riskLevel": "critical",
+    "equipmentIds": [],
+    "likelihood": 5
+   },
+   {
+    "consequence": 5,
+    "score": 25,
+    "count": 0,
+    "riskLevel": "critical",
+    "equipmentIds": [],
+    "likelihood": 5
+   }
+  ],
+  "unassessed": 5
+ },
+ "strategies": [
+  {
+   "maintenanceStrategy": "runToFailure",
+   "count": 1
+  },
+  {
+   "maintenanceStrategy": "timeBased",
+   "count": 3
+  },
+  {
+   "maintenanceStrategy": "conditionBased",
+   "count": 2
+  },
+  {
+   "maintenanceStrategy": "predictive",
+   "count": 1
+  },
+  {
+   "maintenanceStrategy": "reliabilityCentered",
+   "count": 2
+  }
+ ],
+ "condition": [
+  {
+   "conditionStatus": "unknown",
+   "count": 4
+  },
+  {
+   "conditionStatus": "normal",
+   "count": 2
+  },
+  {
+   "conditionStatus": "warning",
+   "count": 2
+  },
+  {
+   "conditionStatus": "critical",
+   "count": 1
+  }
+ ],
+ "criticality": [
+  {
+   "count": 5,
+   "criticality": "unassessed"
+  },
+  {
+   "count": 0,
+   "criticality": "low"
+  },
+  {
+   "count": 2,
+   "criticality": "medium"
+  },
+  {
+   "count": 2,
+   "criticality": "high"
+  }
+ ],
+ "approvals": [
+  {
+   "since": "2026-12-22T14:57:25Z",
+   "number": "ASM-1005",
+   "id": "ASM-1005",
+   "riskLevel": "medium",
+   "entitySet": "assessments",
+   "name": "Criticality assessment M-101A",
+   "waitingDays": 0,
+   "status": "completed"
+  },
+  {
+   "since": "2026-12-22T14:57:25Z",
+   "number": "MI-P201-01",
+   "id": "INS-1003",
+   "riskLevel": "",
+   "entitySet": "instructions",
+   "name": "Lube oil pump auto-start test",
+   "waitingDays": 0,
+   "status": "inReview"
+  }
+ ]
+}

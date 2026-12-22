@@ -5,25 +5,30 @@ sap.ui.define([
     "sap/m/NumericContent",
     "sap/m/MessageStrip",
     "sap/m/Link",
+    "sap/m/HBox",
+    "sap/m/VBox",
+    "sap/m/Text",
+    "sap/m/Button",
     "uim/asp/model/attention"
-], function (BaseController, GenericTile, TileContent, NumericContent, MessageStrip, Link, ATTENTION) {
+], function (BaseController, GenericTile, TileContent, NumericContent, MessageStrip, Link, HBox, VBox, Text, Button, ATTENTION) {
     "use strict";
 
     const GROUPS = {
-        engineeringTiles: ["products", "product-structures", "boms", "specifications", "recipes", "documents"],
-        changeTiles: ["change-requests", "collaborations"]
+        assetTiles: ["locations", "models", "equipment"],
+        strategyTiles: ["functions", "failure-modes", "assessments", "instructions"],
+        conditionTiles: ["indicators"]
     };
     // Statuses that no longer count as "open" on a tile footer.
     const DONE = {
-        "change-requests": ["implemented", "closed", "rejected", "cancelled"],
-        collaborations: ["resolved", "closed", "cancelled"]
+        "failure-modes": ["mitigated", "accepted", "closed"],
+        assessments: ["approved", "rejected", "archived"]
     };
     // Statuses that need attention on a tile (value color "Error").
-    const CRITICAL = ["blocked"];
+    const CRITICAL = { indicators: ["critical"], functions: ["failed"] };
     // Objects with a release lifecycle: the footer counts those in review.
-    const IN_REVIEW = ["products", "product-structures", "boms", "specifications", "recipes", "documents"];
+    const IN_REVIEW = ["instructions"];
     const ENUM_OF_SET = {
-        products: "ProductStatus", "change-requests": "ChangeStatus", collaborations: "CollaborationStatus"
+        equipment: "EquipmentStatus", "failure-modes": "FailureModeStatus", assessments: "AssessmentStatus", instructions: "ReleaseStatus"
     };
 
     return BaseController.extend("uim.asp.controller.Launchpad", {
@@ -54,8 +59,17 @@ sap.ui.define([
             return total > 0 ? Math.round(100 * (count || 0) / total) : 0;
         },
 
-        typeText: function (v) {
-            return this.formatter.enumText(this.getBundle(), "ProductType", v);
+        enumText: function (enumName, value) {
+            return this.formatter.enumText(this.getBundle(), enumName, value);
+        },
+
+        enumState: function (enumName, value) {
+            return this.formatter.statusState(value, enumName);
+        },
+
+        /** Progress bar state of a criticality / condition bar. */
+        barState: function (enumName, value) {
+            return { Success: "Success", Warning: "Warning", Error: "Error", Information: "Information" }[this.formatter.statusState(value, enumName)] || "None";
         },
 
         approvalStatusText: function (status, set) {
@@ -64,14 +78,6 @@ sap.ui.define([
 
         approvalStatusState: function (status, set) {
             return this.formatter.statusState(status, ENUM_OF_SET[set] || "ReleaseStatus");
-        },
-
-        productStatusText: function (v) {
-            return this.formatter.enumText(this.getBundle(), "ProductStatus", v);
-        },
-
-        productStatusState: function (v) {
-            return this.formatter.statusState(v, "ProductStatus");
         },
 
         formatWaiting: function (pattern, days, set) {
@@ -96,6 +102,7 @@ sap.ui.define([
                 overview.alertCount = ATTENTION.filter((a) => a.type !== "Information").reduce((n, a) => n + (alerts[a.key] || 0), 0);
                 this.getModel("overview").setData(overview);
                 this._renderAttention(alerts);
+                this._renderMatrix(overview.riskMatrix || { cells: [] });
                 this._renderTiles(overview.tiles || []);
             } catch (e) {
                 this.showError(e);
@@ -118,6 +125,45 @@ sap.ui.define([
             });
         },
 
+        /**
+         * 5 × 5 risk matrix of the equipment in service (likelihood rows from 5 down to 1, consequence columns 1..5).
+         * A cell opens the equipment directly when it holds exactly one, otherwise the equipment list of that criticality.
+         */
+        _renderMatrix: function (matrix) {
+            const box = this.byId("riskMatrix");
+            box.destroyItems();
+            const byKey = {};
+            (matrix.cells || []).forEach((c) => { byKey[c.likelihood + "/" + c.consequence] = c; });
+            const label = (text) => new Text({ text: text, textAlign: "Center", width: "2.5rem" }).addStyleClass("aspMuted");
+            for (let l = 5; l >= 1; l--) {
+                const row = new HBox({ alignItems: "Center", renderType: "Bare" });
+                row.addItem(label(String(l)));
+                for (let c = 1; c <= 5; c++) {
+                    const cell = byKey[l + "/" + c] || { likelihood: l, consequence: c, score: l * c, riskLevel: "low", count: 0, equipmentIds: [] };
+                    row.addItem(new Button({
+                        text: cell.count ? String(cell.count) : "",
+                        tooltip: this.text("matrix.cell", [l, c, cell.score, this.enumText("RiskLevel", cell.riskLevel), cell.count]),
+                        enabled: cell.count > 0,
+                        press: () => this._openCell(cell)
+                    }).addStyleClass("aspCell aspCell-" + cell.riskLevel));
+                }
+                box.addItem(row);
+            }
+            const axis = new HBox({ renderType: "Bare" });
+            axis.addItem(label(""));
+            for (let c = 1; c <= 5; c++) axis.addItem(label(String(c)));
+            box.addItem(axis);
+        },
+
+        _openCell: function (cell) {
+            if (cell.count === 1) {
+                this.getRouter().navTo("detail", { set: "equipment", id: encodeURIComponent(cell.equipmentIds[0]) });
+            } else {
+                const level = { critical: "high", high: "high", medium: "medium", low: "low" }[cell.riskLevel];
+                this.openFilteredList("equipment", "", "criticality=" + level);
+            }
+        },
+
         _renderTiles: function (tiles) {
             const bySet = {};
             tiles.forEach((t) => { bySet[t.entitySet] = t; });
@@ -131,9 +177,9 @@ sap.ui.define([
                     }
                     const byStatus = tile.byStatus || {};
                     const count = (statuses) => Object.keys(byStatus).filter((s) => statuses(s)).reduce((n, s) => n + byStatus[s], 0);
-                    const critical = count((s) => CRITICAL.indexOf(s) >= 0);
+                    const critical = count((s) => (CRITICAL[set] || []).indexOf(s) >= 0);
                     let footer = "";
-                    if (critical) footer = this.text("tile.blocked", [critical]);
+                    if (critical) footer = this.text("tile.critical", [critical]);
                     else if (DONE[set]) footer = this.text("tile.open", [count((s) => DONE[set].indexOf(s) < 0)]);
                     else if (IN_REVIEW.indexOf(set) >= 0) footer = this.text("tile.inReview", [byStatus.inReview || 0]);
                     box.addItem(new GenericTile({
@@ -163,32 +209,40 @@ sap.ui.define([
         },
 
         onHotspotPress: function (event) {
-            const id = event.getSource().getBindingContext("overview").getProperty("productId");
-            this.getRouter().navTo("detail", { set: "products", id: encodeURIComponent(id) });
+            const id = event.getSource().getBindingContext("overview").getProperty("equipmentId");
+            this.getRouter().navTo("detail", { set: "equipment", id: encodeURIComponent(id) });
         },
 
-        onTypePress: function (event) {
-            this.openFilteredList("products", "", "productType=" + event.getSource().getBindingContext("overview").getProperty("productType"));
+        onCriticalityPress: function (event) {
+            this.openFilteredList("equipment", "", "criticality=" + event.getSource().getBindingContext("overview").getProperty("criticality"));
         },
 
-        onOpenProducts: function () {
-            this.openFilteredList("products");
+        onConditionPress: function (event) {
+            this.openFilteredList("equipment", "", "conditionStatus=" + event.getSource().getBindingContext("overview").getProperty("conditionStatus"));
         },
 
-        onOpenReleased: function () {
-            this.openFilteredList("products", "released");
+        onOpenEquipment: function () {
+            this.openFilteredList("equipment");
         },
 
-        onOpenChanges: function () {
-            this.openFilteredList("change-requests");
+        onOpenInMaintenance: function () {
+            this.openFilteredList("equipment", "inMaintenance");
         },
 
-        onOpenCollaborations: function () {
-            this.openFilteredList("collaborations");
+        onOpenCritical: function () {
+            this.openFilteredList("equipment", "", "criticality=high");
         },
 
-        onOpenDocuments: function () {
-            this.openFilteredList("documents");
+        onOpenFailureModes: function () {
+            this.openFilteredList("failure-modes");
+        },
+
+        onOpenIndicators: function () {
+            this.openFilteredList("indicators");
+        },
+
+        onOpenUnassessed: function () {
+            this.openFilteredList("equipment", "", "criticality=unassessed");
         },
 
         onOpenUsers: function () {

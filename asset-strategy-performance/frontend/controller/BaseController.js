@@ -88,7 +88,7 @@ sap.ui.define([
 
         /**
          * Opens a list report with an optional status and a field filter of the backend ("overdue=true"),
-         * e.g. #/change-requests?status=submitted&overdue=true.
+         * e.g. #/failure-modes?status=identified&overdue=true.
          */
         openFilteredList: function (set, status, filter) {
             const query = {};

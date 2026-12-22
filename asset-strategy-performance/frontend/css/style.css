@@ -25,3 +25,15 @@
 .aspBarLabel { width: 9rem; }
 .aspNotifications .sapMITBContent { padding: 0; }
 .aspUserMenu .sapMObjStatus { justify-content: center; }
+
+/* 5 x 5 risk matrix on the launchpad (colors from the semantic theme parameters) */
+.aspMatrix .aspCell { width: 2.5rem; min-width: 2.5rem; height: 2.25rem; margin: 1px; }
+.aspMatrix .aspCell .sapMBtnInner { width: 100%; height: 100%; border-radius: 0.25rem; padding: 0; }
+.aspMatrix .aspCell-low .sapMBtnInner { background: var(--sapSuccessBackground); }
+.aspMatrix .aspCell-medium .sapMBtnInner { background: var(--sapInformationBackground); }
+.aspMatrix .aspCell-high .sapMBtnInner { background: var(--sapWarningBackground); }
+.aspMatrix .aspCell-critical .sapMBtnInner { background: var(--sapErrorBackground); }
+.aspMatrix .aspCell.sapMBtnDisabled { opacity: 1; }
+.aspMatrix .aspCell .sapMBtnContent { font-weight: bold; }
+.aspMatrixAxis { writing-mode: vertical-rl; transform: rotate(180deg); margin-right: 0.25rem; }
+.aspMatrixFoot { margin-left: 3.75rem; }

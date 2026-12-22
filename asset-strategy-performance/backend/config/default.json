@@ -45,7 +45,7 @@
   },
   "tenancy": {
     "providerTenant": "default",
-    "providerName": "Provider Engineering",
+    "providerName": "Provider Operations",
     "demoTenant": true
   }
 }

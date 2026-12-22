@@ -177,7 +177,7 @@ sap.ui.define([
             this._userMenu.openBy(avatar);
         },
 
-        /** "Product Engineer, Change Manager" from role ids. */
+        /** "Reliability Engineer, Asset Manager" from role ids. */
         formatRoleNames: function (roles) {
             const bundle = this.getBundle();
             return (roles || []).map((r) => bundle.hasText("roleName." + r) ? bundle.getText("roleName." + r) : r).join(", ");

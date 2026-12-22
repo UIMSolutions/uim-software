@@ -33,80 +33,89 @@ sap.ui.define([
     Column, ColumnListItem, ObjectIdentifier, DateTimePicker, HBox, MultiComboBox, DateTime) {
     "use strict";
 
-    const TITLE_FIELDS = ["productNumber", "bomNumber", "specificationNumber", "recipeNumber", "documentNumber", "changeNumber", "name", "id"];
+    const TITLE_FIELDS = ["equipmentNumber", "locationNumber", "modelNumber", "instructionNumber", "name", "id"];
     const DISPLAY_FIELDS = ["name", "revision"];
     // Value help texts of references: number and name of the referenced object.
-    const LABEL_FIELDS = ["productNumber", "bomNumber", "specificationNumber", "recipeNumber", "documentNumber", "changeNumber", "name"];
-    const PLANNED_FIELDS = ["dueDate"];
+    const LABEL_FIELDS = ["equipmentNumber", "locationNumber", "modelNumber", "instructionNumber", "name"];
+    const PLANNED_FIELDS = ["dueDate", "nextReviewDate", "nextMaintenanceDate"];
     // Fields holding several keys (comma-separated) → entity set.
-    const LIST_REFS = {
-        affectedBomIds: "boms", affectedSpecificationIds: "specifications", affectedRecipeIds: "recipes", affectedDocumentIds: "documents"
-    };
+    const LIST_REFS = {};
     // Objects with a release lifecycle (ReleaseStatus): released versions are locked, only status changes remain.
-    const RELEASABLE = ["boms", "product-structures", "specifications", "recipes", "documents"];
-    // Final states: the object can no longer be changed (backend isTerminal).
+    const RELEASABLE = ["instructions"];
+    // Final states: the object can no longer be changed (backend StatusPolicy.isTerminal).
     const FINAL = {
-        products: ["obsolete"], "change-requests": ["closed", "cancelled"], collaborations: ["closed", "cancelled"]
+        locations: ["decommissioned"], equipment: ["decommissioned"], models: ["obsolete"], instructions: ["obsolete"],
+        "failure-modes": ["closed"], assessments: ["archived"]
     };
-    RELEASABLE.forEach((set) => { FINAL[set] = ["obsolete"]; });
     const isFinal = (set, status) => (FINAL[set] || []).indexOf(status) >= 0;
     const isLocked = (set, status) => RELEASABLE.indexOf(set) >= 0 && status === "released";
 
-    const raiseChange = { key: "raiseChange", scope: "collaborate", icon: "sap-icon://request", handler: "_raiseChange" };
-    const releaseActions = [
-        { key: "submitReview", to: "inReview", from: ["draft"], scope: "edit", icon: "sap-icon://paper-plane" },
-        { key: "release", to: "released", from: ["inReview"], scope: "approve", type: "Accept", icon: "sap-icon://approvals", confirm: true },
-        { key: "backToDraft", to: "draft", from: ["inReview"], scope: "edit", icon: "sap-icon://undo" },
-        { key: "revise", to: "inReview", from: ["released"], scope: "approve", icon: "sap-icon://edit" },
-        { key: "obsolete", to: "obsolete", from: ["draft", "inReview", "released"], scope: "approve", type: "Reject", icon: "sap-icon://past", confirm: true },
-        raiseChange
-    ];
+    // New failure mode / assessment for the equipment shown.
+    const reportFailure = { key: "reportFailure", scope: "collaborate", icon: "sap-icon://quality-issue", handler: "_reportFailure" };
+    const assess = { key: "assess", scope: "collaborate", icon: "sap-icon://inspection", handler: "_assess" };
 
     /**
      * Lifecycle quick actions per entity set: shown in the header when the object is in one of the `from`
-     * states and the user holds the scope. The backend enforces the same rules (status policy, approvals), so
+     * states and the user holds the scope. The backend enforces the same rules (StatusPolicy, approvals), so
      * the buttons are a convenience, not the security boundary. `confirm` asks before a final status;
      * `handler` runs a controller function instead of a status change.
      */
     const ACTIONS = {
-        products: [
-            { key: "submitReview", to: "inReview", from: ["inDesign"], scope: "edit", icon: "sap-icon://paper-plane" },
-            { key: "release", to: "released", from: ["inReview", "phaseOut", "blocked"], scope: "approve", type: "Accept", icon: "sap-icon://approvals", confirm: true },
-            { key: "backToDesign", to: "inDesign", from: ["inReview"], scope: "edit", icon: "sap-icon://undo" },
+        locations: [
+            { key: "activate", to: "active", from: ["underConstruction", "inactive"], scope: "edit", type: "Accept", icon: "sap-icon://begin" },
+            { key: "deactivate", to: "inactive", from: ["active"], scope: "edit", icon: "sap-icon://pause" },
+            { key: "decommission", to: "decommissioned", from: ["underConstruction", "active", "inactive"], scope: "approve", type: "Reject", icon: "sap-icon://past", confirm: true }
+        ],
+        models: [
+            { key: "publish", to: "published", from: ["draft"], scope: "approve", type: "Accept", icon: "sap-icon://approvals", confirm: true },
+            { key: "backToDraft", to: "draft", from: ["published"], scope: "edit", icon: "sap-icon://undo" },
+            { key: "obsolete", to: "obsolete", from: ["draft", "published"], scope: "approve", type: "Reject", icon: "sap-icon://past", confirm: true }
+        ],
+        equipment: [
+            { key: "commission", to: "active", from: ["planned"], scope: "edit", type: "Accept", icon: "sap-icon://begin" },
+            { key: "startMaintenance", to: "inMaintenance", from: ["active", "standby"], scope: "edit", icon: "sap-icon://wrench" },
+            { key: "backInService", to: "active", from: ["inMaintenance", "standby"], scope: "edit", type: "Accept", icon: "sap-icon://accept" },
+            { key: "standby", to: "standby", from: ["active", "inMaintenance"], scope: "edit", icon: "sap-icon://pause" },
+            { key: "decommission", to: "decommissioned", from: ["planned", "active", "inMaintenance", "standby"], scope: "approve", type: "Reject", icon: "sap-icon://past", confirm: true },
+            reportFailure,
+            assess
+        ],
+        "failure-modes": [
+            { key: "analyze", to: "analyzed", from: ["identified"], scope: "collaborate", icon: "sap-icon://inspection" },
+            { key: "planMitigation", to: "mitigationPlanned", from: ["identified", "analyzed"], scope: "collaborate", icon: "sap-icon://task" },
+            { key: "mitigate", to: "mitigated", from: ["mitigationPlanned"], scope: "collaborate", type: "Accept", icon: "sap-icon://accept" },
+            { key: "acceptRisk", to: "accepted", from: ["identified", "analyzed", "mitigationPlanned"], scope: "approve", icon: "sap-icon://approvals", confirm: true },
+            { key: "reopen", to: "analyzed", from: ["accepted"], scope: "approve", icon: "sap-icon://restart" },
+            { key: "close", to: "closed", from: ["identified", "analyzed", "mitigationPlanned", "mitigated", "accepted"], scope: "edit", icon: "sap-icon://locked", confirm: true }
+        ],
+        assessments: [
+            { key: "start", to: "inProgress", from: ["draft", "rejected"], scope: "collaborate", icon: "sap-icon://begin" },
+            { key: "complete", to: "completed", from: ["draft", "inProgress"], scope: "collaborate", type: "Emphasized", icon: "sap-icon://paper-plane" },
+            { key: "approve", to: "approved", from: ["completed"], scope: "approve", type: "Accept", icon: "sap-icon://accept", confirm: true },
+            { key: "reject", to: "rejected", from: ["completed"], scope: "approve", type: "Reject", icon: "sap-icon://decline", confirm: true },
+            { key: "archive", to: "archived", from: ["approved", "rejected"], scope: "approve", icon: "sap-icon://attachment-zip-file", confirm: true }
+        ],
+        instructions: [
+            { key: "submitReview", to: "inReview", from: ["draft"], scope: "edit", icon: "sap-icon://paper-plane" },
+            { key: "release", to: "released", from: ["inReview"], scope: "approve", type: "Accept", icon: "sap-icon://approvals", confirm: true },
+            { key: "backToDraft", to: "draft", from: ["inReview"], scope: "edit", icon: "sap-icon://undo" },
             { key: "revise", to: "inReview", from: ["released"], scope: "approve", icon: "sap-icon://edit" },
-            { key: "phaseOut", to: "phaseOut", from: ["released", "blocked"], scope: "approve", icon: "sap-icon://past" },
-            { key: "block", to: "blocked", from: ["released", "phaseOut"], scope: "approve", type: "Reject", icon: "sap-icon://locked" },
-            { key: "obsolete", to: "obsolete", from: ["inDesign", "inReview", "phaseOut", "blocked"], scope: "approve", type: "Reject", icon: "sap-icon://delete", confirm: true },
-            raiseChange
-        ],
-        "change-requests": [
-            { key: "submit", to: "submitted", from: ["draft", "rejected"], scope: "collaborate", type: "Emphasized", icon: "sap-icon://paper-plane" },
-            { key: "startReview", to: "inReview", from: ["submitted"], scope: "approve", icon: "sap-icon://inspection" },
-            { key: "approve", to: "approved", from: ["submitted", "inReview"], scope: "approve", type: "Accept", icon: "sap-icon://accept", confirm: true },
-            { key: "reject", to: "rejected", from: ["submitted", "inReview"], scope: "approve", type: "Reject", icon: "sap-icon://decline", confirm: true },
-            { key: "implement", to: "implemented", from: ["approved"], scope: "edit", type: "Accept", icon: "sap-icon://complete", confirm: true },
-            { key: "close", to: "closed", from: ["implemented", "rejected"], scope: "edit", icon: "sap-icon://locked", confirm: true },
-            { key: "cancel", to: "cancelled", from: ["draft", "submitted"], scope: "collaborate", type: "Reject", icon: "sap-icon://cancel", confirm: true },
-            { key: "cancel", to: "cancelled", from: ["approved"], scope: "approve", type: "Reject", icon: "sap-icon://cancel", confirm: true }
-        ],
-        collaborations: [
-            { key: "start", to: "inProgress", from: ["open"], scope: "collaborate", icon: "sap-icon://begin" },
-            { key: "resolve", to: "resolved", from: ["open", "inProgress"], scope: "collaborate", type: "Accept", icon: "sap-icon://accept" },
-            { key: "reopen", to: "inProgress", from: ["resolved"], scope: "collaborate", icon: "sap-icon://restart" },
-            { key: "close", to: "closed", from: ["resolved"], scope: "collaborate", icon: "sap-icon://locked", confirm: true },
-            { key: "cancel", to: "cancelled", from: ["open", "inProgress"], scope: "edit", type: "Reject", icon: "sap-icon://cancel", confirm: true }
+            { key: "obsolete", to: "obsolete", from: ["draft", "inReview", "released"], scope: "approve", type: "Reject", icon: "sap-icon://past", confirm: true }
         ]
     };
-    RELEASABLE.forEach((set) => { ACTIONS[set] = releaseActions; });
-    // Field of a change request that lists objects of a set.
-    const AFFECTED_FIELD = { boms: "affectedBomIds", specifications: "affectedSpecificationIds", recipes: "affectedRecipeIds", documents: "affectedDocumentIds" };
+
+    // Status enumeration of the rows of the insight tables.
+    const STATUS_ENUM = {
+        equipment: "EquipmentStatus", "failure-modes": "FailureModeStatus", assessments: "AssessmentStatus",
+        instructions: "ReleaseStatus", indicators: "IndicatorStatus"
+    };
 
     return BaseController.extend("uim.asp.controller.EntityDetail", {
         helpTopic: "objectPage",
 
         onInit: function () {
             this.setModel(new JSONModel({}), "edit");
-            this.setModel(new JSONModel({ editMode: false, isNew: false, canEdit: false, errors: [], explosion: null, whereUsed: null, impact: null }), "detail");
+            this.setModel(new JSONModel({ editMode: false, isNew: false, canEdit: false, errors: [], riskProfile: null, installed: null }), "detail");
             this._refCache = {};
             this.getRouter().getRoute("detail").attachPatternMatched(this._onMatched, this);
         },
@@ -123,7 +132,7 @@ sap.ui.define([
             this.helpTopic = "entity_" + this._set;
             const isNew = this._id === "new";
             const detail = this.getModel("detail");
-            detail.setData({ set: this._set, editMode: isNew, isNew: isNew, canEdit: this.session.canEdit(this._set), canDelete: this.session.canDelete(this._set), errors: [], explosion: null, whereUsed: null, impact: null });
+            detail.setData({ set: this._set, editMode: isNew, isNew: isNew, canEdit: this.session.canEdit(this._set), canDelete: this.session.canDelete(this._set), errors: [], riskProfile: null, installed: null });
 
             if (isNew) {
                 this.getModel("edit").setData(Object.assign(this._defaults(), this.getOwnerComponent().takePrefill(this._set)));
@@ -222,32 +231,25 @@ sap.ui.define([
         },
 
         /**
-         * Engineering insights: multi-level BOM explosion and where-used list of a product (or of the product of a BOM),
-         * impact analysis of a change request.
+         * Asset insights: risk profile of a piece of equipment (failure modes by RPN, indicators, assessments,
+         * instructions) and the equipment installed at a location and below it.
          */
         _loadInsights: async function () {
             const detail = this.getModel("detail");
             const set = this._set;
             const id = this._id;
-            const data = this.getModel("edit").getData();
-            const productId = set === "products" ? id : (set === "boms" ? data.productId : "");
             const still = () => set === this._set && id === this._id;
             const get = (path) => this.api.get("asp/" + path).catch(() => null);
-            if (productId) {
-                const explosion = await get("products/" + encodeURIComponent(productId) + "/explosion");
-                if (explosion && still() && (set !== "boms" || explosion.bomId === id)) {
-                    detail.setProperty("/explosion", Object.assign(explosion, {
-                        lines: explosion.lines.map((l) => Object.assign(l, { indent: "\u2003".repeat(Math.max(0, l.level - 1)) }))
-                    }));
+            if (set === "equipment") {
+                const profile = await get("equipment/" + encodeURIComponent(id) + "/risk-profile");
+                if (profile && still()) detail.setProperty("/riskProfile", profile);
+            }
+            if (set === "locations") {
+                const installed = await get("locations/" + encodeURIComponent(id) + "/equipment");
+                if (installed && still()) {
+                    installed.entries.forEach((e) => { e.indent = "\u2003".repeat(Math.max(0, e.depth)); });
+                    detail.setProperty("/installed", installed);
                 }
-            }
-            if (set === "products") {
-                const used = await get("products/" + encodeURIComponent(id) + "/where-used");
-                if (used && still()) detail.setProperty("/whereUsed", used);
-            }
-            if (set === "change-requests") {
-                const impact = await get("change-requests/" + encodeURIComponent(id) + "/impact");
-                if (impact && still()) detail.setProperty("/impact", impact);
             }
         },
 
@@ -255,42 +257,50 @@ sap.ui.define([
             return (pattern || "").replace("{0}", count || 0);
         },
 
-        releaseState: function (status) {
-            return this.formatter.statusState(status, "ReleaseStatus") !== "None"
-                ? this.formatter.statusState(status, "ReleaseStatus") : this.formatter.statusState(status, "ProductStatus");
+        enumText: function (enumName, value) {
+            return this.formatter.enumText(this.getBundle(), enumName, value);
         },
 
-        typeText: function (type) {
-            return this.formatter.enumText(this.getBundle(), "ProductType", type);
+        enumState: function (enumName, value) {
+            return this.formatter.statusState(value, enumName);
         },
 
-        releaseText: function (status) {
-            const bundle = this.getBundle();
-            const key = ["ReleaseStatus", "ProductStatus"].find((e) => bundle.hasText("enum." + e + "." + status));
-            return key ? this.formatter.enumText(bundle, key, status) : status;
+        /** Status text / state of an insight row: the enum follows from the entity set of the row. */
+        rowStatusText: function (set, status) {
+            return this.formatter.enumText(this.getBundle(), STATUS_ENUM[set] || "ReleaseStatus", status);
+        },
+
+        rowStatusState: function (set, status) {
+            return this.formatter.statusState(status, STATUS_ENUM[set] || "ReleaseStatus");
+        },
+
+        formatReading: function (value, unit) {
+            return value === undefined || value === null ? "" : this.formatter.number(value) + (unit ? " " + unit : "");
         },
 
         onInsightPress: function (event) {
             const row = event.getSource().getBindingContext("detail").getObject();
-            this._open(row.entitySet || "products", row.entitySet ? row.id : row.productId);
+            this._open(row.entitySet || "equipment", row.id);
         },
 
         _open: function (set, id) {
             this.getRouter().navTo("detail", { set: set, id: encodeURIComponent(id) });
         },
 
-        /** New change request for the object shown, with the object prefilled as affected. */
-        _raiseChange: function (data) {
-            const prefill = { name: this.text("detail.changeFor", [data[TITLE_FIELDS.find((n) => data[n])] || data.id]), priority: "medium", changeType: "design" };
-            if (this._set === "products") {
-                prefill.productId = data.id;
-            } else {
-                prefill.productId = data.productId || "";
-                if (AFFECTED_FIELD[this._set]) prefill[AFFECTED_FIELD[this._set]] = data.id;
-                prefill.changeType = { boms: "bom", documents: "document", specifications: "specification", recipes: "recipe" }[this._set] || "design";
-            }
-            this.getOwnerComponent().setPrefill("change-requests", prefill);
-            this.getRouter().navTo("detail", { set: "change-requests", id: "new" });
+        /** New failure mode for the equipment shown (FMEA). */
+        _reportFailure: function (data) {
+            this.getOwnerComponent().setPrefill("failure-modes", {
+                name: this.text("detail.failureOf", [data.equipmentNumber || data.id]), equipmentId: data.id, modelId: data.modelId || ""
+            });
+            this.getRouter().navTo("detail", { set: "failure-modes", id: "new" });
+        },
+
+        /** New risk & criticality assessment for the equipment shown. */
+        _assess: function (data) {
+            this.getOwnerComponent().setPrefill("assessments", {
+                name: this.text("detail.assessmentOf", [data.equipmentNumber || data.id]), equipmentId: data.id, assessmentType: "riskCriticality"
+            });
+            this.getRouter().navTo("detail", { set: "assessments", id: "new" });
         },
 
         /** Runs a page action with busy indicator and central error display. */
@@ -334,7 +344,7 @@ sap.ui.define([
 
         /**
          * "Related Objects": one collapsible table per entity set that references this set (from the metadata),
-         * e.g. a product shows its BOMs, documents and change requests, a change request its collaborations. Loaded lazily with a field
+         * e.g. equipment shows its functions, failure modes, assessments, instructions and indicators. Loaded lazily with a field
          * filter; tables without entries stay hidden.
          */
         _relatedSections: function () {

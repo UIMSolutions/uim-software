@@ -3,8 +3,8 @@
     xmlns:mvc="sap.ui.core.mvc"
     xmlns="sap.m"
     xmlns:l="sap.ui.layout">
-    <!-- Fiori launchpad-style home page of the engineering cockpit: needs attention, key figures, approvals,
-         change hotspots, product portfolio, tile groups -->
+    <!-- Fiori launchpad-style home page of the asset performance cockpit: needs attention, key figures, risk matrix,
+         decisions pending, equipment hotspots, criticality and condition of the fleet, tile groups -->
     <Page id="launchpadPage" title="{i18n>launchpad.title}" class="aspLaunchpad sapUiContentPadding" busyIndicatorDelay="0">
         <headerContent>
             <Text text="{path: 'overview>/generatedAt', formatter: '.formatUpdated'}" class="aspMuted"/>
@@ -23,43 +23,62 @@
 
             <!-- Key figures -->
             <FlexBox wrap="Wrap" renderType="Bare" class="sapUiSmallMarginBottom">
-                <GenericTile header="{i18n>kpi.products}" subheader="{i18n>kpi.portfolio}" press=".onOpenProducts" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
-                    <TileContent footer="{parts: ['i18n>kpi.inDesign', 'overview>/metrics/inDesign'], formatter: '.formatPattern'}">
-                        <NumericContent value="{= String(${overview>/metrics/products} || 0) }" icon="sap-icon://product" withMargin="false"
-                            valueColor="{= ${overview>/alerts/blockedProducts} > 0 ? 'Critical' : 'Neutral' }"/>
+                <GenericTile header="{i18n>kpi.equipment}" subheader="{i18n>kpi.fleet}" press=".onOpenEquipment" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{parts: ['i18n>kpi.inMaintenance', 'overview>/metrics/inMaintenance'], formatter: '.formatPattern'}">
+                        <NumericContent value="{= String(${overview>/metrics/equipment} || 0) }" icon="sap-icon://machine" withMargin="false"
+                            valueColor="{= ${overview>/alerts/criticalCondition} > 0 ? 'Error' : 'Neutral' }"/>
                     </TileContent>
                 </GenericTile>
-                <GenericTile header="{i18n>kpi.releaseRate}" subheader="{i18n>kpi.activePortfolio}" press=".onOpenReleased" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
-                    <TileContent footer="{parts: ['i18n>kpi.released', 'overview>/metrics/releasedProducts'], formatter: '.formatPattern'}">
-                        <NumericContent value="{path: 'overview>/metrics/releaseRate', formatter: '.formatter.percent'}" icon="sap-icon://approvals" withMargin="false"
-                            valueColor="{path: 'overview>/metrics/releaseRate', formatter: '.formatter.kpiColor'}"/>
+                <GenericTile header="{i18n>kpi.availability}" subheader="{i18n>kpi.inService}" press=".onOpenInMaintenance" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{parts: ['i18n>kpi.maintenanceOverdue', 'overview>/metrics/maintenanceOverdue'], formatter: '.formatPattern'}">
+                        <NumericContent value="{path: 'overview>/metrics/availability', formatter: '.formatter.percent'}" icon="sap-icon://performance" withMargin="false"
+                            valueColor="{path: 'overview>/metrics/availability', formatter: '.formatter.kpiColor'}"/>
                     </TileContent>
                 </GenericTile>
-                <GenericTile header="{i18n>kpi.openChanges}" subheader="{i18n>kpi.current}" press=".onOpenChanges" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
-                    <TileContent footer="{parts: ['i18n>kpi.critical', 'overview>/metrics/criticalChanges'], formatter: '.formatPattern'}">
-                        <NumericContent value="{= String(${overview>/metrics/openChanges} || 0) }" icon="sap-icon://request" withMargin="false"
-                            valueColor="{= ${overview>/metrics/criticalChanges} > 0 ? 'Error' : (${overview>/alerts/overdueChanges} > 0 ? 'Critical' : 'Neutral') }"/>
+                <GenericTile header="{i18n>kpi.criticalEquipment}" subheader="{i18n>kpi.criticality}" press=".onOpenCritical" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{parts: ['i18n>kpi.unassessed', 'overview>/alerts/unassessedEquipment'], formatter: '.formatPattern'}">
+                        <NumericContent value="{= String(${overview>/metrics/criticalEquipment} || 0) }" icon="sap-icon://warning" withMargin="false"
+                            valueColor="{= ${overview>/metrics/criticalEquipment} > 0 ? 'Critical' : 'Good' }"/>
                     </TileContent>
                 </GenericTile>
-                <GenericTile header="{i18n>kpi.cycleTime}" subheader="{i18n>kpi.implementedChanges}" press=".onOpenChanges" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
-                    <TileContent footer="{parts: ['i18n>kpi.implemented', 'overview>/metrics/implementedChanges'], formatter: '.formatPattern'}">
-                        <NumericContent value="{= String(Math.round(${overview>/metrics/averageCycleDays} || 0)) }" scale="{i18n>kpi.days}" icon="sap-icon://history" withMargin="false"/>
+                <GenericTile header="{i18n>kpi.openFailureModes}" subheader="{i18n>kpi.fmea}" press=".onOpenFailureModes" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{parts: ['i18n>kpi.highRisk', 'overview>/metrics/highRiskFailureModes'], formatter: '.formatPattern'}">
+                        <NumericContent value="{= String(${overview>/metrics/openFailureModes} || 0) }" icon="sap-icon://quality-issue" withMargin="false"
+                            valueColor="{= ${overview>/metrics/highRiskFailureModes} > 0 ? 'Error' : (${overview>/alerts/overdueMitigations} > 0 ? 'Critical' : 'Neutral') }"/>
                     </TileContent>
                 </GenericTile>
-                <GenericTile header="{i18n>kpi.collaborations}" subheader="{i18n>kpi.current}" press=".onOpenCollaborations" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
-                    <TileContent footer="{parts: ['i18n>kpi.qualityIssues', 'overview>/alerts/qualityIssues'], formatter: '.formatPattern'}">
-                        <NumericContent value="{= String(${overview>/metrics/openCollaborations} || 0) }" icon="sap-icon://collaborate" withMargin="false"
-                            valueColor="{= ${overview>/alerts/overdueCollaborations} > 0 ? 'Critical' : 'Neutral' }"/>
+                <GenericTile header="{i18n>kpi.averageRpn}" subheader="{i18n>kpi.openRisks}" press=".onOpenFailureModes" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{parts: ['i18n>kpi.overdueMitigations', 'overview>/alerts/overdueMitigations'], formatter: '.formatPattern'}">
+                        <NumericContent value="{= String(Math.round(${overview>/metrics/averageRpn} || 0)) }" icon="sap-icon://measure" withMargin="false"
+                            valueColor="{= ${overview>/metrics/averageRpn} >= 150 ? 'Error' : (${overview>/metrics/averageRpn} >= 60 ? 'Critical' : 'Good') }"/>
                     </TileContent>
                 </GenericTile>
-                <GenericTile header="{i18n>kpi.documents}" subheader="{i18n>kpi.current}" press=".onOpenDocuments" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
-                    <TileContent footer="{parts: ['i18n>kpi.inReview', 'overview>/metrics/objectsInReview'], formatter: '.formatPattern'}">
-                        <NumericContent value="{= String(${overview>/metrics/documents} || 0) }" icon="sap-icon://documents" withMargin="false"/>
+                <GenericTile header="{i18n>kpi.indicators}" subheader="{i18n>kpi.condition}" press=".onOpenIndicators" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{parts: ['i18n>kpi.warnings', 'overview>/metrics/indicatorsWarning'], formatter: '.formatPattern'}">
+                        <NumericContent value="{= String(${overview>/metrics/indicatorsCritical} || 0) }" icon="sap-icon://line-chart" withMargin="false" scale="{i18n>kpi.criticalScale}"
+                            valueColor="{= ${overview>/metrics/indicatorsCritical} > 0 ? 'Error' : (${overview>/metrics/indicatorsWarning} > 0 ? 'Critical' : 'Good') }"/>
+                    </TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>kpi.assessedShare}" subheader="{i18n>kpi.criticality}" press=".onOpenUnassessed" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{parts: ['i18n>kpi.releasedInstructions', 'overview>/metrics/releasedInstructions'], formatter: '.formatPattern'}">
+                        <NumericContent value="{path: 'overview>/metrics/assessedShare', formatter: '.formatter.percent'}" icon="sap-icon://inspection" withMargin="false"
+                            valueColor="{path: 'overview>/metrics/assessedShare', formatter: '.formatter.kpiColor'}"/>
                     </TileContent>
                 </GenericTile>
             </FlexBox>
 
-            <l:Grid defaultSpan="XL4 L4 M12 S12" vSpacing="0" hSpacing="1" class="sapUiNoContentPadding">
+            <l:Grid defaultSpan="XL4 L4 M6 S12" vSpacing="0" hSpacing="1" class="sapUiNoContentPadding">
+                <!-- 5 x 5 risk matrix (likelihood x consequence) of the approved assessments, rendered by the controller -->
+                <VBox renderType="Bare" class="sapUiSmallMarginBottom">
+                    <Title text="{i18n>launchpad.riskMatrix}" level="H3" titleStyle="H6" class="sapUiTinyMarginBottom"/>
+                    <HBox renderType="Bare" alignItems="Center">
+                        <Text text="{i18n>matrix.likelihood}" class="aspMuted aspMatrixAxis"/>
+                        <VBox id="riskMatrix" renderType="Bare" class="aspMatrix"/>
+                    </HBox>
+                    <Text text="{i18n>matrix.consequence}" textAlign="Center" width="15rem" class="aspMuted sapUiTinyMarginTop aspMatrixFoot"/>
+                    <Text text="{parts: ['i18n>matrix.unassessed', 'overview>/riskMatrix/unassessed'], formatter: '.formatPattern'}"
+                        visible="{= ${overview>/riskMatrix/unassessed} > 0 }" class="aspMuted sapUiTinyMarginTop"/>
+                </VBox>
                 <List headerText="{i18n>launchpad.approvals}" items="{overview>/approvals}" noDataText="{i18n>launchpad.approvals.none}" class="sapUiSmallMarginBottom"
                     growing="true" growingThreshold="6">
                     <ObjectListItem type="Navigation" press=".onApprovalPress" title="{overview>number} · {overview>name}"
@@ -68,33 +87,66 @@
                             <ObjectStatus text="{parts: ['overview>status', 'overview>entitySet'], formatter: '.approvalStatusText'}"
                                 state="{parts: ['overview>status', 'overview>entitySet'], formatter: '.approvalStatusState'}"/>
                         </firstStatus>
+                        <secondStatus>
+                            <ObjectStatus text="{parts: [{value: 'RiskLevel'}, 'overview>riskLevel'], formatter: '.enumText'}"
+                                state="{parts: [{value: 'RiskLevel'}, 'overview>riskLevel'], formatter: '.enumState'}"/>
+                        </secondStatus>
                         <ObjectAttribute text="{parts: ['i18n>launchpad.waiting', 'overview>waitingDays', 'overview>entitySet'], formatter: '.formatWaiting'}"/>
                     </ObjectListItem>
                 </List>
                 <List headerText="{i18n>launchpad.hotspots}" items="{overview>/hotspots}" noDataText="{i18n>launchpad.none}" class="sapUiSmallMarginBottom">
-                    <ObjectListItem type="Navigation" press=".onHotspotPress" title="{overview>productNumber} · {overview>name}"
-                        number="{overview>openChanges}" numberUnit="{i18n>launchpad.openChanges}">
+                    <ObjectListItem type="Navigation" press=".onHotspotPress" title="{overview>equipmentNumber} · {overview>name}"
+                        number="{overview>highestRpn}" numberUnit="{i18n>launchpad.rpn}">
                         <firstStatus>
-                            <ObjectStatus text="{path: 'overview>status', formatter: '.productStatusText'}" state="{path: 'overview>status', formatter: '.productStatusState'}"/>
+                            <ObjectStatus text="{parts: [{value: 'Criticality'}, 'overview>criticality'], formatter: '.enumText'}"
+                                state="{parts: [{value: 'Criticality'}, 'overview>criticality'], formatter: '.enumState'}"/>
                         </firstStatus>
+                        <secondStatus>
+                            <ObjectStatus text="{parts: [{value: 'IndicatorStatus'}, 'overview>conditionStatus'], formatter: '.enumText'}"
+                                state="{parts: [{value: 'IndicatorStatus'}, 'overview>conditionStatus'], formatter: '.enumState'}"/>
+                        </secondStatus>
+                        <ObjectAttribute text="{parts: ['i18n>launchpad.openFailureModes', 'overview>openFailureModes'], formatter: '.formatPattern'}"/>
                     </ObjectListItem>
                 </List>
-                <List headerText="{i18n>launchpad.types}" items="{overview>/types}" noDataText="{i18n>launchpad.none}" class="sapUiSmallMarginBottom" showSeparators="None">
-                    <CustomListItem type="Navigation" press=".onTypePress">
+                <List headerText="{i18n>launchpad.criticality}" items="{overview>/criticality}" noDataText="{i18n>launchpad.none}" class="sapUiSmallMarginBottom" showSeparators="None">
+                    <CustomListItem type="Navigation" press=".onCriticalityPress">
                         <HBox alignItems="Center" class="sapUiSmallMarginBeginEnd sapUiTinyMarginTopBottom">
-                            <Text text="{path: 'overview>productType', formatter: '.typeText'}" class="aspBarLabel sapUiSmallMarginEnd"/>
-                            <ProgressIndicator percentValue="{parts: ['overview>count', 'overview>/metrics/products'], formatter: '.formatShare'}"
+                            <Text text="{parts: [{value: 'Criticality'}, 'overview>criticality'], formatter: '.enumText'}" class="aspBarLabel sapUiSmallMarginEnd"/>
+                            <ProgressIndicator percentValue="{parts: ['overview>count', 'overview>/metrics/equipment'], formatter: '.formatShare'}"
+                                displayValue="{overview>count}" state="{parts: [{value: 'Criticality'}, 'overview>criticality'], formatter: '.barState'}"
+                                displayOnly="true" width="12rem"/>
+                        </HBox>
+                    </CustomListItem>
+                </List>
+                <List headerText="{i18n>launchpad.condition}" items="{overview>/condition}" noDataText="{i18n>launchpad.none}" class="sapUiSmallMarginBottom" showSeparators="None">
+                    <CustomListItem type="Navigation" press=".onConditionPress">
+                        <HBox alignItems="Center" class="sapUiSmallMarginBeginEnd sapUiTinyMarginTopBottom">
+                            <Text text="{parts: [{value: 'IndicatorStatus'}, 'overview>conditionStatus'], formatter: '.enumText'}" class="aspBarLabel sapUiSmallMarginEnd"/>
+                            <ProgressIndicator percentValue="{parts: ['overview>count', 'overview>/metrics/equipment'], formatter: '.formatShare'}"
+                                displayValue="{overview>count}" state="{parts: [{value: 'IndicatorStatus'}, 'overview>conditionStatus'], formatter: '.barState'}"
+                                displayOnly="true" width="12rem"/>
+                        </HBox>
+                    </CustomListItem>
+                </List>
+                <List headerText="{i18n>launchpad.strategies}" items="{overview>/strategies}" noDataText="{i18n>launchpad.none}" class="sapUiSmallMarginBottom" showSeparators="None">
+                    <CustomListItem>
+                        <HBox alignItems="Center" class="sapUiSmallMarginBeginEnd sapUiTinyMarginTopBottom">
+                            <Text text="{parts: [{value: 'MaintenanceStrategy'}, 'overview>maintenanceStrategy'], formatter: '.enumText'}" class="aspBarLabel sapUiSmallMarginEnd"/>
+                            <ProgressIndicator percentValue="{parts: ['overview>count', 'overview>/metrics/equipment'], formatter: '.formatShare'}"
                                 displayValue="{overview>count}" state="Information" displayOnly="true" width="12rem"/>
                         </HBox>
                     </CustomListItem>
                 </List>
             </l:Grid>
 
-            <Title text="{i18n>launchpad.group.engineering}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
-            <FlexBox id="engineeringTiles" wrap="Wrap" renderType="Bare" class="aspTiles"/>
+            <Title text="{i18n>launchpad.group.assets}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="assetTiles" wrap="Wrap" renderType="Bare" class="aspTiles"/>
 
-            <Title text="{i18n>launchpad.group.change}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
-            <FlexBox id="changeTiles" wrap="Wrap" renderType="Bare" class="aspTiles"/>
+            <Title text="{i18n>launchpad.group.strategy}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="strategyTiles" wrap="Wrap" renderType="Bare" class="aspTiles"/>
+
+            <Title text="{i18n>launchpad.group.condition}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="conditionTiles" wrap="Wrap" renderType="Bare" class="aspTiles"/>
 
             <Title text="{i18n>launchpad.group.admin}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
             <FlexBox wrap="Wrap" renderType="Bare" class="aspTiles">

@@ -14,14 +14,14 @@ sap.ui.define([
         ["notifications", "sap-icon://bell"],
         ["listReport", "sap-icon://list"],
         ["objectPage", "sap-icon://detail-view"],
-        ["products", "sap-icon://product"],
-        ["structures", "sap-icon://tree"],
-        ["boms", "sap-icon://list"],
-        ["specifications", "sap-icon://measure"],
-        ["recipes", "sap-icon://lab"],
-        ["documents", "sap-icon://documents"],
-        ["changes", "sap-icon://request"],
-        ["collaborations", "sap-icon://collaborate"],
+        ["assetRegister", "sap-icon://factory"],
+        ["locations", "sap-icon://functional-location"],
+        ["models", "sap-icon://product"],
+        ["equipment", "sap-icon://machine"],
+        ["criticality", "sap-icon://warning"],
+        ["fmea", "sap-icon://quality-issue"],
+        ["instructions", "sap-icon://wrench"],
+        ["condition", "sap-icon://line-chart"],
         ["files", "sap-icon://attachment"],
         ["roles", "sap-icon://role"],
         ["iam", "sap-icon://key-user-settings"],
@@ -32,14 +32,14 @@ sap.ui.define([
     ];
     // Context help of list reports and object pages (helpTopic "entity_<set>") → domain topic.
     const ALIASES = {
-        "entity_products": "products",
-        "entity_product-structures": "structures",
-        "entity_boms": "boms",
-        "entity_specifications": "specifications",
-        "entity_recipes": "recipes",
-        "entity_documents": "documents",
-        "entity_change-requests": "changes",
-        "entity_collaborations": "collaborations"
+        "entity_locations": "locations",
+        "entity_models": "models",
+        "entity_equipment": "equipment",
+        "entity_functions": "fmea",
+        "entity_failure-modes": "fmea",
+        "entity_assessments": "criticality",
+        "entity_instructions": "instructions",
+        "entity_indicators": "condition"
     };
 
     return BaseController.extend("uim.asp.controller.Help", {

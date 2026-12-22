@@ -37,8 +37,28 @@
                     </VBox>
                     <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= !!${detail>/planned} }">
                         <Label text="{i18n>detail.planned}"/>
-                        <ObjectStatus text="{= ${edit>/overdue} ? ${detail>/planned} + ' · ' + ${i18n>detail.overdue} : ${detail>/planned} }"
-                            state="{= ${edit>/overdue} ? 'Error' : 'None' }" icon="{= ${edit>/overdue} ? 'sap-icon://lateness' : 'sap-icon://appointment-2' }"/>
+                        <ObjectStatus text="{= (${edit>/overdue} || ${edit>/maintenanceOverdue}) ? ${detail>/planned} + ' · ' + ${i18n>detail.overdue} : ${detail>/planned} }"
+                            state="{= (${edit>/overdue} || ${edit>/maintenanceOverdue}) ? 'Error' : 'None' }"
+                            icon="{= (${edit>/overdue} || ${edit>/maintenanceOverdue}) ? 'sap-icon://lateness' : 'sap-icon://appointment-2' }"/>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= !!${edit>/criticality} }">
+                        <Label text="{i18n>field.criticality}"/>
+                        <ObjectStatus text="{parts: [{value: 'Criticality'}, 'edit>/criticality'], formatter: '.enumText'}"
+                            state="{parts: [{value: 'Criticality'}, 'edit>/criticality'], formatter: '.enumState'}" class="sapMObjectStatusLarge"/>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= !!${edit>/riskLevel} }">
+                        <Label text="{i18n>field.riskLevel}"/>
+                        <ObjectStatus text="{parts: [{value: 'RiskLevel'}, 'edit>/riskLevel'], formatter: '.enumText'}"
+                            state="{parts: [{value: 'RiskLevel'}, 'edit>/riskLevel'], formatter: '.enumState'}" class="sapMObjectStatusLarge"/>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= ${edit>/riskPriorityNumber} > 0 }">
+                        <Label text="{i18n>field.riskPriorityNumber}"/>
+                        <ObjectNumber number="{edit>/riskPriorityNumber}" emphasized="true"/>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= !!${edit>/conditionStatus} }">
+                        <Label text="{i18n>field.conditionStatus}"/>
+                        <ObjectStatus text="{parts: [{value: 'IndicatorStatus'}, 'edit>/conditionStatus'], formatter: '.enumText'}"
+                            state="{parts: [{value: 'IndicatorStatus'}, 'edit>/conditionStatus'], formatter: '.enumState'}" class="sapMObjectStatusLarge"/>
                     </VBox>
                     <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= !!${edit>/revision} }">
                         <Label text="{i18n>field.revision}"/>
@@ -67,55 +87,90 @@
             <VBox renderType="Bare">
                 <MessageStrip text="{i18n>detail.lockedReleased}" type="Information" showIcon="true" class="sapUiResponsiveMargin"
                     visible="{= !!${detail>/locked} &amp;&amp; !${detail>/editMode} }"/>
-                <!-- Multi-level BOM explosion (GET products/:id/explosion) of a product or of the product of a BOM -->
-                <Panel headerText="{parts: ['i18n>insight.explosion', 'detail>/explosion/lineCount'], formatter: '.formatCount'}"
-                    visible="{= !!${detail>/explosion} &amp;&amp; !${detail>/editMode} }" expandable="true" expanded="true" class="sapUiResponsiveMargin">
-                    <Table items="{detail>/explosion/lines}" noDataText="{i18n>insight.noBom}" growing="true" growingThreshold="25" popinLayout="GridSmall">
+                <!-- Risk profile of a piece of equipment (GET equipment/:id/risk-profile) -->
+                <Panel headerText="{parts: ['i18n>insight.failureModes', 'detail>/riskProfile/openFailureModes'], formatter: '.formatCount'}"
+                    visible="{= !!${detail>/riskProfile} &amp;&amp; !${detail>/editMode} }" expandable="true" expanded="true" class="sapUiResponsiveMargin">
+                    <Table items="{detail>/riskProfile/failureModes}" noDataText="{i18n>insight.noFailureModes}" growing="true" growingThreshold="10" popinLayout="GridSmall">
                         <columns>
-                            <Column><Text text="{i18n>insight.component}"/></Column>
-                            <Column hAlign="End" width="6rem"><Text text="{i18n>field.quantity}"/></Column>
-                            <Column hAlign="End" width="8rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>insight.totalQuantity}"/></Column>
-                            <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>field.productType}"/></Column>
-                            <Column width="9rem"><Text text="{i18n>field.status}"/></Column>
+                            <Column><Text text="{i18n>field.name}"/></Column>
+                            <Column hAlign="End" width="6rem"><Text text="{i18n>field.riskPriorityNumber}"/></Column>
+                            <Column width="8rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>field.riskLevel}"/></Column>
+                            <Column width="10rem"><Text text="{i18n>field.status}"/></Column>
                         </columns>
-                        <ColumnListItem type="Navigation" press=".onInsightPress" highlight="{= ${detail>cycle} ? 'Error' : 'None' }">
-                            <ObjectIdentifier title="{= ${detail>indent} + ${detail>name} }" text="{= ${detail>indent} + ${detail>productNumber} + ' · ' + ${i18n>insight.level} + ' ' + ${detail>level} }"/>
-                            <ObjectNumber number="{path: 'detail>quantity', formatter: '.formatter.number'}" unit="{detail>unit}"/>
-                            <ObjectNumber number="{path: 'detail>totalQuantity', formatter: '.formatter.number'}" unit="{detail>unit}" emphasized="true"/>
-                            <Text text="{path: 'detail>productType', formatter: '.typeText'}"/>
-                            <ObjectStatus text="{path: 'detail>status', formatter: '.releaseText'}" state="{path: 'detail>status', formatter: '.releaseState'}"/>
+                        <ColumnListItem type="Navigation" press=".onInsightPress" highlight="{= ${detail>overdue} ? 'Error' : 'None' }">
+                            <ObjectIdentifier title="{detail>name}" text="{detail>id}"/>
+                            <ObjectNumber number="{detail>riskPriorityNumber}" emphasized="{detail>open}"/>
+                            <ObjectStatus text="{parts: [{value: 'RiskLevel'}, 'detail>riskLevel'], formatter: '.enumText'}"
+                                state="{parts: [{value: 'RiskLevel'}, 'detail>riskLevel'], formatter: '.enumState'}"/>
+                            <ObjectStatus text="{parts: ['detail>entitySet', 'detail>status'], formatter: '.rowStatusText'}"
+                                state="{parts: ['detail>entitySet', 'detail>status'], formatter: '.rowStatusState'}"/>
                         </ColumnListItem>
                     </Table>
                 </Panel>
-                <!-- Where-used list (GET products/:id/where-used) -->
-                <Panel headerText="{parts: ['i18n>insight.whereUsed', 'detail>/whereUsed/count'], formatter: '.formatCount'}"
-                    visible="{= !!${detail>/whereUsed} &amp;&amp; !${detail>/editMode} }" expandable="true" expanded="true" class="sapUiResponsiveMargin">
-                    <List items="{detail>/whereUsed/entries}" noDataText="{i18n>insight.notUsed}" growing="true" growingThreshold="20">
-                        <ObjectListItem title="{= ${detail>number} + ' \u2013 ' + ${detail>name} }" type="Navigation" press=".onInsightPress"
-                            number="{path: 'detail>quantity', formatter: '.formatter.number'}" numberUnit="{detail>parentProductNumber}">
+                <Panel headerText="{parts: ['i18n>insight.indicators', 'detail>/riskProfile/indicators/length'], formatter: '.formatCount'}"
+                    visible="{= !!${detail>/riskProfile} &amp;&amp; ${detail>/riskProfile/indicators}.length > 0 &amp;&amp; !${detail>/editMode} }"
+                    expandable="true" expanded="true" class="sapUiResponsiveMargin">
+                    <List items="{detail>/riskProfile/indicators}">
+                        <ObjectListItem title="{detail>name}" type="Navigation" press=".onInsightPress"
+                            number="{parts: ['detail>currentValue', 'detail>unit'], formatter: '.formatReading'}"
+                            numberState="{parts: ['detail>entitySet', 'detail>status'], formatter: '.rowStatusState'}">
                             <firstStatus>
-                                <ObjectStatus text="{path: 'detail>status', formatter: '.releaseText'}" state="{path: 'detail>status', formatter: '.releaseState'}"/>
+                                <ObjectStatus text="{parts: ['detail>entitySet', 'detail>status'], formatter: '.rowStatusText'}"
+                                    state="{parts: ['detail>entitySet', 'detail>status'], formatter: '.rowStatusState'}"/>
                             </firstStatus>
+                            <ObjectAttribute text="{parts: [{value: 'IndicatorType'}, 'detail>indicatorType'], formatter: '.enumText'}"/>
+                            <ObjectAttribute text="{path: 'detail>measuredAt', formatter: '.formatter.dateTime'}"/>
                         </ObjectListItem>
                     </List>
                 </Panel>
-                <!-- Impact analysis of a change request (GET change-requests/:id/impact) -->
-                <Panel headerText="{parts: ['i18n>insight.impact', 'detail>/impact/affectedCount'], formatter: '.formatCount'}"
-                    visible="{= !!${detail>/impact} &amp;&amp; !${detail>/editMode} }" expandable="true" expanded="true" class="sapUiResponsiveMargin">
-                    <MessageStrip text="{parts: ['i18n>insight.openCollaborations', 'detail>/impact/openCollaborations'], formatter: '.formatCount'}"
-                        type="Warning" showIcon="true" visible="{= ${detail>/impact/openCollaborations} > 0 }" class="sapUiTinyMarginBottom"/>
-                    <List items="{detail>/impact/affected}" noDataText="{i18n>insight.noAffected}">
-                        <ObjectListItem title="{= ${detail>number} + ' \u2013 ' + (${detail>name} || '') }" type="{= ${detail>exists} ? 'Navigation' : 'Inactive' }"
-                            press=".onInsightPress" number="{detail>revision}" numberUnit="{i18n>field.revision}">
+                <Panel headerText="{parts: ['i18n>insight.assessments', 'detail>/riskProfile/assessments/length'], formatter: '.formatCount'}"
+                    visible="{= !!${detail>/riskProfile} &amp;&amp; !${detail>/editMode} }" expandable="true" expanded="false" class="sapUiResponsiveMargin">
+                    <List items="{detail>/riskProfile/assessments}" noDataText="{i18n>insight.noAssessments}">
+                        <ObjectListItem title="{detail>name}" type="Navigation" press=".onInsightPress" number="{detail>score}" numberUnit="{i18n>insight.score}"
+                            numberState="{parts: [{value: 'RiskLevel'}, 'detail>riskLevel'], formatter: '.enumState'}">
                             <firstStatus>
-                                <ObjectStatus text="{= ${detail>exists} ? ${path: 'detail>status', formatter: '.releaseText'} : ${i18n>insight.missing} }"
-                                    state="{= ${detail>exists} ? ${path: 'detail>status', formatter: '.releaseState'} : 'Error' }"/>
+                                <ObjectStatus text="{parts: ['detail>entitySet', 'detail>status'], formatter: '.rowStatusText'}"
+                                    state="{parts: ['detail>entitySet', 'detail>status'], formatter: '.rowStatusState'}"/>
                             </firstStatus>
+                            <ObjectAttribute text="{path: 'detail>assessmentDate', formatter: '.formatter.date'}"/>
                         </ObjectListItem>
                     </List>
-                    <List items="{detail>/impact/usedIn}" headerText="{i18n>insight.usedIn}" visible="{= ${detail>/impact/usedIn}.length > 0 }">
-                        <StandardListItem title="{= ${detail>number} + ' \u2013 ' + ${detail>name} }" type="Navigation" press=".onInsightPress"/>
+                </Panel>
+                <Panel headerText="{parts: ['i18n>insight.instructions', 'detail>/riskProfile/instructions/length'], formatter: '.formatCount'}"
+                    visible="{= !!${detail>/riskProfile} &amp;&amp; !${detail>/editMode} }" expandable="true" expanded="false" class="sapUiResponsiveMargin">
+                    <List items="{detail>/riskProfile/instructions}" noDataText="{i18n>insight.noInstructions}">
+                        <ObjectListItem title="{= ${detail>number} + ' \u2013 ' + ${detail>name} }" type="Navigation" press=".onInsightPress"
+                            number="{detail>intervalDays}" numberUnit="{i18n>insight.days}">
+                            <firstStatus>
+                                <ObjectStatus text="{parts: ['detail>entitySet', 'detail>status'], formatter: '.rowStatusText'}"
+                                    state="{parts: ['detail>entitySet', 'detail>status'], formatter: '.rowStatusState'}"/>
+                            </firstStatus>
+                            <ObjectAttribute text="{parts: [{value: 'InstructionType'}, 'detail>instructionType'], formatter: '.enumText'}"/>
+                        </ObjectListItem>
                     </List>
+                </Panel>
+                <!-- Equipment installed at a location and below it (GET locations/:id/equipment) -->
+                <Panel headerText="{parts: ['i18n>insight.installed', 'detail>/installed/count'], formatter: '.formatCount'}"
+                    visible="{= !!${detail>/installed} &amp;&amp; !${detail>/editMode} }" expandable="true" expanded="true" class="sapUiResponsiveMargin">
+                    <Table items="{detail>/installed/entries}" noDataText="{i18n>insight.noEquipment}" growing="true" growingThreshold="25" popinLayout="GridSmall">
+                        <columns>
+                            <Column><Text text="{i18n>entity.equipment.singular}"/></Column>
+                            <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>field.locationId}"/></Column>
+                            <Column width="8rem"><Text text="{i18n>field.criticality}"/></Column>
+                            <Column width="8rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>field.conditionStatus}"/></Column>
+                            <Column width="9rem"><Text text="{i18n>field.status}"/></Column>
+                        </columns>
+                        <ColumnListItem type="Navigation" press=".onInsightPress">
+                            <ObjectIdentifier title="{= ${detail>indent} + ${detail>name} }" text="{= ${detail>indent} + ${detail>equipmentNumber} }"/>
+                            <Text text="{detail>locationName}"/>
+                            <ObjectStatus text="{parts: [{value: 'Criticality'}, 'detail>criticality'], formatter: '.enumText'}"
+                                state="{parts: [{value: 'Criticality'}, 'detail>criticality'], formatter: '.enumState'}"/>
+                            <ObjectStatus text="{parts: [{value: 'IndicatorStatus'}, 'detail>conditionStatus'], formatter: '.enumText'}"
+                                state="{parts: [{value: 'IndicatorStatus'}, 'detail>conditionStatus'], formatter: '.enumState'}"/>
+                            <ObjectStatus text="{parts: ['detail>entitySet', 'detail>status'], formatter: '.rowStatusText'}"
+                                state="{parts: ['detail>entitySet', 'detail>status'], formatter: '.rowStatusState'}"/>
+                        </ColumnListItem>
+                    </Table>
                 </Panel>
                 <VBox id="formContainer" renderType="Bare"/>
             </VBox>

@@ -26,7 +26,7 @@ configuration "defaultRun" {
     mainSourceFile "source/app.d"
 }
 
-configuration "defaultTest" {
+configuration "unittest" {
     targetType "executable"
     mainSourceFile "tests/runner.d"
     excludedSourceFiles "source/app.d"
