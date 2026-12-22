@@ -13,7 +13,7 @@ import std.traits : FieldNameTuple, hasUDA, getUDAs, isNumeric, isSomeString;
 import uim.platform.asset_strategy_performance.domain.entities;
 import uim.platform.asset_strategy_performance.domain.enumerations;
 import uim.platform.asset_strategy_performance.domain.exceptions;
-import uim.platform.asset_strategy_performance.domain.services.asp_engine : AspEngine;
+import uim.platform.asset_strategy_performance.domain.services.asp_engine : AspEngine, splitList;
 import uim.platform.asset_strategy_performance.domain.types;
 
 @safe:
@@ -52,22 +52,24 @@ FieldError[] validateEntity(T)(const ref T value) if (isEntity!T) {
         }
     }}
 
-    static if (is(T == Product)) {
-        checkOrder(errors, value.validFrom, value.validTo, "validTo");
-        if (value.gtin.length && !isGtin(value.gtin))
-            errors ~= FieldError("gtin", "validation.gtin");
+    static if (is(T == Equipment)) {
+        checkOrder(errors, value.installationDate, value.commissioningDate, "commissioningDate");
+        checkOrder(errors, value.lastMaintenanceDate, value.nextMaintenanceDate, "nextMaintenanceDate");
     }
-    static if (is(T == BillOfMaterial))
-        checkLines(errors, value.components, "components");
-    static if (is(T == Recipe))
-        checkLines(errors, value.ingredients, "ingredients");
-    static if (is(T == Specification)) {
-        double low, high;
-        immutable hasLow = checkNumber(errors, value.lowerLimit, "lowerLimit", low);
-        immutable hasHigh = checkNumber(errors, value.upperLimit, "upperLimit", high);
-        if (hasLow && hasHigh && high < low)
-            errors ~= FieldError("upperLimit", "validation.limits");
-    }
+    static if (is(T == FailureMode) || is(T == Instruction))
+        if (!value.equipmentId.strip.length && !value.modelId.strip.length)
+            errors ~= FieldError("equipmentId", "validation.equipmentOrModel");
+    static if (is(T == Assessment))
+        checkOrder(errors, value.assessmentDate, value.nextReviewDate, "nextReviewDate");
+    static if (is(T == Indicator))
+        if (!AspEngine.thresholdsOrdered(value))
+            errors ~= FieldError("thresholdCritical", "validation.thresholds", [value.direction.to!string]);
+    static if (is(T == Model))
+        foreach (entry; splitList(value.supportedIndicators)) {
+            IndicatorType type;
+            if (!tryEnum(entry, type))
+                errors ~= FieldError("supportedIndicators", "validation.indicatorType", [entry]);
+        }
     return errors;
 }
 
@@ -75,42 +77,6 @@ private void checkOrder(ref FieldError[] errors, string from, string to, string 
     immutable a = isoToUnix(from), b = isoToUnix(to);
     if (a != long.min && b != long.min && b < a)
         errors ~= FieldError(field, "validation.endBeforeStart");
-}
-
-private void checkLines(ref FieldError[] errors, string text, string field) {
-    string[] invalid;
-    AspEngine.parseLines(text, invalid);
-    foreach (entry; invalid)
-        errors ~= FieldError(field, "validation.line", [entry]);
-}
-
-/// Optional decimal number. Returns true if a valid number was given.
-private bool checkNumber(ref FieldError[] errors, string text, string field, out double value) {
-    import std.conv : ConvException;
-    import std.math : isFinite;
-
-    if (!text.strip.length) return false;
-    try {
-        value = text.strip.to!double;
-        if (value.isFinite) return true;
-    } catch (ConvException) {
-    }
-    errors ~= FieldError(field, "validation.number");
-    return false;
-}
-
-/// GTIN-8, -12, -13 or -14 with a valid check digit.
-bool isGtin(string s) pure nothrow {
-    if (!(s.length == 8 || s.length == 12 || s.length == 13 || s.length == 14))
-        return false;
-    foreach (c; s)
-        if (!c.isDigit) return false;
-    int sum;
-    foreach (i; 0 .. s.length - 1) {
-        immutable digit = s[s.length - 2 - i] - '0';
-        sum += i % 2 == 0 ? digit * 3 : digit;
-    }
-    return (10 - sum % 10) % 10 == s[$ - 1] - '0';
 }
 
 /// Throws a ValidationException if the entity is invalid.
@@ -190,41 +156,41 @@ long isoToUnix(string s) pure nothrow {
 }
 
 unittest {
-    Product p;
-    assert(validateEntity(p).length == 1); // name (base unit has a default)
-    p.name = "E-Bike";
-    p.validFrom = "2026-12-09";
-    p.validTo = "2026-12-01";
-    p.gtin = "4006381333931";
-    auto errors = validateEntity(p);
-    assert(errors.length == 1 && errors[0].messageKey == "validation.endBeforeStart");
-    p.validTo = "";
-    p.gtin = "4006381333932";
-    assert(validateEntity(p)[0].messageKey == "validation.gtin");
-    assert(isGtin("96385074") && !isGtin("1234"));
+    Equipment e;
+    auto errors = validateEntity(e);
+    assert(errors.length == 2);                                 // name, location
+    e.name = "Feed pump P-101";
+    e.locationId = "FL-1";
+    e.installationDate = "2026-12-09";
+    e.commissioningDate = "2026-12-01";
+    errors = validateEntity(e);
+    assert(errors.length == 1 && errors[0].messageKey == "validation.endBeforeStart" && errors[0].field == "commissioningDate");
 
-    BillOfMaterial b;
-    b.name = "EBOM";
-    b.productId = "PRD-1";
-    b.components = "PRD-2:2, PRD-3:zero";
-    errors = validateEntity(b);
-    assert(errors.length == 1 && errors[0].args == ["PRD-3:zero"]);
+    FailureMode f;
+    f.name = "Seal leakage";
+    errors = validateEntity(f);
+    assert(errors.length == 1 && errors[0].messageKey == "validation.equipmentOrModel");
+    f.modelId = "MOD-1";
+    f.severity = 11;
+    errors = validateEntity(f);
+    assert(errors.length == 1 && errors[0].messageKey == "validation.range");
 
-    Specification s;
-    s.name = "Tensile strength";
-    s.productId = "PRD-1";
-    s.property = "Rm";
-    s.lowerLimit = "500";
-    s.upperLimit = "450";
-    assert(validateEntity(s)[0].messageKey == "validation.limits");
-    s.upperLimit = "high";
-    assert(validateEntity(s)[0].messageKey == "validation.number");
+    Indicator i;
+    i.name = "Bearing temperature";
+    i.equipmentId = "EQ-1";
+    i.unit = "°C";
+    i.thresholdWarning = 90;
+    i.thresholdCritical = 80;
+    assert(validateEntity(i)[0].messageKey == "validation.thresholds");
+    i.direction = ThresholdDirection.below;
+    assert(validateEntity(i).length == 0);
 
-    Recipe r;
-    r.name = "Base coat";
-    r.productId = "PRD-1";
-    r.yieldValue = -1;
-    assert(validateEntity(r)[0].messageKey == "validation.range");
+    Model m;
+    m.name = "CP 80";
+    m.manufacturer = "Pumpwerk";
+    m.supportedIndicators = "vibration, Flow Rate, smell";
+    errors = validateEntity(m);
+    assert(errors.length == 1 && errors[0].args == ["smell"]);
 
     assert(isoToUnix("1970-01-01T00:00:00Z") == 0);
     assert(isoToUnix("1970-01-01T01:00") == 3600);

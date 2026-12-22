@@ -39,15 +39,62 @@ template deleteScopeOf(T) {
 
 /// Lifecycle rules: which status changes are allowed and which require the Approve scope.
 struct StatusPolicy {
-    static bool allowed(ProductStatus from, ProductStatus to) pure {
+    static bool allowed(LocationStatus from, LocationStatus to) pure {
         if (from == to) return true;
-        with (ProductStatus) final switch (from) {
-        case inDesign: return [inReview, obsolete].canFind(to);
-        case inReview: return [inDesign, released, obsolete].canFind(to);
-        case released: return [inReview, phaseOut, blocked].canFind(to);
-        case phaseOut: return [released, blocked, obsolete].canFind(to);
-        case blocked:  return [released, phaseOut, obsolete].canFind(to);
-        case obsolete: return false;
+        with (LocationStatus) final switch (from) {
+        case underConstruction: return [active, decommissioned].canFind(to);
+        case active:            return [inactive, decommissioned].canFind(to);
+        case inactive:          return [active, decommissioned].canFind(to);
+        case decommissioned:    return false;
+        }
+    }
+
+    static bool allowed(ModelStatus from, ModelStatus to) pure {
+        if (from == to) return true;
+        with (ModelStatus) final switch (from) {
+        case draft:     return [published, obsolete].canFind(to);
+        case published: return [draft, obsolete].canFind(to);
+        case obsolete:  return false;
+        }
+    }
+
+    static bool allowed(EquipmentStatus from, EquipmentStatus to) pure {
+        if (from == to) return true;
+        with (EquipmentStatus) final switch (from) {
+        case planned:        return [active, decommissioned].canFind(to);
+        case active:         return [inMaintenance, standby, decommissioned].canFind(to);
+        case inMaintenance:  return [active, standby, decommissioned].canFind(to);
+        case standby:        return [active, inMaintenance, decommissioned].canFind(to);
+        case decommissioned: return false;
+        }
+    }
+
+    /// Operating conditions change freely.
+    static bool allowed(FunctionStatus from, FunctionStatus to) pure {
+        return true;
+    }
+
+    static bool allowed(FailureModeStatus from, FailureModeStatus to) pure {
+        if (from == to) return true;
+        with (FailureModeStatus) final switch (from) {
+        case identified:        return [analyzed, mitigationPlanned, accepted, closed].canFind(to);
+        case analyzed:          return [identified, mitigationPlanned, accepted, closed].canFind(to);
+        case mitigationPlanned: return [analyzed, mitigated, accepted, closed].canFind(to);
+        case mitigated:         return [mitigationPlanned, closed].canFind(to);
+        case accepted:          return [analyzed, closed].canFind(to);
+        case closed:            return false;
+        }
+    }
+
+    static bool allowed(AssessmentStatus from, AssessmentStatus to) pure {
+        if (from == to) return true;
+        with (AssessmentStatus) final switch (from) {
+        case draft:      return [inProgress, completed].canFind(to);
+        case inProgress: return [draft, completed].canFind(to);
+        case completed:  return [inProgress, approved, rejected].canFind(to);
+        case approved:   return to == archived;
+        case rejected:   return [inProgress, archived].canFind(to);
+        case archived:   return false;
         }
     }
 
@@ -61,59 +108,49 @@ struct StatusPolicy {
         }
     }
 
-    static bool allowed(ChangeStatus from, ChangeStatus to) pure {
-        if (from == to) return true;
-        with (ChangeStatus) final switch (from) {
-        case draft:       return [submitted, cancelled].canFind(to);
-        case submitted:   return [draft, inReview, approved, rejected, cancelled].canFind(to);
-        case inReview:    return [submitted, approved, rejected].canFind(to);
-        case approved:    return [implemented, cancelled].canFind(to);
-        case rejected:    return [draft, closed].canFind(to);
-        case implemented: return to == closed;
-        case closed, cancelled: return false;
-        }
-    }
-
-    static bool allowed(CollaborationStatus from, CollaborationStatus to) pure {
-        if (from == to) return true;
-        with (CollaborationStatus) final switch (from) {
-        case open:       return [inProgress, resolved, cancelled].canFind(to);
-        case inProgress: return [open, resolved, cancelled].canFind(to);
-        case resolved:   return [inProgress, closed].canFind(to);
-        case closed, cancelled: return false;
-        }
+    /// Derived by the system from the readings.
+    static bool allowed(IndicatorStatus from, IndicatorStatus to) pure {
+        return true;
     }
 
     /// Terminal states.
     static bool isTerminal(Q)(Q status) pure {
         alias E = Unqual!Q;
-        static if (is(E == ProductStatus) || is(E == ReleaseStatus))
+        static if (is(E == LocationStatus) || is(E == EquipmentStatus))
+            return status == E.decommissioned;
+        else static if (is(E == ModelStatus) || is(E == ReleaseStatus))
             return status == E.obsolete;
-        else static if (is(E == ChangeStatus) || is(E == CollaborationStatus))
-            return status == E.closed || status == E.cancelled;
+        else static if (is(E == FailureModeStatus))
+            return status == E.closed;
+        else static if (is(E == AssessmentStatus))
+            return status == E.archived;
         else
             return false;
     }
 
-    /// Status values that may only be set by a principal with the Approve scope (change board decisions).
+    /// Status values that may only be set by a principal with the Approve scope (asset management decisions).
     static bool needsApproval(Q)(Q status) pure {
         alias E = Unqual!Q;
-        static if (is(E == ProductStatus))
-            return status == E.released || status == E.obsolete || status == E.blocked;
+        static if (is(E == LocationStatus) || is(E == EquipmentStatus))
+            return status == E.decommissioned;
+        else static if (is(E == ModelStatus))
+            return status == E.published || status == E.obsolete;
         else static if (is(E == ReleaseStatus))
             return status == E.released || status == E.obsolete;
-        else static if (is(E == ChangeStatus))
+        else static if (is(E == FailureModeStatus))
+            return status == E.accepted;
+        else static if (is(E == AssessmentStatus))
             return status == E.approved || status == E.rejected;
         else
             return false;
     }
 
-    /// Status values that need the Edit scope although the object is editable with Collaborate: implementing and
-    /// closing a change request is engineering work (implementation releases the affected objects).
+    /// Status values that need the Edit scope although the object is editable with Collaborate: closing a failure
+    /// mode ends the FMEA line (engineering decision).
     static bool needsEdit(Q)(Q status) pure {
         alias E = Unqual!Q;
-        static if (is(E == ChangeStatus))
-            return status == E.implemented || status == E.closed;
+        static if (is(E == FailureModeStatus))
+            return status == E.closed;
         else
             return false;
     }
@@ -146,14 +183,19 @@ struct StatusPolicy {
                 throw new AccessDeniedException(Scope.Approve.to!string);
             if (needsEdit(after.status) && !actor.has(Scope.Edit))
                 throw new AccessDeniedException(Scope.Edit.to!string);
-            // Cancelling an approved change undoes a decision.
-            static if (is(E == ChangeStatus))
-                if (before.status == E.approved && after.status == E.cancelled && !actor.has(Scope.Approve))
+            // Leaving a decision undoes it: reopening an accepted risk, archiving the approved assessment by hand.
+            static if (is(E == FailureModeStatus))
+                if (before.status == E.accepted && !actor.has(Scope.Approve))
                     throw new AccessDeniedException(Scope.Approve.to!string);
-            // A revision of a released object is a change board decision (approved change requests revise
-            // their objects as system postings).
-            static if (is(E == ReleaseStatus) || is(E == ProductStatus))
+            static if (is(E == AssessmentStatus))
+                if (before.status == E.approved && !actor.has(Scope.Approve))
+                    throw new AccessDeniedException(Scope.Approve.to!string);
+            // A revision of a released instruction and the rework of a published model are decisions.
+            static if (is(E == ReleaseStatus))
                 if (before.status == E.released && after.status == E.inReview && !actor.has(Scope.Approve))
+                    throw new AccessDeniedException(Scope.Approve.to!string);
+            static if (is(E == ModelStatus))
+                if (before.status == E.published && !actor.has(Scope.Approve))
                     throw new AccessDeniedException(Scope.Approve.to!string);
         }
     }
@@ -174,40 +216,49 @@ struct StatusPolicy {
 }
 
 unittest {
-    assert(StatusPolicy.allowed(ProductStatus.inDesign, ProductStatus.inReview));
-    assert(!StatusPolicy.allowed(ProductStatus.inDesign, ProductStatus.released));
-    assert(!StatusPolicy.allowed(ProductStatus.obsolete, ProductStatus.released));
+    assert(StatusPolicy.allowed(EquipmentStatus.planned, EquipmentStatus.active));
+    assert(!StatusPolicy.allowed(EquipmentStatus.planned, EquipmentStatus.standby));
+    assert(!StatusPolicy.allowed(EquipmentStatus.decommissioned, EquipmentStatus.active));
     assert(StatusPolicy.allowed(ReleaseStatus.released, ReleaseStatus.inReview));
-    assert(!StatusPolicy.allowed(ChangeStatus.draft, ChangeStatus.approved));
-    assert(StatusPolicy.allowed(ChangeStatus.rejected, ChangeStatus.draft));
-    assert(!StatusPolicy.allowed(CollaborationStatus.closed, CollaborationStatus.open));
-    assert(StatusPolicy.needsApproval(ReleaseStatus.released) && StatusPolicy.needsApproval(ChangeStatus.approved));
-    assert(!StatusPolicy.needsApproval(ChangeStatus.cancelled) && !StatusPolicy.needsApproval(CollaborationStatus.resolved));
-    assert(StatusPolicy.needsEdit(ChangeStatus.implemented) && !StatusPolicy.needsEdit(ChangeStatus.submitted));
-    static assert(editScopeOf!ChangeRequest == Scope.Collaborate && editScopeOf!BillOfMaterial == Scope.Edit);
-    static assert(deleteScopeOf!ChangeRequest == Scope.Edit && deleteScopeOf!Collaboration == Scope.Collaborate);
+    assert(!StatusPolicy.allowed(AssessmentStatus.draft, AssessmentStatus.approved));
+    assert(StatusPolicy.allowed(AssessmentStatus.rejected, AssessmentStatus.inProgress));
+    assert(!StatusPolicy.allowed(FailureModeStatus.closed, FailureModeStatus.identified));
+    assert(StatusPolicy.allowed(FunctionStatus.failed, FunctionStatus.operational));
+    assert(StatusPolicy.needsApproval(ReleaseStatus.released) && StatusPolicy.needsApproval(AssessmentStatus.approved));
+    assert(StatusPolicy.needsApproval(FailureModeStatus.accepted) && StatusPolicy.needsApproval(EquipmentStatus.decommissioned));
+    assert(!StatusPolicy.needsApproval(AssessmentStatus.completed) && !StatusPolicy.needsApproval(FailureModeStatus.mitigated));
+    assert(StatusPolicy.needsEdit(FailureModeStatus.closed) && !StatusPolicy.needsEdit(FailureModeStatus.mitigated));
+    static assert(editScopeOf!FailureMode == Scope.Collaborate && editScopeOf!Equipment == Scope.Edit);
+    static assert(deleteScopeOf!FailureMode == Scope.Edit && deleteScopeOf!Location == Scope.Edit);
+    static assert(isLockedWhenReleased!Instruction && !isLockedWhenReleased!Model);
 
+    Principal technician;
+    technician.userId = "u0";
+    technician.scopes = [Scope.Display, Scope.Collaborate];
     Principal engineer;
     engineer.userId = "u1";
     engineer.scopes = [Scope.Display, Scope.Collaborate, Scope.Edit];
     Principal manager = engineer;
     manager.scopes ~= Scope.Approve;
 
-    // Releasing is a decision.
-    BillOfMaterial a, b;
-    a.id = "BOM-1";
-    a.status = ReleaseStatus.inReview;
+    // Approving an assessment is a decision.
+    Assessment a, b;
+    a.id = "ASM-1";
+    a.status = AssessmentStatus.completed;
     b = a;
-    b.status = ReleaseStatus.released;
+    b.status = AssessmentStatus.approved;
     bool denied;
     try StatusPolicy.check(a, b, engineer); catch (AccessDeniedException) denied = true;
     assert(denied);
     StatusPolicy.check(a, b, manager);
 
-    // Released objects are locked: an unchanged re-save is fine, a change is not.
-    auto r1 = b, r2 = b;
+    // Released instructions are locked: an unchanged re-save is fine, a change is not.
+    Instruction r1, r2;
+    r1.id = "INS-1";
+    r1.status = ReleaseStatus.released;
+    r2 = r1;
     StatusPolicy.check(r1, r2, engineer);
-    r2.components = "PRD-9:1";
+    r2.steps = "Shortcut";
     bool locked;
     try StatusPolicy.check(r1, r2, manager); catch (ConflictException e) locked = e.messageKey == "error.released";
     assert(locked);
@@ -220,26 +271,43 @@ unittest {
     assert(denied);
     StatusPolicy.check(r1, r2, manager);
 
-    // Closed changes are sealed.
-    ChangeRequest c1, c2;
-    c1.id = "ECR-1";
-    c1.status = ChangeStatus.closed;
-    c2 = c1;
-    StatusPolicy.check(c1, c2, engineer);
-    c2.name = "changed";
+    // Technicians report and mitigate failure modes, but closing needs Edit and accepting a risk needs Approve.
+    FailureMode f1, f2;
+    f1.id = "FM-1";
+    f1.status = FailureModeStatus.mitigated;
+    f2 = f1;
+    f2.status = FailureModeStatus.closed;
+    denied = false;
+    try StatusPolicy.check(f1, f2, technician); catch (AccessDeniedException) denied = true;
+    assert(denied);
+    StatusPolicy.check(f1, f2, engineer);
+    f1.status = FailureModeStatus.accepted;
+    f2 = f1;
+    f2.status = FailureModeStatus.analyzed;                // reopening an accepted risk
+    denied = false;
+    try StatusPolicy.check(f1, f2, engineer); catch (AccessDeniedException) denied = true;
+    assert(denied);
+
+    // Decommissioned equipment is sealed.
+    Equipment e1, e2;
+    e1.id = "EQ-1";
+    e1.status = EquipmentStatus.decommissioned;
+    e2 = e1;
+    StatusPolicy.check(e1, e2, engineer);
+    e2.name = "changed";
     bool sealed;
-    try StatusPolicy.check(c1, c2, manager); catch (ConflictException) sealed = true;
+    try StatusPolicy.check(e1, e2, manager); catch (ConflictException) sealed = true;
     assert(sealed);
 
     // New objects cannot skip decisions or start in a terminal status.
-    Product done;
-    done.status = ProductStatus.released;
+    Model m;
+    m.status = ModelStatus.published;
     bool rejected;
-    try StatusPolicy.checkInitial(done, engineer); catch (AccessDeniedException) rejected = true;
+    try StatusPolicy.checkInitial(m, engineer); catch (AccessDeniedException) rejected = true;
     assert(rejected);
-    StatusPolicy.checkInitial(done, manager);
-    done.status = ProductStatus.obsolete;
+    StatusPolicy.checkInitial(m, manager);
+    m.status = ModelStatus.obsolete;
     rejected = false;
-    try StatusPolicy.checkInitial(done, manager); catch (ConflictException) rejected = true;
+    try StatusPolicy.checkInitial(m, manager); catch (ConflictException) rejected = true;
     assert(rejected);
 }
