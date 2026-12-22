@@ -1,0 +1,164 @@
+extends layout
+//- Overview of the warehouse: needs attention, operational key figures (runs, success rate, load volume, query
+//- executions), latest chain runs, next scheduled runs, object versions, source systems, most used queries and the
+//- KPI tiles per entity set. Expects page (WebPage), v (DashboardView).
+
+block actions
+  span.text-secondary.small
+    i.ti.ti-clock.me-1
+    | #{page.t("ui.asOf", v.generatedAt.length >= 16 ? v.generatedAt[0 .. 10] ~ " " ~ v.generatedAt[11 .. 16] : v.generatedAt)}
+
+block content
+  //- needs attention in a row of its own, so that the cards keep their height
+  .row.row-deck.row-cards.mb-3
+    - foreach (a; v.alerts)
+      - if (a.count > 0)
+        .col-sm-6.col-lg-3
+          a.card.card-sm.card-link.text-reset.text-decoration-none(href=a.href)
+            .card-body
+              .row.align-items-center
+                .col-auto
+                  span(class="avatar text-white bg-" ~ a.color)
+                    i(class="ti ti-" ~ a.icon)
+                .col
+                  .h2.mb-0 #{a.count}
+                  .text-secondary #{a.label}
+
+  .row.row-deck.row-cards
+    .col-lg-4
+      .card
+        .card-header
+          h3.card-title
+            i.ti.ti-chart-bar.me-2
+            | #{page.t("dashboard.operations")}
+        .card-body
+          .d-flex.mb-2
+            div #{page.t("dashboard.successRate")}
+            .ms-auto.fw-bold #{v.successRate}%
+          .progress.progress-sm.mb-3
+            .progress-bar(class=v.successRate >= 95 ? "bg-green" : (v.successRate >= 80 ? "bg-yellow" : "bg-red"), style="width: #{v.successRate}%", role="progressbar", aria-valuenow=v.successRate, aria-valuemin="0", aria-valuemax="100", aria-label=page.t("dashboard.successRate"))
+          .datagrid
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.chainRuns24h")}
+              .datagrid-content #{v.chainRuns}
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.failedRuns24h")}
+              .datagrid-content #{v.failedRuns}
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.records24h")}
+              .datagrid-content #{v.records}
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.avgChainSeconds")}
+              .datagrid-content #{v.avgChainSeconds}
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.queries24h")}
+              .datagrid-content #{v.queries}
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.chainsScheduled")}
+              .datagrid-content #{v.chainsScheduled}
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.objects")}
+              .datagrid-content #{v.objects}
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.activeShare")}
+              .datagrid-content #{v.activeShare}%
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.sourceSystems")}
+              .datagrid-content #{v.sourceSystemCount}
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.apisPublished")}
+              .datagrid-content #{v.apisPublished}
+            .datagrid-item
+              .datagrid-title #{page.t("dashboard.queryEngine")}
+              .datagrid-content #{page.value(v.queryEngine)}
+
+    .col-lg-8
+      .card
+        .card-header
+          h3.card-title
+            i.ti.ti-activity.me-2
+            | #{page.t("dashboard.recentRuns")}
+          .card-actions
+            a.btn.btn-sm(href="/ui/run-logs?runType=processChain") #{page.t("dashboard.allRuns")}
+        - if (v.recentRuns.length == 0)
+          .card-body.text-secondary #{page.t("dashboard.noRuns")}
+        - else
+          .table-responsive
+            table.table.table-vcenter.card-table
+              thead
+                tr
+                  th #{page.field("runNumber")}
+                  th #{page.field("status")}
+                  th #{page.field("records")}
+                  th #{page.field("durationMs")}
+                  th #{page.field("startedAt")}
+              tbody
+                - foreach (t; v.recentRuns)
+                  tr
+                    td
+                      a(href=t.href) #{t.number}
+                      .small.text-secondary #{t.name}
+                    td
+                      span(class="badge bg-" ~ t.statusColor ~ "-lt", title=t.message) #{t.status}
+                    td #{t.records}
+                    td.text-nowrap #{t.duration}
+                    td.text-nowrap.small #{t.startedAt}
+
+    .col-lg-6
+      .card
+        .card-header
+          h3.card-title
+            i.ti.ti-calendar-time.me-2
+            | #{page.t("dashboard.nextRuns")}
+        - if (v.nextRuns.length == 0)
+          .card-body.text-secondary #{page.t("dashboard.noSchedule")}
+        - else
+          .list-group.list-group-flush
+            - foreach (t; v.nextRuns)
+              a.list-group-item.list-group-item-action(href=t.href)
+                .d-flex.align-items-center
+                  div
+                    .fw-bold #{t.name}
+                    .small.text-secondary #{t.description} · #{t.schedule}
+                  .ms-auto.text-end
+                    .small.text-nowrap #{t.nextRunAt}
+                    span(class="badge bg-" ~ t.lastStatusColor ~ "-lt") #{t.lastStatus}
+
+    - foreach (block; [["dashboard.versions", "git-branch"], ["dashboard.sourceSystemsTop", "database"], ["dashboard.topQueries", "chart-bar"]])
+      - auto items = block[0] == "dashboard.versions" ? v.versions : (block[0] == "dashboard.sourceSystemsTop" ? v.sourceSystems : v.topQueries);
+      .col-lg-6.col-xl-4
+        .card
+          .card-header
+            h3.card-title
+              i(class="ti ti-" ~ block[1] ~ " me-2")
+              | #{page.t(block[0])}
+          - if (items.length == 0)
+            .card-body.text-secondary #{page.t("dashboard.noData")}
+          - else
+            .list-group.list-group-flush
+              - foreach (c; items)
+                a.list-group-item.list-group-item-action(href=c.href)
+                  .d-flex.align-items-center.mb-1
+                    span #{c.label}
+                    span.ms-auto.fw-bold #{c.count}
+                  .progress.progress-sm
+                    .progress-bar(class="bg-" ~ (c.color == "secondary" ? "primary" : c.color), style="width: #{c.percent}%", role="progressbar", aria-label=c.label)
+
+    .col-12
+      .row.row-cards
+        - foreach (t; v.tiles)
+          .col-sm-6.col-lg-4.col-xl-3
+            a.card.card-link.text-reset.text-decoration-none(href=t.href)
+              .card-body
+                .d-flex.align-items-center.mb-2
+                  span.avatar.avatar-sm.bg-primary-lt.me-2
+                    i(class="ti ti-" ~ t.icon)
+                  .fw-bold #{t.label}
+                  .ms-auto.h2.mb-0 #{t.total}
+                - if (t.total > 0)
+                  .progress.progress-separated.mb-2
+                    - foreach (s; t.byStatus)
+                      .progress-bar(class="bg-" ~ s.color, style="width: #{100.0 * s.count / t.total}%", role="progressbar", aria-label=s.label)
+                .d-flex.flex-wrap.gap-1
+                  - foreach (s; t.byStatus)
+                    span(class="badge bg-" ~ s.color ~ "-lt") #{s.label} #{s.count}

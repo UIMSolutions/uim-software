@@ -1,0 +1,2603 @@
+{
+    "service": "bw",
+    "version": "v1",
+    "entitySets": [
+        {
+            "key": "id",
+            "entity": "InfoArea",
+            "entitySet": "info-areas",
+            "statusEnum": "ObjectStatus",
+            "editScope": "Edit",
+            "versioned": true,
+            "icon": "sap-icon://folder-blank",
+            "path": "/api/v1/bw/info-areas",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "technicalName"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "info-areas",
+                    "name": "parentId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "owner"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "draft",
+                    "values": [
+                        "draft",
+                        "active",
+                        "revised",
+                        "obsolete"
+                    ],
+                    "name": "status",
+                    "enum": "ObjectStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "InfoObject",
+            "entitySet": "info-objects",
+            "statusEnum": "ObjectStatus",
+            "editScope": "Edit",
+            "versioned": true,
+            "icon": "sap-icon://dimension",
+            "path": "/api/v1/bw/info-objects",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "technicalName"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "characteristic",
+                    "values": [
+                        "characteristic",
+                        "keyFigure",
+                        "unit",
+                        "time",
+                        "technical"
+                    ],
+                    "name": "infoObjectType",
+                    "enum": "InfoObjectType",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "info-areas",
+                    "name": "infoAreaId"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "character",
+                    "values": [
+                        "character",
+                        "numc",
+                        "dats",
+                        "tims",
+                        "curr",
+                        "quan",
+                        "dec",
+                        "int4",
+                        "fltp"
+                    ],
+                    "name": "dataType",
+                    "enum": "BwDataType",
+                    "type": "enum"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 1333,
+                    "name": "length",
+                    "type": "integer"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 14,
+                    "name": "decimals",
+                    "type": "integer"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "default": "sum",
+                    "values": [
+                        "sum",
+                        "min",
+                        "max",
+                        "none"
+                    ],
+                    "name": "aggregation",
+                    "enum": "Aggregation",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "info-objects",
+                    "name": "unitInfoObjectId"
+                },
+                {
+                    "type": "boolean",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "hasMasterData"
+                },
+                {
+                    "type": "boolean",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "hasTexts"
+                },
+                {
+                    "type": "boolean",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "hasHierarchies"
+                },
+                {
+                    "type": "boolean",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "timeDependent"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "draft",
+                    "values": [
+                        "draft",
+                        "active",
+                        "revised",
+                        "obsolete"
+                    ],
+                    "name": "status",
+                    "enum": "ObjectStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "Hierarchy",
+            "entitySet": "hierarchies",
+            "statusEnum": "ObjectStatus",
+            "editScope": "Edit",
+            "versioned": true,
+            "icon": "sap-icon://tree",
+            "path": "/api/v1/bw/hierarchies",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "technicalName"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "ref": "info-objects",
+                    "name": "infoObjectId"
+                },
+                {
+                    "type": "boolean",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "versionDependent"
+                },
+                {
+                    "type": "boolean",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "timeDependent"
+                },
+                {
+                    "type": "date",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "validFrom"
+                },
+                {
+                    "type": "date",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "validTo"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 10000000,
+                    "name": "nodeCount",
+                    "type": "integer"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "draft",
+                    "values": [
+                        "draft",
+                        "active",
+                        "revised",
+                        "obsolete"
+                    ],
+                    "name": "status",
+                    "enum": "ObjectStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "DataStoreObject",
+            "entitySet": "adsos",
+            "statusEnum": "ObjectStatus",
+            "editScope": "Edit",
+            "versioned": true,
+            "icon": "sap-icon://table-view",
+            "path": "/api/v1/bw/adsos",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "technicalName"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "info-areas",
+                    "name": "infoAreaId"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "standard",
+                    "values": [
+                        "standard",
+                        "stagingInbound",
+                        "dataMart",
+                        "directUpdate"
+                    ],
+                    "name": "adsoType",
+                    "enum": "AdsoType",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "keyFields"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "dataFields"
+                },
+                {
+                    "type": "boolean",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "changeLog"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "partitioning"
+                },
+                {
+                    "type": "integer",
+                    "column": true,
+                    "system": true,
+                    "required": false,
+                    "name": "recordCount"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "lastLoadedAt"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "owner"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "draft",
+                    "values": [
+                        "draft",
+                        "active",
+                        "revised",
+                        "obsolete"
+                    ],
+                    "name": "status",
+                    "enum": "ObjectStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "CompositeProvider",
+            "entitySet": "composite-providers",
+            "statusEnum": "ObjectStatus",
+            "editScope": "Edit",
+            "versioned": true,
+            "icon": "sap-icon://combine",
+            "path": "/api/v1/bw/composite-providers",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "technicalName"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "info-areas",
+                    "name": "infoAreaId"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "compositeProvider",
+                    "values": [
+                        "compositeProvider",
+                        "infoCube",
+                        "multiProvider",
+                        "hanaView"
+                    ],
+                    "name": "providerType",
+                    "enum": "ProviderType",
+                    "type": "enum"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "unionAll",
+                    "values": [
+                        "unionAll",
+                        "innerJoin",
+                        "leftOuterJoin"
+                    ],
+                    "name": "joinType",
+                    "enum": "JoinType",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "adsos",
+                    "name": "primaryAdsoId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "partProviders"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "owner"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "draft",
+                    "values": [
+                        "draft",
+                        "active",
+                        "revised",
+                        "obsolete"
+                    ],
+                    "name": "status",
+                    "enum": "ObjectStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "DataSource",
+            "entitySet": "data-sources",
+            "statusEnum": "ObjectStatus",
+            "editScope": "Integrate",
+            "versioned": true,
+            "icon": "sap-icon://database",
+            "path": "/api/v1/bw/data-sources",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "technicalName"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "sourceSystem"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "odp",
+                    "values": [
+                        "odp",
+                        "sapHana",
+                        "file",
+                        "odata",
+                        "jdbc",
+                        "bwExtractor"
+                    ],
+                    "name": "sourceType",
+                    "enum": "SourceType",
+                    "type": "enum"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "full",
+                    "values": [
+                        "full",
+                        "delta",
+                        "deltaInit"
+                    ],
+                    "name": "deltaMethod",
+                    "enum": "DeltaMethod",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "endpoint"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "owner"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "lastExtractedAt"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "draft",
+                    "values": [
+                        "draft",
+                        "active",
+                        "revised",
+                        "obsolete"
+                    ],
+                    "name": "status",
+                    "enum": "ObjectStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "Transformation",
+            "entitySet": "transformations",
+            "statusEnum": "ObjectStatus",
+            "editScope": "Integrate",
+            "versioned": true,
+            "icon": "sap-icon://process",
+            "path": "/api/v1/bw/transformations",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "technicalName"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "ref": "data-sources",
+                    "name": "sourceId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "ref": "adsos",
+                    "name": "targetId"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 0,
+                    "max": 10000,
+                    "name": "ruleCount",
+                    "type": "integer"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "startRoutine"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "endRoutine"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "draft",
+                    "values": [
+                        "draft",
+                        "active",
+                        "revised",
+                        "obsolete"
+                    ],
+                    "name": "status",
+                    "enum": "ObjectStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "DataTransferProcess",
+            "entitySet": "data-transfer-processes",
+            "statusEnum": "ObjectStatus",
+            "editScope": "Integrate",
+            "versioned": true,
+            "icon": "sap-icon://journey-arrive",
+            "path": "/api/v1/bw/data-transfer-processes",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "technicalName"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "ref": "transformations",
+                    "name": "transformationId"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "delta",
+                    "values": [
+                        "full",
+                        "delta",
+                        "deltaInit"
+                    ],
+                    "name": "extractionMode",
+                    "enum": "DeltaMethod",
+                    "type": "enum"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "min": 1,
+                    "max": 10000000,
+                    "name": "packageSize",
+                    "type": "integer"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "default": "errorStack",
+                    "values": [
+                        "cancel",
+                        "skipRecords",
+                        "errorStack"
+                    ],
+                    "name": "errorHandling",
+                    "enum": "ErrorHandling",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "filter"
+                },
+                {
+                    "column": true,
+                    "system": true,
+                    "required": false,
+                    "default": "never",
+                    "values": [
+                        "never",
+                        "running",
+                        "succeeded",
+                        "warning",
+                        "failed"
+                    ],
+                    "name": "lastRunStatus",
+                    "enum": "RunStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "lastRunAt"
+                },
+                {
+                    "type": "integer",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "lastRecords"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "draft",
+                    "values": [
+                        "draft",
+                        "active",
+                        "revised",
+                        "obsolete"
+                    ],
+                    "name": "status",
+                    "enum": "ObjectStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "ProcessChain",
+            "entitySet": "process-chains",
+            "statusEnum": "ObjectStatus",
+            "editScope": "Integrate",
+            "versioned": true,
+            "icon": "sap-icon://chain-link",
+            "path": "/api/v1/bw/process-chains",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "technicalName"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "manual",
+                    "values": [
+                        "manual",
+                        "hourly",
+                        "daily",
+                        "weekly",
+                        "monthly"
+                    ],
+                    "name": "schedule",
+                    "enum": "ScheduleType",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "default": "02:00",
+                    "system": false,
+                    "required": false,
+                    "name": "startTime"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "steps"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "notifyUser"
+                },
+                {
+                    "column": true,
+                    "system": true,
+                    "required": false,
+                    "default": "never",
+                    "values": [
+                        "never",
+                        "running",
+                        "succeeded",
+                        "warning",
+                        "failed"
+                    ],
+                    "name": "lastRunStatus",
+                    "enum": "RunStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "lastRunAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "nextRunAt"
+                },
+                {
+                    "type": "integer",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "runCount"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "draft",
+                    "values": [
+                        "draft",
+                        "active",
+                        "revised",
+                        "obsolete"
+                    ],
+                    "name": "status",
+                    "enum": "ObjectStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "DataFlow",
+            "entitySet": "data-flows",
+            "statusEnum": "ObjectStatus",
+            "editScope": "Integrate",
+            "versioned": true,
+            "icon": "sap-icon://org-chart",
+            "path": "/api/v1/bw/data-flows",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "technicalName"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "ref": "data-sources",
+                    "name": "sourceId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "transformations",
+                    "name": "transformationId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "data-transfer-processes",
+                    "name": "dtpId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "ref": "adsos",
+                    "name": "targetId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "process-chains",
+                    "name": "processChainId"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "draft",
+                    "values": [
+                        "draft",
+                        "active",
+                        "revised",
+                        "obsolete"
+                    ],
+                    "name": "status",
+                    "enum": "ObjectStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "RunLog",
+            "entitySet": "run-logs",
+            "statusEnum": "RunStatus",
+            "editScope": "Integrate",
+            "versioned": false,
+            "icon": "sap-icon://activity-items",
+            "path": "/api/v1/bw/run-logs",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "runNumber"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "processChain",
+                    "values": [
+                        "processChain",
+                        "dataTransfer",
+                        "queryExecution"
+                    ],
+                    "name": "runType",
+                    "enum": "RunType",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "objectName"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "objectSet"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "objectId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "run-logs",
+                    "name": "parentRunId"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "startedAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "finishedAt"
+                },
+                {
+                    "type": "integer",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "durationMs"
+                },
+                {
+                    "type": "integer",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "records"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "message"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "running",
+                    "values": [
+                        "never",
+                        "running",
+                        "succeeded",
+                        "warning",
+                        "failed"
+                    ],
+                    "name": "status",
+                    "enum": "RunStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "BwQuery",
+            "entitySet": "queries",
+            "statusEnum": "ObjectStatus",
+            "editScope": "Analyze",
+            "versioned": true,
+            "icon": "sap-icon://filter-analytics",
+            "path": "/api/v1/bw/queries",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "technicalName"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "ref": "composite-providers",
+                    "name": "providerId"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "query",
+                    "values": [
+                        "query",
+                        "workbook",
+                        "kpi"
+                    ],
+                    "name": "queryKind",
+                    "enum": "QueryKind",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "rows"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "columns"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "variables"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "filter"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "lastExecutedAt"
+                },
+                {
+                    "type": "integer",
+                    "column": true,
+                    "system": true,
+                    "required": false,
+                    "name": "executionCount"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "draft",
+                    "values": [
+                        "draft",
+                        "active",
+                        "revised",
+                        "obsolete"
+                    ],
+                    "name": "status",
+                    "enum": "ObjectStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "PlanningObject",
+            "entitySet": "planning-objects",
+            "statusEnum": "ObjectStatus",
+            "editScope": "Plan",
+            "versioned": true,
+            "icon": "sap-icon://simulate",
+            "path": "/api/v1/bw/planning-objects",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "technicalName"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "planningModel",
+                    "values": [
+                        "planningModel",
+                        "aggregationLevel",
+                        "planningFunction",
+                        "planningSequence",
+                        "dataSlice"
+                    ],
+                    "name": "planningType",
+                    "enum": "PlanningType",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "composite-providers",
+                    "name": "providerId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "planning-objects",
+                    "name": "parentId"
+                },
+                {
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "default": "none",
+                    "values": [
+                        "none",
+                        "copy",
+                        "revaluate",
+                        "deletion",
+                        "distribute",
+                        "formula"
+                    ],
+                    "name": "functionType",
+                    "enum": "PlanningFunctionType",
+                    "type": "enum"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "parameters"
+                },
+                {
+                    "type": "boolean",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "locked"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "draft",
+                    "values": [
+                        "draft",
+                        "active",
+                        "revised",
+                        "obsolete"
+                    ],
+                    "name": "status",
+                    "enum": "ObjectStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "OpenHubDestination",
+            "entitySet": "open-hub-destinations",
+            "statusEnum": "ObjectStatus",
+            "editScope": "Edit",
+            "versioned": true,
+            "icon": "sap-icon://outbox",
+            "path": "/api/v1/bw/open-hub-destinations",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "technicalName"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "composite-providers",
+                    "name": "sourceProviderId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "adsos",
+                    "name": "sourceAdsoId"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "databaseTable",
+                    "values": [
+                        "databaseTable",
+                        "file",
+                        "thirdParty"
+                    ],
+                    "name": "destinationType",
+                    "enum": "DestinationType",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "target"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "draft",
+                    "values": [
+                        "draft",
+                        "active",
+                        "revised",
+                        "obsolete"
+                    ],
+                    "name": "status",
+                    "enum": "ObjectStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "ApiDefinition",
+            "entitySet": "api-definitions",
+            "statusEnum": "ObjectStatus",
+            "editScope": "Integrate",
+            "versioned": true,
+            "icon": "sap-icon://connected",
+            "path": "/api/v1/bw/api-definitions",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "technicalName"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "odataV4",
+                    "values": [
+                        "odataV4",
+                        "odataV2",
+                        "rest",
+                        "ina",
+                        "sql"
+                    ],
+                    "name": "protocol",
+                    "enum": "ApiProtocol",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "path"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "default": "1.0",
+                    "system": false,
+                    "required": false,
+                    "name": "apiVersion"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "internal",
+                    "values": [
+                        "internal",
+                        "partner",
+                        "external"
+                    ],
+                    "name": "visibility",
+                    "enum": "ApiVisibility",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "queries",
+                    "name": "queryId"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "ref": "composite-providers",
+                    "name": "providerId"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "draft",
+                    "values": [
+                        "draft",
+                        "active",
+                        "revised",
+                        "obsolete"
+                    ],
+                    "name": "status",
+                    "enum": "ObjectStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        },
+        {
+            "key": "id",
+            "entity": "AnalysisAuthorization",
+            "entitySet": "analysis-authorizations",
+            "statusEnum": "ObjectStatus",
+            "editScope": "Admin",
+            "versioned": true,
+            "icon": "sap-icon://locked",
+            "path": "/api/v1/bw/analysis-authorizations",
+            "fields": [
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "id"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "tenantId"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "technicalName"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "name": "name"
+                },
+                {
+                    "type": "string",
+                    "column": true,
+                    "system": false,
+                    "required": true,
+                    "ref": "info-objects",
+                    "name": "infoObjectId"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "equals",
+                    "values": [
+                        "equals",
+                        "between",
+                        "pattern",
+                        "all"
+                    ],
+                    "name": "operator",
+                    "enum": "AuthOperator",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "lowValue"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "highValue"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "assignedUsers"
+                },
+                {
+                    "type": "date",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "validFrom"
+                },
+                {
+                    "type": "date",
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "name": "validTo"
+                },
+                {
+                    "type": "text",
+                    "column": false,
+                    "system": false,
+                    "required": false,
+                    "name": "description"
+                },
+                {
+                    "column": true,
+                    "system": false,
+                    "required": false,
+                    "default": "draft",
+                    "values": [
+                        "draft",
+                        "active",
+                        "revised",
+                        "obsolete"
+                    ],
+                    "name": "status",
+                    "enum": "ObjectStatus",
+                    "type": "enum"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "activatedAt"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdBy"
+                },
+                {
+                    "type": "string",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedBy"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "createdAt"
+                },
+                {
+                    "type": "datetime",
+                    "column": false,
+                    "system": true,
+                    "required": false,
+                    "name": "modifiedAt"
+                }
+            ]
+        }
+    ]
+}

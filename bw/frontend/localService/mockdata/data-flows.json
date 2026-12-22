@@ -1,0 +1,62 @@
+{
+ "resources": [
+  {
+   "status": "active",
+   "id": "DF-SALES",
+   "targetId": "ADSO-SALES",
+   "activatedBy": "architect",
+   "dtpId": "DTP-SO",
+   "modifiedBy": "architect",
+   "sourceId": "DS-SO",
+   "modifiedAt": "2026-11-22T13:30:30Z",
+   "activatedAt": "2026-11-22T13:30:30Z",
+   "createdBy": "architect",
+   "name": "Sales orders end to end",
+   "createdAt": "2026-11-22T13:30:30Z",
+   "description": "",
+   "processChainId": "PC-SALES",
+   "transformationId": "TRF-SO",
+   "tenantId": "default",
+   "technicalName": "ZDF_SALES"
+  },
+  {
+   "status": "active",
+   "id": "DF-GL",
+   "targetId": "ADSO-GL",
+   "activatedBy": "architect",
+   "dtpId": "DTP-GL",
+   "modifiedBy": "architect",
+   "sourceId": "DS-GL",
+   "modifiedAt": "2026-11-22T13:30:30Z",
+   "activatedAt": "2026-11-22T13:30:30Z",
+   "createdBy": "architect",
+   "name": "Finance corporate memory",
+   "createdAt": "2026-11-22T13:30:30Z",
+   "description": "",
+   "processChainId": "PC-FIN",
+   "transformationId": "TRF-GL",
+   "tenantId": "default",
+   "technicalName": "ZDF_FINANCE"
+  },
+  {
+   "status": "active",
+   "id": "DF-BILL",
+   "targetId": "ADSO-BILL",
+   "activatedBy": "architect",
+   "dtpId": "DTP-BILL",
+   "modifiedBy": "architect",
+   "sourceId": "DS-BILL",
+   "modifiedAt": "2026-11-22T13:30:30Z",
+   "activatedAt": "2026-11-22T13:30:30Z",
+   "createdBy": "architect",
+   "name": "Billing end to end",
+   "createdAt": "2026-11-22T13:30:30Z",
+   "description": "",
+   "processChainId": "PC-SALES",
+   "transformationId": "TRF-BILL",
+   "tenantId": "default",
+   "technicalName": "ZDF_BILLING"
+  }
+ ],
+ "total": 3
+}

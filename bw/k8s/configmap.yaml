@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bw-config
+  namespace: uim-platform
+  labels:
+    app: bw
+    part-of: uim-platform
+data:
+  BW_HOST: "0.0.0.0"
+  BW_PORT: "8290"
+  BW_LOG_LEVEL: "info"
+  # memory | file | postgres | mongodb
+  BW_STORAGE: "file"
+  BW_STORAGE_PATH: "data/store"
+  BW_STORAGE_CACHE: "true"
+  BW_AUTH_MODE: "local"
+  BW_TOKEN_TTL_MINUTES: "60"
+  BW_SEED_DEMO: "false"
+  # warehouse: remote analytic engine (empty = built-in simulated engine), scheduler interval of process chains
+  BW_QUERY_RUNTIME_URL: ""
+  BW_QUERY_RUNTIME_TIMEOUT_SECONDS: "15"
+  BW_SCHEDULER_SECONDS: "60"
+  # multi-tenancy: provider tenant key, demo tenant "acme" (with BW_SEED_DEMO)
+  BW_PROVIDER_TENANT: "default"
+  BW_DEMO_TENANT: "false"
+---
+# Create the secret out of band, e.g.
+#   kubectl -n uim-platform create secret generic bw-secrets \
+#     --from-literal=BW_JWT_SECRET=$(openssl rand -hex 32) \
+#     --from-literal=BW_ADMIN_PASSWORD='<initial admin password>'
+# Optional keys: BW_POSTGRES_URL, BW_MONGO_URL, BW_QUERY_RUNTIME_BEARER_TOKEN

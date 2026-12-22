@@ -1,0 +1,77 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bw
+  namespace: uim-platform
+  labels:
+    app: bw
+    part-of: uim-platform
+spec:
+  # File storage keeps state in one volume: run a single replica. Use postgres or mongodb to scale out
+  # (BW_JWT_SECRET must then be identical on all replicas, which the shared secret guarantees).
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: bw
+  template:
+    metadata:
+      labels:
+        app: bw
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      containers:
+      - name: bw
+        image: uim-platform/bw:latest
+        ports:
+        - containerPort: 8290
+          protocol: TCP
+        envFrom:
+        - configMapRef:
+            name: bw-config
+        - secretRef:
+            name: bw-secrets
+        volumeMounts:
+        - name: store
+          mountPath: /app/backend/data/store
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8290
+          initialDelaySeconds: 10
+          periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /api/v1/health
+            port: 8290
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "500m"
+      volumes:
+      - name: store
+        persistentVolumeClaim:
+          claimName: bw-store
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: bw-store
+  namespace: uim-platform
+  labels:
+    app: bw
+    part-of: uim-platform
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi

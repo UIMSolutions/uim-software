@@ -1,0 +1,62 @@
+{
+ "resources": [
+  {
+   "ruleCount": 24,
+   "id": "TRF-SO",
+   "targetId": "ADSO-SALES",
+   "activatedBy": "engineer",
+   "endRoutine": "",
+   "sourceId": "DS-SO",
+   "modifiedAt": "2026-11-22T13:30:30Z",
+   "modifiedBy": "engineer",
+   "activatedAt": "2026-11-22T13:30:30Z",
+   "createdBy": "engineer",
+   "name": "Sales items \u2192 ZSALES_01",
+   "createdAt": "2026-11-22T13:30:30Z",
+   "description": "",
+   "startRoutine": "",
+   "tenantId": "default",
+   "status": "active",
+   "technicalName": "ZTR_SO_SALES"
+  },
+  {
+   "ruleCount": 31,
+   "id": "TRF-GL",
+   "targetId": "ADSO-GL",
+   "activatedBy": "engineer",
+   "endRoutine": "",
+   "sourceId": "DS-GL",
+   "modifiedAt": "2026-11-22T13:30:30Z",
+   "modifiedBy": "engineer",
+   "activatedAt": "2026-11-22T13:30:30Z",
+   "createdBy": "engineer",
+   "name": "Journal entries \u2192 ZGL_STG",
+   "createdAt": "2026-11-22T13:30:30Z",
+   "description": "",
+   "startRoutine": "",
+   "tenantId": "default",
+   "status": "active",
+   "technicalName": "ZTR_GL_STG"
+  },
+  {
+   "ruleCount": 18,
+   "id": "TRF-BILL",
+   "targetId": "ADSO-BILL",
+   "activatedBy": "engineer",
+   "endRoutine": "",
+   "sourceId": "DS-BILL",
+   "modifiedAt": "2026-11-22T13:30:30Z",
+   "modifiedBy": "engineer",
+   "activatedAt": "2026-11-22T13:30:30Z",
+   "createdBy": "engineer",
+   "name": "Billing items \u2192 ZBILL_01",
+   "createdAt": "2026-11-22T13:30:30Z",
+   "description": "",
+   "startRoutine": "",
+   "tenantId": "default",
+   "status": "active",
+   "technicalName": "ZTR_BILL"
+  }
+ ],
+ "total": 3
+}

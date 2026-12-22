@@ -1,0 +1,69 @@
+{
+ "resources": [
+  {
+   "parentId": "IA-CORP",
+   "id": "IA-SALES",
+   "activatedBy": "architect",
+   "owner": "modeler",
+   "modifiedBy": "architect",
+   "modifiedAt": "2026-11-22T13:30:30Z",
+   "activatedAt": "2026-11-22T13:30:30Z",
+   "createdBy": "architect",
+   "name": "Sales & Distribution",
+   "createdAt": "2026-11-22T13:30:30Z",
+   "description": "",
+   "tenantId": "default",
+   "status": "active",
+   "technicalName": "ZIA_SALES"
+  },
+  {
+   "parentId": "IA-CORP",
+   "id": "IA-PLAN",
+   "activatedBy": "architect",
+   "owner": "planner",
+   "modifiedBy": "architect",
+   "modifiedAt": "2026-11-22T13:30:30Z",
+   "activatedAt": "2026-11-22T13:30:30Z",
+   "createdBy": "architect",
+   "name": "Planning",
+   "createdAt": "2026-11-22T13:30:30Z",
+   "description": "",
+   "tenantId": "default",
+   "status": "active",
+   "technicalName": "ZIA_PLAN"
+  },
+  {
+   "parentId": "IA-CORP",
+   "id": "IA-FIN",
+   "activatedBy": "architect",
+   "owner": "modeler",
+   "modifiedBy": "architect",
+   "modifiedAt": "2026-11-22T13:30:30Z",
+   "activatedAt": "2026-11-22T13:30:30Z",
+   "createdBy": "architect",
+   "name": "Finance",
+   "createdAt": "2026-11-22T13:30:30Z",
+   "description": "",
+   "tenantId": "default",
+   "status": "active",
+   "technicalName": "ZIA_FIN"
+  },
+  {
+   "parentId": "",
+   "id": "IA-CORP",
+   "activatedBy": "architect",
+   "owner": "architect",
+   "modifiedBy": "architect",
+   "modifiedAt": "2026-11-22T13:30:30Z",
+   "activatedAt": "2026-11-22T13:30:30Z",
+   "createdBy": "architect",
+   "name": "Corporate",
+   "createdAt": "2026-11-22T13:30:30Z",
+   "description": "Root of the corporate data model",
+   "tenantId": "default",
+   "status": "active",
+   "technicalName": "ZIA_CORP"
+  }
+ ],
+ "total": 4
+}

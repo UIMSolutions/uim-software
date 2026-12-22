@@ -1,0 +1,92 @@
+extends layout
+//- Create / change a custom role (name, description, granted scopes) or display a built-in role template.
+//- Expects page (WebPage), v (RoleFormView).
+
+block actions
+  .btn-list
+    a.btn(href="/ui/admin/roles")
+      i.ti.ti-arrow-left.me-2
+      | #{page.t("ui.back")}
+    - if (!v.isNew && !v.builtIn)
+      form.d-inline(method="post", action=v.action ~ "/delete", data-bw-confirm=page.t("ui.deleteQuestion", v.name))
+        input(type="hidden", name="_csrf", value=page.csrf)
+        button.btn.btn-outline-danger(type="submit", disabled=v.holders.length > 0, title=v.holders.length > 0 ? page.t("admin.roleInUseHint") : null)
+          i.ti.ti-trash.me-2
+          | #{page.t("ui.delete")}
+
+block content
+  - if (v.errors.length)
+    .alert.alert-danger(role="alert")
+      - foreach (e; v.errors)
+        div #{e}
+  - if (v.builtIn)
+    .alert.alert-info
+      i.ti.ti-lock.me-2
+      | #{page.t("admin.builtInHint")}
+  form(method="post", action=v.action)
+    input(type="hidden", name="_csrf", value=page.csrf)
+    .row.row-cards
+      .col-lg-7
+        .card
+          .card-header
+            h3.card-title
+              i.ti.ti-shield-lock.me-2
+              | #{page.t("admin.roleData")}
+          .card-body
+            .mb-3
+              label.form-label.required(for="r-name") #{page.t("admin.roleName")}
+              - if (v.isNew)
+                input#r-name(class="form-control" ~ ("name" in v.fieldErrors ? " is-invalid" : ""), name="name", value=v.name, required, minlength="3", maxlength="40", pattern="[A-Za-z][A-Za-z0-9_\\-]{2,39}")
+                .form-hint #{page.t("admin.roleNameHint")}
+              - else
+                input#r-name.form-control(value=v.name, readonly)
+              - if (auto e = "name" in v.fieldErrors)
+                .invalid-feedback.d-block #{*e}
+            .mb-0
+              label.form-label(for="r-description") #{page.t("files.description")}
+              textarea#r-description.form-control(name="description", rows="2", maxlength="500", readonly=v.builtIn) #{v.description}
+        .card.mt-3
+          .card-header
+            h3.card-title
+              i.ti.ti-key.me-2
+              | #{page.t("admin.scopes")}
+          .list-group.list-group-flush
+            - foreach (s; v.scopes)
+              label.list-group-item.d-flex.gap-2(class=s.disabled && !s.checked ? "opacity-50" : "")
+                input.form-check-input.flex-shrink-0.mt-1(type="checkbox", name="scopes", value=s.name, checked=s.checked, disabled=s.disabled)
+                span
+                  span.fw-medium #{s.name}
+                  .small.text-secondary #{s.label}
+          - if (auto e = "scopes" in v.fieldErrors)
+            .card-footer.text-danger.small #{*e}
+          .card-footer.small.text-secondary #{page.t("admin.scopesHint")}
+      .col-lg-5
+        .card
+          .card-header
+            h3.card-title
+              i.ti.ti-users.me-2
+              | #{page.t("admin.holders")}
+          - if (v.holders.length)
+            .list-group.list-group-flush
+              - foreach (h; v.holders)
+                .list-group-item
+                  i.ti.ti-user.me-2.text-secondary
+                  | #{h}
+          - else
+            .card-body.text-secondary #{v.isNew ? page.t("admin.holdersNew") : page.t("admin.noHolders")}
+        - if (v.modifiedAt.length && v.modifiedAt != "—")
+          .card.mt-3
+            .card-body
+              .datagrid
+                .datagrid-item
+                  .datagrid-title #{page.field("modifiedAt")}
+                  .datagrid-content #{v.modifiedAt}
+                .datagrid-item
+                  .datagrid-title #{page.field("modifiedBy")}
+                  .datagrid-content #{v.modifiedBy}
+    - if (!v.builtIn)
+      .mt-3.text-end
+        a.btn.btn-link(href="/ui/admin/roles") #{page.t("ui.cancel")}
+        button.btn.btn-primary(type="submit")
+          i.ti.ti-device-floppy.me-2
+          | #{page.t(v.isNew ? "ui.create" : "ui.save")}

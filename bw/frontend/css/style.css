@@ -1,0 +1,27 @@
+/* BW - small additions on top of the SAP Fiori 3 (Quartz) theme. Uses theme parameters only. */
+.bwShell { background: var(--sapBackgroundColor); }
+
+.bwLogin .sapMPageEnableScrolling { background: var(--sapShell_Background, var(--sapBackgroundColor)); }
+.bwLoginCard {
+    background: var(--sapGroup_ContentBackground);
+    border-radius: var(--sapElement_BorderCornerRadius, 0.75rem);
+    box-shadow: var(--sapContent_Shadow2);
+    max-width: calc(100vw - 2rem);
+}
+.bwMuted { color: var(--sapContent_LabelColor); font-size: var(--sapFontSmallSize); }
+
+.bwTiles .sapMGT { margin-right: 0.5rem; margin-bottom: 0.5rem; }
+.bwFilterBar > .sapMVBox { margin-bottom: 0.5rem; }
+
+.bwHelpText { max-width: 60rem; line-height: 1.5; }
+.bwHelpText table { border-collapse: collapse; margin: 0.5rem 0; }
+.bwHelpText th, .bwHelpText td { border: 1px solid var(--sapList_BorderColor); padding: 0.25rem 0.75rem; text-align: left; }
+.bwHelpText kbd {
+    border: 1px solid var(--sapField_BorderColor); border-radius: 0.25rem; padding: 0 0.25rem;
+    font-family: var(--sapFontFamily); background: var(--sapField_Background);
+}
+
+/* BW launchpad and notification center */
+.bwSeverityLabel { min-width: 7rem; }
+.bwNotifications .sapMITBContent { padding: 0; }
+.bwUserMenu .sapMObjStatus { justify-content: center; }

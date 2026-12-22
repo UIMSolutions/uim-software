@@ -1,0 +1,23 @@
+{
+ "resources": [
+  {
+   "destinationType": "file",
+   "sourceAdsoId": "",
+   "id": "OHD-LAKE",
+   "activatedBy": "architect",
+   "modifiedBy": "architect",
+   "modifiedAt": "2026-11-22T13:30:30Z",
+   "activatedAt": "2026-11-22T13:30:30Z",
+   "createdBy": "architect",
+   "name": "Sales to data lake",
+   "createdAt": "2026-11-22T13:30:30Z",
+   "sourceProviderId": "CP-SALES",
+   "target": "/datalake/sales/orders",
+   "description": "",
+   "tenantId": "default",
+   "status": "active",
+   "technicalName": "ZOH_SALES_LAKE"
+  }
+ ],
+ "total": 1
+}

@@ -1,0 +1,136 @@
+<mvc:View
+    controllerName="uim.bw.controller.Launchpad"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:l="sap.ui.layout">
+    <!-- Fiori launchpad-style home page of the warehouse: needs attention, operations KPIs, recent and
+         scheduled runs, object versions, source systems, top queries and the tile groups -->
+    <Page id="launchpadPage" title="{i18n>launchpad.title}" class="bwLaunchpad sapUiContentPadding" busyIndicatorDelay="0">
+        <headerContent>
+            <Text text="{path: 'overview>/generatedAt', formatter: '.formatUpdated'}" class="bwMuted"/>
+            <Button icon="sap-icon://refresh" tooltip="{i18n>common.refresh}" press=".onRefresh"/>
+            <Button icon="sap-icon://sys-help" tooltip="{i18n>shell.help}" press=".onHelp"/>
+        </headerContent>
+        <content>
+            <VBox renderType="Bare">
+                <Title text="{parts: ['i18n>launchpad.welcome', 'session>/user/displayName'], formatter: '.formatWelcome'}" level="H2" titleStyle="H4"/>
+                <Text text="{parts: ['i18n>launchpad.tenant', 'session>/tenant/name', 'session>/tenant/id'], formatter: '.formatTenant'}"
+                    visible="{session>/multiTenant}" class="bwMuted sapUiTinyMarginTop"/>
+            </VBox>
+
+            <!-- Needs attention (rendered by the controller, most severe first) -->
+            <VBox id="attention" renderType="Bare" class="sapUiSmallMarginTop sapUiSmallMarginBottom"/>
+
+            <!-- Operations KPIs of the last 24 hours -->
+            <FlexBox wrap="Wrap" renderType="Bare" class="sapUiSmallMarginBottom">
+                <GenericTile header="{i18n>kpi.chainRuns}" subheader="{i18n>kpi.last24h}" press=".onOpenRuns" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{path: 'overview>/metrics/failedRunsLast24h', formatter: '.formatRunsFooter'}">
+                        <NumericContent value="{= String(${overview>/metrics/chainRunsLast24h} || 0) }" icon="sap-icon://process" withMargin="false"
+                            valueColor="{= ${overview>/metrics/failedRunsLast24h} > 0 ? 'Error' : 'Good' }"/>
+                    </TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>kpi.successRate}" subheader="{i18n>kpi.successRateSub}" press=".onOpenChains" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent unit="%" footer="{path: 'overview>/metrics/avgChainSeconds', formatter: '.formatAvgRun'}">
+                        <NumericContent value="{= String(Math.round(${overview>/metrics/successRate} === undefined ? 100 : ${overview>/metrics/successRate})) }"
+                            icon="sap-icon://status-positive" withMargin="false"
+                            valueColor="{= ${overview>/metrics/successRate} &lt; 80 ? 'Error' : (${overview>/metrics/successRate} &lt; 100 ? 'Critical' : 'Good') }"/>
+                    </TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>kpi.records}" subheader="{i18n>kpi.last24h}" press=".onOpenLoads" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{parts: ['overview>/metrics/chainsScheduled'], formatter: '.formatScheduled'}">
+                        <NumericContent value="{= String(${overview>/metrics/recordsLast24h} || 0) }" truncateValueTo="8" icon="sap-icon://database" withMargin="false"/>
+                    </TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>kpi.queries}" subheader="{i18n>kpi.last24h}" press=".onOpenQueries" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{parts: ['overview>/metrics/sourceSystems', 'overview>/metrics/apisPublished'], formatter: '.formatSources'}">
+                        <NumericContent value="{= String(${overview>/metrics/queriesLast24h} || 0) }" icon="sap-icon://business-objects-experience" withMargin="false"/>
+                    </TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>kpi.objects}" subheader="{i18n>kpi.objectsSub}" press=".onOpenSources" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{path: 'overview>/metrics/activeShare', formatter: '.formatActiveShare'}">
+                        <NumericContent value="{= String(${overview>/metrics/objects} || 0) }" icon="sap-icon://group-2" withMargin="false"/>
+                    </TileContent>
+                </GenericTile>
+            </FlexBox>
+
+            <l:Grid defaultSpan="XL4 L4 M12 S12" vSpacing="0" hSpacing="1" class="sapUiNoContentPadding">
+                <!-- Most recent chain runs and loads -->
+                <List headerText="{i18n>launchpad.recentRuns}" items="{overview>/recentRuns}" noDataText="{i18n>launchpad.noRuns}" class="sapUiSmallMarginBottom">
+                    <ObjectListItem type="Navigation" press=".onRunPress" title="{overview>objectName}"
+                        highlight="{path: 'overview>status', formatter: '.runState'}">
+                        <firstStatus>
+                            <ObjectStatus text="{path: 'overview>status', formatter: '.runText'}" state="{path: 'overview>status', formatter: '.runState'}"/>
+                        </firstStatus>
+                        <secondStatus>
+                            <ObjectStatus text="{path: 'overview>startedAt', formatter: '.formatter.relativeTime'}"/>
+                        </secondStatus>
+                        <ObjectAttribute text="{overview>runNumber} · {parts: ['overview>records', 'overview>durationMs'], formatter: '.formatRunLine'}"/>
+                    </ObjectListItem>
+                </List>
+                <!-- Next scheduled process chains -->
+                <List headerText="{i18n>launchpad.nextRuns}" items="{overview>/nextRuns}" noDataText="{i18n>launchpad.noSchedule}" class="sapUiSmallMarginBottom">
+                    <ObjectListItem type="Navigation" press=".onNextRunPress" title="{overview>name}"
+                        highlight="{path: 'overview>lastRunStatus', formatter: '.runState'}">
+                        <firstStatus>
+                            <ObjectStatus text="{path: 'overview>nextRunAt', formatter: '.formatter.dateTime'}" icon="sap-icon://appointment-2"/>
+                        </firstStatus>
+                        <secondStatus>
+                            <ObjectStatus text="{path: 'overview>lastRunStatus', formatter: '.runText'}" state="{path: 'overview>lastRunStatus', formatter: '.runState'}"/>
+                        </secondStatus>
+                        <ObjectAttribute text="{overview>technicalName} · {path: 'overview>schedule', formatter: '.scheduleText'}"/>
+                    </ObjectListItem>
+                </List>
+                <!-- Object versions, source systems and top queries -->
+                <VBox class="sapUiSmallMarginBottom">
+                    <List headerText="{i18n>launchpad.versions}" items="{overview>/versions}" showSeparators="None">
+                        <CustomListItem>
+                            <HBox alignItems="Center" class="sapUiSmallMarginBeginEnd sapUiTinyMarginTopBottom">
+                                <ObjectStatus text="{path: 'overview>status', formatter: '.statusText'}" state="{path: 'overview>status', formatter: '.statusState'}"
+                                    class="bwSeverityLabel sapUiSmallMarginEnd"/>
+                                <ProgressIndicator percentValue="{parts: ['overview>count', 'overview>/versionTotal'], formatter: '.formatShare'}"
+                                    displayValue="{overview>count}" state="{path: 'overview>status', formatter: '.statusState'}" displayOnly="true" width="12rem"/>
+                            </HBox>
+                        </CustomListItem>
+                    </List>
+                    <List headerText="{i18n>launchpad.sourceSystems}" items="{overview>/sourceSystems}" noDataText="{i18n>launchpad.none}" class="sapUiSmallMarginTop">
+                        <StandardListItem title="{overview>sourceSystem}" icon="sap-icon://it-system" counter="{overview>count}" type="Navigation" press=".onSourceSystemPress"/>
+                    </List>
+                    <List headerText="{i18n>launchpad.topQueries}" items="{overview>/topQueries}" noDataText="{i18n>launchpad.none}" class="sapUiSmallMarginTop">
+                        <StandardListItem title="{overview>query}" icon="sap-icon://business-objects-experience" counter="{overview>count}" type="Navigation" press=".onQueryPress"/>
+                    </List>
+                </VBox>
+            </l:Grid>
+
+            <Title text="{i18n>launchpad.group.modeling}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="modelingTiles" wrap="Wrap" renderType="Bare" class="bwTiles"/>
+
+            <Title text="{i18n>launchpad.group.integration}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="integrationTiles" wrap="Wrap" renderType="Bare" class="bwTiles"/>
+
+            <Title text="{i18n>launchpad.group.consumption}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="consumptionTiles" wrap="Wrap" renderType="Bare" class="bwTiles"/>
+
+            <Title text="{i18n>launchpad.group.admin}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox wrap="Wrap" renderType="Bare" class="bwTiles">
+                <GenericTile header="{i18n>tile.users.title}" subheader="{i18n>tile.users.subtitle}" press=".onOpenUsers"
+                    visible="{session>/can/admin}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://group"/></TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>tile.roles.title}" subheader="{i18n>tile.roles.subtitle}" press=".onOpenRoles"
+                    visible="{session>/can/admin}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://role"/></TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>tile.tenants.title}" subheader="{i18n>tile.tenants.subtitle}" press=".onOpenTenants"
+                    visible="{session>/can/tenantAdmin}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://building"/></TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>tile.help.title}" subheader="{i18n>tile.help.subtitle}" press=".onHelp" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://sys-help"/></TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>tile.api.title}" subheader="{i18n>tile.api.subtitle}" press=".onOpenApi" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://source-code"/></TileContent>
+                </GenericTile>
+            </FlexBox>
+        </content>
+    </Page>
+</mvc:View>
