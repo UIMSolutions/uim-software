@@ -164,13 +164,14 @@ class WebController {
         foreach (n; navItems) {
             n.active = path == n.href || (path.length > n.href.length && path[0 .. n.href.length + 1] == n.href ~ "/");
             n.label = p.entity(n.href[basePath.length + 1 .. $]);
+            n.groupKey = n.group;
             n.group = p.label("group." ~ n.group, n.group);
             p.nav ~= n;
         }
         // Workspace and (for administrators only) identity & access management.
         void extra(string href, string labelKey, string icon, string groupKey) {
             immutable active = path == href || (path.length > href.length && path[0 .. href.length + 1] == href ~ "/");
-            p.nav ~= NavItem(href, p.t(labelKey), icon, p.t(groupKey), active);
+            p.nav ~= NavItem(href, p.t(labelKey), icon, p.t(groupKey), active, groupKey["group.".length .. $]);
         }
         extra(basePath ~ "/files", "files.title", "files", "group.workspace");
         if (p.canAdmin) {
@@ -333,7 +334,7 @@ class WebController {
         v.chainRuns = metric("chainRunsLast24h");
         v.successRate = metric("successRate");
         v.records = metric("recordsLast24h");
-        v.avgChainSeconds = "avgChainSeconds" in m ? formatNumber(m["avgChainSeconds"].to!double) : "0";
+        v.avgChainSeconds = "avgChainSeconds" in m ? page.number(m["avgChainSeconds"].to!double) : "0";
         v.queries = metric("queriesLast24h");
         v.failedRuns = metric("failedRunsLast24h");
         v.chainsScheduled = metric("chainsScheduled");
@@ -350,8 +351,8 @@ class WebController {
             t.status = page.value(st);
             t.statusColor = statusColor(st);
             t.records = r["records"].get!long;
-            t.duration = formatNumber(r["durationMs"].get!long / 1000.0) ~ " s";
-            t.startedAt = displayTime(r["startedAt"].get!string);
+            t.duration = page.number(r["durationMs"].get!long / 1000.0) ~ " s";
+            t.startedAt = w.page.time(r["startedAt"].get!string);
             t.message = r["message"].get!string;
             v.recentRuns ~= t;
         }
@@ -361,7 +362,7 @@ class WebController {
             t.name = r["technicalName"].get!string;
             t.description = r["name"].get!string;
             t.schedule = page.value(r["schedule"].get!string);
-            t.nextRunAt = displayTime(r["nextRunAt"].get!string);
+            t.nextRunAt = w.page.time(r["nextRunAt"].get!string);
             auto st = r["lastRunStatus"].get!string;
             t.lastStatus = page.value(st);
             t.lastStatusColor = statusColor(st);
@@ -476,9 +477,9 @@ class WebController {
         if (v.localUser) {
             v.email = user.email;
             v.language = user.language;
-            v.lastLoginAt = displayTime(user.lastLoginAt);
-            v.passwordChangedAt = displayTime(user.passwordChangedAt);
-            v.createdAt = displayTime(user.createdAt);
+            v.lastLoginAt = w.page.time(user.lastLoginAt);
+            v.passwordChangedAt = w.page.time(user.passwordChangedAt);
+            v.createdAt = w.page.time(user.createdAt);
         }
         v.errors = errors;
         v.fieldErrors = fieldErrors;
@@ -567,11 +568,6 @@ class WebController {
         w.res.redirect(basePath ~ "/settings");
     }
 
-    /// "2026-12-08T09:30:00Z" → "2026-12-08 09:30"; "" → "—".
-    private static string displayTime(string iso) {
-        if (!iso.length) return "—";
-        return iso.length >= 16 ? iso[0 .. 10] ~ " " ~ iso[11 .. 16] : iso;
-    }
 
     // ------------------------------------------------------------------------------------------------------------
     // Static assets
@@ -698,7 +694,9 @@ class WebController {
                     if (col.name == "status" || col.name == "priority" || col.name == "severity")
                         cell.badge = statusColor(raw);
                 } else if (col.type == "datetime" && raw.length >= 16) {
-                    cell.text = raw[0 .. 10] ~ " " ~ raw[11 .. 16];
+                    cell.text = w.page.time(raw);
+                } else if (col.type == "number" && raw.length) {
+                    cell.text = localNumber(raw, w.lang);
                 } else {
                     cell.text = raw;
                 }
@@ -812,7 +810,7 @@ class WebController {
             v.attachments = filePages.rows(w, c.files.list(w.principal, T.entitySet, id), false);
             v.canUpload = w.page.canEdit;
             v.maxFileBytes = c.files.usage(w.principal).maxFileBytes;
-            v.maxFile = formatBytes(v.maxFileBytes);
+            v.maxFile = w.page.bytes(v.maxFileBytes);
         }
 
         auto page = w.page;

@@ -42,8 +42,20 @@
               a.btn.btn-sm.btn-ghost-primary(href=r.downloadHref, aria-label=page.t("files.download"), title=page.t("files.download"))
                 i.ti.ti-download
               - if (r.canChange)
+                button.btn.btn-sm.btn-ghost-secondary(type="button", data-bs-toggle="collapse", data-bs-target="#bw-desc-" ~ r.id, aria-expanded="false", aria-controls="bw-desc-" ~ r.id, aria-label=page.t("files.editDescription"), title=page.t("files.editDescription"))
+                  i.ti.ti-pencil
                 form.d-inline(method="post", action=r.deleteAction, data-bw-confirm=page.t("ui.deleteQuestion", r.name))
                   input(type="hidden", name="_csrf", value=page.csrf)
                   input(type="hidden", name="next", value=next)
                   button.btn.btn-sm.btn-ghost-danger(type="submit", aria-label=page.t("ui.delete"), title=page.t("ui.delete"))
                     i.ti.ti-trash
+          - if (r.canChange)
+            tr.collapse(id="bw-desc-" ~ r.id)
+              td(colspan=showAttachment ? "5" : "4")
+                form.d-flex.gap-2(method="post", action=r.describeAction)
+                  input(type="hidden", name="_csrf", value=page.csrf)
+                  input(type="hidden", name="next", value=next)
+                  input.form-control.form-control-sm(name="description", value=r.description, maxlength="1000", aria-label=page.t("files.description"), placeholder=page.t("files.description"))
+                  button.btn.btn-sm.btn-primary(type="submit")
+                    i.ti.ti-device-floppy.me-1
+                    | #{page.t("ui.save")}

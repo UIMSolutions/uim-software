@@ -6,7 +6,7 @@ extends layout
 block actions
   span.text-secondary.small
     i.ti.ti-clock.me-1
-    | #{page.t("ui.asOf", v.generatedAt.length >= 16 ? v.generatedAt[0 .. 10] ~ " " ~ v.generatedAt[11 .. 16] : v.generatedAt)}
+    | #{page.t("ui.asOf", page.time(v.generatedAt))}
 
 block content
   //- needs attention in a row of its own, so that the cards keep their height

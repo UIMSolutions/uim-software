@@ -1,0 +1,56 @@
+extends layout
+//- File storage: upload, usage against the quota, searchable list with download / delete.
+//- Expects page (WebPage), v (FilesView). The rows are file_rows.dt (shared with the attachments card).
+
+block content
+  - import std.conv : to;
+  .row.row-cards
+    .col-lg-8
+      .card
+        .card-header
+          form.d-flex.gap-2.w-100(method="get", action="/ui/files", role="search")
+            .input-icon.flex-grow-1(style="max-width: 24rem")
+              span.input-icon-addon
+                i.ti.ti-search
+              input.form-control(type="search", name="search", value=v.search, placeholder=page.t("files.searchPlaceholder"), aria-label=page.t("ui.search"))
+            button.btn(type="submit") #{page.t("ui.filter")}
+        - auto rows = v.rows;
+        - auto showAttachment = true;
+        - auto next = "/ui/files";
+        include file_rows
+    .col-lg-4
+      - if (v.canUpload)
+        form.card.mb-3(method="post", action="/ui/files", enctype="multipart/form-data")
+          input(type="hidden", name="_csrf", value=page.csrf)
+          .card-header
+            h3.card-title
+              i.ti.ti-upload.me-2
+              | #{page.t("files.upload")}
+          .card-body
+            .mb-3
+              label.form-label.required(for="f-file") #{page.t("files.file")}
+              input#f-file.form-control(type="file", name="file", required, data-gtt-max-bytes=v.maxFileBytes.to!string, data-gtt-too-big=page.t("files.maxSize", v.maxFile))
+              .form-hint #{page.t("files.maxSize", v.maxFile)}
+            .mb-0
+              label.form-label(for="f-description") #{page.t("files.description")}
+              textarea#f-description.form-control(name="description", rows="2", maxlength="1000")
+          .card-footer.text-end
+            button.btn.btn-primary(type="submit")
+              i.ti.ti-upload.me-2
+              | #{page.t("files.upload")}
+      .card
+        .card-header
+          h3.card-title
+            i.ti.ti-database.me-2
+            | #{page.t("files.usage")}
+        .card-body
+          .d-flex.mb-2
+            div #{page.t("files.count", v.count.to!string)}
+            .ms-auto.fw-bold
+              | #{v.used}
+              - if (v.quota.length)
+                span.text-secondary.fw-normal  / #{v.quota}
+          - if (v.quota.length)
+            .progress.progress-sm
+              div(class="progress-bar " ~ (v.percent >= 90 ? "bg-red" : (v.percent >= 75 ? "bg-orange" : "bg-primary")), style="width: " ~ v.percent.to!string ~ "%", role="progressbar", aria-valuenow=v.percent.to!string, aria-valuemin="0", aria-valuemax="100", aria-label=page.t("files.usage"))
+          p.text-secondary.small.mt-3.mb-0 #{page.t("files.integrityHint")}

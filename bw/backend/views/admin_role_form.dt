@@ -7,6 +7,10 @@ block actions
     a.btn(href="/ui/admin/roles")
       i.ti.ti-arrow-left.me-2
       | #{page.t("ui.back")}
+    - if (!v.isNew)
+      a.btn(href="/ui/admin/roles/new?from=" ~ v.name)
+        i.ti.ti-copy.me-2
+        | #{page.t("admin.copyRole")}
     - if (!v.isNew && !v.builtIn)
       form.d-inline(method="post", action=v.action ~ "/delete", data-bw-confirm=page.t("ui.deleteQuestion", v.name))
         input(type="hidden", name="_csrf", value=page.csrf)

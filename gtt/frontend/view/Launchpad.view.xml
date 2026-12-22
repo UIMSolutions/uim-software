@@ -1,0 +1,118 @@
+<mvc:View
+    controllerName="uim.gtt.controller.Launchpad"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:l="sap.ui.layout">
+    <!-- Fiori launchpad-style home page of the control tower: needs attention, key figures, next arrivals,
+         punctuality by carrier, transport modes, tile groups -->
+    <Page id="launchpadPage" title="{i18n>launchpad.title}" class="gttLaunchpad sapUiContentPadding" busyIndicatorDelay="0">
+        <headerContent>
+            <Text text="{path: 'overview>/generatedAt', formatter: '.formatUpdated'}" class="gttMuted"/>
+            <Button icon="sap-icon://refresh" tooltip="{i18n>common.refresh}" press=".onRefresh"/>
+            <Button icon="sap-icon://sys-help" tooltip="{i18n>shell.help}" press=".onHelp"/>
+        </headerContent>
+        <content>
+            <VBox renderType="Bare">
+                <Title text="{parts: ['i18n>launchpad.welcome', 'session>/user/displayName'], formatter: '.formatWelcome'}" level="H2" titleStyle="H4"/>
+                <Text text="{parts: ['i18n>launchpad.tenant', 'session>/tenant/name', 'session>/tenant/id'], formatter: '.formatTenant'}"
+                    visible="{session>/multiTenant}" class="gttMuted sapUiTinyMarginTop"/>
+            </VBox>
+
+            <!-- Needs attention (rendered by the controller, most severe first) -->
+            <VBox id="attention" renderType="Bare" class="sapUiSmallMarginTop sapUiSmallMarginBottom"/>
+
+            <!-- Key figures -->
+            <FlexBox wrap="Wrap" renderType="Bare" class="sapUiSmallMarginBottom">
+                <GenericTile header="{i18n>kpi.activeShipments}" subheader="{i18n>kpi.current}" press=".onOpenShipments" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{parts: ['i18n>kpi.inTransit', 'overview>/metrics/inTransit'], formatter: '.formatPattern'}">
+                        <NumericContent value="{= String(${overview>/metrics/activeShipments} || 0) }" icon="sap-icon://shipping-status" withMargin="false"
+                            valueColor="{= ${overview>/alerts/shipmentExceptions} > 0 ? 'Error' : (${overview>/alerts/overdueShipments} > 0 ? 'Critical' : 'Neutral') }"/>
+                    </TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>kpi.onTime}" subheader="{i18n>kpi.allArrived}" press=".onOpenShipments" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{parts: ['i18n>kpi.onTimeFooter', 'overview>/metrics/arrivedShipments'], formatter: '.formatPattern'}">
+                        <NumericContent value="{path: 'overview>/metrics/onTimeRate', formatter: '.formatter.percent'}" icon="sap-icon://time-entry-request" withMargin="false"
+                            valueColor="{path: 'overview>/metrics/onTimeRate', formatter: '.formatter.kpiColor'}"/>
+                    </TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>kpi.openDeliveries}" subheader="{i18n>kpi.current}" press=".onOpenDeliveries" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{parts: ['i18n>kpi.openOrders', 'overview>/metrics/openOrders'], formatter: '.formatPattern'}">
+                        <NumericContent value="{= String(${overview>/metrics/openDeliveries} || 0) }" icon="sap-icon://supplier" withMargin="false"/>
+                    </TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>kpi.processes}" subheader="{i18n>kpi.current}" press=".onOpenProcesses" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{parts: ['i18n>kpi.progress', 'overview>/metrics/averageCompletion'], formatter: '.formatRounded'}">
+                        <NumericContent value="{= String(${overview>/metrics/activeProcesses} || 0) }" icon="sap-icon://process" withMargin="false"/>
+                    </TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>kpi.events}" subheader="{i18n>kpi.last24h}" press=".onOpenEvents" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{parts: ['i18n>kpi.unmatched', 'overview>/alerts/unmatchedEvents'], formatter: '.formatPattern'}">
+                        <NumericContent value="{= String(${overview>/metrics/eventsLast24h} || 0) }" icon="sap-icon://activity-items" withMargin="false"/>
+                    </TileContent>
+                </GenericTile>
+            </FlexBox>
+
+            <l:Grid defaultSpan="XL4 L4 M12 S12" vSpacing="0" hSpacing="1" class="sapUiNoContentPadding">
+                <List headerText="{i18n>launchpad.arrivals}" items="{overview>/arrivals}" noDataText="{i18n>launchpad.arrivals.none}" class="sapUiSmallMarginBottom">
+                    <ObjectListItem type="Navigation" press=".onArrivalPress" title="{overview>shipmentNumber} · {overview>name}"
+                        highlight="{path: 'overview>status', formatter: '.shipmentStatusState'}">
+                        <firstStatus>
+                            <ObjectStatus text="{path: 'overview>status', formatter: '.shipmentStatusText'}" state="{path: 'overview>status', formatter: '.shipmentStatusState'}"/>
+                        </firstStatus>
+                        <secondStatus>
+                            <ObjectStatus text="{= ${overview>overdue} ? ${i18n>detail.overdue} : '' }" state="Error"/>
+                        </secondStatus>
+                        <ObjectAttribute text="{parts: ['i18n>launchpad.planned', 'overview>plannedArrival'], formatter: '.formatPlanned'}"/>
+                        <ObjectAttribute text="{overview>carrierName} · {overview>destination}"/>
+                    </ObjectListItem>
+                </List>
+                <List headerText="{i18n>launchpad.carriers}" items="{overview>/carriers}" noDataText="{i18n>launchpad.none}" class="sapUiSmallMarginBottom" showSeparators="None">
+                    <CustomListItem type="Navigation" press=".onCarrierPress">
+                        <VBox class="sapUiSmallMarginBeginEnd sapUiTinyMarginTopBottom">
+                            <Text text="{overview>carrierName} · {parts: ['i18n>launchpad.shipmentCount', 'overview>shipments'], formatter: '.formatPattern'}"/>
+                            <ProgressIndicator percentValue="{overview>onTimeRate}" displayValue="{path: 'overview>onTimeRate', formatter: '.formatter.percent'}"
+                                state="{path: 'overview>onTimeRate', formatter: '.formatter.coverageState'}" displayOnly="true" width="100%"/>
+                        </VBox>
+                    </CustomListItem>
+                </List>
+                <List headerText="{i18n>launchpad.modes}" items="{overview>/modes}" noDataText="{i18n>launchpad.none}" class="sapUiSmallMarginBottom" showSeparators="None">
+                    <CustomListItem type="Navigation" press=".onModePress">
+                        <HBox alignItems="Center" class="sapUiSmallMarginBeginEnd sapUiTinyMarginTopBottom">
+                            <Text text="{path: 'overview>transportMode', formatter: '.modeText'}" class="gttBarLabel sapUiSmallMarginEnd"/>
+                            <ProgressIndicator percentValue="{parts: ['overview>count', 'overview>/metrics/activeShipments'], formatter: '.formatShare'}"
+                                displayValue="{overview>count}" state="Information" displayOnly="true" width="12rem"/>
+                        </HBox>
+                    </CustomListItem>
+                </List>
+            </l:Grid>
+
+            <Title text="{i18n>launchpad.group.tracking}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="trackingTiles" wrap="Wrap" renderType="Bare" class="gttTiles"/>
+
+            <Title text="{i18n>launchpad.group.orders}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="orderTiles" wrap="Wrap" renderType="Bare" class="gttTiles"/>
+
+            <Title text="{i18n>launchpad.group.admin}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox wrap="Wrap" renderType="Bare" class="gttTiles">
+                <GenericTile header="{i18n>tile.users.title}" subheader="{i18n>tile.users.subtitle}" press=".onOpenUsers"
+                    visible="{session>/can/admin}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://group"/></TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>tile.roles.title}" subheader="{i18n>tile.roles.subtitle}" press=".onOpenRoles"
+                    visible="{session>/can/admin}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://role"/></TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>tile.tenants.title}" subheader="{i18n>tile.tenants.subtitle}" press=".onOpenTenants"
+                    visible="{session>/can/tenantAdmin}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://building"/></TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>tile.help.title}" subheader="{i18n>tile.help.subtitle}" press=".onHelp" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://sys-help"/></TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>tile.api.title}" subheader="{i18n>tile.api.subtitle}" press=".onOpenApi" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://source-code"/></TileContent>
+                </GenericTile>
+            </FlexBox>
+        </content>
+    </Page>
+</mvc:View>

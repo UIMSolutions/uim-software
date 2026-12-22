@@ -25,6 +25,8 @@ block content
             - foreach (s; v.scopes)
               th.text-center(title=s.description, scope="col") #{s.label}
             th.text-end #{page.t("admin.userCount")}
+            th.w-1
+              span.visually-hidden #{page.t("ui.actions")}
         tbody
           - foreach (r; v.rows)
             tr
@@ -45,6 +47,9 @@ block content
               td.text-end
                 - import std.conv : to;
                 span.badge(class=r.userCount > 0 ? "bg-blue-lt" : "bg-secondary-lt") #{r.userCount.to!string}
+              td
+                a.btn.btn-sm.btn-ghost-secondary(href="/ui/admin/roles/new?from=" ~ r.name, title=page.t("admin.copyRole"), aria-label=page.t("admin.copyRole") ~ ": " ~ r.label)
+                  i.ti.ti-copy
     .card-footer.text-secondary.small #{page.t("admin.matrixHint")}
   .card.mt-3
     .card-header

@@ -27,6 +27,7 @@ import uim.platform.bw.presentation.web.session;
 ///   GET  /ui/admin/users              users with roles and status;  /new, /<id> → form;  POST → save
 ///   POST /ui/admin/users/<id>/delete
 ///   GET  /ui/admin/roles              authorization matrix: roles × scopes;  /new, /<id> → form;  POST → save
+///                                     /new?from=<role> starts a custom role as a copy of any role
 ///   POST /ui/admin/roles/<id>/delete
 ///   GET  /ui/admin/audit              security audit log (sign-ins, IAM changes, file access)
 final class AdminPages {
@@ -75,7 +76,7 @@ final class AdminPages {
             immutable locked = u.lockedUntil.length && u.lockedUntil > now;
             r.status = !u.active ? "inactive" : (locked ? "locked" : "active");
             r.statusColor = !u.active ? "secondary" : (locked ? "red" : "green");
-            r.lastLoginAt = displayTime(u.lastLoginAt);
+            r.lastLoginAt = w.page.time(u.lastLoginAt);
             v ~= r;
         }
         page.title = page.t("admin.users");
@@ -102,9 +103,9 @@ final class AdminPages {
         v.language = u.language;
         v.active = u.active;
         v.locked = u.lockedUntil.length && u.lockedUntil > c.clock.nowIso();
-        v.lockedUntil = displayTime(u.lockedUntil);
-        v.lastLoginAt = displayTime(u.lastLoginAt);
-        v.createdAt = displayTime(u.createdAt);
+        v.lockedUntil = w.page.time(u.lockedUntil);
+        v.lastLoginAt = w.page.time(u.lastLoginAt);
+        v.createdAt = w.page.time(u.createdAt);
         v.createdBy = u.createdBy;
         v.self = u.id == w.principal.userId;
         v.roles = roleChoices(w, u.roles);
@@ -112,6 +113,10 @@ final class AdminPages {
 
     private void renderUser(ref WebRequest w, ref UserFormView v, string id) @trusted {
         auto page = w.page;
+        static foreach (s; EnumMembers!Scope)
+            if (s != Scope.TenantAdmin || w.principal.has(Scope.TenantAdmin))
+                v.allScopes ~= ScopeColumn(s.to!string, scopeShort(page, s.to!string),
+                    page.label("scope." ~ s.to!string, s.to!string));
         v.id = id;
         v.isNew = id.length == 0;
         v.action = base ~ "/users/" ~ (v.isNew ? "new" : urlEncode(id));
@@ -185,9 +190,13 @@ final class AdminPages {
             ch.builtIn = r["builtIn"].get!bool;
             ch.checked = assigned.canFind(ch.name);
             ch.disabled = ch.name == "PlatformOperator" && !mayGrantPlatform;
-            string[] scopes;
-            foreach (s; r["scopes"].byValue) scopes ~= scopeShort(w.page, s.get!string);
+            string[] scopes, names;
+            foreach (s; r["scopes"].byValue) {
+                scopes ~= scopeShort(w.page, s.get!string);
+                names ~= s.get!string;
+            }
             ch.scopes = scopes.join(", ");
+            ch.scopeNames = names.join(" ");
             result ~= ch;
         }
         return result;
@@ -226,6 +235,7 @@ final class AdminPages {
     private void roleForm(ref WebRequest w, string id) @trusted {
         requireScope(w.principal, Scope.Admin);
         RoleFormView v;
+        immutable from = id.length ? "" : w.req.query.get("from", "").strip;
         if (id.length && isBuiltInRole(id)) {
             // Built-in templates are part of the authorization model: shown read only.
             v.builtIn = true;
@@ -235,9 +245,24 @@ final class AdminPages {
             auto r = c.roleManagement.get(w.principal, id);
             v.name = r.name;
             v.description = r.description;
-            v.modifiedAt = displayTime(r.modifiedAt);
+            v.modifiedAt = w.page.time(r.modifiedAt);
             v.modifiedBy = r.modifiedBy;
             v.scopes = scopeChoices(w, r.scopes, false);
+        } else if (from.length) {
+            // Copy of an existing role: its grantable scopes and description, a name to be completed.
+            string[] granted;
+            string description;
+            if (isBuiltInRole(from))
+                granted = scopesOf(from.to!Role).map!(s => s.to!string).array;
+            else {
+                auto source = c.roleManagement.get(w.principal, from);
+                granted = source.scopes.dup;
+                description = source.description;
+            }
+            granted = granted.filter!(n => n != Scope.TenantAdmin.to!string).array;
+            v.name = from.length + 4 <= 40 ? from ~ "Copy" : "";
+            v.description = description.length ? description : w.page.t("admin.copyOf", roleLabel(w.page, from));
+            v.scopes = scopeChoices(w, granted, false);
         } else {
             v.scopes = scopeChoices(w, ["Display"], false);
         }
@@ -277,7 +302,7 @@ final class AdminPages {
             if (!isNew) {
                 auto current = c.roleManagement.get(w.principal, id);
                 v.name = current.name;
-                v.modifiedAt = displayTime(current.modifiedAt);
+                v.modifiedAt = w.page.time(current.modifiedAt);
                 v.modifiedBy = current.modifiedBy;
             } else {
                 v.name = f.get("name", "");
@@ -327,7 +352,7 @@ final class AdminPages {
         foreach (e; c.iam.auditTrail(w.principal, 500)) {
             if (needle.length && (e.actor ~ " " ~ e.action ~ " " ~ e.target ~ " " ~ e.detail).toLower.indexOf(needle) < 0)
                 continue;
-            v.rows ~= AuditRowView(displayTime(e.timestamp), e.actor, e.action, e.target, e.success, e.detail);
+            v.rows ~= AuditRowView(w.page.time(e.timestamp), e.actor, e.action, e.target, e.success, e.detail);
         }
         page.title = page.t("admin.audit");
         page.pretitle = page.t("group.administration");
@@ -367,9 +392,4 @@ final class AdminPages {
         return page.label("scopeShort." ~ name, name);
     }
 
-    /// "2026-12-08T09:30:00Z" → "2026-12-08 09:30"; "" → "—".
-    private static string displayTime(string iso) {
-        if (!iso.length) return "—";
-        return iso.length >= 16 ? iso[0 .. 10] ~ " " ~ iso[11 .. 16] : iso;
-    }
 }

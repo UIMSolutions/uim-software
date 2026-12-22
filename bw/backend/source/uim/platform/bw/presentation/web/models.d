@@ -26,6 +26,15 @@ struct NavItem {
     string icon;    /// tabler icon name (without the "ti-" prefix)
     string group;
     bool active;
+    string groupKey;    /// stable key of the group ("modeling"), remembers the collapsed state of the group
+}
+
+/// Group of the sidebar navigation: a header that collapses its items.
+struct NavGroup {
+    string key;
+    string label;
+    NavItem[] items;
+    bool active;        /// contains the current page (always shown expanded)
 }
 
 /// Resolves an i18n key of the web UI: (key, fallback, placeholder values) → text.
@@ -57,6 +66,18 @@ struct WebPage {
         return userName.length > 0;
     }
 
+    /// The navigation in its groups, in order of appearance.
+    NavGroup[] navGroups() const {
+        NavGroup[] result;
+        foreach (item; nav) {
+            if (!result.length || result[$ - 1].key != item.groupKey)
+                result ~= NavGroup(item.groupKey, item.group);
+            result[$ - 1].items ~= item;
+            result[$ - 1].active |= item.active;
+        }
+        return result;
+    }
+
     /// Value of the html data-bs-theme attribute: empty for "auto" (set by bw.js from the OS preference).
     string themeAttribute() const {
         return theme == "light" || theme == "dark" ? theme : null;
@@ -80,6 +101,21 @@ struct WebPage {
     /// Label of an enumeration value ("partiallyReceived" → "Partially Received" / "Teilgeliefert").
     string value(string v) {
         return v.length ? label("value." ~ v, humanize(v)) : v;
+    }
+
+    /// Date and time of an ISO timestamp in the page language ("2026-12-08 09:30" / "08.12.2026 09:30").
+    string time(string iso) const {
+        return localTime(iso, lang);
+    }
+
+    /// Byte count in the page language ("1.5 MB" / "1,5 MB").
+    string bytes(long n) const {
+        return localNumber(formatBytes(n), lang);
+    }
+
+    /// Number without trailing zeros in the page language ("1234.5" / "1234,5").
+    string number(double d) const {
+        return localNumber(formatNumber(d), lang);
     }
 
     /// Label of an entity set ("data-sources" → "Data Sources" / "Datenquellen").
@@ -109,6 +145,7 @@ struct FileRowView {
     string icon;           /// tabler icon by file type
     string downloadHref;
     string deleteAction;
+    string describeAction; /// POST target that changes the description
     string size;
     string contentType;
     string description;
@@ -117,13 +154,16 @@ struct FileRowView {
     string sha256;
     string attachedLabel;  /// "Data Source · 2LIS_11_VAITM" or ""
     string attachedHref;
-    bool canChange;        /// the user may delete it (own file, or Approve)
+    bool canChange;        /// the user may change or delete it (own file, or Approve)
 }
 
 /// File storage page.
 struct FilesView {
     FileRowView[] rows;
     string search;
+    string sort = "newest";   /// newest, oldest, name, size
+    string kind;              /// file type filter: "" (all), document, sheet, image, archive, text, other
+    string[] kinds;           /// file types present in the tenant (filter options)
     size_t count;
     string used;           /// "12.5 MB"
     string quota;          /// "1.0 GB" or "" (unlimited)
@@ -138,6 +178,7 @@ struct RoleChoice {
     string name;
     string label;
     string scopes;         /// localized scope names, comma separated
+    string scopeNames;     /// scope names, space separated (data attribute for the effective-rights preview)
     bool builtIn;
     bool checked;
     bool disabled;
@@ -172,6 +213,7 @@ struct UserFormView {
     string createdAt;
     string createdBy;
     RoleChoice[] roles;
+    ScopeColumn[] allScopes;   /// columns of the effective-rights preview
     string[] errors;
     string[string] fieldErrors;
 }
@@ -647,6 +689,21 @@ string fileIcon(string contentType, string name) pure {
     return "file";
 }
 
+/// File type for the filter of the file storage (i18n key suffix "files.kind.<kind>"), derived like the icon.
+string fileKind(string contentType, string name) pure {
+    switch (fileIcon(contentType, name)) {
+    case "file-type-pdf", "file-text": return "document";
+    case "file-spreadsheet": return "sheet";
+    case "photo": return "image";
+    case "file-zip": return "archive";
+    case "file-code", "database": return "data";
+    default: return "other";
+    }
+}
+
+/// File types in the order of the filter.
+immutable string[] fileKinds = ["document", "sheet", "data", "image", "archive", "other"];
+
 /// Navigation group (i18n key suffix "group.<key>") of an entity set.
 string navGroup(string entitySet) pure {
     switch (entitySet) {
@@ -735,6 +792,34 @@ string formatNumber(double d) pure {
     return s;
 }
 
+/// Date and time of an ISO timestamp: en "2026-12-08 09:30", de "08.12.2026 09:30"; "" → "—".
+string localTime(string iso, string lang) pure {
+    if (!iso.length) return "—";
+    if (iso.length < 16) return iso;
+    return lang == "de"
+        ? iso[8 .. 10] ~ "." ~ iso[5 .. 7] ~ "." ~ iso[0 .. 4] ~ " " ~ iso[11 .. 16]
+        : iso[0 .. 10] ~ " " ~ iso[11 .. 16];
+}
+
+/// Formatted English number in the conventions of a language: German swaps the decimal and group separators.
+string localNumber(string formatted, string lang) pure {
+    if (lang != "de") return formatted;
+    auto r = formatted.dup;
+    foreach (ref ch; r)
+        ch = ch == '.' ? ',' : (ch == ',' ? '.' : ch);
+    return r.idup;
+}
+
+unittest {
+    assert(localTime("2026-12-08T09:30:00Z", "en") == "2026-12-08 09:30");
+    assert(localTime("2026-12-08T09:30:00Z", "de") == "08.12.2026 09:30");
+    assert(localTime("", "de") == "—" && localTime("2026", "de") == "2026");
+    assert(localNumber("12,345.50", "de") == "12.345,50" && localNumber("1.5 MB", "en") == "1.5 MB");
+    WebPage de;
+    de.lang = "de";
+    assert(de.bytes(1536) == "1,5 KB" && de.number(0.25) == "0,25" && de.time("2026-01-02T03:04:05Z") == "02.01.2026 03:04");
+}
+
 unittest {
     assert(humanize("recordCount") == "Record Count");
     assert(humanize("data-sources") == "Data Sources");
@@ -755,10 +840,17 @@ unittest {
     assert(withQueryParam("/ui/queries?lang=en", "lang", "") == "/ui/queries");
     assert(contextHelp["process-chains"][0] == "integration" && contextHelp["admin"][0] == "administration");
     assert(fileIcon("application/pdf", "Report.PDF") == "file-type-pdf" && fileIcon("image/png", "x") == "photo");
+    assert(fileKind("application/pdf", "a.pdf") == "document" && fileKind("text/csv", "p.csv") == "sheet");
+    assert(fileKind("image/png", "x") == "image" && fileKind("", "a.bin") == "other" && fileKind("", "x.json") == "data");
     assert(pageKey("/ui/admin/users/U1") == "admin" && pageKey("/ui/files") == "files");
     assert(safeLocalPath("/ui/queries/Q1", "/ui/files") == "/ui/queries/Q1");
     assert(safeLocalPath("//evil.example/ui/", "/ui/files") == "/ui/files");
     assert(safeLocalPath("https://evil.example", "/ui/files") == "/ui/files");
     assert(safeLocalPath("/ui//evil.example", "/ui/files") == "/ui/files");
     assert(statusColor("failed") == "red" && statusColor("succeeded") == "green");
+    WebPage nav;
+    nav.nav = [NavItem("/a", "A", "x", "Modeling", false, "modeling"), NavItem("/b", "B", "x", "Modeling", true, "modeling"),
+        NavItem("/c", "C", "x", "Workspace", false, "workspace")];
+    auto groups = nav.navGroups;
+    assert(groups.length == 2 && groups[0].items.length == 2 && groups[0].active && !groups[1].active);
 }

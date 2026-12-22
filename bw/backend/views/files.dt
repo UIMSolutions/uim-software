@@ -8,11 +8,18 @@ block content
     .col-lg-8
       .card
         .card-header
-          form.d-flex.gap-2.w-100(method="get", action="/ui/files", role="search")
+          form.d-flex.flex-wrap.gap-2.w-100(method="get", action="/ui/files", role="search")
             .input-icon.flex-grow-1(style="max-width: 24rem")
               span.input-icon-addon
                 i.ti.ti-search
               input.form-control(type="search", name="search", value=v.search, placeholder=page.t("files.searchPlaceholder"), aria-label=page.t("ui.search"))
+            select.form-select.w-auto(name="kind", aria-label=page.t("files.kind"), data-bw-autosubmit)
+              option(value="") #{page.t("files.kind.all")}
+              - foreach (k; v.kinds)
+                option(value=k, selected=v.kind == k) #{page.t("files.kind." ~ k)}
+            select.form-select.w-auto(name="sort", aria-label=page.t("files.sort"), data-bw-autosubmit)
+              - foreach (o; ["newest", "oldest", "name", "size"])
+                option(value=o, selected=v.sort == o) #{page.t("files.sort." ~ o)}
             button.btn(type="submit") #{page.t("ui.filter")}
         - auto rows = v.rows;
         - auto showAttachment = true;
@@ -29,7 +36,11 @@ block content
           .card-body
             .mb-3
               label.form-label.required(for="f-file") #{page.t("files.file")}
-              input#f-file.form-control(type="file", name="file", required, data-bw-max-bytes=v.maxFileBytes.to!string, data-bw-too-big=page.t("files.maxSize", v.maxFile))
+              .bw-dropzone(data-bw-dropzone="f-file")
+                i.ti.ti-cloud-upload.fs-1.text-secondary
+                .small.text-secondary #{page.t("files.dropHint")}
+                .small.fw-medium.text-break.bw-dropzone-name
+              input#f-file.form-control.mt-2(type="file", name="file", required, data-bw-max-bytes=v.maxFileBytes.to!string, data-bw-too-big=page.t("files.maxSize", v.maxFile))
               .form-hint #{page.t("files.maxSize", v.maxFile)}
             .mb-0
               label.form-label(for="f-description") #{page.t("files.description")}

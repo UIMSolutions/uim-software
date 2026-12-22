@@ -95,7 +95,7 @@ block content
           .list-group.list-group-flush
             - foreach (r; v.roles)
               label.list-group-item.d-flex.gap-2(class=r.disabled ? "opacity-50" : "")
-                input.form-check-input.flex-shrink-0.mt-1(type="checkbox", name="roles", value=r.name, checked=r.checked, disabled=r.disabled)
+                input.form-check-input.flex-shrink-0.mt-1(type="checkbox", name="roles", value=r.name, checked=r.checked, disabled=r.disabled, data-bw-scopes=r.scopeNames)
                 - if (r.disabled && r.checked)
                   input(type="hidden", name="roles", value=r.name)
                 span
@@ -109,6 +109,23 @@ block content
             | #{page.t("admin.rolesHint")}
             |
             a(href="/ui/admin/roles") #{page.t("admin.roles")}
+        .card.mt-3
+          .card-header
+            h3.card-title
+              i.ti.ti-key.me-2
+              | #{page.t("admin.effectiveRights")}
+          .list-group.list-group-flush(data-bw-effective-rights)
+            - import std.algorithm : any, canFind;
+            - import std.array : split;
+            - foreach (s; v.allScopes)
+              - immutable on = v.roles.any!(r => r.checked && r.scopeNames.split(" ").canFind(s.name));
+              .list-group-item.d-flex.align-items-center.gap-2.py-2(data-bw-scope=s.name, class=on ? "bw-granted" : "")
+                i.ti.ti-circle-check-filled.text-green.bw-on(role="img", aria-label=page.t("admin.granted"))
+                i.ti.ti-minus.text-muted.bw-off(role="img", aria-label=page.t("admin.notGranted"))
+                span
+                  span.fw-medium #{s.label}
+                  .small.text-secondary #{s.description}
+          .card-footer.small.text-secondary #{page.t("admin.effectiveRightsHint")}
         - if (!v.isNew)
           .card.mt-3
             .card-body
