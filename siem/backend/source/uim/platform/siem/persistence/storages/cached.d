@@ -54,13 +54,14 @@ class CachedDocumentStore : IDocumentStore {
         return cache.count(collection);
     }
 
+    void batch(scope void delegate() @safe work) { inner.batch(work); }
+
     bool healthy() { return inner.healthy(); }
 
     private void prime(string collection) {
         if (collection in warm) return;
         foreach (doc; inner.list(collection))
-            if (auto id = "id" in doc)
-                cache.upsert(collection, id.get!string, doc);
+            cache.upsert(collection, storageKey(doc), doc);
         warm[collection] = true;
     }
 }

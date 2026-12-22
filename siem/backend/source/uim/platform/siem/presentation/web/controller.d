@@ -20,6 +20,8 @@ import uim.platform.siem.domain;
 import uim.platform.siem.infrastructure.container : Container;
 import uim.platform.siem.ports;
 import uim.platform.siem.presentation.http.pipeline : authenticateToken;
+import uim.platform.siem.presentation.web.admin_pages : AdminPages;
+import uim.platform.siem.presentation.web.file_pages : FilePages;
 import uim.platform.siem.presentation.web.forms;
 import uim.platform.siem.presentation.web.models;
 import uim.platform.siem.presentation.web.session;
@@ -36,12 +38,14 @@ import uim.platform.siem.presentation.web.session;
 ///   GET  /ui/notifications        notifications of the top bar (htmx fragment)
 ///   GET  /ui/profile              own profile;  POST → save;  POST /ui/profile/password → change password
 ///   GET  /ui/settings             language and theme;  POST → save
-///   GET  /ui/assets/<file>        stylesheet and script of the shell (embedded)
+///   GET  /ui/static/<file>        stylesheet and script of the shell (embedded; not /ui/assets: entity set)
 ///   GET  /ui/login, POST /ui/login, POST /ui/logout
 ///   GET  /ui/<set>                list report (htmx: rows only)
 ///   GET  /ui/<set>/new            create form;  POST → create
 ///   GET  /ui/<set>/<id>           object page;  POST → change
 ///   POST /ui/<set>/<id>/delete    delete
+///   /ui/files…                    file storage (FilePages)
+///   /ui/admin/…                   users, roles, audit log (AdminPages)
 class WebController {
     enum basePath = "/ui";
     enum pageSize = 25;
@@ -49,10 +53,14 @@ class WebController {
     private Container c;
     private WebSessions sessions;
     private NavItem[] navItems;
+    private FilePages filePages;
+    private AdminPages adminPages;
 
     this(Container container) {
         this.c = container;
         this.sessions = WebSessions(container);
+        this.filePages = new FilePages(container, sessions);
+        this.adminPages = new AdminPages(container, sessions);
         static foreach (T; BusinessEntities)
             navItems ~= NavItem(basePath ~ "/" ~ T.entitySet, humanize(T.entitySet), tablerIcon(T.icon),
                 navGroup(T.entitySet));
@@ -79,7 +87,9 @@ class WebController {
         router.post(basePath ~ "/profile/password", secured(&changePassword));
         router.get(basePath ~ "/settings", secured(&settings));
         router.post(basePath ~ "/settings", secured(&saveSettings));
-        router.get(basePath ~ "/assets/:file", &asset);
+        router.get(basePath ~ "/static/:file", &asset);
+        filePages.registerRoutes(router, &secured);
+        adminPages.registerRoutes(router, &secured);
         static foreach (T; BusinessEntities)
             registerEntity!T(router);
     }
@@ -156,6 +166,17 @@ class WebController {
             n.label = p.entity(n.href[basePath.length + 1 .. $]);
             n.group = p.label("group." ~ n.group, n.group);
             p.nav ~= n;
+        }
+        // Workspace and (for administrators only) identity & access management.
+        void extra(string href, string labelKey, string icon, string groupKey) {
+            immutable active = path == href || (path.length > href.length && path[0 .. href.length + 1] == href ~ "/");
+            p.nav ~= NavItem(href, p.t(labelKey), icon, p.t(groupKey), active);
+        }
+        extra(basePath ~ "/files", "files.title", "files", "group.workspace");
+        if (p.canAdmin) {
+            extra(basePath ~ "/admin/users", "admin.users", "users", "group.administration");
+            extra(basePath ~ "/admin/roles", "admin.roles", "shield-lock", "group.administration");
+            extra(basePath ~ "/admin/audit", "admin.audit", "history", "group.administration");
         }
         return p;
     }
@@ -772,6 +793,12 @@ class WebController {
         foreach (ref f; v.systemFields)
             f.label = w.page.field(f.name);
         v.errors = errors;
+        if (!v.isNew) {
+            v.attachments = filePages.rows(w, c.files.list(w.principal, T.entitySet, id), false);
+            v.canUpload = w.page.canEdit;
+            v.maxFileBytes = c.files.usage(w.principal).maxFileBytes;
+            v.maxFile = formatBytes(v.maxFileBytes);
+        }
 
         auto page = w.page;
         page.title = v.heading;
@@ -815,15 +842,6 @@ class WebController {
             }
         return null;
     }
-}
-
-/// State of one web request.
-struct WebRequest {
-    HTTPServerRequest req;
-    HTTPServerResponse res;
-    Principal principal;
-    string lang = "en";
-    WebPage page;
 }
 
 private import vibe.http.common : HTTPMethod;

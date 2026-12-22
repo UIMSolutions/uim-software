@@ -58,7 +58,7 @@ Tenant data is isolated: every repository call is scoped to the tenant of the to
   - The **audit log** (`/api/v1/iam/audit`) records sign-ins, failed attempts, and user, role and tenant changes.
 - **Web UI** (`/ui`): administrators see an *Administration* group in the left sidebar:
   - **Users** (`/ui/admin/users`): create users, assign roles with checkboxes, reset passwords, unlock and deactivate accounts.
-  - **Roles and authorizations** (`/ui/admin/roles`): a matrix of roles × scopes, plus forms for custom roles. Built-in roles open read only.
+  - **Roles and authorizations** (`/ui/admin/roles`): a matrix of roles × scopes, plus forms for custom roles. Built-in roles open read only. `/ui/admin/roles/new?from=<role>` copies any role into a new custom role (`TenantAdmin` is dropped). The user form previews the effective scopes of the selected roles.
   - **Audit log** (`/ui/admin/audit`): a searchable view of sign-ins, IAM changes and file access.
 - **SAP BTP (XSUAA)**: assign the role collections `BW_Viewer`, `BW_Analyst`, `BW_Modeler`, `BW_DataEngineer`, `BW_Planner`, `BW_Architect`, `BW_Administrator` and `BW_PlatformOperator` in the BTP cockpit. Local sign-in, password change and user administration are switched off, and profiles are read-only.
 

@@ -32,7 +32,10 @@ class MongoDocumentStore : IDocumentStore {
                 db[c].createIndex(["tenantId": 1]);
             IndexOptions unique;
             unique.unique = true;
-            db[User.collection].createIndex(["username": 1], unique);
+            // Earlier versions made user names unique across all tenants; that index is absent in new databases.
+            try db[User.collection].dropIndex("username_1");
+            catch (Exception) {}
+            db[User.collection].createIndex(["tenantId": 1, "username": 1], unique);
         });
     }
 
@@ -90,6 +93,8 @@ class MongoDocumentStore : IDocumentStore {
         guard("count", () { n = cast(size_t) db[collection].countDocuments(Bson.emptyObject); });
         return n;
     }
+
+    void batch(scope void delegate() @safe work) { work(); }
 
     bool healthy() {
         try {

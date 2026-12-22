@@ -87,14 +87,18 @@ Your administrator can also give you a **custom role** that combines individual 
 ## Files and attachments
 
 - **Files** (left sidebar, *Workspace*): search, upload and download the files of your tenant. The usage bar shows the tenant quota.
+- Drop a file onto the upload area, or click the area to choose one. Filter the list by file type and sort it by date, name or size.
+- The pencil button edits the description of your own files (with *Approve*: of every file). The content of a file never changes: upload a new file instead.
 - Every object page (DataSource, transformation, query, …) has an **Attachments** card where you can upload files directly to that object.
 - Who may do what: *Display* downloads; *Edit*, *Integrate*, *Analyze* or *Plan* upload and delete own files; *Approve* also deletes files of others.
 - Files are always downloaded, never opened in the browser. The SHA-256 digest is shown in the list.
 
 ## Sidebars, language and shortcuts
 
-- The left navigation collapses to icons (button at the bottom, or the `[` key). The right help panel opens with `]` or `?`. Your browser remembers both.
-- Switch between English and German in the user menu or under *Settings*. The choice is stored with your user.
+- The left navigation collapses to icons (button at the bottom, or the `[` key). Click a group heading (*Modeling*, *Data integration*, …) to fold that group away. The group of the current page always stays open.
+- The right side panel opens with `]` or `?`. It has two tabs: *Help* (help for the current page, shortcuts) and *Notifications*. Drag its left edge, or focus the edge and use the arrow keys, to change its width. Double-click the edge to reset the width.
+- Your browser remembers the collapsed navigation and groups, and whether the panel is open, its tab and its width.
+- Switch between English and German in the user menu or under *Settings*. The choice is stored with your user. Dates and numbers follow the language (German: `22.12.2026 14:03`, `1,5 MB`).
 
 ## Administration in the app
 
@@ -102,5 +106,6 @@ Your administrator can also give you a **custom role** that combines individual 
 - **Users and Roles** (Fiori: user menu or launchpad):
   - *Users* tab: create users with an initial password and roles, change roles, reset passwords, unlock accounts and deactivate users.
   - *Roles* tab: built-in roles are read only. Custom roles combine the authorizations Display, Edit, Integrate, Analyze, Plan, Approve and Admin.
+  - Web UI: **Copy role** (in the matrix and on every role) starts a new custom role with the authorizations of an existing role, built-in roles included. The user form shows the user's **effective authorizations**, the union of all checked roles, and updates while you select.
   - The last administrator cannot be removed or demoted.
 - **Tenants** (platform operators): onboard a tenant with key, name, user limit, run log retention and its first administrator. A tenant can also be edited, suspended (its sign-in is then refused), resumed, or offboarded (only when suspended; this deletes all of its data).

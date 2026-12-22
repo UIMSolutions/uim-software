@@ -1,0 +1,803 @@
+{
+  "default": {
+    "info-areas": [
+      {
+        "id": "IA-CORP",
+        "technicalName": "ZIA_CORP",
+        "name": "Corporate",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "owner": "architect",
+        "description": "Root of the corporate data model"
+      },
+      {
+        "id": "IA-SALES",
+        "technicalName": "ZIA_SALES",
+        "name": "Sales & Distribution",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "parentId": "IA-CORP",
+        "owner": "modeler"
+      },
+      {
+        "id": "IA-FIN",
+        "technicalName": "ZIA_FIN",
+        "name": "Finance",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "parentId": "IA-CORP",
+        "owner": "modeler"
+      },
+      {
+        "id": "IA-PLAN",
+        "technicalName": "ZIA_PLAN",
+        "name": "Planning",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "parentId": "IA-CORP",
+        "owner": "planner"
+      }
+    ],
+    "info-objects": [
+      {
+        "id": "IO-MAT",
+        "technicalName": "0MATERIAL",
+        "name": "Material",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "infoAreaId": "IA-SALES",
+        "dataType": "character",
+        "length": 40,
+        "hasMasterData": true,
+        "hasTexts": true
+      },
+      {
+        "id": "IO-CUST",
+        "technicalName": "0CUSTOMER",
+        "name": "Customer",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "infoAreaId": "IA-SALES",
+        "dataType": "character",
+        "length": 10,
+        "hasMasterData": true,
+        "hasTexts": true,
+        "timeDependent": true
+      },
+      {
+        "id": "IO-CTRY",
+        "technicalName": "0COUNTRY",
+        "name": "Country",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "infoAreaId": "IA-SALES",
+        "dataType": "character",
+        "length": 3,
+        "hasTexts": true,
+        "hasHierarchies": true,
+        "hasMasterData": true
+      },
+      {
+        "id": "IO-COMP",
+        "technicalName": "0COMP_CODE",
+        "name": "Company code",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "infoAreaId": "IA-FIN",
+        "dataType": "character",
+        "length": 4,
+        "hasMasterData": true,
+        "hasTexts": true
+      },
+      {
+        "id": "IO-MONTH",
+        "technicalName": "0CALMONTH",
+        "name": "Calendar year/month",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "infoObjectType": "time",
+        "infoAreaId": "IA-CORP",
+        "dataType": "numc",
+        "length": 6
+      },
+      {
+        "id": "IO-YEAR",
+        "technicalName": "0CALYEAR",
+        "name": "Calendar year",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "infoObjectType": "time",
+        "infoAreaId": "IA-CORP",
+        "dataType": "numc",
+        "length": 4
+      },
+      {
+        "id": "IO-CUR",
+        "technicalName": "0CURRENCY",
+        "name": "Currency",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "infoObjectType": "unit",
+        "infoAreaId": "IA-CORP",
+        "dataType": "character",
+        "length": 5
+      },
+      {
+        "id": "IO-UNIT",
+        "technicalName": "0UNIT",
+        "name": "Unit of measure",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "infoObjectType": "unit",
+        "infoAreaId": "IA-CORP",
+        "dataType": "character",
+        "length": 3
+      },
+      {
+        "id": "IO-AMT",
+        "technicalName": "0AMOUNT",
+        "name": "Amount",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "infoObjectType": "keyFigure",
+        "infoAreaId": "IA-SALES",
+        "dataType": "curr",
+        "length": 17,
+        "decimals": 2,
+        "unitInfoObjectId": "IO-CUR"
+      },
+      {
+        "id": "IO-QTY",
+        "technicalName": "0QUANTITY",
+        "name": "Quantity",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "infoObjectType": "keyFigure",
+        "infoAreaId": "IA-SALES",
+        "dataType": "quan",
+        "length": 17,
+        "decimals": 3,
+        "unitInfoObjectId": "IO-UNIT"
+      },
+      {
+        "id": "IO-MARGIN",
+        "technicalName": "ZMARGIN",
+        "name": "Contribution margin",
+        "status": "draft",
+        "createdAt": "now-2d",
+        "createdBy": "modeler",
+        "infoObjectType": "keyFigure",
+        "infoAreaId": "IA-FIN",
+        "dataType": "dec",
+        "length": 17,
+        "decimals": 2,
+        "description": "New key figure for the margin reporting (in modeling)"
+      },
+      {
+        "id": "IO-SEG",
+        "technicalName": "ZSEGMENT",
+        "name": "Customer segment",
+        "status": "draft",
+        "createdAt": "now-1d",
+        "createdBy": "modeler",
+        "infoAreaId": "IA-SALES",
+        "dataType": "character",
+        "length": 4
+      }
+    ],
+    "hierarchies": [
+      {
+        "id": "HIE-REGION",
+        "technicalName": "ZHIER_REGION",
+        "name": "Sales regions",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "infoObjectId": "IO-CTRY",
+        "validFrom": "2026-01-01",
+        "validTo": "9999-12-31",
+        "nodeCount": 42
+      }
+    ],
+    "adsos": [
+      {
+        "id": "ADSO-SALES",
+        "technicalName": "ZSALES_01",
+        "name": "Sales order items",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "infoAreaId": "IA-SALES",
+        "adsoType": "standard",
+        "keyFields": "0DOC_NUMBER,0S_ORD_ITEM",
+        "dataFields": "0MATERIAL,0CUSTOMER,0COUNTRY,0CALMONTH,0AMOUNT,0QUANTITY",
+        "partitioning": "0CALMONTH",
+        "owner": "modeler"
+      },
+      {
+        "id": "ADSO-BILL",
+        "technicalName": "ZBILL_01",
+        "name": "Billing document items",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "infoAreaId": "IA-SALES",
+        "adsoType": "standard",
+        "keyFields": "0BILL_NUM,0BILL_ITEM",
+        "dataFields": "0MATERIAL,0CUSTOMER,0AMOUNT",
+        "owner": "modeler"
+      },
+      {
+        "id": "ADSO-GL",
+        "technicalName": "ZGL_STG",
+        "name": "General ledger (corporate memory)",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "infoAreaId": "IA-FIN",
+        "adsoType": "stagingInbound",
+        "keyFields": "0AC_DOC_NO,0ITEM_NUM",
+        "changeLog": false,
+        "owner": "engineer"
+      },
+      {
+        "id": "ADSO-PLAN",
+        "technicalName": "ZPLAN_01",
+        "name": "Sales plan",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "infoAreaId": "IA-PLAN",
+        "adsoType": "directUpdate",
+        "keyFields": "0MATERIAL,0COUNTRY,0CALMONTH",
+        "dataFields": "0AMOUNT,0QUANTITY",
+        "changeLog": false,
+        "owner": "planner"
+      }
+    ],
+    "composite-providers": [
+      {
+        "id": "CP-SALES",
+        "technicalName": "ZCP_SALES",
+        "name": "Sales analysis",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "infoAreaId": "IA-SALES",
+        "primaryAdsoId": "ADSO-SALES",
+        "partProviders": "ZBILL_01",
+        "joinType": "unionAll",
+        "owner": "modeler"
+      },
+      {
+        "id": "CP-PLAN",
+        "technicalName": "ZCP_PLAN",
+        "name": "Plan / actual",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "infoAreaId": "IA-PLAN",
+        "primaryAdsoId": "ADSO-PLAN",
+        "partProviders": "ZSALES_01",
+        "owner": "planner"
+      },
+      {
+        "id": "CP-FIN",
+        "technicalName": "ZCP_FIN",
+        "name": "Finance analysis",
+        "status": "revised",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "infoAreaId": "IA-FIN",
+        "primaryAdsoId": "ADSO-GL",
+        "modifiedBy": "modeler",
+        "modifiedAt": "now-3h",
+        "description": "Revision: margin key figure added, waiting for activation"
+      }
+    ],
+    "open-hub-destinations": [
+      {
+        "id": "OHD-LAKE",
+        "technicalName": "ZOH_SALES_LAKE",
+        "name": "Sales to data lake",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "sourceProviderId": "CP-SALES",
+        "destinationType": "file",
+        "target": "/datalake/sales/orders"
+      }
+    ],
+    "data-sources": [
+      {
+        "id": "DS-SO",
+        "technicalName": "2LIS_11_VAITM",
+        "name": "Sales document item data",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "engineer",
+        "sourceSystem": "S4HCLNT100",
+        "sourceType": "odp",
+        "deltaMethod": "delta",
+        "endpoint": "ODP_SAPI/2LIS_11_VAITM",
+        "owner": "engineer"
+      },
+      {
+        "id": "DS-BILL",
+        "technicalName": "2LIS_13_VDITM",
+        "name": "Billing document item data",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "engineer",
+        "sourceSystem": "S4HCLNT100",
+        "sourceType": "odp",
+        "deltaMethod": "delta",
+        "endpoint": "ODP_SAPI/2LIS_13_VDITM",
+        "owner": "engineer"
+      },
+      {
+        "id": "DS-GL",
+        "technicalName": "0FI_ACDOCA_10",
+        "name": "Universal journal entries",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "engineer",
+        "sourceSystem": "S4HCLNT200",
+        "sourceType": "odp",
+        "deltaMethod": "full",
+        "endpoint": "",
+        "owner": "engineer",
+        "description": "Connection to the finance client still to be maintained"
+      },
+      {
+        "id": "DS-PRICE",
+        "technicalName": "ZFF_PRICES",
+        "name": "Price list (flat file)",
+        "status": "draft",
+        "createdAt": "now-1d",
+        "createdBy": "engineer",
+        "sourceSystem": "FILES",
+        "sourceType": "file",
+        "deltaMethod": "full",
+        "endpoint": "/inbound/prices.csv"
+      }
+    ],
+    "transformations": [
+      {
+        "id": "TRF-SO",
+        "technicalName": "ZTR_SO_SALES",
+        "name": "Sales items → ZSALES_01",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "engineer",
+        "sourceId": "DS-SO",
+        "targetId": "ADSO-SALES",
+        "ruleCount": 24
+      },
+      {
+        "id": "TRF-BILL",
+        "technicalName": "ZTR_BILL",
+        "name": "Billing items → ZBILL_01",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "engineer",
+        "sourceId": "DS-BILL",
+        "targetId": "ADSO-BILL",
+        "ruleCount": 18
+      },
+      {
+        "id": "TRF-GL",
+        "technicalName": "ZTR_GL_STG",
+        "name": "Journal entries → ZGL_STG",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "engineer",
+        "sourceId": "DS-GL",
+        "targetId": "ADSO-GL",
+        "ruleCount": 31
+      }
+    ],
+    "data-transfer-processes": [
+      {
+        "id": "DTP-SO",
+        "technicalName": "ZDTP_SO_SALES",
+        "name": "Delta sales items",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "engineer",
+        "transformationId": "TRF-SO",
+        "extractionMode": "delta",
+        "packageSize": 50000
+      },
+      {
+        "id": "DTP-BILL",
+        "technicalName": "ZDTP_BILL",
+        "name": "Delta billing items",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "engineer",
+        "transformationId": "TRF-BILL",
+        "extractionMode": "delta"
+      },
+      {
+        "id": "DTP-GL",
+        "technicalName": "ZDTP_GL_FULL",
+        "name": "Full journal entries",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "engineer",
+        "transformationId": "TRF-GL",
+        "extractionMode": "full",
+        "packageSize": 100000
+      }
+    ],
+    "process-chains": [
+      {
+        "id": "PC-SALES",
+        "technicalName": "ZPC_SALES_NIGHTLY",
+        "name": "Sales nightly load",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "engineer",
+        "schedule": "daily",
+        "startTime": "02:00",
+        "steps": [
+          "DTP-SO",
+          "DTP-BILL"
+        ],
+        "notifyUser": "engineer"
+      },
+      {
+        "id": "PC-FIN",
+        "technicalName": "ZPC_FIN_HOURLY",
+        "name": "Finance hourly load",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "engineer",
+        "schedule": "hourly",
+        "startTime": "00:15",
+        "steps": [
+          "DTP-GL"
+        ],
+        "notifyUser": "engineer"
+      },
+      {
+        "id": "PC-PLAN",
+        "technicalName": "ZPC_PLAN_WEEKLY",
+        "name": "Plan data refresh",
+        "status": "draft",
+        "createdAt": "now-4d",
+        "createdBy": "planner",
+        "schedule": "weekly",
+        "startTime": "05:00",
+        "steps": []
+      }
+    ],
+    "data-flows": [
+      {
+        "id": "DF-SALES",
+        "technicalName": "ZDF_SALES",
+        "name": "Sales orders end to end",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "sourceId": "DS-SO",
+        "transformationId": "TRF-SO",
+        "dtpId": "DTP-SO",
+        "targetId": "ADSO-SALES",
+        "processChainId": "PC-SALES"
+      },
+      {
+        "id": "DF-BILL",
+        "technicalName": "ZDF_BILLING",
+        "name": "Billing end to end",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "sourceId": "DS-BILL",
+        "transformationId": "TRF-BILL",
+        "dtpId": "DTP-BILL",
+        "targetId": "ADSO-BILL",
+        "processChainId": "PC-SALES"
+      },
+      {
+        "id": "DF-GL",
+        "technicalName": "ZDF_FINANCE",
+        "name": "Finance corporate memory",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "sourceId": "DS-GL",
+        "transformationId": "TRF-GL",
+        "dtpId": "DTP-GL",
+        "targetId": "ADSO-GL",
+        "processChainId": "PC-FIN"
+      }
+    ],
+    "queries": [
+      {
+        "id": "Q-SALES",
+        "technicalName": "ZQ_SALES_MONTH",
+        "name": "Sales by month and country",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "analyst",
+        "providerId": "CP-SALES",
+        "rows": "0CALMONTH,0COUNTRY",
+        "columns": "0AMOUNT,0QUANTITY",
+        "variables": "VAR_YEAR"
+      },
+      {
+        "id": "Q-TOPCUST",
+        "technicalName": "ZQ_TOP_CUSTOMERS",
+        "name": "Top customers",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "analyst",
+        "providerId": "CP-SALES",
+        "rows": "0CUSTOMER",
+        "columns": "0AMOUNT",
+        "filter": "Top 10 by 0AMOUNT"
+      },
+      {
+        "id": "Q-PLAN",
+        "technicalName": "ZQ_PLAN_ACTUAL",
+        "name": "Plan / actual comparison",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "planner",
+        "providerId": "CP-PLAN",
+        "rows": "0CALMONTH,0MATERIAL",
+        "columns": "0AMOUNT"
+      },
+      {
+        "id": "Q-BOARD",
+        "technicalName": "ZWB_SALES_BOARD",
+        "name": "Sales board (workbook)",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "analyst",
+        "providerId": "CP-SALES",
+        "queryKind": "workbook",
+        "rows": "0COUNTRY",
+        "columns": "0AMOUNT"
+      },
+      {
+        "id": "Q-MARGIN",
+        "technicalName": "ZQ_MARGIN",
+        "name": "Margin by company code",
+        "status": "draft",
+        "createdAt": "now-1d",
+        "createdBy": "analyst",
+        "providerId": "CP-FIN",
+        "rows": "0COMP_CODE",
+        "columns": "ZMARGIN"
+      }
+    ],
+    "planning-objects": [
+      {
+        "id": "PLN-MODEL",
+        "technicalName": "ZPM_SALES",
+        "name": "Sales planning model",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "planner",
+        "planningType": "planningModel",
+        "providerId": "CP-PLAN"
+      },
+      {
+        "id": "PLN-AL",
+        "technicalName": "ZAL_SALES",
+        "name": "Sales plan level",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "planner",
+        "planningType": "aggregationLevel",
+        "providerId": "CP-PLAN",
+        "parentId": "PLN-MODEL"
+      },
+      {
+        "id": "PLN-COPY",
+        "technicalName": "ZPF_COPY_ACT",
+        "name": "Copy actuals to plan",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "planner",
+        "planningType": "planningFunction",
+        "functionType": "copy",
+        "parentId": "PLN-AL",
+        "parameters": "FROM version=000 TO version=001"
+      },
+      {
+        "id": "PLN-SLICE",
+        "technicalName": "ZDS_2025",
+        "name": "Freeze plan 2025",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "planner",
+        "planningType": "dataSlice",
+        "parentId": "PLN-AL",
+        "parameters": "0CALYEAR = 2025",
+        "locked": true
+      }
+    ],
+    "api-definitions": [
+      {
+        "id": "API-SALES",
+        "technicalName": "ZAPI_SALES",
+        "name": "Sales analysis (OData V4)",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "protocol": "odataV4",
+        "path": "/sap/opu/odata4/bw/sales",
+        "queryId": "Q-SALES",
+        "visibility": "internal"
+      },
+      {
+        "id": "API-INA",
+        "technicalName": "ZAPI_SALES_INA",
+        "name": "Sales provider for analytics clouds (InA)",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "architect",
+        "protocol": "ina",
+        "path": "/sap/bw/ina/sales",
+        "providerId": "CP-SALES",
+        "visibility": "partner"
+      }
+    ],
+    "analysis-authorizations": [
+      {
+        "id": "AA-DE",
+        "technicalName": "ZAA_COUNTRY_DE",
+        "name": "Country Germany",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "admin",
+        "infoObjectId": "IO-CTRY",
+        "operator": "equals",
+        "lowValue": "DE",
+        "assignedUsers": [
+          "analyst"
+        ],
+        "validFrom": "2026-01-01",
+        "validTo": "today+10d"
+      },
+      {
+        "id": "AA-ALL",
+        "technicalName": "ZAA_ALL_COMP",
+        "name": "All company codes",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "admin",
+        "infoObjectId": "IO-COMP",
+        "operator": "all",
+        "assignedUsers": [
+          "architect",
+          "planner"
+        ],
+        "validFrom": "2026-01-01",
+        "validTo": "9999-12-31"
+      }
+    ],
+    "executeQueries": [
+      {
+        "id": "Q-SALES",
+        "variables": {
+          "VAR_YEAR": "2026"
+        }
+      },
+      {
+        "id": "Q-TOPCUST"
+      },
+      {
+        "id": "Q-BOARD"
+      }
+    ]
+  },
+  "acme": {
+    "info-areas": [
+      {
+        "id": "IA-CORP",
+        "technicalName": "ZIA_ACME",
+        "name": "ACME analytics",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "admin"
+      }
+    ],
+    "info-objects": [
+      {
+        "id": "IO-MAT",
+        "technicalName": "0MATERIAL",
+        "name": "Product",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "admin",
+        "infoAreaId": "IA-CORP",
+        "dataType": "character",
+        "length": 18,
+        "hasMasterData": true
+      },
+      {
+        "id": "IO-CUR",
+        "technicalName": "0CURRENCY",
+        "name": "Currency",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "admin",
+        "infoObjectType": "unit",
+        "infoAreaId": "IA-CORP",
+        "dataType": "character",
+        "length": 5
+      },
+      {
+        "id": "IO-AMT",
+        "technicalName": "0AMOUNT",
+        "name": "Revenue",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "admin",
+        "infoObjectType": "keyFigure",
+        "infoAreaId": "IA-CORP",
+        "dataType": "curr",
+        "length": 17,
+        "decimals": 2,
+        "unitInfoObjectId": "IO-CUR"
+      }
+    ],
+    "adsos": [
+      {
+        "id": "ADSO-REV",
+        "technicalName": "ZACME_REV",
+        "name": "Revenue",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "admin",
+        "infoAreaId": "IA-CORP",
+        "keyFields": "0MATERIAL",
+        "dataFields": "0AMOUNT"
+      }
+    ],
+    "composite-providers": [
+      {
+        "id": "CP-REV",
+        "technicalName": "ZACME_CP_REV",
+        "name": "Revenue analysis",
+        "status": "active",
+        "createdAt": "now-30d",
+        "createdBy": "admin",
+        "infoAreaId": "IA-CORP",
+        "primaryAdsoId": "ADSO-REV"
+      }
+    ],
+    "queries": [
+      {
+        "id": "Q-REV",
+        "technicalName": "ZACME_Q_REV",
+        "name": "Revenue by product",
+        "status": "draft",
+        "createdAt": "now-30d",
+        "createdBy": "analyst",
+        "providerId": "CP-REV",
+        "rows": "0MATERIAL",
+        "columns": "0AMOUNT"
+      }
+    ]
+  }
+}

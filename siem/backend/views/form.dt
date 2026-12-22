@@ -13,6 +13,7 @@ block actions
         | #{page.t("ui.delete")}
 
 block content
+  - import std.conv : to;
   - if (v.errors.length)
     .alert.alert-danger(role="alert")
       .d-flex
@@ -86,6 +87,29 @@ block content
                 .datagrid-item
                   .datagrid-title #{f.label}
                   .datagrid-content.text-break #{f.value.length ? f.value : "—"}
+        //- Attachments (evidence, reports) from the file storage.
+        .card.mt-3#attachments
+          .card-header
+            h3.card-title
+              i.ti.ti-paperclip.me-2
+              | #{page.t("files.attachments")}
+            .card-actions
+              span.badge.bg-secondary-lt #{v.attachments.length.to!string}
+          - auto rows = v.attachments;
+          - auto showAttachment = false;
+          - auto next = v.action ~ "#attachments";
+          include file_rows
+          - if (v.canUpload)
+            form.card-footer(method="post", action="/ui/files", enctype="multipart/form-data")
+              input(type="hidden", name="_csrf", value=page.csrf)
+              input(type="hidden", name="entitySet", value=v.entitySet)
+              input(type="hidden", name="entityId", value=v.id)
+              input(type="hidden", name="next", value=v.action ~ "#attachments")
+              .input-group
+                input.form-control(type="file", name="file", required, aria-label=page.t("files.file"), data-siem-max-bytes=v.maxFileBytes.to!string, data-siem-too-big=page.t("files.maxSize", v.maxFile))
+                button.btn.btn-primary(type="submit", title=page.t("files.upload"))
+                  i.ti.ti-upload
+              .form-hint #{page.t("files.maxSize", v.maxFile)}
 
   - if (!v.isNew && page.canEdit)
     #delete-modal.modal.modal-blur.fade(tabindex="-1", role="dialog", aria-hidden="true")

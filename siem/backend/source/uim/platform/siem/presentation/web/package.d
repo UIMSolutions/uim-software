@@ -11,4 +11,6 @@ public {
     import uim.platform.siem.presentation.web.forms;
     import uim.platform.siem.presentation.web.session;
     import uim.platform.siem.presentation.web.controller;
+    import uim.platform.siem.presentation.web.file_pages;
+    import uim.platform.siem.presentation.web.admin_pages;
 }

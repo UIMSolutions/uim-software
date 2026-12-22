@@ -12,4 +12,5 @@ public {
     import uim.platform.siem.persistence.storages.shell;
     import uim.platform.siem.persistence.storages.postgres;
     import uim.platform.siem.persistence.storages.mongo;
+    import uim.platform.siem.persistence.storages.blobs;
 }

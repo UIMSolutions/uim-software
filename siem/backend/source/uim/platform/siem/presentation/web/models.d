@@ -11,6 +11,7 @@ import std.ascii : isUpper, toUpper;
 import std.conv : to;
 import std.format : format;
 import vibe.data.json : Json;
+import vibe.http.server : HTTPServerRequest, HTTPServerResponse;
 import uim.platform.siem.domain;
 
 @safe:
@@ -90,6 +91,154 @@ struct WebPage {
     string entityOne(string entitySet) {
         return label("entity." ~ entitySet ~ ".one", singularOf(humanize(entitySet)));
     }
+}
+
+/// State of one web request.
+struct WebRequest {
+    HTTPServerRequest req;
+    HTTPServerResponse res;
+    Principal principal;
+    string lang = "en";
+    WebPage page;
+}
+
+/// One stored file in a list (file storage page, attachments card of an object page).
+struct FileRowView {
+    string id;
+    string name;
+    string icon;           /// tabler icon by file type
+    string downloadHref;
+    string deleteAction;
+    string size;
+    string contentType;
+    string description;
+    string createdBy;
+    string createdAt;
+    string sha256;
+    string attachedLabel;  /// "Incident INC-0001" or ""
+    string attachedHref;
+    bool canChange;        /// the user may delete it (own file, or Approve)
+}
+
+/// File storage page.
+struct FilesView {
+    FileRowView[] rows;
+    string search;
+    size_t count;
+    string used;           /// "12.5 MB"
+    string quota;          /// "1.0 GB" or "" (unlimited)
+    long percent;          /// share of the quota
+    string maxFile;
+    long maxFileBytes;
+    bool canUpload;
+}
+
+/// Role offered in the user form.
+struct RoleChoice {
+    string name;
+    string label;
+    string scopes;         /// localized scope names, comma separated
+    bool builtIn;
+    bool checked;
+    bool disabled;
+}
+
+/// One user in the user administration.
+struct UserRowView {
+    string href;
+    string username;
+    string displayName;
+    string email;
+    string[] roles;
+    string status;         /// active, inactive, locked
+    string statusColor;
+    string lastLoginAt;
+}
+
+/// Create / change form of a user.
+struct UserFormView {
+    string id;
+    string action;
+    bool isNew;
+    bool self;             /// the signed-in user (cannot deactivate or delete themselves)
+    string username;
+    string displayName;
+    string email;
+    string language;
+    bool active = true;
+    bool locked;
+    string lockedUntil;
+    string lastLoginAt;
+    string createdAt;
+    string createdBy;
+    RoleChoice[] roles;
+    string[] errors;
+    string[string] fieldErrors;
+}
+
+/// Scope column of the authorization matrix.
+struct ScopeColumn {
+    string name;
+    string label;          /// short label
+    string description;    /// long label (tooltip)
+}
+
+/// One role in the authorization matrix.
+struct RoleRowView {
+    string href;
+    string name;
+    string label;
+    string description;
+    bool builtIn;
+    long userCount;
+    bool[] grants;         /// aligned with RolesView.scopes
+}
+
+/// Role administration: authorization matrix of built-in and custom roles.
+struct RolesView {
+    ScopeColumn[] scopes;
+    RoleRowView[] rows;
+}
+
+/// Scope offered in the role form.
+struct ScopeChoice {
+    string name;
+    string label;
+    bool checked;
+    bool disabled;         /// Display is always granted; TenantAdmin is never grantable
+}
+
+/// Create / change / display form of a role.
+struct RoleFormView {
+    string id;
+    string action;
+    bool isNew;
+    bool builtIn;          /// read only
+    string name;
+    string label;
+    string description;
+    ScopeChoice[] scopes;
+    string[] holders;      /// usernames holding the role
+    string modifiedAt;
+    string modifiedBy;
+    string[] errors;
+    string[string] fieldErrors;
+}
+
+/// One entry of the security audit log.
+struct AuditRowView {
+    string timestamp;
+    string actor;
+    string action;
+    string target;
+    bool success;
+    string detail;
+}
+
+/// Security audit log page.
+struct AuditView {
+    string search;
+    AuditRowView[] rows;
 }
 
 /// Key/label pair of a value help (select options for @Ref fields).
@@ -184,6 +333,10 @@ struct FormView {
     FieldView[] fields;
     FieldView[] systemFields;
     string[] errors;
+    FileRowView[] attachments;  /// files attached to the object
+    bool canUpload;
+    string maxFile;
+    long maxFileBytes;
 }
 
 /// KPI tile of the dashboard.
@@ -330,13 +483,16 @@ shared static this() {
         "notifications": ["notifications"],
         "profile": ["roles"],
         "settings": ["gettingStarted"],
+        "files": ["files"],
+        "admin": ["administration", "roles"],
     ];
 }
 
 /// All help topics: id and tabler icon, in the order of the help page.
 static immutable string[2][] helpTopicIndex = [
     ["gettingStarted", "rocket"], ["roles", "shield-lock"], ["events", "activity"], ["alerts", "alert-triangle"],
-    ["incidents", "shield"], ["rules", "link"], ["notifications", "bell"], ["api", "api"],
+    ["incidents", "shield"], ["rules", "link"], ["notifications", "bell"], ["files", "files"],
+    ["administration", "users-group"], ["api", "api"],
 ];
 
 /// Builds a localized help topic (paragraphs help.<id>.p1, p2, … until the first missing one).
@@ -364,6 +520,18 @@ string pageKey(string path) pure {
     foreach (i, ch; rest)
         if (ch == '/') return rest[0 .. i];
     return rest;
+}
+
+/// A local path below /ui (no scheme, no "//" host, no backslash), else the fallback: blocks open redirects
+/// through `next` parameters.
+string safeLocalPath(string next, string fallback) pure {
+    import std.string : indexOf;
+
+    enum prefix = "/ui/";
+    if (next.length >= prefix.length && next[0 .. prefix.length] == prefix && next.indexOf('\\') < 0
+            && next.indexOf("//") < 0)
+        return next;
+    return fallback;
 }
 
 /// URL with one query parameter set (or removed when value is empty); other parameters are kept.
@@ -425,6 +593,27 @@ string tablerIcon(string sapIcon) pure {
     case "sap-icon://locked": return "lock";
     default: return "file";
     }
+}
+
+/// Tabler icon of a file by content type and extension.
+string fileIcon(string contentType, string name) pure {
+    import std.string : lastIndexOf, toLower;
+
+    auto dot = name.lastIndexOf('.');
+    auto ext = dot >= 0 ? name[dot + 1 .. $].toLower : "";
+    switch (ext) {
+    case "pdf": return "file-type-pdf";
+    case "zip", "gz", "tgz", "7z", "rar", "tar": return "file-zip";
+    case "csv", "xls", "xlsx": return "file-spreadsheet";
+    case "doc", "docx", "odt", "rtf": return "file-text";
+    case "json", "xml", "yaml", "yml", "log", "txt", "md": return "file-code";
+    case "pcap", "pcapng": return "network";
+    case "evtx": return "list-details";
+    default: break;
+    }
+    if (contentType.length >= 6 && contentType[0 .. 6] == "image/") return "photo";
+    if (contentType.length >= 5 && contentType[0 .. 5] == "text/") return "file-text";
+    return "file";
 }
 
 /// Navigation group (i18n key suffix "group.<key>") of an entity set.
@@ -529,6 +718,12 @@ unittest {
     assert(pageKey("/ui/incidents/INC1") == "incidents" && pageKey("/ui/") == "" && pageKey("/ui/help") == "help");
     assert(withQueryParam("/ui/alerts?search=x&lang=en", "lang", "de") == "/ui/alerts?search=x&lang=de");
     assert(withQueryParam("/ui/alerts?lang=en", "lang", "") == "/ui/alerts");
-    assert(contextHelp["incidents"][0] == "incidents");
+    assert(contextHelp["incidents"][0] == "incidents" && contextHelp["admin"][0] == "administration");
+    assert(fileIcon("application/pdf", "Report.PDF") == "file-type-pdf" && fileIcon("image/png", "x") == "photo");
+    assert(pageKey("/ui/admin/users/U1") == "admin" && pageKey("/ui/files") == "files");
+    assert(safeLocalPath("/ui/incidents/I1", "/ui/files") == "/ui/incidents/I1");
+    assert(safeLocalPath("//evil.example/ui/", "/ui/files") == "/ui/files");
+    assert(safeLocalPath("https://evil.example", "/ui/files") == "/ui/files");
+    assert(safeLocalPath("/ui//evil.example", "/ui/files") == "/ui/files");
     assert(statusColor("critical") == "red" && statusColor("enabled") == "green");
 }

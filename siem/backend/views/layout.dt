@@ -1,13 +1,13 @@
 //- Application shell: tabler.io layout with a collapsible left navigation, a top bar (search, notifications,
 //- help, user menu) and a collapsible right help panel. Sidebar state and the "auto" theme are handled by
-//- /ui/assets/siem.js. Expects `page` (WebPage). Child templates fill `block actions` and `block content`.
+//- /ui/static/siem.js. Expects `page` (WebPage). Child templates fill `block actions` and `block content`.
 doctype html
 html(lang=page.lang, data-bs-theme=page.themeAttribute)
   head
     include head
     title #{page.title} · #{page.t("app.short")}
-    link(rel="stylesheet", href="/ui/assets/siem.css")
-    script(src="/ui/assets/siem.js")
+    link(rel="stylesheet", href="/ui/static/siem.css")
+    script(src="/ui/static/siem.js")
     script(src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js", defer)
   body
     a.visually-hidden-focusable.position-absolute.p-2(href="#main") #{page.t("ui.skipToContent")}

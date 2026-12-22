@@ -52,6 +52,8 @@ class MemoryDocumentStore : IDocumentStore {
         return 0;
     }
 
+    void batch(scope void delegate() @safe work) { work(); }
+
     bool healthy() { return true; }
 }
 

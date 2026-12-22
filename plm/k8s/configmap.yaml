@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: plm-config
+  namespace: uim-platform
+  labels:
+    app: plm
+    part-of: uim-platform
+data:
+  PLM_HOST: "0.0.0.0"
+  PLM_PORT: "8131"
+  PLM_LOG_LEVEL: "info"
+  # memory | file | postgres | mongodb
+  PLM_STORAGE: "file"
+  PLM_STORAGE_PATH: "data/store"
+  PLM_STORAGE_CACHE: "true"
+  # uploaded files: on the same volume as the file store; limits per file and tenant in MB (quota 0 = unlimited)
+  PLM_FILES_STORAGE: "filesystem"
+  PLM_FILES_PATH: "data/store/files"
+  PLM_FILES_MAX_MB: "25"
+  PLM_FILES_QUOTA_MB: "1024"
+  PLM_AUTH_MODE: "local"
+  PLM_TOKEN_TTL_MINUTES: "60"
+  PLM_SEED_DEMO: "false"
+  # lifecycle: interval of the overdue check and housekeeping (minutes)
+  PLM_HOUSEKEEPING_MINUTES: "5"
+  # multi-tenancy: provider tenant key, demo tenant "acme" (with PLM_SEED_DEMO)
+  PLM_PROVIDER_TENANT: "default"
+  PLM_DEMO_TENANT: "false"
+---
+# Create the secret out of band, e.g.
+#   kubectl -n uim-platform create secret generic plm-secrets \
+#     --from-literal=PLM_JWT_SECRET=$(openssl rand -hex 32) \
+#     --from-literal=PLM_ADMIN_PASSWORD='<initial admin password>'
+# Optional keys: PLM_POSTGRES_URL, PLM_MONGO_URL

@@ -1,0 +1,103 @@
+{
+ "attention": [
+  {
+   "key": "blockedProducts",
+   "count": 1,
+   "severity": "Error",
+   "entitySet": "products",
+   "filter": "",
+   "icon": "sap-icon://locked",
+   "status": "blocked"
+  },
+  {
+   "key": "criticalChanges",
+   "count": 1,
+   "severity": "Error",
+   "entitySet": "change-requests",
+   "filter": "priority=critical",
+   "icon": "sap-icon://alert",
+   "status": "submitted"
+  },
+  {
+   "key": "qualityIssues",
+   "count": 2,
+   "severity": "Error",
+   "entitySet": "collaborations",
+   "filter": "collaborationType=qualityIssue",
+   "icon": "sap-icon://quality-issue",
+   "status": "open"
+  },
+  {
+   "key": "overdueChanges",
+   "count": 1,
+   "severity": "Warning",
+   "entitySet": "change-requests",
+   "filter": "overdue=true",
+   "icon": "sap-icon://lateness",
+   "status": ""
+  },
+  {
+   "key": "overdueCollaborations",
+   "count": 1,
+   "severity": "Warning",
+   "entitySet": "collaborations",
+   "filter": "overdue=true",
+   "icon": "sap-icon://pending",
+   "status": ""
+  },
+  {
+   "key": "submittedChanges",
+   "count": 2,
+   "severity": "Warning",
+   "entitySet": "change-requests",
+   "filter": "",
+   "icon": "sap-icon://request",
+   "status": "submitted"
+  }
+ ],
+ "attentionTotal": 8,
+ "unread": 3,
+ "total": 3,
+ "items": [
+  {
+   "id": "NTF-C1D86AA1",
+   "severity": "Warning",
+   "entitySet": "change-requests",
+   "title": "Change request ECR-1003 \"Update user manual for firmware 2.1\" was submitted for a decision.",
+   "actor": "engineer",
+   "createdAt": "2026-12-22T04:39:54Z",
+   "messageKey": "notification.change.submitted",
+   "category": "change",
+   "entityId": "ECR-1003",
+   "read": false,
+   "broadcast": true
+  },
+  {
+   "id": "NTF-8D8F5C97",
+   "severity": "Information",
+   "entitySet": "boms",
+   "title": "BOM-1020 \"Cargo E-Bike – EBOM (concept)\" (revision A) waits for a release decision.",
+   "actor": "engineer",
+   "createdAt": "2026-12-22T04:39:54Z",
+   "messageKey": "notification.object.inReview",
+   "category": "release",
+   "entityId": "BOM-1020",
+   "read": false,
+   "broadcast": true
+  },
+  {
+   "id": "NTF-37A2FA85",
+   "severity": "Error",
+   "entitySet": "collaborations",
+   "title": "New quality issue: \"Spoke tension out of tolerance\".",
+   "actor": "supplier",
+   "createdAt": "2026-12-22T04:39:54Z",
+   "messageKey": "notification.collaboration.qualityIssue",
+   "category": "collaboration",
+   "entityId": "COL-C6BB0D4B",
+   "read": false,
+   "broadcast": true
+  }
+ ],
+ "generatedAt": "2026-12-22T04:39:54Z"
+}

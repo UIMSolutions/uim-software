@@ -1,0 +1,12 @@
+//- File picker with drag and drop, labelled in the page language (the native control would follow the
+//- browser language). The real <input type="file"> covers the zone transparently, so clicking and dropping
+//- work without script; plm.js shows the chosen file and highlights the zone while dragging.
+//- Expects page (WebPage), dropId (string), maxFileBytes (long), maxFile (string), compact (bool).
+label.plm-dropzone(for=dropId, class=compact ? "plm-dropzone-sm" : "")
+  input.plm-dropzone-input(id=dropId, type="file", name="file", required, aria-describedby=dropId ~ "-hint", data-plm-max-bytes=maxFileBytes.to!string, data-plm-too-big=page.t("files.maxSize", maxFile))
+  i.ti.ti-cloud-upload.plm-dropzone-icon(aria-hidden="true")
+  span.plm-dropzone-text
+    strong #{page.t("files.dropChoose")}
+    |  #{page.t("files.dropOr")}
+  span.plm-dropzone-file.text-truncate(aria-live="polite")
+.form-hint(id=dropId ~ "-hint") #{page.t("files.maxSize", maxFile)}

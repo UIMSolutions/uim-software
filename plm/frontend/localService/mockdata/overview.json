@@ -1,0 +1,162 @@
+{
+ "types": [
+  {
+   "count": 4,
+   "productType": "finishedGood"
+  },
+  {
+   "count": 3,
+   "productType": "semiFinished"
+  },
+  {
+   "count": 6,
+   "productType": "component"
+  },
+  {
+   "count": 3,
+   "productType": "rawMaterial"
+  },
+  {
+   "count": 1,
+   "productType": "packaging"
+  },
+  {
+   "count": 1,
+   "productType": "software"
+  },
+  {
+   "count": 0,
+   "productType": "service"
+  }
+ ],
+ "hotspots": [
+  {
+   "productNumber": "PRD-1000",
+   "openChanges": 2,
+   "productId": "PRD-1000",
+   "status": "released",
+   "name": "E-Bike City 500"
+  },
+  {
+   "productNumber": "PRD-1001",
+   "openChanges": 1,
+   "productId": "PRD-1001",
+   "status": "inReview",
+   "name": "E-Bike Trekking 700"
+  },
+  {
+   "productNumber": "PRD-1100",
+   "openChanges": 1,
+   "productId": "PRD-1100",
+   "status": "released",
+   "name": "Aluminium Frame 52 cm"
+  }
+ ],
+ "metrics": {
+  "openCollaborations": 3,
+  "criticalChanges": 2,
+  "openChanges": 4,
+  "averageCycleDays": 8.5,
+  "inDesign": 1,
+  "implementedChanges": 2,
+  "releasedProducts": 15,
+  "releaseRate": 83.33333333333333,
+  "products": 18,
+  "documents": 6,
+  "objectsInReview": 5
+ },
+ "alerts": {
+  "submittedChanges": 1,
+  "overdueCollaborations": 1,
+  "documentsInReview": 2,
+  "blockedProducts": 1,
+  "criticalChanges": 1,
+  "productsInReview": 1,
+  "qualityIssues": 1,
+  "approvedChanges": 1,
+  "bomsInReview": 2,
+  "overdueChanges": 1
+ },
+ "approvals": [
+  {
+   "since": "2026-12-16T04:39:31Z",
+   "number": "DOC-1004",
+   "id": "DOC-1004",
+   "entitySet": "documents",
+   "priority": "",
+   "name": "User manual E-Bike City 500",
+   "waitingDays": 6,
+   "status": "inReview"
+  },
+  {
+   "since": "2026-12-17T04:39:31Z",
+   "number": "BOM-1001",
+   "id": "BOM-1001",
+   "entitySet": "boms",
+   "priority": "",
+   "name": "E-Bike City 500 – MBOM",
+   "waitingDays": 5,
+   "status": "inReview"
+  },
+  {
+   "since": "2026-12-18T04:39:31Z",
+   "number": "ECR-1001",
+   "id": "ECR-1001",
+   "entitySet": "change-requests",
+   "priority": "high",
+   "name": "Increase battery capacity to 625 Wh",
+   "waitingDays": 4,
+   "status": "inReview"
+  },
+  {
+   "since": "2026-12-18T04:39:31Z",
+   "number": "SPC-1003",
+   "id": "SPC-1003",
+   "entitySet": "specifications",
+   "priority": "",
+   "name": "Salt spray resistance",
+   "waitingDays": 4,
+   "status": "inReview"
+  },
+  {
+   "since": "2026-12-19T04:39:31Z",
+   "number": "PRD-1001",
+   "id": "PRD-1001",
+   "entitySet": "products",
+   "priority": "",
+   "name": "E-Bike Trekking 700",
+   "waitingDays": 3,
+   "status": "inReview"
+  },
+  {
+   "since": "2026-12-20T04:39:31Z",
+   "number": "BOM-1100",
+   "id": "BOM-1100",
+   "entitySet": "boms",
+   "priority": "",
+   "name": "Aluminium Frame 52 cm",
+   "waitingDays": 2,
+   "status": "inReview"
+  },
+  {
+   "since": "2026-12-20T04:39:31Z",
+   "number": "DOC-1000",
+   "id": "DOC-1000",
+   "entitySet": "documents",
+   "priority": "",
+   "name": "Frame drawing 52 cm",
+   "waitingDays": 2,
+   "status": "inReview"
+  },
+  {
+   "since": "2026-12-21T08:39:31Z",
+   "number": "ECR-1000",
+   "id": "ECR-1000",
+   "entitySet": "change-requests",
+   "priority": "critical",
+   "name": "Replace hydraulic brake set after leakage reports",
+   "waitingDays": 0,
+   "status": "submitted"
+  }
+ ]
+}

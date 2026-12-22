@@ -1,0 +1,58 @@
+extends layout
+//- Role administration: authorization matrix (roles × scopes) of the built-in templates and the custom roles.
+//- Expects page (WebPage), v (RolesView).
+
+block actions
+  .btn-list
+    a.btn(href="/ui/admin/users")
+      i.ti.ti-users.me-2
+      | #{page.t("admin.users")}
+    a.btn.btn-primary(href="/ui/admin/roles/new")
+      i.ti.ti-plus.me-2
+      | #{page.t("admin.newRole")}
+
+block content
+  .card
+    .card-header
+      h3.card-title
+        i.ti.ti-table.me-2
+        | #{page.t("admin.matrix")}
+    .table-responsive
+      table.table.table-vcenter.card-table.siem-matrix
+        thead
+          tr
+            th #{page.t("admin.role")}
+            - foreach (s; v.scopes)
+              th.text-center(title=s.description, scope="col") #{s.label}
+            th.text-end #{page.t("admin.userCount")}
+        tbody
+          - foreach (r; v.rows)
+            tr
+              td
+                a.fw-medium(href=r.href) #{r.label}
+                - if (r.builtIn)
+                  span.badge.bg-secondary-lt.ms-2 #{page.t("admin.builtIn")}
+                - else
+                  span.badge.bg-purple-lt.ms-2 #{page.t("admin.custom")}
+                - if (r.description.length)
+                  .small.text-secondary #{r.description}
+              - foreach (i, granted; r.grants)
+                td.text-center
+                  - if (granted)
+                    i.ti.ti-circle-check-filled.text-green(role="img", aria-label=page.t("admin.granted") ~ ": " ~ v.scopes[i].label)
+                  - else
+                    i.ti.ti-minus.text-muted(role="img", aria-label=page.t("admin.notGranted") ~ ": " ~ v.scopes[i].label)
+              td.text-end
+                - import std.conv : to;
+                span.badge(class=r.userCount > 0 ? "bg-blue-lt" : "bg-secondary-lt") #{r.userCount.to!string}
+    .card-footer.text-secondary.small #{page.t("admin.matrixHint")}
+  .card.mt-3
+    .card-header
+      h3.card-title
+        i.ti.ti-info-circle.me-2
+        | #{page.t("admin.scopes")}
+    .card-body
+      dl.row.mb-0
+        - foreach (s; v.scopes)
+          dt.col-sm-3 #{s.label}
+          dd.col-sm-9 #{s.description}

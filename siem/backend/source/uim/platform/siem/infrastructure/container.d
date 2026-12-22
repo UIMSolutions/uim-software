@@ -35,6 +35,8 @@ class Container {
     IRoleRepository roles;
     ITenantRepository tenantRepository;
     INotificationRepository notificationRepository;
+    IFileRepository fileRepository;
+    IBlobStore blobs;
     RoleResolver roleResolver;
     TenantDirectory tenantDirectory;
     IPasswordHasher hasher;
@@ -51,6 +53,7 @@ class Container {
     SecurityOperationsUseCase operations;
     OverviewUseCase overview;
     GlobalSearchUseCase search;
+    ManageFilesUseCase files;
 
     static foreach (T; BusinessEntities) {
         mixin("DocumentRepository!" ~ T.stringof ~ " repo" ~ T.stringof ~ ";");
@@ -94,7 +97,23 @@ IDocumentStore createStore(const ref StorageConfig cfg) {
     return store;
 }
 
-Container buildContainer(AppConfig config, IDocumentStore store = null) {
+/// Creates the blob store of the file storage selected by configuration ("auto" follows the document store:
+/// volatile with the memory store, otherwise the filesystem).
+IBlobStore createBlobStore(const ref FileStorageConfig files, const ref StorageConfig storage) {
+    auto type = files.type.toLower;
+    if (type == "auto")
+        type = storage.type.toLower == "memory" ? "memory" : "filesystem";
+    switch (type) {
+    case "memory":
+        return new MemoryBlobStore;
+    case "filesystem", "file", "fs":
+        return new FileSystemBlobStore(files.path);
+    default:
+        throw new Exception("Unknown files.type '" ~ files.type ~ "' (auto | memory | filesystem)");
+    }
+}
+
+Container buildContainer(AppConfig config, IDocumentStore store = null, IBlobStore blobs = null) {
     auto c = new Container;
     c.config = config;
     c.clock = new SystemClock;
@@ -111,6 +130,8 @@ Container buildContainer(AppConfig config, IDocumentStore store = null) {
     c.roles = new DocumentRoleRepository(c.store);
     c.tenantRepository = new DocumentTenantRepository(c.store);
     c.notificationRepository = new DocumentNotificationRepository(c.store);
+    c.fileRepository = new DocumentFileRepository(c.store);
+    c.blobs = blobs !is null ? blobs : (store !is null ? new MemoryBlobStore : createBlobStore(config.files, config.storage));
     c.roleResolver = new RoleResolver(c.roles);
     c.tenantDirectory = new TenantDirectory(c.tenantRepository, config.tenancy.providerTenant, config.auth.mode != "xsuaa");
     c.notifications = new NotificationsUseCase(c.notificationRepository, c.clock, c.ids);
@@ -138,6 +159,8 @@ Container buildContainer(AppConfig config, IDocumentStore store = null) {
     c.search = new GlobalSearchUseCase;
     static foreach (T; BusinessEntities) {{
         auto repo = new DocumentRepository!T(c.store);
+        if (immutable moved = repo.migrateKeys())
+            logInfo("storage: %s document(s) of '%s' moved to tenant keys", moved, T.collection);
         mixin("c.repo" ~ T.stringof ~ " = repo;");
         auto uc = new ManageEntitiesUseCase!T(repo, c.references, c.clock, c.ids, c.events);
         mixin("c.manage" ~ T.stringof ~ " = uc;");
@@ -157,6 +180,16 @@ Container buildContainer(AppConfig config, IDocumentStore store = null) {
     c.roleManagement = new ManageRolesUseCase(c.roles, c.users, c.roleResolver, c.tenantDirectory, c.audit, c.clock, c.ids);
     c.tenants = new ManageTenantsUseCase(c.tenantRepository, c.users, c.store, tenantCollections(), c.tenantDirectory,
         c.hasher, c.audit, c.clock, c.ids, policy, c.notifications);
+
+    // --- File storage -----------------------------------------------------------------------------
+    FileLimits fileLimits;
+    fileLimits.maxFileBytes = config.files.maxFileMb << 20;
+    fileLimits.tenantQuotaBytes = config.files.tenantQuotaMb << 20;
+    string[] attachable;
+    static foreach (T; BusinessEntities) attachable ~= T.entitySet;
+    c.files = new ManageFilesUseCase(c.fileRepository, c.blobs, c.references, c.audit, c.clock, c.ids, fileLimits, attachable);
+    auto fileStore = c.files;
+    c.tenants.onPurge((TenantId tenant) @safe => fileStore.purgeTenant(tenant));
 
     // --- Security operations: rules, derivations, correlation ------------------------------------
     SecuritySources src;
@@ -212,7 +245,7 @@ string[] tenantCollections() {
     string[] names;
     static foreach (T; BusinessEntities)
         names ~= T.collection;
-    names ~= [User.collection, RoleDefinition.collection, Notification.collection];
+    names ~= [User.collection, RoleDefinition.collection, Notification.collection, StoredFile.collection];
     return names;
 }
 
