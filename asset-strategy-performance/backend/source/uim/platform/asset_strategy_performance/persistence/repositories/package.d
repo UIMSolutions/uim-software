@@ -261,13 +261,13 @@ unittest {
     import uim.platform.asset_strategy_performance.persistence.storages.memory : MemoryDocumentStore;
 
     auto store = new MemoryDocumentStore;
-    auto repo = new DocumentRepository!Product(store);
-    Product place;
+    auto repo = new DocumentRepository!Location(store);
+    Location place;
     place.id = "L1";
     place.tenantId = "t1";
     place.name = "Hamburg";
     repo.save(place);
-    Product found;
+    Location found;
     assert(repo.tryFind("t1", "L1", found) && found.name == "Hamburg");
     assert(!repo.tryFind("t2", "L1", found));    // tenant isolation
     assert(!repo.remove("t2", "L1"));

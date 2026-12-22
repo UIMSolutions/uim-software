@@ -32,7 +32,7 @@ import uim.platform.asset_strategy_performance.presentation.web.session;
 /// A driving adapter like the REST API: it calls the same use cases with the principal of the
 /// signed-in user, whose JWT is kept in the server-side session.
 ///
-///   GET  /ui/                     overview (needs attention, key figures, pending decisions, hotspots, product types)
+///   GET  /ui/                     overview (needs attention, key figures, risk matrix, pending decisions, hotspots, criticality)
 ///   GET  /ui/help                 help topics
 ///   GET  /ui/search?q=            global search over all entity sets
 ///   GET  /ui/notifications        notifications of the top bar (htmx fragment)
@@ -67,7 +67,7 @@ class WebController {
         // Group the sidebar (stable: keeps the domain's order within a group).
         import std.algorithm.mutation : SwapStrategy;
         import std.algorithm.searching : countUntil;
-        static immutable groupOrder = ["productData", "engineering", "change"];
+        static immutable groupOrder = ["assetRegister", "strategy", "condition"];
         navItems.sort!((a, b) => groupOrder.countUntil(a.group) < groupOrder.countUntil(b.group), SwapStrategy.stable);
     }
 
@@ -326,15 +326,18 @@ class WebController {
 
         auto m = o["metrics"];
         long metric(string key) { return key in m ? cast(long) (m[key].to!double + 0.5) : 0; }
-        v.products = metric("products");
-        v.releasedProducts = metric("releasedProducts");
-        v.releaseRate = metric("releaseRate");
-        v.inDesign = metric("inDesign");
-        v.openChanges = metric("openChanges");
-        v.criticalChanges = metric("criticalChanges");
-        v.averageCycleDays = metric("averageCycleDays");
-        v.openCollaborations = metric("openCollaborations");
-        v.objectsInReview = metric("objectsInReview");
+        v.equipment = metric("equipment");
+        v.criticalEquipment = metric("criticalEquipment");
+        v.availability = metric("availability");
+        v.inMaintenance = metric("inMaintenance");
+        v.maintenanceOverdue = metric("maintenanceOverdue");
+        v.openFailureModes = metric("openFailureModes");
+        v.highRiskFailureModes = metric("highRiskFailureModes");
+        v.averageRpn = metric("averageRpn");
+        v.indicatorsCritical = metric("indicatorsCritical");
+        v.indicatorsWarning = metric("indicatorsWarning");
+        v.assessedShare = metric("assessedShare");
+        v.releasedInstructions = metric("releasedInstructions");
 
         foreach (a; o["approvals"].byValue) {
             ApprovalView x;
@@ -345,29 +348,46 @@ class WebController {
             x.entity = page.entityOne(set);
             x.since = displayTime(a["since"].get!string);
             x.waitingDays = a["waitingDays"].get!long;
-            x.priority = a["priority"].get!string.length ? page.value(a["priority"].get!string) : "";
-            x.critical = a["priority"].get!string == "critical" || a["priority"].get!string == "high";
+            immutable level = a["riskLevel"].get!string;
+            x.priority = level.length ? page.value(level) : "";
+            x.critical = level == "critical" || level == "high";
             x.status = page.value(a["status"].get!string);
             x.statusColor = statusColor(a["status"].get!string);
             v.approvals ~= x;
         }
-        long mostChanges = 1;
-        foreach (x; o["hotspots"].byValue) mostChanges = max(mostChanges, x["openChanges"].get!long);
         foreach (x; o["hotspots"].byValue) {
-            auto n = x["openChanges"].get!long;
-            v.hotspots ~= CountView(x["productNumber"].get!string ~ " · " ~ x["name"].get!string,
-                basePath ~ "/change-requests?productId=" ~ urlEncode(x["productId"].get!string), n.to!string,
-                page.value(x["status"].get!string), n * 100 / mostChanges, n >= 3 ? "red" : (n >= 2 ? "yellow" : "primary"));
+            immutable rpn = x["highestRpn"].get!long;
+            immutable crit = x["criticality"].get!string;
+            immutable cond = x["conditionStatus"].get!string;
+            v.hotspots ~= CountView(x["equipmentNumber"].get!string ~ " · " ~ x["name"].get!string,
+                basePath ~ "/equipment/" ~ urlEncode(x["equipmentId"].get!string), "RPN " ~ rpn.to!string,
+                page.value(crit) ~ " · " ~ page.value(cond), min(100L, rpn * 100 / 500),
+                crit == "high" || cond == "critical" ? "red" : (crit == "medium" || cond == "warning" ? "yellow" : "primary"));
         }
         long most = 1;
-        foreach (x; o["types"].byValue) most = max(most, x["count"].get!long);
-        foreach (x; o["types"].byValue) {
+        foreach (x; o["criticality"].byValue) most = max(most, x["count"].get!long);
+        foreach (x; o["criticality"].byValue) {
             auto n = x["count"].get!long;
-            if (!n) continue;
-            auto type = x["productType"].get!string;
-            v.types ~= CountView(page.value(type), basePath ~ "/products?productType=" ~ urlEncode(type), n.to!string, "",
-                n * 100 / most, "primary");
+            auto level = x["criticality"].get!string;
+            v.criticality ~= CountView(page.value(level), basePath ~ "/equipment?criticality=" ~ urlEncode(level), n.to!string, "",
+                n * 100 / most, level == "high" ? "red" : (level == "medium" ? "yellow" : (level == "low" ? "green" : "secondary")));
         }
+        auto rm = o["riskMatrix"];
+        v.unassessed = rm["unassessed"].get!long;
+        MatrixCell[5][5] grid;
+        foreach (cell; rm["cells"].byValue) {
+            MatrixCell x;
+            x.likelihood = cell["likelihood"].get!long;
+            x.consequence = cell["consequence"].get!long;
+            x.count = cell["count"].get!long;
+            immutable level = cell["riskLevel"].get!string;
+            x.color = level == "critical" ? "red" : (level == "high" ? "orange" : (level == "medium" ? "yellow" : "green"));
+            x.href = basePath ~ "/assessments?status=approved&likelihood=" ~ x.likelihood.to!string
+                ~ "&consequence=" ~ x.consequence.to!string;
+            x.label = page.t("dashboard.matrixCell", x.likelihood.to!string, x.consequence.to!string, x.count.to!string);
+            grid[5 - x.likelihood][x.consequence - 1] = x;
+        }
+        foreach (row; grid) v.matrix ~= row.dup;
         v.generatedAt = o["generatedAt"].get!string;
 
         page.title = page.t("ui.overview");
@@ -731,7 +751,7 @@ class WebController {
             values = toJson(item);
         } else {
             requireScope(w.principal, editScopeOf!T);
-            // Links prefill a new object, e.g. "New BOM" on a product.
+            // Links prefill a new object, e.g. "New failure mode" on a piece of equipment.
             values = Json.emptyObject;
             (() @trusted {
                 foreach (f; meta["fields"].byValue)
@@ -822,8 +842,10 @@ class WebController {
                     f.readonly = true;
                     f.hint = "";
                 }
-            static if (__traits(hasMember, T, "productId"))
-                if (f.name == "components" || f.name == "ingredients") f.hint = w.page.t("hint.lines");
+            static if (is(T == Instruction))
+                if (f.name == "steps") f.hint = w.page.t("hint.steps");
+            static if (is(T == Model))
+                if (f.name == "supportedIndicators") f.hint = w.page.t("hint.indicators");
         }
         static if (isLockedWhenReleased!T)
             if (v.storedStatus == "released") v.locked = true;
@@ -843,31 +865,34 @@ class WebController {
             v.canUpload = ManageFilesUseCase.mayUpload(w.principal);
             v.maxFileBytes = c.files.usage(w.principal).maxFileBytes;
             v.maxFile = w.page.bytes(v.maxFileBytes);
-            static if (is(T == Product))
-                fillProductInsights(w, v);
-            static if (is(T == ChangeRequest))
-                fillImpact(w, v);
+            static if (is(T == Equipment))
+                fillRiskProfile(w, v);
+            static if (is(T == Location))
+                fillInstalledEquipment(w, v);
         }
-        static if (is(T == Product))
-            if (!v.isNew && w.principal.has(Scope.Edit))
-                foreach (set; ["boms", "specifications", "documents", "product-structures"])
-                    v.createLinks ~= Option(basePath ~ "/" ~ set ~ "/new?productId=" ~ urlEncode(id), w.page.t("ui.newObject",
-                        w.page.entityOne(set)));
-        static if (is(T == Product) || is(T == BillOfMaterial) || is(T == Specification) || is(T == Recipe) || is(T == Document))
-            if (!v.isNew && w.principal.has(Scope.Collaborate)) {
-                static if (is(T == Product))
-                    auto query = "?productId=" ~ urlEncode(id);
-                else
-                    auto query = "?productId=" ~ urlEncode(jsonText(values["productId"]));
-                static if (!is(T == Product))
-                    query ~= "&" ~ (() {
-                        static if (is(T == BillOfMaterial)) return "affectedBomIds";
-                        else static if (is(T == Specification)) return "affectedSpecificationIds";
-                        else static if (is(T == Recipe)) return "affectedRecipeIds";
-                        else return "affectedDocumentIds";
-                    })() ~ "=" ~ urlEncode(id);
-                v.createLinks ~= Option(basePath ~ "/change-requests/new" ~ query, w.page.t("ui.raiseChange"));
+        if (!v.isNew) {
+            void offer(string set, Scope needed, string query) @safe {
+                if (w.principal.has(needed))
+                    v.createLinks ~= Option(basePath ~ "/" ~ set ~ "/new?" ~ query, w.page.t("ui.newObject", w.page.entityOne(set)));
             }
+            immutable key = urlEncode(id);
+            static if (is(T == Equipment)) {
+                offer("failure-modes", editScopeOf!FailureMode, "equipmentId=" ~ key);
+                offer("assessments", editScopeOf!Assessment, "equipmentId=" ~ key);
+                offer("indicators", editScopeOf!Indicator, "equipmentId=" ~ key);
+                offer("functions", editScopeOf!Function, "equipmentId=" ~ key);
+                offer("instructions", editScopeOf!Instruction, "equipmentId=" ~ key);
+            }
+            static if (is(T == Location)) {
+                offer("equipment", editScopeOf!Equipment, "locationId=" ~ key);
+                offer("locations", editScopeOf!Location, "parentLocationId=" ~ key);
+            }
+            static if (is(T == Model))
+                offer("equipment", editScopeOf!Equipment, "modelId=" ~ key);
+            static if (is(T == FailureMode))
+                offer("instructions", editScopeOf!Instruction, "failureModeId=" ~ key ~ "&equipmentId="
+                    ~ urlEncode(jsonText(values["equipmentId"])));
+        }
 
         auto page = w.page;
         page.title = v.heading;
@@ -898,88 +923,86 @@ class WebController {
         }
     }
 
-    /// Multi-level BOM explosion and where-used list of a product.
-    private void fillProductInsights(ref WebRequest w, ref FormView v) @trusted {
+    /// Risk profile of a piece of equipment: failure modes by RPN, indicators, assessments and instructions.
+    private void fillRiskProfile(ref WebRequest w, ref FormView v) @trusted {
         auto page = w.page;
-        auto x = c.operations.explosion(w.principal, v.id);
-        InsightView explosion;
-        explosion.key = "explosion";
-        explosion.title = page.t("insight.explosion");
-        explosion.icon = "binary-tree";
-        explosion.empty = page.t("insight.explosion.none");
-        explosion.columns = [page.t("insight.level"), page.entityOne("products"), page.t("insight.quantity"), page.field("status")];
-        foreach (l; x["lines"].byValue) {
+        auto x = c.operations.riskProfile(w.principal, v.id);
+        InsightView insight(string key, string icon) {
+            InsightView i;
+            i.key = key;
+            i.title = page.t("insight." ~ key);
+            i.icon = icon;
+            i.empty = page.t("insight." ~ key ~ ".none");
+            return i;
+        }
+        InsightRow row(Json e, string title, string subtitle, string cell, string status) {
             InsightRow r;
-            r.indent = l["level"].get!long - 1;
-            r.href = basePath ~ "/products/" ~ urlEncode(l["productId"].get!string);
-            r.title = l["productNumber"].get!string;
-            r.subtitle = l["name"].get!string ~ (l["cycle"].get!bool ? " ⟲" : "");
-            r.cells = [l["level"].to!string, formatQuantity(l["totalQuantity"].get!double) ~ " " ~ l["unit"].get!string];
-            auto status = l["status"].get!string;
+            r.href = basePath ~ "/" ~ e["entitySet"].get!string ~ "/" ~ urlEncode(e["id"].get!string);
+            r.title = title;
+            r.subtitle = subtitle;
+            r.cells = ["", cell];
             r.status = status.length ? page.value(status) : "";
             r.statusColor = statusColor(status);
-            explosion.rows ~= r;
+            return r;
         }
-        v.insights ~= explosion;
 
-        auto u = c.operations.whereUsed(w.principal, v.id);
-        InsightView used;
-        used.key = "whereUsed";
-        used.title = page.t("insight.whereUsed");
-        used.icon = "arrows-join";
-        used.empty = page.t("insight.whereUsed.none");
-        foreach (e; u["entries"].byValue) {
-            InsightRow r;
-            auto set = e["entitySet"].get!string;
-            r.href = basePath ~ "/" ~ set ~ "/" ~ urlEncode(e["id"].get!string);
-            r.title = e["number"].get!string;
-            r.subtitle = page.entityOne(set) ~ " · " ~ e["parentProductNumber"].get!string;
-            r.cells = ["", formatQuantity(e["quantity"].get!double)];
-            r.status = page.value(e["status"].get!string);
-            r.statusColor = statusColor(e["status"].get!string);
-            used.rows ~= r;
+        auto modes = insight("failureModes", "bug");
+        foreach (e; x["failureModes"].byValue)
+            modes.rows ~= row(e, e["name"].get!string, page.field("riskLevel") ~ ": " ~ page.value(e["riskLevel"].get!string)
+                ~ (e["overdue"].get!bool ? " · " ~ page.t("insight.overdue") : ""),
+                "RPN " ~ e["riskPriorityNumber"].get!long.to!string, e["status"].get!string);
+        v.insights ~= modes;
+
+        auto indicators = insight("indicators", "chart-line");
+        foreach (e; x["indicators"].byValue) {
+            immutable measured = e["measuredAt"].get!string;
+            indicators.rows ~= row(e, e["name"].get!string, page.value(e["indicatorType"].get!string)
+                ~ (measured.length ? " · " ~ displayTime(measured) : ""),
+                measured.length ? formatQuantity(e["currentValue"].get!double) ~ " " ~ e["unit"].get!string : "—",
+                e["status"].get!string);
         }
-        v.insights ~= used;
+        v.insights ~= indicators;
+
+        auto assessments = insight("assessments", "clipboard-check");
+        foreach (e; x["assessments"].byValue)
+            assessments.rows ~= row(e, e["name"].get!string, page.value(e["assessmentType"].get!string) ~ " · "
+                ~ e["assessmentDate"].get!string ~ " · " ~ page.value(e["criticality"].get!string),
+                e["likelihood"].get!long.to!string ~ " × " ~ e["consequence"].get!long.to!string ~ " = "
+                ~ e["score"].get!long.to!string, e["status"].get!string);
+        v.insights ~= assessments;
+
+        auto instructions = insight("instructions", "tool");
+        foreach (e; x["instructions"].byValue) {
+            immutable interval = e["intervalDays"].get!long;
+            instructions.rows ~= row(e, e["number"].get!string, e["name"].get!string,
+                interval > 0 ? page.t("insight.every", interval.to!string) : page.field("revision") ~ " " ~ e["revision"].get!string,
+                e["status"].get!string);
+        }
+        v.insights ~= instructions;
     }
 
-    /// Affected objects of a change request and the assemblies it can ripple into.
-    private void fillImpact(ref WebRequest w, ref FormView v) @trusted {
+    /// Equipment installed at a location and below it, along the hierarchy.
+    private void fillInstalledEquipment(ref WebRequest w, ref FormView v) @trusted {
         auto page = w.page;
-        auto x = c.operations.impact(w.principal, v.id);
-        InsightView affected;
-        affected.key = "impact";
-        affected.title = page.t("insight.impact");
-        affected.icon = "target-arrow";
-        affected.empty = page.t("insight.impact.none");
-        foreach (e; x["affected"].byValue) {
+        auto x = c.operations.locationEquipment(w.principal, v.id);
+        InsightView installed;
+        installed.key = "installed";
+        installed.title = page.t("insight.installed");
+        installed.icon = "engine";
+        installed.empty = page.t("insight.installed.none");
+        foreach (e; x["entries"].byValue) {
             InsightRow r;
-            auto set = e["entitySet"].get!string;
-            r.href = e["exists"].get!bool ? basePath ~ "/" ~ set ~ "/" ~ urlEncode(e["id"].get!string) : "";
-            r.title = e["number"].get!string;
-            r.subtitle = page.entityOne(set) ~ (e["name"].get!string.length ? " · " ~ e["name"].get!string : "");
-            r.cells = ["", page.field("revision") ~ " " ~ e["revision"].get!string];
-            r.status = e["status"].get!string.length ? page.value(e["status"].get!string) : "";
-            r.statusColor = statusColor(e["status"].get!string);
-            affected.rows ~= r;
-        }
-        v.insights ~= affected;
-
-        InsightView usedIn;
-        usedIn.key = "usedIn";
-        usedIn.title = page.t("insight.usedIn");
-        usedIn.icon = "arrows-join";
-        usedIn.empty = page.t("insight.whereUsed.none");
-        foreach (e; x["usedIn"].byValue) {
-            InsightRow r;
-            auto set = e["entitySet"].get!string;
-            r.href = basePath ~ "/" ~ set ~ "/" ~ urlEncode(e["id"].get!string);
-            r.title = e["number"].get!string;
-            r.subtitle = page.entityOne(set) ~ " · " ~ e["parentProductNumber"].get!string;
+            r.indent = e["depth"].get!long;
+            r.href = basePath ~ "/equipment/" ~ urlEncode(e["id"].get!string);
+            r.title = e["equipmentNumber"].get!string;
+            r.subtitle = e["name"].get!string ~ " · " ~ e["locationName"].get!string;
+            immutable crit = e["criticality"].get!string;
+            r.cells = ["", page.field("criticality") ~ ": " ~ page.value(crit)];
             r.status = page.value(e["status"].get!string);
             r.statusColor = statusColor(e["status"].get!string);
-            usedIn.rows ~= r;
+            installed.rows ~= r;
         }
-        v.insights ~= usedIn;
+        v.insights ~= installed;
     }
 
     private void remove(T)(ref WebRequest w, IManageEntities!T uc, string id) {

@@ -1,6 +1,6 @@
 extends layout
-//- Product lifecycle cockpit: needs attention, key figures, decisions pending at the change board, change hotspots,
-//- products by type, KPI tiles per entity set. Expects page (WebPage), v (DashboardView).
+//- Asset performance cockpit: needs attention, key figures, risk matrix, decisions pending with the asset manager,
+//- risk hotspots, criticality distribution, KPI tiles per entity set. Expects page (WebPage), v (DashboardView).
 
 block actions
   span.text-secondary.small
@@ -36,24 +36,57 @@ block content
             | #{page.t("dashboard.figures")}
         .card-body
           .d-flex.mb-2
-            div #{page.t("dashboard.releaseRate")}
-            .ms-auto.fw-bold #{v.releaseRate} %
+            div #{page.t("dashboard.availability")}
+            .ms-auto.fw-bold #{v.availability} %
           .progress.progress-sm.mb-3
-            .progress-bar(class=v.releaseRate >= 75 ? "bg-green" : (v.releaseRate >= 50 ? "bg-yellow" : "bg-red"), style="width: #{v.releaseRate}%", role="progressbar", aria-valuenow=v.releaseRate, aria-valuemin="0", aria-valuemax="100", aria-label=page.t("dashboard.releaseRate"))
+            .progress-bar(class=v.availability >= 95 ? "bg-green" : (v.availability >= 85 ? "bg-yellow" : "bg-red"), style="width: #{v.availability}%", role="progressbar", aria-valuenow=v.availability, aria-valuemin="0", aria-valuemax="100", aria-label=page.t("dashboard.availability"))
+          .d-flex.mb-2
+            div #{page.t("dashboard.assessedShare")}
+            .ms-auto.fw-bold #{v.assessedShare} %
+          .progress.progress-sm.mb-3
+            .progress-bar(class=v.assessedShare >= 90 ? "bg-green" : (v.assessedShare >= 60 ? "bg-yellow" : "bg-red"), style="width: #{v.assessedShare}%", role="progressbar", aria-valuenow=v.assessedShare, aria-valuemin="0", aria-valuemax="100", aria-label=page.t("dashboard.assessedShare"))
           .datagrid
-            - foreach (k; [["products", v.products.to!string], ["releasedProducts", v.releasedProducts.to!string], ["inDesign", v.inDesign.to!string], ["openChanges", v.openChanges.to!string], ["criticalChanges", v.criticalChanges.to!string], ["averageCycleDays", v.averageCycleDays.to!string], ["objectsInReview", v.objectsInReview.to!string], ["openCollaborations", v.openCollaborations.to!string]])
+            - foreach (k; [["equipment", v.equipment.to!string], ["criticalEquipment", v.criticalEquipment.to!string], ["inMaintenance", v.inMaintenance.to!string], ["maintenanceOverdue", v.maintenanceOverdue.to!string], ["openFailureModes", v.openFailureModes.to!string], ["highRiskFailureModes", v.highRiskFailureModes.to!string], ["averageRpn", v.averageRpn.to!string], ["indicatorsCritical", v.indicatorsCritical.to!string], ["indicatorsWarning", v.indicatorsWarning.to!string], ["releasedInstructions", v.releasedInstructions.to!string]])
               .datagrid-item
                 .datagrid-title #{page.t("dashboard." ~ k[0])}
                 .datagrid-content #{k[1]}
 
-    .col-lg-8
+    .col-lg-4
+      .card
+        .card-header
+          h3.card-title
+            i.ti.ti-grid-dots.me-2
+            | #{page.t("dashboard.riskMatrix")}
+          .card-actions
+            span.badge.bg-secondary-lt #{page.t("dashboard.unassessed", v.unassessed.to!string)}
+        .card-body
+          table.asp-matrix(role="grid", aria-label=page.t("dashboard.riskMatrix"))
+            tbody
+              - foreach (i, row; v.matrix)
+                tr
+                  th.small.text-secondary(scope="row") #{(5 - i).to!string}
+                  - foreach (cell; row)
+                    td
+                      - if (cell.count > 0)
+                        a(class="asp-cell fw-bold text-white bg-" ~ cell.color, href=cell.href, title=cell.label, aria-label=cell.label) #{cell.count}
+                      - else
+                        span(class="asp-cell bg-" ~ cell.color ~ "-lt", title=cell.label, aria-label=cell.label)
+              tr
+                th
+                - foreach (c; 1 .. 6)
+                  th.small.text-secondary.text-center #{c.to!string}
+          .d-flex.justify-content-between.small.text-secondary.mt-2
+            span ↑ #{page.t("dashboard.likelihood")}
+            span #{page.t("dashboard.consequence")} →
+
+    .col-lg-4
       .card
         .card-header
           h3.card-title
             i.ti.ti-gavel.me-2
             | #{page.t("dashboard.approvals")}
           .card-actions
-            a.btn.btn-sm(href="/ui/change-requests?status=submitted") #{page.t("dashboard.allChanges")}
+            a.btn.btn-sm(href="/ui/assessments?status=completed") #{page.t("dashboard.allPending")}
         - if (v.approvals.length == 0)
           .card-body.text-secondary #{page.t("dashboard.noApprovals")}
         - else
@@ -82,8 +115,8 @@ block content
                     td
                       span(class="badge bg-" ~ a.statusColor ~ "-lt") #{a.status}
 
-    - foreach (block; [["dashboard.hotspots", "flame"], ["dashboard.types", "category"]])
-      - auto items = block[0] == "dashboard.hotspots" ? v.hotspots : v.types;
+    - foreach (block; [["dashboard.hotspots", "flame"], ["dashboard.criticality", "chart-pie"]])
+      - auto items = block[0] == "dashboard.hotspots" ? v.hotspots : v.criticality;
       .col-lg-6
         .card
           .card-header

@@ -2,7 +2,7 @@
 # HTTP smoke test against a freshly started service with demo data and the demo tenant (it creates fixed data:
 # run once per start).
 #   ASP_STORAGE=memory ASP_DEMO_TENANT=true ASP_ADMIN_PASSWORD=Admin-Pass-2026 ASP_DEMO_PASSWORD=Demo-Pass-2026 \
-#     ./build/uim-asp-platform-service &
+#     ./build/uim-asset-strategy-performance-platform-service &
 #   BASE=http://localhost:8105 ADMIN_PW=Admin-Pass-2026 DEMO_PW=Demo-Pass-2026 tests/smoke.sh
 set -euo pipefail
 BASE=${BASE:-http://localhost:8105}

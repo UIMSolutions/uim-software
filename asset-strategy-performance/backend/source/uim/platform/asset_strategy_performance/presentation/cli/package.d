@@ -19,8 +19,8 @@ bool runCli(string[] args) @trusted {
     if (args.length < 2) return false;
     switch (args[1]) {
     case "--help", "-h", "help":
-        writeln("uim-asp-platform-service ", serviceVersion, "\n\n",
-            "Usage: uim-asp-platform-service [command]\n\n",
+        writeln("uim-asset-strategy-performance-platform-service ", serviceVersion, "\n\n",
+            "Usage: uim-asset-strategy-performance-platform-service [command]\n\n",
             "  (no command)       start the HTTP server\n",
             "  --version          print the version\n",
             "  --check-config     print the effective configuration (secrets masked)\n",

@@ -11,7 +11,7 @@ import uim.platform.asset_strategy_performance.domain.types;
 
 /// Metadata of a file in the file storage of a tenant (proofs of delivery, freight documents, photos, reports).
 /// The content lives in a blob store under `id`; this record is what lists, searches and audits see.
-/// A file may be attached to a business object (`entitySet` + `entityId`, e.g. a drawing).
+/// A file may be attached to a business object (`entitySet` + `entityId`, e.g. an inspection photo).
 struct StoredFile {
     enum collection = "asp_files";
 

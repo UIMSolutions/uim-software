@@ -15,7 +15,7 @@ enum TenantStatus {
     suspended
 }
 
-/// Customer of the multi-tenant service (own product portfolio). Every business object, user, role,
+/// Customer of the multi-tenant service (own asset portfolio). Every business object, user, role,
 /// notification and audit record carries its tenant id; tenants never see each other's data.
 /// With XSUAA the tenant is the identity zone (`zid`) of the subscriber.
 struct Tenant {
@@ -26,7 +26,7 @@ struct Tenant {
     string description;
     string contactEmail;
     long maxUsers;            /// 0 = unlimited
-    long retentionDays = 365; /// closed collaborations older than this are purged
+    long retentionDays = 365; /// archived assessments older than this are purged
     TenantStatus status = TenantStatus.active;
     UserId createdBy;
     UserId modifiedBy;

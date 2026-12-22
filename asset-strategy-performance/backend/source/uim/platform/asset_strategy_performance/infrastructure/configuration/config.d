@@ -50,7 +50,7 @@ struct AuthConfig {
     uint passwordIterations = 100_000;
     string adminUsername = "admin";
     string adminPassword;                /// bootstrap admin; generated and logged once when empty
-    string demoPassword;                 /// password of the demo users (supplier, engineer, manager, viewer); no demo users when empty
+    string demoPassword;                 /// password of the demo users (technician, engineer, manager, viewer); no demo users when empty
     string xsappname = "asp";            /// XSUAA application name (scope prefix)
     string verificationKey;              /// XSUAA RS256 public key (PEM)
     string clientId;                     /// XSUAA client id (audience)

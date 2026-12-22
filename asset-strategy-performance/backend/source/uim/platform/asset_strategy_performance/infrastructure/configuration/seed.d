@@ -38,18 +38,18 @@ void bootstrapIdentities(Container c) {
         logInfo("Bootstrap administrator '%s' (tenant '%s') created", c.config.auth.adminUsername, provider);
     if (c.config.auth.demoPassword.length) {
         immutable demo = c.config.auth.demoPassword;
-        createUser(c, provider, "supplier", "Sam Supplier Quality", ["Collaborator"], demo);
-        createUser(c, provider, "engineer", "Erin Product Engineer", ["ProductEngineer"], demo);
-        createUser(c, provider, "manager", "Max Change Manager", ["ChangeManager"], demo);
+        createUser(c, provider, "technician", "Tom Maintenance Technician", ["Technician"], demo);
+        createUser(c, provider, "engineer", "Erin Reliability Engineer", ["ReliabilityEngineer"], demo);
+        createUser(c, provider, "manager", "Max Asset Manager", ["AssetManager"], demo);
         createUser(c, provider, "viewer", "Vera Viewer (read only)", ["Viewer"], demo);
-        logInfo("Demo users supplier / engineer / manager / viewer created in tenant '%s'", provider);
+        logInfo("Demo users technician / engineer / manager / viewer created in tenant '%s'", provider);
         if (c.config.tenancy.demoTenant && provider != "acme") {
-            Tenant t = c.tenants.ensure("acme", "ACME Appliances");
-            t.contactEmail = "engineering@acme.example";
+            Tenant t = c.tenants.ensure("acme", "ACME Utilities");
+            t.contactEmail = "reliability@acme.example";
             t.maxUsers = 25;
             c.tenantRepository.save(t);
             createUser(c, "acme", "admin", "ACME Administrator", ["Administrator"], demo);
-            createUser(c, "acme", "engineer", "ACME Product Engineer", ["ProductEngineer"], demo);
+            createUser(c, "acme", "engineer", "ACME Reliability Engineer", ["ReliabilityEngineer"], demo);
             logInfo("Demo tenant 'acme' with users admin / engineer created");
         }
     }
@@ -74,7 +74,8 @@ private void createUser(Container c, TenantId tenant, string username, string di
 /// Loads demo data (data/seed/demo.json) into empty collections. Every top-level key is a tenant
 /// ({"default": {"locations": [...], ...}, "acme": {...}}); values "now", "now-45m", "now+2h", "now-3d" are
 /// resolved relative to the start time ("today-3d" gives a plain date). Records are stored as they are (also in a
-/// released status); derived values (counts, levels, open changes, overdue flags) are recomputed afterwards.
+/// approved or released status); derived values (RPN, scores, criticality, condition, counts, overdue flags) are
+/// recomputed afterwards.
 void seedDemoData(Container c, string file = "data/seed/demo.json") @trusted {
     if (!c.config.seedDemoData || !exists(file))
         return;

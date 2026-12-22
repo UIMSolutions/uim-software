@@ -70,7 +70,7 @@ struct WebPage {
         return tr !is null ? tr(key, fallback, null) : fallback;
     }
 
-    /// Label of a field ("productId" → "Product" / "Produkt").
+    /// Label of a field ("equipmentId" → "Equipment" / "Equipment").
     string field(string name) {
         return label("field." ~ name, humanize(name));
     }
@@ -85,12 +85,12 @@ struct WebPage {
         return v.length ? label("value." ~ v, humanize(v)) : v;
     }
 
-    /// Label of an entity set ("products" → "Products" / "Produkte").
+    /// Label of an entity set ("locations" → "Locations" / "Technische Plätze").
     string entity(string entitySet) {
         return label("entity." ~ entitySet, humanize(entitySet));
     }
 
-    /// Singular label of an entity set ("products" → "Product").
+    /// Singular label of an entity set ("locations" → "Location").
     string entityOne(string entitySet) {
         return label("entity." ~ entitySet ~ ".one", singularOf(humanize(entitySet)));
     }
@@ -349,18 +349,18 @@ struct FieldView {
     string hint;
 }
 
-/// Row of an insight table (BOM explosion, where-used list, change impact).
+/// Row of an insight table (risk profile, equipment below a location).
 struct InsightRow {
     string href;       /// "" if the object no longer exists
     string title;
     string subtitle;
     string[] cells;    /// [level, quantity / revision]
-    long indent;       /// nesting level (explosion)
+    long indent;       /// nesting level (location hierarchy)
     string status;
     string statusColor;
 }
 
-/// Read-only table on the object page computed by the product lifecycle operations.
+/// Read-only table on the object page computed by the asset strategy operations.
 struct InsightView {
     string key;
     string title;
@@ -389,7 +389,7 @@ struct FormView {
     string[] errors;
     bool canDelete;
     bool locked;                /// released: only the status may change
-    InsightView[] insights;     /// explosion / where-used / impact
+    InsightView[] insights;     /// risk profile / installed equipment
     Option[] createLinks;       /// follow-up objects (value: href, label)
     FileRowView[] attachments;  /// files attached to the object
     bool canUpload;
@@ -422,7 +422,7 @@ struct AlertView {
     string href;
 }
 
-/// Decision pending at the change board (oldest first).
+/// Decision pending with the asset manager (oldest first).
 struct ApprovalView {
     string href;
     string number;
@@ -436,7 +436,7 @@ struct ApprovalView {
     string statusColor;
 }
 
-/// Count of a dimension (product type, product) with the length of its bar.
+/// Count of a dimension (criticality, equipment) with the length of its bar.
 struct CountView {
     string label;
     string href;
@@ -446,22 +446,37 @@ struct CountView {
     string color;
 }
 
-/// Overview page of the product lifecycle cockpit.
+/// Cell of the 5 × 5 risk matrix (likelihood × consequence).
+struct MatrixCell {
+    long likelihood;
+    long consequence;
+    long count;
+    string color;    /// tabler color of the risk level
+    string href;     /// equipment of the cell
+    string label;    /// accessible description
+}
+
+/// Overview page of the asset performance cockpit.
 struct DashboardView {
     TileView[] tiles;
     AlertView[] alerts;
     ApprovalView[] approvals;
     CountView[] hotspots;
-    CountView[] types;
-    long products;
-    long releasedProducts;
-    long releaseRate;
-    long inDesign;
-    long openChanges;
-    long criticalChanges;
-    long averageCycleDays;
-    long openCollaborations;
-    long objectsInReview;
+    CountView[] criticality;
+    MatrixCell[][] matrix;      /// rows: likelihood 5 → 1, columns: consequence 1 → 5
+    long unassessed;
+    long equipment;
+    long criticalEquipment;
+    long availability;
+    long inMaintenance;
+    long maintenanceOverdue;
+    long openFailureModes;
+    long highRiskFailureModes;
+    long averageRpn;
+    long indicatorsCritical;
+    long indicatorsWarning;
+    long assessedShare;
+    long releasedInstructions;
     string generatedAt;
 }
 
@@ -530,15 +545,15 @@ immutable string[][string] contextHelp;
 
 shared static this() {
     contextHelp = [
-        "": ["gettingStarted", "notifications"],
-        "products": ["products", "changes"],
-        "product-structures": ["structures"],
-        "boms": ["boms", "structures"],
-        "specifications": ["specifications"],
-        "recipes": ["specifications"],
-        "documents": ["documents", "files"],
-        "change-requests": ["changes"],
-        "collaborations": ["collaborations"],
+        "": ["gettingStarted", "criticality", "notifications"],
+        "locations": ["assetRegister"],
+        "models": ["assetRegister"],
+        "equipment": ["assetRegister", "criticality"],
+        "functions": ["fmea"],
+        "failure-modes": ["fmea"],
+        "assessments": ["criticality"],
+        "instructions": ["instructions", "files"],
+        "indicators": ["condition"],
         "search": ["notifications"],
         "notifications": ["notifications"],
         "profile": ["roles"],
@@ -550,10 +565,9 @@ shared static this() {
 
 /// All help topics: id and tabler icon, in the order of the help page.
 static immutable string[2][] helpTopicIndex = [
-    ["gettingStarted", "rocket"], ["products", "box"], ["structures", "binary-tree"], ["boms", "list-tree"],
-    ["specifications", "ruler-measure"], ["documents", "file-description"], ["changes", "git-pull-request"],
-    ["collaborations", "users-group"], ["files", "files"], ["notifications", "bell"], ["roles", "shield-lock"],
-    ["administration", "settings"], ["api", "api"],
+    ["gettingStarted", "rocket"], ["assetRegister", "building-factory-2"], ["criticality", "grid-dots"],
+    ["fmea", "bug"], ["instructions", "tool"], ["condition", "chart-line"], ["files", "files"],
+    ["notifications", "bell"], ["roles", "shield-lock"], ["administration", "settings"], ["api", "api"],
 ];
 
 /// Builds a localized help topic (paragraphs help.<id>.p1, p2, … until the first missing one).
@@ -640,18 +654,17 @@ string humanize(string name) pure {
 /// Tabler icon for an entity (the domain declares SAP icons for the Fiori frontend).
 string tablerIcon(string sapIcon) pure {
     switch (sapIcon) {
+    case "sap-icon://factory": return "building-factory-2";
     case "sap-icon://product": return "box";
-    case "sap-icon://org-chart": return "binary-tree";
-    case "sap-icon://tree": return "list-tree";
-    case "sap-icon://measure": return "ruler-measure";
-    case "sap-icon://lab": return "flask";
-    case "sap-icon://document": return "file-description";
-    case "sap-icon://request": return "git-pull-request";
-    case "sap-icon://group": return "users-group";
+    case "sap-icon://machine": return "engine";
+    case "sap-icon://process": return "sitemap";
+    case "sap-icon://quality-issue": return "bug";
+    case "sap-icon://inspection": return "clipboard-check";
+    case "sap-icon://wrench": return "tool";
+    case "sap-icon://line-chart": return "chart-line";
     case "sap-icon://alert": return "alert-triangle";
     case "sap-icon://lateness": return "calendar-due";
     case "sap-icon://locked": return "lock";
-    case "sap-icon://quality-issue": return "bug";
     case "sap-icon://pending": return "hourglass";
     case "sap-icon://accept": return "circle-check";
     default: return "file";
@@ -681,24 +694,26 @@ string fileIcon(string contentType, string name) pure {
 /// Navigation group (i18n key suffix "group.<key>") of an entity set.
 string navGroup(string entitySet) pure {
     switch (entitySet) {
-    case "products", "product-structures", "boms": return "productData";
-    case "change-requests", "collaborations": return "change";
-    default: return "engineering";
+    case "locations", "models", "equipment": return "assetRegister";
+    case "indicators": return "condition";
+    default: return "strategy";
     }
 }
 
-/// Tabler color of a status value.
+/// Tabler color of a status value (also of criticality, risk and condition values).
 string statusColor(string status) pure {
     switch (status) {
-    case "released", "implemented", "approved", "resolved", "closed":
+    case "active", "published", "released", "approved", "mitigated", "operational", "normal", "low":
         return "green";
-    case "blocked", "rejected":
+    case "rejected", "failed", "critical", "high":
         return "red";
-    case "phaseOut":
+    case "inMaintenance", "degraded", "warning", "medium", "accepted":
         return "orange";
-    case "inReview", "submitted", "inProgress", "open":
+    case "inReview", "inProgress", "analyzed", "mitigationPlanned", "completed", "underConstruction":
         return "blue";
-    case "obsolete", "cancelled":
+    case "standby", "identified", "planned":
+        return "cyan";
+    case "obsolete", "decommissioned", "archived", "closed":
         return "dark";
     default:
         return "secondary";
@@ -768,8 +783,8 @@ unittest {
     assert(page.field("name", "products") == "Name");
     assert(formatNumber(12) == "12" && formatNumber(12.5) == "12.5");
     assert(displayTime("2026-12-08T09:30:00Z") == "2026-12-08 09:30" && displayTime("") == "");
-    assert(tablerIcon("sap-icon://product") == "box" && tablerIcon("sap-icon://unknown") == "file");
-    assert(navGroup("boms") == "productData" && navGroup("change-requests") == "change" && navGroup("recipes") == "engineering");
+    assert(tablerIcon("sap-icon://machine") == "engine" && tablerIcon("sap-icon://unknown") == "file");
+    assert(navGroup("equipment") == "assetRegister" && navGroup("indicators") == "condition" && navGroup("failure-modes") == "strategy");
     assert(pageKey("/ui/products/PRD-1") == "products" && pageKey("/ui/") == "" && pageKey("/ui/help") == "help");
     assert(pageKey("/ui/admin/users/U1") == "admin" && pageKey("/ui/files") == "files");
     assert(withQueryParam("/ui/products?search=x&lang=en", "lang", "de") == "/ui/products?search=x&lang=de");
@@ -779,7 +794,7 @@ unittest {
     assert(safeLocalPath("//evil.example/ui/", "/ui/files") == "/ui/files");
     assert(safeLocalPath("https://evil.example", "/ui/files") == "/ui/files");
     assert(safeLocalPath("/ui//evil.example", "/ui/files") == "/ui/files");
-    assert(statusColor("blocked") == "red" && statusColor("inReview") == "blue" && statusColor("draft") == "secondary");
+    assert(statusColor("critical") == "red" && statusColor("inReview") == "blue" && statusColor("draft") == "secondary");
     foreach (topics; contextHelp)
         foreach (id; topics) {
             bool known;

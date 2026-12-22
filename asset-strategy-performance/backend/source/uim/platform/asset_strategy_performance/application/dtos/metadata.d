@@ -78,7 +78,7 @@ Json entityMetadata(T)() if (isEntity!T) {
     return j;
 }
 
-/// Label of an object in value helps, search hits and reference columns: its object number (e.g. the product
+/// Label of an object in value helps, search hits and reference columns: its object number (e.g. the equipment
 /// number) or else its first mandatory column, followed by its name, title or description when it has one.
 string objectLabel(Json meta, Json item) @trusted {
     string number, key;
@@ -124,26 +124,26 @@ private template fieldIndex(T, string name) {
 }
 
 unittest {
-    auto m = entityMetadata!BillOfMaterial();
-    assert(m["entitySet"].get!string == "boms" && m["path"].get!string == "/api/v1/asset-strategy-performance/boms");
-    bool sawRef, sawEnum, sawNumber;
+    auto m = entityMetadata!FailureMode();
+    assert(m["entitySet"].get!string == "failure-modes" && m["path"].get!string == "/api/v1/asset-strategy-performance/failure-modes");
+    bool sawRef, sawEnum, sawRange;
     foreach (f; m["fields"].byValue) {
-        if (f["name"].get!string == "productId")
-            sawRef = f["ref"].get!string == "products" && f["required"].get!bool;
+        if (f["name"].get!string == "equipmentId")
+            sawRef = f["ref"].get!string == "equipment" && !f["required"].get!bool;
         if (f["name"].get!string == "status")
-            sawEnum = f["default"].get!string == "draft" && f["values"].length == 4;
-        if (f["name"].get!string == "baseQuantity")
-            sawNumber = f["type"].get!string == "number" && f["max"].get!double == 1_000_000_000;
+            sawEnum = f["default"].get!string == "identified" && f["values"].length == 6;
+        if (f["name"].get!string == "severity")
+            sawRange = f["type"].get!string == "integer" && f["max"].get!double == 10;
     }
-    assert(sawRef && sawEnum && sawNumber);
+    assert(sawRef && sawEnum && sawRange);
 
-    // Labels: document number first, otherwise the required key column, otherwise the id.
-    auto s = Json.emptyObject;
-    s["id"] = "BOM-1"; s["bomNumber"] = "EBOM-4711"; s["name"] = "E-Bike";
-    assert(objectLabel(m, s) == "EBOM-4711 · E-Bike");
+    // Labels: object number first, otherwise the required key column, otherwise the id.
+    auto e = Json.emptyObject;
+    e["id"] = "EQ-1"; e["equipmentNumber"] = "P-101"; e["name"] = "Feed pump";
+    assert(objectLabel(entityMetadata!Equipment(), e) == "P-101 · Feed pump");
     auto l = Json.emptyObject;
-    l["id"] = "PSN-1"; l["name"] = "Drive train";
-    assert(objectLabel(entityMetadata!ProductStructure(), l) == "Drive train");
+    l["id"] = "FN-1"; l["name"] = "Deliver feed water";
+    assert(objectLabel(entityMetadata!Function(), l) == "Deliver feed water");
     l["name"] = "";
-    assert(objectLabel(entityMetadata!ProductStructure(), l) == "PSN-1");
+    assert(objectLabel(entityMetadata!Function(), l) == "FN-1");
 }

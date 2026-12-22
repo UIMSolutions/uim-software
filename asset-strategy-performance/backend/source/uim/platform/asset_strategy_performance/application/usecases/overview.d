@@ -12,7 +12,7 @@ import std.math : isNaN;
 import std.traits : EnumMembers;
 import vibe.data.json : Json;
 import uim.platform.asset_strategy_performance.application.services;
-import uim.platform.asset_strategy_performance.application.usecases.asp_operations : AspSources, numberOf;
+import uim.platform.asset_strategy_performance.application.usecases.asp_operations : AspOperationsUseCase, AspSources, numberOf;
 import uim.platform.asset_strategy_performance.domain;
 import uim.platform.asset_strategy_performance.ports;
 
@@ -38,28 +38,30 @@ struct Attention {
 
 /// Situations in order of severity.
 static immutable Attention[] attentionCatalog = [
-    Attention("blockedProducts", "products", "blocked", "", "Error", "sap-icon://locked"),
-    Attention("criticalChanges", "change-requests", "submitted", "priority=critical", "Error", "sap-icon://alert"),
-    Attention("qualityIssues", "collaborations", "open", "collaborationType=qualityIssue", "Error", "sap-icon://quality-issue"),
-    Attention("overdueChanges", "change-requests", "", "overdue=true", "Warning", "sap-icon://lateness"),
-    Attention("overdueCollaborations", "collaborations", "", "overdue=true", "Warning", "sap-icon://pending"),
-    Attention("submittedChanges", "change-requests", "submitted", "", "Warning", "sap-icon://request"),
-    Attention("approvedChanges", "change-requests", "approved", "", "Information", "sap-icon://accept"),
-    Attention("bomsInReview", "boms", "inReview", "", "Information", "sap-icon://tree"),
-    Attention("documentsInReview", "documents", "inReview", "", "Information", "sap-icon://document"),
-    Attention("productsInReview", "products", "inReview", "", "Information", "sap-icon://product"),
+    Attention("criticalIndicators", "indicators", "critical", "", "Error", "sap-icon://alert"),
+    Attention("newCriticalRisks", "failure-modes", "identified", "riskLevel=critical", "Error", "sap-icon://quality-issue"),
+    Attention("criticalCondition", "equipment", "", "conditionStatus=critical", "Error", "sap-icon://machine"),
+    Attention("overdueMaintenance", "equipment", "", "maintenanceOverdue=true", "Warning", "sap-icon://lateness"),
+    Attention("overdueMitigations", "failure-modes", "", "overdue=true", "Warning", "sap-icon://pending"),
+    Attention("overdueReviews", "assessments", "", "overdue=true", "Warning", "sap-icon://inspection"),
+    Attention("warningIndicators", "indicators", "warning", "", "Warning", "sap-icon://line-chart"),
+    Attention("pendingAssessments", "assessments", "completed", "", "Information", "sap-icon://accept"),
+    Attention("instructionsInReview", "instructions", "inReview", "", "Information", "sap-icon://wrench"),
+    Attention("unassessedEquipment", "equipment", "", "criticality=unassessed", "Information", "sap-icon://machine"),
 ];
 
-/// Product lifecycle cockpit: tile KPIs, situations that need attention, release rate, open changes and their cycle
-/// time, decisions pending at the change board, products by type and change hotspots.
+/// Asset performance cockpit: tile KPIs, situations that need attention, criticality and condition of the fleet,
+/// availability, FMEA risk exposure, the risk matrix, decisions pending and the equipment with the highest risk.
 class OverviewUseCase {
     private KpiSource[] tiles;
     private AspSources src;
+    private AspOperationsUseCase operations;
     private IClock clock;
 
-    this(KpiSource[] tiles, AspSources src, IClock clock) {
+    this(KpiSource[] tiles, AspSources src, AspOperationsUseCase operations, IClock clock) {
         this.tiles = tiles;
         this.src = src;
+        this.operations = operations;
         this.clock = clock;
     }
 
@@ -84,46 +86,47 @@ class OverviewUseCase {
             tileArr ~= tile;
         }
 
-        auto products = src.products.findAll(tenant);
-        auto changes = src.changes.findAll(tenant);
-        auto collaborations = src.collaborations.findAll(tenant);
-        auto alive = products.filter!((ref p) => p.status != ProductStatus.obsolete).array;
-        auto open = changes.filter!((ref c) => AspEngine.isOpen(c.status)).array;
+        auto fleet = src.equipment.findAll(tenant).filter!((ref e) => AspEngine.inService(e.status)).array;
+        auto modes = src.failureModes.findAll(tenant);
+        auto open = modes.filter!((ref f) => AspEngine.isOpen(f.status)).array;
+        auto assessments = src.assessments.findAll(tenant);
+        auto indicators = src.indicators.findAll(tenant);
+        auto instructions = src.instructions.findAll(tenant);
 
-        // Cycle time of implemented changes: created → implemented.
-        double cycleSum = 0;
-        long cycleCount;
-        foreach (ref c; changes) {
-            immutable days = AspEngine.daysBetween(c.createdAt, c.implementedAt);
-            if (days.isNaN || days < 0) continue;
-            cycleSum += days;
-            cycleCount++;
-        }
-
-        long objectsInReview;
-        static foreach (T; ReleasableObjects)
-            objectsInReview += src.of!T.findAll(tenant).count!((ref x) => x.status == ReleaseStatus.inReview);
+        immutable operating = fleet.count!((ref e) => e.status == EquipmentStatus.active || e.status == EquipmentStatus.standby);
+        immutable commissioned = fleet.count!((ref e) => e.status != EquipmentStatus.planned);
+        double rpnSum = 0;
+        foreach (ref f; open) rpnSum += f.riskPriorityNumber;
 
         auto metrics = Json.emptyObject;
-        metrics["products"] = cast(long) alive.length;
-        metrics["releasedProducts"] = cast(long) alive.count!((ref p) => AspEngine.usable(p.status));
-        metrics["releaseRate"] = alive.length ? 100.0 * alive.count!((ref p) => AspEngine.usable(p.status)) / alive.length : 0.0;
-        metrics["inDesign"] = cast(long) alive.count!((ref p) => p.status == ProductStatus.inDesign);
-        metrics["openChanges"] = cast(long) open.length;
-        metrics["criticalChanges"] = cast(long) open.count!((ref c) => c.priority >= Priority.high);
-        metrics["implementedChanges"] = cycleCount;
-        metrics["averageCycleDays"] = cycleCount ? cycleSum / cycleCount : 0.0;
-        metrics["openCollaborations"] = cast(long) collaborations.count!((ref k) => AspEngine.isOpen(k.status));
-        metrics["objectsInReview"] = objectsInReview;
-        metrics["documents"] = cast(long) src.documents.findAll(tenant).length;
+        metrics["equipment"] = cast(long) fleet.length;
+        metrics["criticalEquipment"] = cast(long) fleet.count!((ref e) => e.criticality == Criticality.high);
+        metrics["availability"] = commissioned ? 100.0 * operating / commissioned : 0.0;
+        metrics["inMaintenance"] = cast(long) fleet.count!((ref e) => e.status == EquipmentStatus.inMaintenance);
+        metrics["maintenanceOverdue"] = cast(long) fleet.count!((ref e) => e.maintenanceOverdue);
+        metrics["openFailureModes"] = cast(long) open.length;
+        metrics["highRiskFailureModes"] = cast(long) open.count!((ref f) => f.riskLevel >= RiskLevel.high);
+        metrics["averageRpn"] = open.length ? rpnSum / open.length : 0.0;
+        metrics["indicatorsCritical"] = cast(long) indicators.count!((ref i) => i.status == IndicatorStatus.critical);
+        metrics["indicatorsWarning"] = cast(long) indicators.count!((ref i) => i.status == IndicatorStatus.warning);
+        metrics["assessedShare"] = fleet.length
+            ? 100.0 * fleet.count!((ref e) => e.criticality != Criticality.unassessed) / fleet.length : 0.0;
+        metrics["releasedInstructions"] = cast(long) instructions.count!((ref i) => i.status == ReleaseStatus.released);
 
-        auto types = Json.emptyArray;
-        foreach (t; EnumMembers!ProductType)
-            types ~= Json(["productType": Json(t.to!string), "count": Json(cast(long) alive.count!((ref p) => p.productType == t))]);
+        auto criticality = Json.emptyArray;
+        foreach (c; EnumMembers!Criticality)
+            criticality ~= Json(["criticality": Json(c.to!string), "count": Json(cast(long) fleet.count!((ref e) => e.criticality == c))]);
+        auto strategies = Json.emptyArray;
+        foreach (m; EnumMembers!MaintenanceStrategy)
+            strategies ~= Json(["maintenanceStrategy": Json(m.to!string),
+                "count": Json(cast(long) fleet.count!((ref e) => e.maintenanceStrategy == m))]);
+        auto condition = Json.emptyArray;
+        foreach (c; EnumMembers!IndicatorStatus)
+            condition ~= Json(["conditionStatus": Json(c.to!string), "count": Json(cast(long) fleet.count!((ref e) => e.conditionStatus == c))]);
 
-        // Decisions pending at the change board, oldest first.
+        // Decisions pending with the asset manager, oldest first.
         auto pending = Json[].init;
-        void addPending(string set, string id, string number, string name, string status, string since, string priority) @safe {
+        void addPending(string set, string id, string number, string name, string status, string since, string level) @safe {
             auto j = Json.emptyObject;
             j["entitySet"] = set;
             j["id"] = id;
@@ -131,51 +134,58 @@ class OverviewUseCase {
             j["name"] = name;
             j["status"] = status;
             j["since"] = since;
-            j["priority"] = priority;
+            j["riskLevel"] = level;
             immutable t = isoToUnix(since);
             j["waitingDays"] = t == long.min ? 0L : (now - t) / 86_400;
             pending ~= j;
         }
-        foreach (ref c; open)
-            if (c.status == ChangeStatus.submitted || c.status == ChangeStatus.inReview)
-                addPending(ChangeRequest.entitySet, c.id, c.changeNumber, c.name, c.status.to!string, c.modifiedAt, c.priority.to!string);
-        foreach (ref p; alive)
-            if (p.status == ProductStatus.inReview)
-                addPending(Product.entitySet, p.id, p.productNumber, p.name, p.status.to!string, p.modifiedAt, "");
-        static foreach (T; ReleasableObjects)
-            foreach (x; src.of!T.findAll(tenant))
-                if (x.status == ReleaseStatus.inReview)
-                    addPending(T.entitySet, x.id, numberOf(x), x.name, x.status.to!string, x.modifiedAt, "");
+        foreach (ref a; assessments)
+            if (a.status == AssessmentStatus.completed)
+                addPending(Assessment.entitySet, a.id, a.id, a.name, a.status.to!string, a.modifiedAt, a.riskLevel.to!string);
+        foreach (ref i; instructions)
+            if (i.status == ReleaseStatus.inReview)
+                addPending(Instruction.entitySet, i.id, i.instructionNumber, i.name, i.status.to!string, i.modifiedAt, "");
+        foreach (ref f; open)
+            if (f.status == FailureModeStatus.analyzed && f.riskLevel == RiskLevel.critical)
+                addPending(FailureMode.entitySet, f.id, f.id, f.name, f.status.to!string, f.modifiedAt, f.riskLevel.to!string);
         pending.sort!((a, b) @trusted => a["since"].get!string < b["since"].get!string);
         auto approvals = Json.emptyArray;
         foreach (j; pending.length > 8 ? pending[0 .. 8] : pending) approvals ~= j;
 
-        // Products with the most open changes.
-        auto hot = alive.filter!((ref p) => p.openChanges > 0).array;
-        hot.sort!((a, b) => a.openChanges != b.openChanges ? a.openChanges > b.openChanges : a.productNumber < b.productNumber);
+        // Equipment with the highest risk: criticality, then the highest open RPN, then the condition.
+        auto hot = fleet.filter!((ref e) => e.criticality >= Criticality.medium || e.highestRpn > 0
+            || e.conditionStatus >= IndicatorStatus.warning).array;
+        hot.sort!((a, b) => a.criticality != b.criticality ? a.criticality > b.criticality
+            : a.highestRpn != b.highestRpn ? a.highestRpn > b.highestRpn
+            : a.conditionStatus != b.conditionStatus ? a.conditionStatus > b.conditionStatus : a.equipmentNumber < b.equipmentNumber);
         auto hotspots = Json.emptyArray;
-        foreach (ref p; hot.length > 5 ? hot[0 .. 5] : hot)
-            hotspots ~= Json(["productId": Json(p.id), "productNumber": Json(p.productNumber), "name": Json(p.name),
-                "openChanges": Json(p.openChanges), "status": Json(p.status.to!string)]);
+        foreach (ref e; hot.length > 6 ? hot[0 .. 6] : hot)
+            hotspots ~= Json(["equipmentId": Json(e.id), "equipmentNumber": Json(e.equipmentNumber), "name": Json(e.name),
+                "criticality": Json(e.criticality.to!string), "riskScore": Json(e.riskScore), "highestRpn": Json(e.highestRpn),
+                "openFailureModes": Json(e.openFailureModes), "conditionStatus": Json(e.conditionStatus.to!string),
+                "status": Json(e.status.to!string)]);
 
         auto attention = Json.emptyObject;
-        attention["blockedProducts"] = cast(long) alive.count!((ref p) => p.status == ProductStatus.blocked);
-        attention["criticalChanges"] = cast(long) changes.count!((ref c) => c.status == ChangeStatus.submitted && c.priority == Priority.critical);
-        attention["qualityIssues"] = cast(long) collaborations.count!((ref k) => k.status == CollaborationStatus.open
-            && k.collaborationType == CollaborationType.qualityIssue);
-        attention["overdueChanges"] = cast(long) changes.count!((ref c) => c.overdue);
-        attention["overdueCollaborations"] = cast(long) collaborations.count!((ref k) => k.overdue);
-        attention["submittedChanges"] = cast(long) changes.count!((ref c) => c.status == ChangeStatus.submitted);
-        attention["approvedChanges"] = cast(long) changes.count!((ref c) => c.status == ChangeStatus.approved);
-        attention["bomsInReview"] = cast(long) src.boms.findAll(tenant).count!((ref b) => b.status == ReleaseStatus.inReview);
-        attention["documentsInReview"] = cast(long) src.documents.findAll(tenant).count!((ref d) => d.status == ReleaseStatus.inReview);
-        attention["productsInReview"] = cast(long) alive.count!((ref p) => p.status == ProductStatus.inReview);
+        attention["criticalIndicators"] = cast(long) indicators.count!((ref i) => i.status == IndicatorStatus.critical);
+        attention["newCriticalRisks"] = cast(long) modes.count!((ref f) => f.status == FailureModeStatus.identified
+            && f.riskLevel == RiskLevel.critical);
+        attention["criticalCondition"] = cast(long) fleet.count!((ref e) => e.conditionStatus == IndicatorStatus.critical);
+        attention["overdueMaintenance"] = cast(long) fleet.count!((ref e) => e.maintenanceOverdue);
+        attention["overdueMitigations"] = cast(long) modes.count!((ref f) => f.overdue);
+        attention["overdueReviews"] = cast(long) assessments.count!((ref a) => a.overdue);
+        attention["warningIndicators"] = cast(long) indicators.count!((ref i) => i.status == IndicatorStatus.warning);
+        attention["pendingAssessments"] = cast(long) assessments.count!((ref a) => a.status == AssessmentStatus.completed);
+        attention["instructionsInReview"] = cast(long) instructions.count!((ref i) => i.status == ReleaseStatus.inReview);
+        attention["unassessedEquipment"] = cast(long) fleet.count!((ref e) => e.criticality == Criticality.unassessed);
 
         auto j = Json.emptyObject;
         j["tiles"] = tileArr;
         j["alerts"] = attention;
         j["metrics"] = metrics;
-        j["types"] = types;
+        j["criticality"] = criticality;
+        j["strategies"] = strategies;
+        j["condition"] = condition;
+        j["riskMatrix"] = operations.riskMatrix(actor);
         j["approvals"] = approvals;
         j["hotspots"] = hotspots;
         j["generatedAt"] = clock.nowIso();

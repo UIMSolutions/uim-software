@@ -224,22 +224,22 @@ private bool decodeValue(F)(Json j, ref F target) {
 unittest {
     import vibe.data.json : parseJsonString;
 
-    ChangeRequest t;
-    auto errors = applyJson(t, parseJsonString(`{"id":"X","productId":"PRD-1","overdue":true,
-        "status":"In Review","priority":"critical","name":3.5,"decidedBy":"x"}`));
-    assert(t.id == "" && !t.overdue && t.decidedBy == "");      // system fields ignored
-    assert(t.productId == "PRD-1");
-    assert(t.status == ChangeStatus.inReview && t.priority == Priority.critical);
+    FailureMode t;
+    auto errors = applyJson(t, parseJsonString(`{"id":"X","equipmentId":"EQ-1","overdue":true,
+        "status":"Mitigation Planned","category":"wear","name":3.5,"decidedBy":"x","riskPriorityNumber":999}`));
+    assert(t.id == "" && !t.overdue && t.decidedBy == "" && t.riskPriorityNumber == 0);  // system fields ignored
+    assert(t.equipmentId == "EQ-1");
+    assert(t.status == FailureModeStatus.mitigationPlanned && t.category == FailureCategory.wear);
     assert(errors.length == 0 && t.name == "3.5");              // numbers are converted to strings
     auto j = toJson(t);
-    assert(j["status"].get!string == "inReview");
-    assert(fromRecord!ChangeRequest(j) == t);
-    assert(applyJson(t, parseJsonString(`{"priority":"urgent"}`)).length == 1);
+    assert(j["status"].get!string == "mitigationPlanned");
+    assert(fromRecord!FailureMode(j) == t);
+    assert(applyJson(t, parseJsonString(`{"category":"gremlins"}`)).length == 1);
 
-    // quantities are accepted as numbers and as strings
-    BillOfMaterial b;
-    assert(applyJson(b, parseJsonString(`{"baseQuantity":"12.5"}`)).length == 0 && b.baseQuantity == 12.5);
-    assert(applyJson(b, parseJsonString(`{"baseQuantity":"many"}`)).length == 1);
+    // numbers are accepted as numbers and as strings
+    Indicator b;
+    assert(applyJson(b, parseJsonString(`{"currentValue":"12.5"}`)).length == 0 && b.currentValue == 12.5);
+    assert(applyJson(b, parseJsonString(`{"currentValue":"hot"}`)).length == 1);
 
     // a D keyword is spelled without the underscore in JSON
     static struct Versioned {
@@ -257,7 +257,7 @@ unittest {
     assert(fieldText(m, "status") == "inReview" && fieldText(m, "name") == "draft_");
 
     User u;
-    applyJson(u, parseJsonString(`{"roles":"Viewer, Collaborator"}`), true);
-    assert(u.roles == ["Viewer", "Collaborator"]);
+    applyJson(u, parseJsonString(`{"roles":"Viewer, Technician"}`), true);
+    assert(u.roles == ["Viewer", "Technician"]);
     assert(fromRecord!User(toJson(u)).roles == u.roles);
 }

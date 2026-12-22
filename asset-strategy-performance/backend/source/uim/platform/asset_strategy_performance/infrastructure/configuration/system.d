@@ -29,7 +29,7 @@ class SystemClock : IClock {
     }
 }
 
-/// Readable, collision-resistant business keys, e.g. "PRD-7F3A9C21".
+/// Readable, collision-resistant business keys, e.g. "EQ-7F3A9C21".
 class PrefixedIdGenerator : IIdGenerator {
     string next(string entitySet) {
         return prefixOf(entitySet) ~ "-" ~ randomHex(4).toUpper;
@@ -37,14 +37,14 @@ class PrefixedIdGenerator : IIdGenerator {
 
     static string prefixOf(string entitySet) pure {
         switch (entitySet) {
-        case "products": return "PRD";
-        case "product-structures": return "PSN";
-        case "boms": return "BOM";
-        case "specifications": return "SPC";
-        case "recipes": return "RCP";
-        case "documents": return "DOC";
-        case "change-requests": return "ECR";
-        case "collaborations": return "COL";
+        case "locations": return "FL";
+        case "models": return "MOD";
+        case "equipment": return "EQ";
+        case "functions": return "FN";
+        case "failure-modes": return "FM";
+        case "assessments": return "ASM";
+        case "instructions": return "INS";
+        case "indicators": return "IND";
         case "files": return "FIL";
         case "notifications": return "NTF";
         case "roles": return "ROL";
@@ -57,6 +57,6 @@ class PrefixedIdGenerator : IIdGenerator {
 unittest {
     auto clock = new SystemClock;
     assert(clock.iso(0) == "1970-01-01T00:00:00Z");
-    auto id = new PrefixedIdGenerator().next("change-requests");
-    assert(id.length == 12 && id[0 .. 4] == "ECR-");
+    auto id = new PrefixedIdGenerator().next("assessments");
+    assert(id.length == 12 && id[0 .. 4] == "ASM-");
 }

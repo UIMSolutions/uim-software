@@ -23,7 +23,7 @@ modules:
       ignore: ["source/", "tests/", "views/", "public/", ".dub/", "data/store/", "data/files/"]
     parameters:
       buildpack: binary_buildpack
-      command: ./build/uim-asp-platform-service
+      command: ./build/uim-asset-strategy-performance-platform-service
       memory: 256M
       disk-quota: 512M
       health-check-type: http

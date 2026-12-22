@@ -92,7 +92,7 @@ block content
                 a.btn.btn-sm.btn-outline-primary(href=l.value)
                   i.ti.ti-plus.me-1
                   | #{l.label}
-        //- Computed by the product lifecycle operations: BOM explosion, where-used list, change impact.
+        //- Computed by the asset strategy operations: risk profile of equipment, equipment installed below a location.
         - foreach (ins; v.insights)
           .card.mb-3(id=ins.key)
             .card-header

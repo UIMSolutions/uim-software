@@ -4,10 +4,10 @@
 * Authors: Ozan Nurettin Suel (aka UI-Manufaktur UG *R.I.P*)
 *****************************************************************************************************************/
 /// Use-case level tests against the memory store: authorization per scope, validation, unique numbers, lifecycle
-/// rules and release locks, BOM and structure rules (components, cycles, released components), change control
-/// (approval revises, implementation releases), explosion, where-used and impact, overdue monitoring, notifications,
-/// central search, the overview, authentication with tenants and lockout, user and role management, multi-tenancy
-/// (isolation, onboarding, suspension) and the file storage.
+/// rules and release locks, the location hierarchy, FMEA risk priority, assessments with approval and their roll-up
+/// to the equipment (criticality, risk score), condition monitoring, risk profile, installed equipment and risk
+/// matrix, overdue monitoring, notifications, central search, the overview, authentication with tenants and lockout,
+/// user and role management, multi-tenancy (isolation, onboarding, suspension) and the file storage.
 module backend.tests.usecase_tests;
 
 import std.algorithm : canFind, filter;
@@ -50,302 +50,320 @@ private bool notified(Container c, const ref Principal user, string messageKey) 
     return false;
 }
 
-/// Moves an object through review into release (manager).
-private T release(T)(Container c, const ref Principal manager, string id) {
-    c.useCase!T.update(manager, id, j(`{"status":"inReview"}`));
-    return c.useCase!T.update(manager, id, j(`{"status":"released"}`));
+/// Moves an instruction through review into release (manager).
+private Instruction release(Container c, const ref Principal manager, string id) {
+    c.useCase!Instruction.update(manager, id, j(`{"status":"inReview"}`));
+    return c.useCase!Instruction.update(manager, id, j(`{"status":"released"}`));
 }
 
-/// A released component product.
-private Product releasedPart(Container c, const ref Principal manager, string id) {
-    c.useCase!Product.create(manager, j(`{"id":"` ~ id ~ `","name":"Part ` ~ id ~ `","productType":"component"}`));
-    return release!Product(c, manager, id);
+/// A small plant: site FL-1 with area FL-2, a published pump model and the active feed pump EQ-1 in FL-2.
+private void plant(Container c, const ref Principal engineer, const ref Principal manager) {
+    c.useCase!Location.create(engineer, j(`{"id":"FL-1","locationNumber":"PLANT-HH","name":"Hamburg plant","locationType":"site"}`));
+    c.useCase!Location.create(engineer, j(`{"id":"FL-2","locationNumber":"PLANT-HH-BLR","name":"Boiler house","parentLocationId":"FL-1"}`));
+    c.useCase!Model.create(engineer, j(`{"id":"MOD-1","modelNumber":"CP-80","name":"Centrifugal pump 80","manufacturer":"Pumpwerk",
+        "category":"rotating","supportedIndicators":"vibration, temperature"}`));
+    c.useCase!Model.update(manager, "MOD-1", j(`{"status":"published"}`));
+    c.useCase!Equipment.create(engineer, j(`{"id":"EQ-1","equipmentNumber":"P-101","name":"Feed pump","modelId":"MOD-1",
+        "locationId":"FL-2","serialNumber":"SN-4711","status":"active"}`));
 }
 
 // Generic interactor: authorization per scope, validation, unique numbers, lifecycle, approvals and release locks
 unittest {
     auto c = testContainer();
-    auto supplier = login(c, "supplier");
+    auto technician = login(c, "technician");
     auto engineer = login(c, "engineer");
     auto manager = login(c, "manager");
     auto viewer = login(c, "viewer");
+    plant(c, engineer, manager);
 
-    auto products = c.useCase!Product;
-    auto p = products.create(engineer, j(`{"productNumber":"EB-100","name":"E-Bike City","productType":"finishedGood",
-        "gtin":"4006381333931","validFrom":"2026-12-01"}`));
-    assert(p.tenantId == defaultTenant && p.createdBy == "engineer" && p.status == ProductStatus.inDesign);
-    auto auto_ = products.create(engineer, j(`{"name":"No number"}`));
-    assert(auto_.productNumber == auto_.id && auto_.id[0 .. 4] == "PRD-");
+    auto equipment = c.useCase!Equipment;
+    auto e = equipment.get(viewer, "EQ-1");
+    assert(e.tenantId == defaultTenant && e.createdBy == "engineer" && e.status == EquipmentStatus.active);
+    assert(e.manufacturer == "Pumpwerk");                                           // from the model
+    auto auto_ = equipment.create(engineer, j(`{"name":"No number","locationId":"FL-1"}`));
+    assert(auto_.equipmentNumber == auto_.id && auto_.id[0 .. 3] == "EQ-");
+    assert(auto_.status == EquipmentStatus.planned && auto_.criticality == Criticality.unassessed);
 
-    // viewers and collaborators read but do not maintain engineering data
-    assert(products.list(viewer, ListQuery.init).total == 2);
-    assert(throws!AccessDeniedException(() { products.create(viewer, j(`{"name":"X"}`)); }));
-    assert(throws!AccessDeniedException(() { products.create(supplier, j(`{"name":"X"}`)); }));
-    // numbers and keys are unique, keys are checked, values are validated, references must exist
-    assert(throws!ConflictException(() { products.create(engineer, j(`{"productNumber":"EB-100","name":"X"}`)); }));
-    assert(throws!ConflictException(() { products.create(engineer, j(`{"id":"` ~ p.id ~ `","name":"X"}`)); }));
-    assert(throws!ValidationException(() { products.create(engineer, j(`{"id":"a/b","name":"X"}`)); }));
-    assert(throws!ValidationException(() { products.create(engineer, j(`{"name":"X","gtin":"4006381333932"}`)); }));
-    assert(throws!ValidationException(() { products.create(engineer, j(`{"name":"X","validFrom":"2026-12-09","validTo":"2026-12-01"}`)); }));
-    assert(throws!ValidationException(() { c.useCase!BillOfMaterial.create(engineer, j(`{"name":"X","productId":"PRD-X"}`)); }));
-    // a new object cannot start released without the Approve scope
-    assert(throws!AccessDeniedException(() { products.create(engineer, j(`{"name":"X","status":"released"}`)); }));
+    // viewers and technicians read but do not maintain the asset register
+    assert(equipment.list(viewer, ListQuery.init).total == 2);
+    assert(throws!AccessDeniedException(() { equipment.create(viewer, j(`{"name":"X","locationId":"FL-1"}`)); }));
+    assert(throws!AccessDeniedException(() { equipment.create(technician, j(`{"name":"X","locationId":"FL-1"}`)); }));
+    // numbers, serial numbers and keys are unique, keys are checked, values validated, references must exist
+    assert(throws!ConflictException(() { equipment.create(engineer, j(`{"equipmentNumber":"P-101","name":"X","locationId":"FL-1"}`)); }));
+    assert(throws!ConflictException(() { equipment.create(engineer, j(`{"serialNumber":"SN-4711","name":"X","locationId":"FL-1"}`)); }));
+    assert(throws!ConflictException(() { equipment.create(engineer, j(`{"id":"EQ-1","name":"X","locationId":"FL-1"}`)); }));
+    assert(throws!ValidationException(() { equipment.create(engineer, j(`{"id":"a/b","name":"X","locationId":"FL-1"}`)); }));
+    assert(throws!ValidationException(() { equipment.create(engineer, j(`{"name":"X","locationId":"FL-9"}`)); }));
+    assert(throws!ValidationException(() { equipment.create(engineer, j(`{"name":"X","locationId":"FL-1",
+        "installationDate":"2026-12-09","commissioningDate":"2026-12-01"}`)); }));
+    assert(throws!ValidationException(() { equipment.create(engineer, j(`{"name":"X","locationId":"FL-1","maintenanceIntervalDays":-3}`)); }));
+    // system values are never taken from clients
+    auto forged = equipment.create(engineer, j(`{"name":"Forged","locationId":"FL-1","criticality":"high","riskScore":25}`));
+    assert(forged.criticality == Criticality.unassessed && forged.riskScore == 0);
 
-    // lifecycle: no skipping, releasing is a decision, an assembled product needs a released BOM
-    assert(throws!ConflictException(() { products.update(engineer, p.id, j(`{"status":"released"}`)); }));
-    products.update(engineer, p.id, j(`{"status":"inReview"}`));
-    assert(throws!AccessDeniedException(() { products.update(engineer, p.id, j(`{"status":"released"}`)); }));
-    assert(throws!ValidationException(() { products.update(manager, p.id, j(`{"status":"released"}`)); }));
+    // lifecycle: no skipping, decommissioning is a decision and seals the equipment
+    assert(throws!ConflictException(() { equipment.update(engineer, auto_.id, j(`{"status":"standby"}`)); }));
+    equipment.update(engineer, auto_.id, j(`{"status":"active"}`));
+    assert(throws!AccessDeniedException(() { equipment.update(engineer, auto_.id, j(`{"status":"decommissioned"}`)); }));
+    equipment.update(manager, auto_.id, j(`{"status":"decommissioned"}`));
+    assert(throws!ConflictException(() { equipment.update(manager, auto_.id, j(`{"name":"revived"}`)); }));
+    // decommissioned equipment takes no new objects
+    assert(throws!ValidationException(() { c.useCase!Indicator.create(technician, j(`{"name":"T","unit":"°C","equipmentId":"` ~ auto_.id ~ `"}`)); }));
+    // a new object cannot start published without the Approve scope; models in use are kept
+    assert(throws!AccessDeniedException(() { c.useCase!Model.create(engineer, j(`{"name":"X","manufacturer":"Y","status":"published"}`)); }));
+    assert(throws!ConflictException(() { c.useCase!Model.remove(engineer, "MOD-1"); }));
+    // obsolete models are not assigned to equipment; a published model is reworked only by the manager
+    assert(throws!AccessDeniedException(() { c.useCase!Model.update(engineer, "MOD-1", j(`{"status":"draft"}`)); }));
+    c.useCase!Model.create(engineer, j(`{"id":"MOD-OLD","name":"Old pump","manufacturer":"Y"}`));
+    c.useCase!Model.update(manager, "MOD-OLD", j(`{"status":"obsolete"}`));
+    assert(throws!ValidationException(() { equipment.update(engineer, "EQ-1", j(`{"modelId":"MOD-OLD"}`)); }));
 
-    // components must exist; the list is stored in canonical form
-    auto boms = c.useCase!BillOfMaterial;
-    products.create(engineer, j(`{"id":"FRAME","name":"Frame","productType":"component"}`));
-    releasedPart(c, manager, "WHEEL");
-    assert(throws!ValidationException(() { boms.create(engineer, j(`{"name":"X","productId":"` ~ p.id ~ `","components":"FRAME:1,MOTOR:1"}`)); }));
-    assert(throws!ValidationException(() { boms.create(engineer, j(`{"name":"X","productId":"` ~ p.id ~ `","components":"FRAME:-1"}`)); }));
-    auto bom = boms.create(engineer, j(`{"bomNumber":"EBOM-100","name":"E-Bike EBOM","productId":"` ~ p.id ~ `",
-        "components":" FRAME : 1 ; WHEEL:2"}`));
-    assert(bom.components == "FRAME:1,WHEEL:2" && bom.componentCount == 2 && bom.revision == "A");
-
-    // a BOM is released from released components only
-    boms.update(engineer, bom.id, j(`{"status":"inReview"}`));
-    assert(throws!ValidationException(() { boms.update(manager, bom.id, j(`{"status":"released"}`)); }));
-    release!Product(c, manager, "FRAME");
-    bom = boms.update(manager, bom.id, j(`{"status":"released"}`));
-    assert(bom.releasedBy == "manager" && bom.releasedAt.length);
-
-    // released objects are locked; a revision is a decision and increments the revision
-    assert(throws!ConflictException(() { boms.update(engineer, bom.id, j(`{"name":"changed"}`)); }));
-    assert(throws!AccessDeniedException(() { boms.update(engineer, bom.id, j(`{"status":"inReview"}`)); }));
-    bom = boms.update(manager, bom.id, j(`{"status":"inReview"}`));
-    assert(bom.revision == "B");
-    bom = boms.update(engineer, bom.id, j(`{"description":"Revised frame"}`));
-    bom = boms.update(manager, bom.id, j(`{"status":"released"}`));
-    p = products.update(manager, p.id, j(`{"status":"released"}`));
-    assert(p.status == ProductStatus.released && p.releasedBy == "manager");
-
-    // no cyclic BOMs, also not indirectly
-    assert(throws!ValidationException(() { boms.create(engineer, j(`{"name":"Loop","productId":"WHEEL","components":"` ~ p.id ~ `:1"}`)); }));
-    assert(throws!ValidationException(() { boms.create(engineer, j(`{"name":"Self","productId":"FRAME","components":"FRAME:1"}`)); }));
-
-    // products used by released BOMs of alive products are not made obsolete, used products are not deleted
-    products.update(manager, "WHEEL", j(`{"status":"phaseOut"}`));
-    assert(throws!ConflictException(() { products.update(manager, "WHEEL", j(`{"status":"obsolete"}`)); }));
-    assert(throws!ConflictException(() { products.remove(engineer, "FRAME"); }));
-
-    // nothing new is added to an obsolete product, which is sealed
-    auto old = products.create(engineer, j(`{"name":"Old model"}`));
-    assert(throws!AccessDeniedException(() { products.update(engineer, old.id, j(`{"status":"obsolete"}`)); }));
-    products.update(manager, old.id, j(`{"status":"obsolete"}`));
-    assert(throws!ValidationException(() { boms.create(engineer, j(`{"name":"X","productId":"` ~ old.id ~ `"}`)); }));
-    assert(throws!ConflictException(() { products.update(manager, old.id, j(`{"name":"changed"}`)); }));
-
-    // list reports filter by status and by field
-    ListQuery q;
-    q.status = "released";
-    assert(products.list(viewer, q).total == 2 && products.statusCounts(viewer)["released"] == 2);
-    q = ListQuery.init;
-    q.filters["productType"] = "component";
-    assert(products.list(viewer, q).total == 2);
+    // Approve without Edit may decide but not edit: covered by the policy; Display is needed to read
+    Principal nobody;
+    nobody.userId = "x";
+    nobody.tenantId = defaultTenant;
+    assert(throws!AccessDeniedException(() { equipment.list(nobody, ListQuery.init); }));
 }
 
-// Product structures, specifications, recipes and documents
+// Location hierarchy, maintenance schedule, counters of locations and models
 unittest {
     auto c = testContainer();
     auto engineer = login(c, "engineer");
     auto manager = login(c, "manager");
+    plant(c, engineer, manager);
+    auto locations = c.useCase!Location;
 
-    auto bike = c.useCase!Product.create(engineer, j(`{"id":"BIKE","name":"Bike"}`));
-    auto other = c.useCase!Product.create(engineer, j(`{"id":"OTHER","name":"Other"}`));
-    auto nodes = c.useCase!ProductStructure;
-    auto root = nodes.create(engineer, j(`{"id":"N1","name":"Bike","productId":"BIKE"}`));
-    auto drive = nodes.create(engineer, j(`{"id":"N2","name":"Drive train","productId":"BIKE","parentNodeId":"N1","nodeType":"module"}`));
-    auto motor = nodes.create(engineer, j(`{"id":"N3","name":"Motor","productId":"BIKE","parentNodeId":"N2","nodeType":"part"}`));
-    assert(root.level == 0 && drive.level == 1 && motor.level == 2);
-    assert(drive.nodeType == NodeType.module_ && toJson(drive)["nodeType"].get!string == "module");
-    // a node is never its own ancestor, and the parent belongs to the same product
-    assert(throws!ValidationException(() { nodes.update(engineer, "N1", j(`{"parentNodeId":"N3"}`)); }));
-    auto foreign = nodes.create(engineer, j(`{"id":"X1","name":"Other root","productId":"OTHER"}`));
-    assert(throws!ValidationException(() { nodes.create(engineer, j(`{"name":"Wrong","productId":"BIKE","parentNodeId":"X1"}`)); }));
-    // a parent that is still referenced is not deleted
-    assert(throws!ConflictException(() { nodes.remove(engineer, "N2"); }));
+    // levels and no cycles
+    auto pumpRoom = locations.create(engineer, j(`{"id":"FL-3","name":"Pump room","parentLocationId":"FL-2"}`));
+    assert(pumpRoom.level == 2 && locations.get(engineer, "FL-1").level == 0);
+    assert(throws!ValidationException(() { locations.update(engineer, "FL-1", j(`{"parentLocationId":"FL-3"}`)); }));
+    assert(throws!ValidationException(() { locations.update(engineer, "FL-1", j(`{"parentLocationId":"FL-1"}`)); }));
+    assert(throws!ValidationException(() { locations.create(engineer, j(`{"name":"X","latitude":91}`)); }));
 
-    // specifications: numeric limits in order
-    auto specs = c.useCase!Specification;
-    assert(throws!ValidationException(() { specs.create(engineer, j(`{"name":"Rm","productId":"BIKE","property":"Tensile strength","lowerLimit":"500","upperLimit":"450"}`)); }));
-    auto spec = specs.create(engineer, j(`{"name":"Rm","productId":"BIKE","property":"Tensile strength","lowerLimit":"450","upperLimit":"550","unit":"MPa"}`));
-    assert(spec.specificationNumber == spec.id && spec.id[0 .. 4] == "SPC-");
+    // equipment counts roll up to the location and the model
+    assert(locations.get(engineer, "FL-2").equipmentCount == 1 && c.useCase!Model.get(engineer, "MOD-1").equipmentCount == 1);
+    c.useCase!Equipment.update(engineer, "EQ-1", j(`{"locationId":"FL-3"}`));
+    assert(locations.get(engineer, "FL-2").equipmentCount == 0 && locations.get(engineer, "FL-3").equipmentCount == 1);
 
-    // recipes: ingredients exist, a released recipe has ingredients
-    auto recipes = c.useCase!Recipe;
-    assert(throws!ValidationException(() { recipes.create(engineer, j(`{"name":"Coat","productId":"BIKE","ingredients":"RESIN:2"}`)); }));
-    auto resin = c.useCase!Product.create(engineer, j(`{"id":"RESIN","name":"Resin","productType":"rawMaterial","baseUnit":"KG"}`));
-    auto empty = recipes.create(engineer, j(`{"name":"Empty","productId":"BIKE"}`));
-    recipes.update(engineer, empty.id, j(`{"status":"inReview"}`));
-    assert(throws!ValidationException(() { recipes.update(manager, empty.id, j(`{"status":"released"}`)); }));
-    auto coat = recipes.create(engineer, j(`{"name":"Coat","productId":"BIKE","ingredients":"RESIN:2.5 kg","yieldValue":10}`));
-    assert(coat.ingredientCount == 1 && coat.ingredients == "RESIN:2.5 kg");
-    assert(throws!ValidationException(() { recipes.create(engineer, j(`{"name":"Bad","productId":"BIKE","yieldValue":-1}`)); }));
+    // a location with equipment in service is not decommissioned; one without may be (by the manager)
+    assert(throws!ConflictException(() { locations.update(manager, "FL-3", j(`{"status":"decommissioned"}`)); }));
+    locations.create(engineer, j(`{"id":"FL-9","name":"Old yard"}`));
+    locations.update(manager, "FL-9", j(`{"status":"decommissioned"}`));
+    assert(throws!ValidationException(() { c.useCase!Equipment.update(engineer, "EQ-1", j(`{"locationId":"FL-9"}`)); }));
 
-    // documents: the author defaults to the user
-    auto doc = c.useCase!Document.create(engineer, j(`{"name":"Frame drawing","productId":"BIKE","documentType":"drawing"}`));
-    assert(doc.author == "Erin Product Engineer" && doc.documentNumber == doc.id);
+    // the next maintenance follows from the last one and the interval; overdue equipment is flagged
+    auto e = c.useCase!Equipment.update(engineer, "EQ-1", j(`{"lastMaintenanceDate":"2026-01-10","maintenanceIntervalDays":90}`));
+    assert(e.nextMaintenanceDate == "2026-04-10" && e.maintenanceOverdue);
+    e = c.useCase!Equipment.update(engineer, "EQ-1", j(`{"nextMaintenanceDate":"2099-01-01"}`));    // explicit date wins
+    assert(e.nextMaintenanceDate == "2099-01-01" && !e.maintenanceOverdue);
+    e = c.useCase!Equipment.update(engineer, "EQ-1", j(`{"maintenanceStrategy":"runToFailure","nextMaintenanceDate":"2026-02-01"}`));
+    assert(!e.maintenanceOverdue);
 
-    // where-used over BOMs, recipes and structure nodes
-    nodes.update(engineer, "N3", j(`{"componentProductId":"RESIN"}`));
-    auto used = c.operations.whereUsed(engineer, "RESIN");
-    assert(used["count"].get!long == 2);
+    // installed equipment below a location, along the hierarchy
+    auto x = c.operations.locationEquipment(engineer, "FL-1");
+    assert(x["count"].get!long == 1 && x["entries"][0]["depth"].get!long == 2 && x["entries"][0]["locationId"].get!string == "FL-3");
 }
 
-// Change control: submit with reason, decisions by the change board, approval revises, implementation releases
+// FMEA: risk priority, risk level, workflow decisions, roll-up to the equipment, instructions mitigating failure modes
 unittest {
     auto c = testContainer();
-    auto supplier = login(c, "supplier");
+    auto technician = login(c, "technician");
+    auto engineer = login(c, "engineer");
+    auto manager = login(c, "manager");
+    plant(c, engineer, manager);
+    auto modes = c.useCase!FailureMode;
+
+    // technicians report failure modes; RPN and risk level are derived; equipment or model is required
+    assert(throws!ValidationException(() { modes.create(technician, j(`{"name":"X"}`)); }));
+    auto f = modes.create(technician, j(`{"id":"FM-1","name":"Mechanical seal leakage","equipmentId":"EQ-1","category":"wear",
+        "severity":7,"occurrence":6,"detection":5,"assignedTo":"engineer"}`));
+    assert(f.riskPriorityNumber == 210 && f.riskLevel == RiskLevel.high && f.modelId == "MOD-1");
+    assert(notified(c, engineer, "notification.failureMode.highRisk"));
+    assert(notified(c, engineer, "notification.failureMode.assigned"));
+    auto e = c.useCase!Equipment.get(engineer, "EQ-1");
+    assert(e.openFailureModes == 1 && e.highestRpn == 210);
+
+    // the failing function must belong to the same equipment
+    c.useCase!Equipment.create(engineer, j(`{"id":"EQ-2","name":"Standby pump","locationId":"FL-2"}`));
+    auto fn = c.useCase!Function.create(engineer, j(`{"name":"Deliver feed water","equipmentId":"EQ-2"}`));
+    assert(throws!ValidationException(() { modes.update(technician, "FM-1", j(`{"functionId":"` ~ fn.id ~ `"}`)); }));
+
+    // planning a mitigation needs its description; closing needs Edit; accepting a risk needs Approve
+    assert(throws!ValidationException(() { modes.update(technician, "FM-1", j(`{"status":"mitigationPlanned"}`)); }));
+    modes.update(technician, "FM-1", j(`{"status":"mitigationPlanned","mitigation":"Install double seal","dueDate":"2026-01-31"}`));
+    assert(modes.get(engineer, "FM-1").overdue);
+    assert(throws!AccessDeniedException(() { modes.update(technician, "FM-1", j(`{"status":"accepted"}`)); }));
+    modes.update(technician, "FM-1", j(`{"status":"mitigated"}`));
+    e = c.useCase!Equipment.get(engineer, "EQ-1");
+    assert(e.openFailureModes == 0 && e.highestRpn == 0);
+    assert(throws!AccessDeniedException(() { modes.update(technician, "FM-1", j(`{"status":"closed"}`)); }));
+    modes.update(engineer, "FM-1", j(`{"status":"closed"}`));
+    assert(throws!ConflictException(() { modes.update(manager, "FM-1", j(`{"name":"reopened"}`)); }));
+
+    auto g = modes.create(technician, j(`{"id":"FM-2","name":"Cavitation","equipmentId":"EQ-1","severity":9,"occurrence":2,"detection":2}`));
+    assert(g.riskLevel == RiskLevel.critical && g.riskPriorityNumber == 36);        // hazardous severity
+    g = modes.update(manager, "FM-2", j(`{"status":"accepted"}`));
+    assert(g.decidedBy == "manager");
+    assert(notified(c, technician, "notification.failureMode.accepted"));
+    assert(throws!AccessDeniedException(() { modes.update(engineer, "FM-2", j(`{"status":"analyzed"}`)); }));
+
+    // instructions: equipment or model, steps counted, released only with steps, locked when released, revised
+    auto instructions = c.useCase!Instruction;
+    assert(throws!ValidationException(() { instructions.create(engineer, j(`{"name":"X"}`)); }));
+    assert(throws!ValidationException(() { instructions.create(engineer, j(`{"name":"X","equipmentId":"EQ-2","failureModeId":"FM-2"}`)); }));
+    auto i = instructions.create(engineer, j(`{"id":"INS-1","instructionNumber":"MI-100","name":"Seal inspection","equipmentId":"EQ-1",
+        "failureModeId":"FM-2","intervalDays":30}`));
+    assert(i.stepCount == 0 && i.revision == "A");
+    instructions.update(engineer, "INS-1", j(`{"status":"inReview"}`));
+    assert(throws!ValidationException(() { instructions.update(manager, "INS-1", j(`{"status":"released"}`)); }));
+    instructions.update(manager, "INS-1", j(`{"status":"draft"}`));
+    instructions.update(engineer, "INS-1", j(`{"steps":"Lock out pump\nCheck seal for leakage; Record findings"}`));
+    i = release(c, manager, "INS-1");
+    assert(i.stepCount == 3 && i.releasedBy == "manager" && i.releasedAt.length);
+    assert(throws!ConflictException(() { instructions.update(engineer, "INS-1", j(`{"name":"changed"}`)); }));
+    assert(throws!AccessDeniedException(() { instructions.update(engineer, "INS-1", j(`{"status":"inReview"}`)); }));
+    i = instructions.update(manager, "INS-1", j(`{"status":"inReview"}`));
+    assert(i.revision == "B" && i.status == ReleaseStatus.inReview);
+    // failure modes referenced by instructions are kept
+    assert(throws!ConflictException(() { modes.remove(engineer, "FM-2"); }));
+    assert(throws!AccessDeniedException(() { modes.remove(technician, "FM-2"); }));
+}
+
+// Assessments: score and criticality, approval rolls up to the equipment and archives the predecessor; risk matrix
+unittest {
+    auto c = testContainer();
+    auto technician = login(c, "technician");
+    auto engineer = login(c, "engineer");
+    auto manager = login(c, "manager");
+    plant(c, engineer, manager);
+    auto assessments = c.useCase!Assessment;
+
+    auto a = assessments.create(technician, j(`{"id":"ASM-1","name":"Criticality 2026","equipmentId":"EQ-1",
+        "likelihood":4,"safetyImpact":2,"environmentalImpact":1,"productionImpact":4,"costImpact":3}`));
+    assert(a.consequence == 4 && a.score == 16 && a.riskLevel == RiskLevel.critical && a.criticality == Criticality.high);
+    assert(a.assessedBy == "Tom Maintenance Technician" && a.assessmentDate.length == 10);
+    // completed with findings; approving is a decision and needs a review date
+    assert(throws!ValidationException(() { assessments.update(technician, "ASM-1", j(`{"status":"completed"}`)); }));
+    assessments.update(technician, "ASM-1", j(`{"status":"completed","findings":"Single feed pump, no redundancy"}`));
+    assert(notified(c, manager, "notification.assessment.completed"));
+    assert(throws!AccessDeniedException(() { assessments.update(technician, "ASM-1", j(`{"status":"approved"}`)); }));
+    assert(throws!ValidationException(() { assessments.update(manager, "ASM-1", j(`{"status":"approved"}`)); }));
+    a = assessments.update(manager, "ASM-1", j(`{"status":"approved","nextReviewDate":"2099-12-31"}`));
+    assert(a.approvedBy == "manager");
+    assert(notified(c, technician, "notification.assessment.approved"));
+
+    // the equipment takes criticality and risk score from its approved assessment
+    auto e = c.useCase!Equipment.get(engineer, "EQ-1");
+    assert(e.criticality == Criticality.high && e.riskScore == 16);
+    assert(notified(c, engineer, "notification.equipment.critical"));
+
+    // a newer approved assessment archives the previous one and replaces the criticality
+    assessments.create(technician, j(`{"id":"ASM-2","name":"After redundancy","equipmentId":"EQ-1","likelihood":2,
+        "productionImpact":2,"findings":"Standby pump installed","status":"completed"}`));
+    assessments.update(manager, "ASM-2", j(`{"status":"approved","nextReviewDate":"2099-12-31"}`));
+    assert(assessments.get(engineer, "ASM-1").status == AssessmentStatus.archived);
+    e = c.useCase!Equipment.get(engineer, "EQ-1");
+    assert(e.criticality == Criticality.low && e.riskScore == 4);
+    // archived assessments are sealed; reopening an approved one is not possible
+    assert(throws!ConflictException(() { assessments.update(manager, "ASM-1", j(`{"name":"x"}`)); }));
+    assert(throws!ConflictException(() { assessments.update(manager, "ASM-2", j(`{"status":"inProgress"}`)); }));
+
+    // risk matrix: one assessed piece of equipment in cell (2, 2)
+    auto m = c.operations.riskMatrix(engineer);
+    assert(m["total"].get!long == 1 && m["unassessed"].get!long == 0);
+    foreach (cell; m["cells"].byValue)
+        assert(cell["count"].get!long == (cell["likelihood"].get!long == 2 && cell["consequence"].get!long == 2 ? 1 : 0));
+
+    // removing the approved assessment resets the equipment
+    assessments.remove(engineer, "ASM-2");
+    assert(c.useCase!Equipment.get(engineer, "EQ-1").criticality == Criticality.unassessed);
+}
+
+// Condition monitoring: readings, status from thresholds, breaches, notifications, roll-up; risk profile
+unittest {
+    auto c = testContainer();
+    auto technician = login(c, "technician");
+    auto engineer = login(c, "engineer");
+    auto manager = login(c, "manager");
+    plant(c, engineer, manager);
+    auto indicators = c.useCase!Indicator;
+
+    assert(throws!ValidationException(() { indicators.create(technician, j(`{"name":"T","unit":"°C","equipmentId":"EQ-1",
+        "thresholdWarning":90,"thresholdCritical":80}`)); }));
+    auto t = indicators.create(technician, j(`{"id":"IND-1","name":"Bearing temperature","unit":"°C","equipmentId":"EQ-1",
+        "indicatorType":"temperature","thresholdWarning":70,"thresholdCritical":85}`));
+    assert(t.status == IndicatorStatus.unknown);                                     // no reading yet
+    t = indicators.update(technician, "IND-1", j(`{"currentValue":65}`));
+    assert(t.status == IndicatorStatus.normal && t.measuredAt.length && t.breaches == 0);
+    t = indicators.update(technician, "IND-1", j(`{"currentValue":78}`));
+    assert(t.status == IndicatorStatus.warning && t.previousValue == 65 && t.breaches == 1);
+    assert(notified(c, engineer, "notification.indicator.warning"));
+    t = indicators.update(technician, "IND-1", j(`{"currentValue":91}`));
+    assert(t.status == IndicatorStatus.critical && t.breaches == 2);
+    assert(notified(c, engineer, "notification.indicator.critical"));
+    assert(c.useCase!Equipment.get(engineer, "EQ-1").conditionStatus == IndicatorStatus.critical);
+    // the status is never taken from clients
+    t = indicators.update(technician, "IND-1", j(`{"status":"normal"}`));
+    assert(t.status == IndicatorStatus.critical);
+
+    // a falling indicator (oil pressure) is critical below its threshold
+    auto p = indicators.create(technician, j(`{"name":"Oil pressure","unit":"bar","equipmentId":"EQ-1","direction":"below",
+        "thresholdWarning":2.5,"thresholdCritical":1.5,"currentValue":3.2,"measuredAt":"2026-12-20T08:00:00Z"}`));
+    assert(p.status == IndicatorStatus.normal);
+
+    // risk profile
+    c.useCase!FailureMode.create(technician, j(`{"name":"Bearing wear","equipmentId":"EQ-1","severity":6,"occurrence":5,"detection":4}`));
+    c.useCase!FailureMode.create(technician, j(`{"name":"Coupling misalignment","equipmentId":"EQ-1","severity":5,"occurrence":3,"detection":3}`));
+    auto r = c.operations.riskProfile(engineer, "EQ-1");
+    assert(r["failureModes"].length == 2 && r["failureModes"][0]["riskPriorityNumber"].get!long == 120);
+    assert(r["indicators"].length == 2 && r["conditionStatus"].get!string == "critical" && r["highestRpn"].get!long == 120);
+    assert(throws!NotFoundException(() { c.operations.riskProfile(engineer, "EQ-404"); }));
+    indicators.update(technician, "IND-1", j(`{"currentValue":60}`));
+    assert(c.useCase!Equipment.get(engineer, "EQ-1").conditionStatus == IndicatorStatus.normal);
+}
+
+// Housekeeping, notifications, central search and the overview
+unittest {
+    auto c = testContainer();
+    auto technician = login(c, "technician");
     auto engineer = login(c, "engineer");
     auto manager = login(c, "manager");
     auto viewer = login(c, "viewer");
+    plant(c, engineer, manager);
 
-    releasedPart(c, manager, "FRAME");
-    releasedPart(c, manager, "WHEEL");
-    releasedPart(c, manager, "SPOKE");
-    auto p = c.useCase!Product.create(engineer, j(`{"id":"BIKE","productNumber":"EB-100","name":"E-Bike"}`));
-    auto boms = c.useCase!BillOfMaterial;
-    auto bom = boms.create(engineer, j(`{"id":"BOM-1","name":"Bike EBOM","productId":"BIKE","components":"FRAME:1,WHEEL:2"}`));
-    release!BillOfMaterial(c, manager, bom.id);
-    auto wheelBom = boms.create(engineer, j(`{"id":"BOM-2","name":"Wheel","productId":"WHEEL","baseQuantity":1,"components":"SPOKE:32"}`));
-    auto doc = c.useCase!Document.create(engineer, j(`{"id":"DOC-1","name":"Frame drawing","productId":"BIKE"}`));
-    release!Document(c, manager, doc.id);
+    // overdue mitigation, review and maintenance are flagged once and notified
+    c.useCase!FailureMode.create(technician, j(`{"id":"FM-9","name":"Impeller erosion","equipmentId":"EQ-1","assignedTo":"technician",
+        "dueDate":"2099-01-01","severity":4,"occurrence":4,"detection":4}`));
+    c.useCase!Equipment.update(engineer, "EQ-1", j(`{"nextMaintenanceDate":"2099-01-01"}`));
+    // move the dates into the past behind the use cases' back (as time passes)
+    FailureMode f;
+    c.repository!FailureMode.tryFind(defaultTenant, "FM-9", f);
+    f.dueDate = "2026-01-01";
+    c.repository!FailureMode.save(f);
+    Equipment e;
+    c.repository!Equipment.tryFind(defaultTenant, "EQ-1", e);
+    e.nextMaintenanceDate = "2026-01-01";
+    c.repository!Equipment.save(e);
+    runHousekeeping(c);
+    assert(c.useCase!FailureMode.get(viewer, "FM-9").overdue && c.useCase!Equipment.get(viewer, "EQ-1").maintenanceOverdue);
+    assert(notified(c, technician, "notification.failure-modes.overdue"));
+    assert(notified(c, engineer, "notification.equipment.overdue"));
+    auto before = c.notifications.inbox(technician, null)["items"].length;
+    runHousekeeping(c);
+    assert(c.notifications.inbox(technician, null)["items"].length == before);     // notified once
 
-    // explosion: multi-level with cumulated quantities
-    auto x = c.operations.explosion(viewer, "BIKE");
-    assert(x["lineCount"].get!long == 3 && x["bomId"].get!string == "BOM-1");
-    assert(x["lines"][2]["productId"].get!string == "SPOKE" && x["lines"][2]["level"].get!long == 2);
-    assert(x["lines"][2]["totalQuantity"].get!double == 64);
-    assert(throws!NotFoundException(() { c.operations.explosion(viewer, "NOPE"); }));
+    // central search over all entity sets
+    auto hits = c.search.search(viewer, "feed", 5);
+    assert(hits["total"].get!long >= 1);
+    assert(c.search.search(viewer, "P-101", 5)["total"].get!long >= 1);
 
-    // collaborators raise change requests; unknown affected objects are rejected
-    auto changes = c.useCase!ChangeRequest;
-    assert(throws!AccessDeniedException(() { changes.create(viewer, j(`{"name":"X","productId":"BIKE"}`)); }));
-    assert(throws!ValidationException(() { changes.create(supplier, j(`{"name":"X","productId":"BIKE","affectedBomIds":"BOM-X"}`)); }));
-    auto cr = changes.create(supplier, j(`{"changeNumber":"ECR-100","name":"Stronger frame","productId":"BIKE","priority":"critical",
-        "assignedTo":"engineer","affectedBomIds":"BOM-1","affectedDocumentIds":" DOC-1 "}`));
-    assert(cr.requestedBy == "supplier" && cr.affectedDocumentIds == "DOC-1");
-    assert(c.useCase!Product.get(viewer, "BIKE").openChanges == 1);
-    assert(notified(c, engineer, "notification.change.assigned"));
-
-    // objects named by open changes are not deleted
-    assert(throws!ConflictException(() { c.useCase!Document.remove(engineer, "DOC-1"); }));
-
-    // impact: affected objects with status and revision
-    auto impact = c.operations.impact(viewer, cr.id);
-    assert(impact["affectedCount"].get!long == 2 && impact["affected"][0]["status"].get!string == "released");
-
-    // a change is submitted with a reason; the decision is the change board's
-    assert(throws!ValidationException(() { changes.update(supplier, cr.id, j(`{"status":"submitted"}`)); }));
-    changes.update(supplier, cr.id, j(`{"status":"submitted","reason":"Cracks in field tests"}`));
-    assert(notified(c, manager, "notification.change.submitted"));
-    assert(throws!AccessDeniedException(() { changes.update(engineer, cr.id, j(`{"status":"approved"}`)); }));
-    assert(c.overview.overview(viewer)["alerts"]["criticalChanges"].get!long == 1);
-
-    // approval: the released objects are opened for revision
-    cr = changes.update(manager, cr.id, j(`{"status":"approved"}`));
-    assert(cr.decidedBy == "manager" && cr.decidedAt.length);
-    bom = boms.get(viewer, "BOM-1");
-    assert(bom.status == ReleaseStatus.inReview && bom.revision == "B");
-    assert(c.useCase!Document.get(viewer, "DOC-1").status == ReleaseStatus.inReview);
-    assert(notified(c, supplier, "notification.change.approved"));
-    assert(notified(c, engineer, "notification.change.toImplement"));
-    boms.update(engineer, "BOM-1", j(`{"components":"FRAME:1,WHEEL:2,SPOKE:4"}`));
-
-    // implementing and cancelling an approved change are not the requester's business
-    assert(throws!AccessDeniedException(() { changes.update(supplier, cr.id, j(`{"status":"implemented"}`)); }));
-    assert(throws!AccessDeniedException(() { changes.update(engineer, cr.id, j(`{"status":"cancelled"}`)); }));
-    assert(throws!AccessDeniedException(() { changes.create(supplier, j(`{"name":"Y","productId":"BIKE","status":"implemented"}`)); }));
-
-    // implementation releases them again (decided by the change board)
-    cr = changes.update(engineer, cr.id, j(`{"status":"implemented"}`));
-    assert(cr.implementedAt.length);
-    bom = boms.get(viewer, "BOM-1");
-    assert(bom.status == ReleaseStatus.released && bom.releasedBy == "manager" && bom.components == "FRAME:1,WHEEL:2,SPOKE:4");
-    assert(c.useCase!Document.get(viewer, "DOC-1").status == ReleaseStatus.released);
-    assert(c.useCase!Product.get(viewer, "BIKE").openChanges == 0);
-
-    // closed changes are sealed
-    changes.update(engineer, cr.id, j(`{"status":"closed"}`));
-    assert(throws!ConflictException(() { changes.update(manager, cr.id, j(`{"name":"changed"}`)); }));
-    assert(throws!ConflictException(() { changes.update(manager, cr.id, j(`{"status":"draft"}`)); }));
-
-    // a rejection goes back to the requester
-    auto cr2 = changes.create(supplier, j(`{"name":"Cheaper spokes","productId":"BIKE","reason":"Cost","status":"submitted"}`));
-    assert(cr2.status == ChangeStatus.submitted);
-    changes.update(manager, cr2.id, j(`{"status":"rejected"}`));
-    assert(changes.update(supplier, cr2.id, j(`{"status":"draft"}`)).status == ChangeStatus.draft);
-
-    // overview, search
+    // overview: tiles, metrics, attention, risk matrix
     auto o = c.overview.overview(viewer);
-    assert(o["metrics"]["implementedChanges"].get!long == 1 && o["metrics"]["openChanges"].get!long == 1);
-    assert(o["hotspots"].length == 1 && o["hotspots"][0]["productId"].get!string == "BIKE");
-    assert(c.search.search(viewer, "EB-100")["total"].get!long >= 1);
-    assert(c.search.search(viewer, "Stronger")["total"].get!long == 1);
-}
-
-// Collaborations and housekeeping: overdue work items are flagged once and notified, closed threads are purged
-unittest {
-    auto c = testContainer();
-    auto supplier = login(c, "supplier");
-    auto engineer = login(c, "engineer");
-    auto viewer = login(c, "viewer");
-    c.useCase!Product.create(engineer, j(`{"id":"BIKE","name":"E-Bike"}`));
-
-    auto collaborations = c.useCase!Collaboration;
-    auto issue = collaborations.create(supplier, j(`{"name":"Paint defects","productId":"BIKE","collaborationType":"qualityIssue",
-        "priority":"high","assignedTo":"engineer","dueDate":"2020-01-01"}`));
-    assert(issue.overdue);                                                 // derived on save
-    assert(notified(c, engineer, "notification.collaboration.assigned"));
-    assert(notified(c, engineer, "notification.collaboration.qualityIssue"));
-    issue = collaborations.update(engineer, issue.id, j(`{"status":"resolved","resolution":"New primer"}`));
-    assert(!issue.overdue && issue.resolvedAt.length);
-    assert(notified(c, supplier, "notification.collaboration.resolved"));
-    issue = collaborations.update(supplier, issue.id, j(`{"status":"inProgress"}`));
-    assert(!issue.resolvedAt.length);                                      // reopened
-
-    // a work item that became overdue meanwhile is flagged and notified once
-    ChangeRequest late;
-    late.id = "ECR-LATE";
-    late.tenantId = defaultTenant;
-    late.changeNumber = "ECR-LATE";
-    late.name = "Late change";
-    late.productId = "BIKE";
-    late.assignedTo = "engineer";
-    late.dueDate = "2020-01-01";
-    c.repository!ChangeRequest.save(late);
-    auto result = c.operations.housekeeping(defaultTenant, 365, (TenantId t, string set, string id, string number,
-            string name, string assignee) @safe { assert(assignee == "engineer" && number == "ECR-LATE"); });
-    assert(result.overdue == 1);
-    assert(c.operations.housekeeping(defaultTenant, 365, null).overdue == 0);
-    assert(c.useCase!ChangeRequest.get(viewer, "ECR-LATE").overdue);
-
-    // closed collaborations are purged after the retention period
-    Collaboration done;
-    done.id = "COL-OLD";
-    done.tenantId = defaultTenant;
-    done.name = "Old review";
-    done.productId = "BIKE";
-    done.status = CollaborationStatus.closed;
-    done.modifiedAt = "2020-01-01T00:00:00Z";
-    c.repository!Collaboration.save(done);
-    assert(c.operations.housekeeping(defaultTenant, 365, null).purged == 1);
-    assert(throws!NotFoundException(() { collaborations.get(viewer, "COL-OLD"); }));
-
-    // attention items of the notification center
+    assert(o["tiles"].length == 8 && o["metrics"]["equipment"].get!long == 1 && o["metrics"]["maintenanceOverdue"].get!long == 1);
+    assert(o["alerts"]["overdueMaintenance"].get!long == 1 && o["alerts"]["overdueMitigations"].get!long == 1);
+    assert(o["riskMatrix"]["unassessed"].get!long == 1 && o["metrics"]["availability"].get!double == 100);
     auto attention = c.overview.attention(viewer);
-    assert(attention["total"].get!long == 2);                              // overdue change + overdue collaboration
-    // notifications: read, dismiss (broadcasts stay for the others)
-    auto inbox = c.notifications.inbox(engineer, null);
-    c.notifications.markRead(engineer, inbox["items"][0]["id"].get!string);
-    assert(c.notifications.unreadCount(engineer) == inbox["unread"].get!long - 1);
-    c.notifications.dismissAll(engineer);
-    assert(c.notifications.inbox(engineer, null)["items"].length == 0);
+    assert(attention["total"].get!long >= 2);
 }
 
 // Authentication: tenant sign-in, lockout, password change, profile
@@ -384,14 +402,14 @@ unittest {
 
     assert(throws!AccessDeniedException(() { c.iam.list(engineer); }));
     auto roles = c.roleManagement;
-    auto quality = roles.create(admin, j(`{"name":"SupplierQuality","description":"Supplier quality","scopes":["Collaborate"]}`));
+    auto quality = roles.create(admin, j(`{"name":"ShiftLead","description":"Shift lead","scopes":["Collaborate"]}`));
     assert(quality.scopes.canFind("Display") && quality.scopes.canFind("Collaborate"));
-    assert(throws!ValidationException(() { roles.create(admin, j(`{"name":"SupplierQuality","scopes":["Edit"]}`)); }));
+    assert(throws!ValidationException(() { roles.create(admin, j(`{"name":"ShiftLead","scopes":["Edit"]}`)); }));
     assert(throws!ValidationException(() { roles.create(admin, j(`{"name":"Operator","scopes":["TenantAdmin"]}`)); }));
     assert(throws!ValidationException(() { roles.update(admin, quality.id, j(`{"name":"Renamed"}`)); }));
 
-    auto user = c.iam.create(admin, j(`{"username":"sq1","displayName":"Supplier Q","roles":["SupplierQuality"],"password":"SupplierPass123"}`));
-    auto sq = login(c, "sq1", "SupplierPass123");
+    auto user = c.iam.create(admin, j(`{"username":"sl1","displayName":"Shift Lead","roles":["ShiftLead"],"password":"ShiftLeadPass123"}`));
+    auto sq = login(c, "sl1", "ShiftLeadPass123");
     assert(sq.has(Scope.Collaborate) && !sq.has(Scope.Edit));
     // roles still assigned cannot be deleted; built-in roles never
     assert(throws!ConflictException(() { roles.remove(admin, quality.id); }));
@@ -423,24 +441,24 @@ unittest {
     auto globex = login(c, "admin", "Globex-Secure-26", "globex");
     assert(globex.tenantId == "globex" && globex.has(Scope.Admin) && !globex.has(Scope.TenantAdmin));
     assert(throws!AccessDeniedException(() { c.tenants.list(globex); }));
-    auto products = c.useCase!Product;
-    products.create(globex, j(`{"id":"P-1","name":"Globex pump"}`));
-    products.create(engineer, j(`{"id":"P-1","name":"Provider pump"}`));   // same key, other tenant
-    assert(products.list(globex, ListQuery.init).total == 1);
-    assert(products.list(engineer, ListQuery.init).total == 1);
-    assert(products.list(engineer, ListQuery.init).items[0].name == "Provider pump");
-    assert(products.get(globex, "P-1").name == "Globex pump");
-    auto own = products.create(engineer, j(`{"name":"Provider only"}`));
-    assert(throws!NotFoundException(() { products.get(globex, own.id); }));
+    auto locations = c.useCase!Location;
+    locations.create(globex, j(`{"id":"FL-1","name":"Globex works"}`));
+    locations.create(engineer, j(`{"id":"FL-1","name":"Provider works"}`));   // same key, other tenant
+    assert(locations.list(globex, ListQuery.init).total == 1);
+    assert(locations.list(engineer, ListQuery.init).total == 1);
+    assert(locations.list(engineer, ListQuery.init).items[0].name == "Provider works");
+    assert(locations.get(globex, "FL-1").name == "Globex works");
+    auto own = locations.create(engineer, j(`{"name":"Provider pump house"}`));
+    assert(throws!NotFoundException(() { locations.get(globex, own.id); }));
     // references are resolved within the tenant only
-    assert(throws!ValidationException(() { c.useCase!BillOfMaterial.create(globex, j(`{"name":"X","productId":"` ~ own.id ~ `"}`)); }));
-    products.remove(engineer, own.id);
-    assert(c.search.search(globex, "Provider pump")["total"].get!long == 0);
+    assert(throws!ValidationException(() { c.useCase!Equipment.create(globex, j(`{"name":"X","locationId":"` ~ own.id ~ `"}`)); }));
+    locations.remove(engineer, own.id);
+    assert(c.search.search(globex, "Provider works")["total"].get!long == 0);
     // users of one tenant are invisible to the other
     assert(c.iam.list(globex).length == 1);
 
     // user limit
-    c.iam.create(globex, j(`{"username":"engineer","roles":["ProductEngineer"],"password":"GlobexUser123"}`));
+    c.iam.create(globex, j(`{"username":"engineer","roles":["ReliabilityEngineer"],"password":"GlobexUser123"}`));
     assert(throws!ConflictException(() { c.iam.create(globex, j(`{"username":"third","roles":["Viewer"],"password":"GlobexUser123"}`)); }));
 
     // suspension blocks sign-in; the provider tenant cannot be suspended; offboarding needs a suspended tenant
@@ -449,13 +467,13 @@ unittest {
     assert(throws!AuthenticationException(() { login(c, "admin", "Globex-Secure-26", "globex"); }));
     assert(throws!ConflictException(() { c.tenants.update(operator, defaultTenant, j(`{"status":"suspended"}`)); }));
     assert(c.tenants.remove(operator, "globex") > 0);
-    assert(products.list(engineer, ListQuery.init).total == 1);
+    assert(locations.list(engineer, ListQuery.init).total == 1);
 }
 
 // File storage: authorizations per scope, validation, attachments, integrity, audit, tenant isolation
 unittest {
     auto c = testContainer();
-    auto supplier = login(c, "supplier");
+    auto technician = login(c, "technician");
     auto engineer = login(c, "engineer");
     auto manager = login(c, "manager");
     auto viewer = login(c, "viewer");
@@ -465,28 +483,28 @@ unittest {
         return FileUpload(name, "text/plain", cast(const(ubyte)[]) content, "", set, id);
     }
 
-    // viewers only read; collaborators and engineers upload
+    // viewers only read; technicians and engineers upload
     assert(throws!AccessDeniedException(() { files.upload(viewer, up("x.txt", "x")); }));
-    auto f = files.upload(engineer, up("C:\\cad\\frame.txt", "frame drawing"));
-    assert(f.name == "frame.txt" && f.size == 13 && f.createdBy == "engineer" && f.sha256.length == 64);
+    auto f = files.upload(engineer, up("C:\\docs\\pid-boiler.txt", "P&ID boiler"));
+    assert(f.name == "pid-boiler.txt" && f.size == 11 && f.createdBy == "engineer" && f.sha256.length == 64);
     StoredFile meta;
-    assert(cast(string) files.download(viewer, f.id, meta) == "frame drawing" && meta.id == f.id);
-    assert(files.list(viewer, "", "", "FRAME").length == 1 && files.list(viewer, "", "", "nothing").length == 0);
+    assert(cast(string) files.download(viewer, f.id, meta) == "P&ID boiler" && meta.id == f.id);
+    assert(files.list(viewer, "", "", "BOILER").length == 1 && files.list(viewer, "", "", "nothing").length == 0);
 
     // empty, nameless, attached to a missing object or to something that is not a business object
     assert(throws!ValidationException(() { files.upload(engineer, up("e.txt", "")); }));
     assert(throws!ValidationException(() { files.upload(engineer, up("..", "x")); }));
-    assert(throws!ValidationException(() { files.upload(engineer, up("a.txt", "x", "documents", "missing")); }));
+    assert(throws!ValidationException(() { files.upload(engineer, up("a.txt", "x", "equipment", "missing")); }));
     assert(throws!ValidationException(() { files.upload(engineer, up("a.txt", "x", "users", "U1")); }));
 
-    // the supplier attaches a certificate to a document
-    c.useCase!Product.create(engineer, j(`{"id":"BIKE","name":"E-Bike"}`));
-    auto d = c.useCase!Document.create(engineer, j(`{"name":"Material certificate","productId":"BIKE","documentType":"certificate"}`));
-    auto cert = files.upload(supplier, up("cert.txt", "3.1", "documents", d.id));
-    assert(files.list(viewer, "documents", d.id).length == 1 && files.list(viewer, "documents", "other").length == 0);
+    // the technician attaches an inspection photo to a piece of equipment
+    c.useCase!Location.create(engineer, j(`{"id":"FL-1","name":"Plant"}`));
+    auto d = c.useCase!Equipment.create(engineer, j(`{"name":"Feed pump","locationId":"FL-1"}`));
+    auto cert = files.upload(technician, up("photo.txt", "leak", "equipment", d.id));
+    assert(files.list(viewer, "equipment", d.id).length == 1 && files.list(viewer, "equipment", "other").length == 0);
 
     // own files may be changed and deleted, files of others only with Approve
-    assert(files.describe(supplier, cert.id, "EN 10204 3.1").description == "EN 10204 3.1");
+    assert(files.describe(technician, cert.id, "Seal leakage").description == "Seal leakage");
     assert(throws!AccessDeniedException(() { files.remove(engineer, cert.id); }));
     assert(throws!AccessDeniedException(() { files.remove(viewer, cert.id); }));
     assert(ManageFilesUseCase.mayChange(manager, cert) && !ManageFilesUseCase.mayChange(engineer, cert));
@@ -502,7 +520,7 @@ unittest {
     auto acme = login(c, "engineer", demoPassword, "acme");
     assert(files.list(acme).length == 0);
     assert(throws!NotFoundException(() { files.get(acme, f.id); }));
-    assert(files.usage(viewer).files == 1 && files.usage(viewer).bytes == 13);
+    assert(files.usage(viewer).files == 1 && files.usage(viewer).bytes == 11);
 }
 
 // File storage limits: largest file and tenant quota
@@ -517,12 +535,12 @@ unittest {
     config.files.tenantQuotaMb = 2;
     auto c = buildContainer(config, new MemoryDocumentStore);
     bootstrapIdentities(c);
-    auto supplier = login(c, "supplier");
+    auto technician = login(c, "technician");
     auto mb = new ubyte[1 << 20];
-    assert(throws!ValidationException(() { c.files.upload(supplier, FileUpload("big.bin", "", new ubyte[(1 << 20) + 1])); }));
-    c.files.upload(supplier, FileUpload("a.bin", "", mb));
-    c.files.upload(supplier, FileUpload("b.bin", "", mb));
-    assert(throws!ConflictException(() { c.files.upload(supplier, FileUpload("c.bin", "", [1])); }));
+    assert(throws!ValidationException(() { c.files.upload(technician, FileUpload("big.bin", "", new ubyte[(1 << 20) + 1])); }));
+    c.files.upload(technician, FileUpload("a.bin", "", mb));
+    c.files.upload(technician, FileUpload("b.bin", "", mb));
+    assert(throws!ConflictException(() { c.files.upload(technician, FileUpload("c.bin", "", [1])); }));
 }
 
 // Demo data: every record of the seed file is valid against the domain rules
@@ -543,17 +561,18 @@ unittest {
     static foreach (T; BusinessEntities)
         foreach (item; c.useCase!T.list(viewer, ListQuery.init).items)
             assert(validateEntity(item).length == 0, T.entitySet ~ " " ~ item.id);
-    assert(c.useCase!Product.list(viewer, ListQuery.init).total > 0);
+    assert(c.useCase!Equipment.list(viewer, ListQuery.init).total > 0);
     auto o = c.overview.overview(viewer);
-    assert(o["metrics"]["openChanges"].get!long > 0);
+    assert(o["metrics"]["openFailureModes"].get!long > 0 && o["metrics"]["criticalEquipment"].get!long > 0);
+    assert(o["riskMatrix"]["total"].get!long > o["riskMatrix"]["unassessed"].get!long);
     auto acme = login(c, "engineer", demoPassword, "acme");
-    assert(c.useCase!Product.list(acme, ListQuery.init).total > 0);
+    assert(c.useCase!Equipment.list(acme, ListQuery.init).total > 0);
 }
 
 // The web UI is translated: shell, entities, values, administration, files and help
 unittest {
     auto m = new MessageCatalogs;
-    foreach (key; ["ui.signIn", "group.productData", "entity.products", "value.inReview", "admin.matrix", "files.upload",
-            "help.products.p1", "scope.Collaborate", "alert.overdueChanges", "insight.explosion"])
+    foreach (key; ["ui.signIn", "group.assetRegister", "entity.locations", "value.inMaintenance", "admin.matrix", "files.upload",
+            "help.fmea.p1", "scope.Collaborate", "alert.overdueMaintenance", "insight.failureModes", "dashboard.riskMatrix"])
         assert(m.text("en", key) != key && m.text("de", key) != key && m.text("en", key) != m.text("de", key), key);
 }

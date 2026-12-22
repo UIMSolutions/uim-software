@@ -9,7 +9,7 @@ For platform operators and tenant administrators. All settings are listed in the
 ```bash
 cd backend
 dub build --build=release --compiler=ldc2
-ASP_STORAGE=file ASP_SEED_DEMO=false ASP_ADMIN_PASSWORD='…' ASP_JWT_SECRET='…' ./build/uim-asp-platform-service
+ASP_STORAGE=file ASP_SEED_DEMO=false ASP_ADMIN_PASSWORD='…' ASP_JWT_SECRET='…' ./build/uim-asset-strategy-performance-platform-service
 ```
 
 The first start creates the provider tenant and its administrator with the roles *Administrator* and *PlatformOperator*. Without `ASP_ADMIN_PASSWORD` a generated password is written to the log once.

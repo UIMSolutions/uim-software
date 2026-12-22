@@ -16,17 +16,17 @@ import uim.platform.asset_strategy_performance.presentation.http.pipeline;
 
 @safe:
 
-/// Health, metrics, metadata, OpenAPI, overview, notification center, central search and the engineering analyses:
-///   GET  /api/v1/asset-strategy-performance/overview                             KPIs, attention, pending decisions, change hotspots
+/// Health, metrics, metadata, OpenAPI, overview, notification center, central search and the asset analyses:
+///   GET  /api/v1/asset-strategy-performance/overview                             KPIs, attention, risk matrix, pending decisions, risk hotspots
 ///   GET  /api/v1/asset-strategy-performance/notifications?top=&unread=           inbox of the user plus the attention items
 ///   POST /api/v1/asset-strategy-performance/notifications/:id/read               mark one read
 ///   POST /api/v1/asset-strategy-performance/notifications/read-all               mark all read
 ///   DELETE /api/v1/asset-strategy-performance/notifications/:id                  dismiss one
 ///   DELETE /api/v1/asset-strategy-performance/notifications                      dismiss all
 ///   GET  /api/v1/asset-strategy-performance/search?q=&top=                       central search over all entity sets
-///   GET  /api/v1/asset-strategy-performance/products/:id/explosion              multi-level BOM explosion with cumulated quantities
-///   GET  /api/v1/asset-strategy-performance/products/:id/where-used             BOMs, recipes and structure nodes that use a product
-///   GET  /api/v1/asset-strategy-performance/change-requests/:id/impact          affected objects of a change request and where they ripple
+///   GET  /api/v1/asset-strategy-performance/equipment/:id/risk-profile           failure modes by RPN, indicators, assessments, instructions
+///   GET  /api/v1/asset-strategy-performance/locations/:id/equipment              equipment installed at a location and below it
+///   GET  /api/v1/asset-strategy-performance/risk-matrix                          5 × 5 risk matrix of the equipment in service
 class SystemController {
     private Container c;
     private Json metadataCache;
@@ -55,9 +55,9 @@ class SystemController {
         router.delete_("/api/v1/asset-strategy-performance/notifications", api.secured(&dismissAll));
         router.delete_("/api/v1/asset-strategy-performance/notifications/:id", api.secured(&dismiss));
         router.get("/api/v1/asset-strategy-performance/search", api.secured(&search));
-        router.get("/api/v1/asset-strategy-performance/products/:id/explosion", api.secured(&explosion));
-        router.get("/api/v1/asset-strategy-performance/products/:id/where-used", api.secured(&whereUsed));
-        router.get("/api/v1/asset-strategy-performance/change-requests/:id/impact", api.secured(&impact));
+        router.get("/api/v1/asset-strategy-performance/equipment/:id/risk-profile", api.secured(&riskProfile));
+        router.get("/api/v1/asset-strategy-performance/locations/:id/equipment", api.secured(&locationEquipment));
+        router.get("/api/v1/asset-strategy-performance/risk-matrix", api.secured(&riskMatrix));
     }
 
     private void health(ref ApiContext ctx) {
@@ -125,16 +125,16 @@ class SystemController {
         ctx.send(c.search.search(ctx.principal, ctx.query("q"), bounded(ctx.query("top"), 5, 1, 50)));
     }
 
-    private void explosion(ref ApiContext ctx) {
-        ctx.send(c.operations.explosion(ctx.principal, ctx.param("id")));
+    private void riskProfile(ref ApiContext ctx) {
+        ctx.send(c.operations.riskProfile(ctx.principal, ctx.param("id")));
     }
 
-    private void whereUsed(ref ApiContext ctx) {
-        ctx.send(c.operations.whereUsed(ctx.principal, ctx.param("id")));
+    private void locationEquipment(ref ApiContext ctx) {
+        ctx.send(c.operations.locationEquipment(ctx.principal, ctx.param("id")));
     }
 
-    private void impact(ref ApiContext ctx) {
-        ctx.send(c.operations.impact(ctx.principal, ctx.param("id")));
+    private void riskMatrix(ref ApiContext ctx) {
+        ctx.send(c.operations.riskMatrix(ctx.principal));
     }
 
     private static size_t bounded(string value, size_t fallback, size_t lowest, size_t highest) {

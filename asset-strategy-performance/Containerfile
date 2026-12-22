@@ -15,7 +15,7 @@ FROM alpine:3.20
 # ldc-runtime: druntime and Phobos, which Alpine links dynamically.
 RUN apk add --no-cache ldc-runtime libgcc openssl zlib && adduser -D -H -u 1000 asp
 WORKDIR /app/backend
-COPY --from=build /build/backend/build/uim-asp-platform-service ./build/
+COPY --from=build /build/backend/build/uim-asset-strategy-performance-platform-service ./build/
 COPY backend/config/ config/
 COPY backend/data/seed/ data/seed/
 COPY frontend/ /app/frontend/
@@ -30,4 +30,4 @@ ENV ASP_HOST=0.0.0.0 \
     ASP_FILES_PATH=data/store/files \
     ASP_FRONTEND_PATH=/app/frontend
 HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:8105/api/v1/health || exit 1
-CMD ["./build/uim-asp-platform-service"]
+CMD ["./build/uim-asset-strategy-performance-platform-service"]

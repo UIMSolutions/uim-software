@@ -21,7 +21,7 @@ struct Notification {
     string recipient;         /// username; empty: broadcast
     string requiredScope;     /// broadcast audience, e.g. Display or Admin
     string severity;          /// Error | Warning | Information | Success (Fiori message types)
-    string category;          /// change | release | collaboration | security | system
+    string category;          /// risk | condition | assessment | maintenance | release | asset | security | system
     string messageKey;        /// i18n key of the title (notification.<...>)
     string[] args;
     string entitySet;         /// object the notification opens (may be empty)

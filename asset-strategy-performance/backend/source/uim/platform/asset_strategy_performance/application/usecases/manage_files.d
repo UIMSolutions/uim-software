@@ -44,7 +44,7 @@ struct FileUsage {
 ///
 /// Authorizations (built on the existing scopes, so every role template and custom role works unchanged):
 ///   - Display: list, open and download files
-///   - Collaborate or Edit: upload files (suppliers attach certificates and drawings), change and delete the own files
+///   - Collaborate or Edit: upload files (technicians attach photos and inspection reports), change and delete the own files
 ///   - Approve: change and delete files of other users as well (change control decisions)
 /// Every upload, download and deletion is written to the audit log; the SHA-256 digest documents integrity.
 class ManageFilesUseCase {
