@@ -1,0 +1,38 @@
+// Metadata
+name "bw"
+description "Business Warehouse (data modeling, data integration and process chains, run monitor, queries and analytic engine, integrated planning, analysis authorizations, lineage) with multi-tenancy, IAM and notifications; Fiori 3 / OpenUI5 frontend"
+authors "Ozan Nurettin Süel"
+copyright "Copyright © 2018-2026, Ozan Nurettin Süel"
+license "Apache-2.0"
+
+// Target
+targetName "uim-bw-platform-service"
+targetPath "build"
+
+// Dependencies
+dependency "vibe-d" version="~>0.10.7"
+dependency "uim-framework:i18n" version="~>26.12.1"
+
+// libcrypto is linked through vibe-d (OpenSSL); used for RS256 (XSUAA) token verification.
+libs "crypto" platform="posix"
+
+// Source files
+sourcePaths "source"
+importPaths "source"
+stringImportPaths "data/i18n" "views" "public"
+
+configuration "defaultRun" {
+    targetType "executable"
+    mainSourceFile "source/app.d"
+}
+
+// `dub test` builds this configuration: unit tests of all modules plus the use-case tests in tests/.
+// Own target name so that the test binary never replaces the service binary.
+configuration "unittest" {
+    targetType "executable"
+    targetName "bw-test-unittest"
+    mainSourceFile "tests/runner.d"
+    excludedSourceFiles "source/app.d"
+    sourcePaths "tests"
+    importPaths "tests"
+}

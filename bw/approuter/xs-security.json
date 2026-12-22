@@ -1,0 +1,99 @@
+{
+  "xsappname": "bw",
+  "tenant-mode": "dedicated",
+  "description": "Business Warehouse - authorization model",
+  "scopes": [
+    {
+      "name": "$XSAPPNAME.Display",
+      "description": "Display all warehouse models, loads, runs and queries"
+    },
+    {
+      "name": "$XSAPPNAME.Edit",
+      "description": "Modeling: InfoAreas, InfoObjects, hierarchies, DataStore objects, CompositeProviders, queries"
+    },
+    {
+      "name": "$XSAPPNAME.Integrate",
+      "description": "Data integration: DataSources, transformations, DTPs, process chains, open hub; run loads"
+    },
+    {
+      "name": "$XSAPPNAME.Analyze",
+      "description": "Execute queries"
+    },
+    {
+      "name": "$XSAPPNAME.Plan",
+      "description": "Maintain planning objects"
+    },
+    {
+      "name": "$XSAPPNAME.Approve",
+      "description": "Activate objects and mark them obsolete"
+    },
+    {
+      "name": "$XSAPPNAME.Admin",
+      "description": "Tenant administration: users, roles, analysis authorizations, metrics"
+    },
+    {
+      "name": "$XSAPPNAME.TenantAdmin",
+      "description": "Platform operation: onboard, suspend and offboard tenants"
+    }
+  ],
+  "role-templates": [
+    {
+      "name": "Viewer",
+      "description": "Displays all warehouse data",
+      "scope-references": ["$XSAPPNAME.Display"]
+    },
+    {
+      "name": "Analyst",
+      "description": "Executes queries",
+      "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Analyze"]
+    },
+    {
+      "name": "Modeler",
+      "description": "Maintains the data models and queries",
+      "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit", "$XSAPPNAME.Analyze"]
+    },
+    {
+      "name": "DataEngineer",
+      "description": "Maintains data flows and process chains and runs loads",
+      "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Integrate"]
+    },
+    {
+      "name": "Planner",
+      "description": "Executes queries and maintains planning objects",
+      "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Analyze", "$XSAPPNAME.Plan"]
+    },
+    {
+      "name": "BwArchitect",
+      "description": "All warehouse work plus activation",
+      "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit", "$XSAPPNAME.Integrate", "$XSAPPNAME.Analyze", "$XSAPPNAME.Plan", "$XSAPPNAME.Approve"]
+    },
+    {
+      "name": "Administrator",
+      "description": "Full access within the tenant",
+      "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.Edit", "$XSAPPNAME.Integrate", "$XSAPPNAME.Analyze", "$XSAPPNAME.Plan", "$XSAPPNAME.Approve", "$XSAPPNAME.Admin"]
+    },
+    {
+      "name": "PlatformOperator",
+      "description": "Tenant lifecycle of the provider",
+      "scope-references": ["$XSAPPNAME.Display", "$XSAPPNAME.TenantAdmin"]
+    }
+  ],
+  "role-collections": [
+    { "name": "BW_Viewer", "role-template-references": ["$XSAPPNAME.Viewer"] },
+    { "name": "BW_Analyst", "role-template-references": ["$XSAPPNAME.Analyst"] },
+    { "name": "BW_Modeler", "role-template-references": ["$XSAPPNAME.Modeler"] },
+    { "name": "BW_DataEngineer", "role-template-references": ["$XSAPPNAME.DataEngineer"] },
+    { "name": "BW_Planner", "role-template-references": ["$XSAPPNAME.Planner"] },
+    { "name": "BW_Architect", "role-template-references": ["$XSAPPNAME.BwArchitect"] },
+    { "name": "BW_Administrator", "role-template-references": ["$XSAPPNAME.Administrator"] },
+    { "name": "BW_PlatformOperator", "role-template-references": ["$XSAPPNAME.PlatformOperator"] }
+  ],
+  "oauth2-configuration": {
+    "token-validity": 3600,
+    "redirect-uris": [
+      "https://*.hana.ondemand.com/**",
+      "https://*.cfapps.*.hana.ondemand.com/**",
+      "http://localhost:5000/**"
+    ]
+  }
+}

@@ -1,0 +1,114 @@
+/* BW web UI shell: collapsible left navigation, collapsible right help panel, top bar.
+   Embedded into the binary (dub stringImportPaths "public") and served at /ui/static/bw.css.
+   State classes live on <html> and are set by bw.js before the first paint:
+     .bw-left-collapsed   left navigation shows icons only (desktop)
+     .bw-right-open       right help panel is visible                                                     */
+
+:root {
+  --bw-left-width: 15rem;
+  --bw-left-collapsed-width: 4.5rem;
+  --bw-right-width: 22rem;
+  --bw-transition: .2s ease;
+}
+
+/* ---------------------------------------------------------------- left sidebar (desktop) */
+@media (min-width: 992px) {
+  html { --bw-left: var(--bw-left-width); --bw-right: 0rem; }
+  html.bw-left-collapsed { --bw-left: var(--bw-left-collapsed-width); }
+  html.bw-right-open { --bw-right: var(--bw-right-width); }
+
+  .page > .navbar-vertical.navbar-expand-lg {
+    width: var(--bw-left);
+    transition: width var(--bw-transition);
+    overflow-x: hidden;
+  }
+  .page > .navbar-vertical.navbar-expand-lg ~ .navbar,
+  .page > .navbar-vertical.navbar-expand-lg ~ .page-wrapper {
+    margin-left: var(--bw-left);
+    margin-right: var(--bw-right);
+    transition: margin var(--bw-transition);
+  }
+
+  html.bw-left-collapsed .navbar-vertical .nav-link-title,
+  html.bw-left-collapsed .navbar-vertical .bw-nav-group,
+  html.bw-left-collapsed .navbar-vertical .bw-brand-text { display: none !important; }
+  html.bw-left-collapsed .navbar-vertical .nav-link { justify-content: center; padding-left: 0; padding-right: 0; }
+  html.bw-left-collapsed .navbar-vertical .nav-link-icon { margin-right: 0; }
+  html.bw-left-collapsed .navbar-vertical .bw-nav-separator { display: block; }
+  html.bw-left-collapsed .navbar-vertical .navbar-brand { justify-content: center; width: 100%; }
+  html.bw-left-collapsed .navbar-vertical .navbar-brand .ti { margin-right: 0 !important; }
+}
+
+.navbar-vertical .bw-nav-separator {
+  display: none;
+  margin: .5rem 1rem;
+  border-top: 1px solid rgba(255, 255, 255, .12);
+}
+.navbar-vertical .nav-link { white-space: nowrap; }
+.navbar-vertical .bw-collapse-btn { color: inherit; opacity: .7; }
+.navbar-vertical .bw-collapse-btn:hover { opacity: 1; }
+html.bw-left-collapsed .bw-collapse-btn .ti { transform: rotate(180deg); }
+
+/* ---------------------------------------------------------------- right sidebar (help panel) */
+.bw-sidebar-right {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1031;
+  width: min(var(--bw-right-width), 100vw);
+  display: flex;
+  flex-direction: column;
+  background: var(--tblr-bg-surface);
+  border-left: 1px solid var(--tblr-border-color);
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform var(--bw-transition), visibility var(--bw-transition);
+}
+html.bw-right-open .bw-sidebar-right { transform: none; visibility: visible; }
+.bw-sidebar-right .bw-sidebar-header {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .75rem 1rem;
+  border-bottom: 1px solid var(--tblr-border-color);
+  min-height: 3.5rem;
+}
+.bw-sidebar-right .bw-sidebar-body { flex: 1 1 auto; overflow-y: auto; padding: 1rem; }
+.bw-sidebar-right .bw-sidebar-footer { padding: .75rem 1rem; border-top: 1px solid var(--tblr-border-color); }
+.bw-sidebar-right p { font-size: .8125rem; }
+
+/* On small screens the help panel overlays the page with a backdrop. */
+.bw-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1030;
+  background: rgba(0, 0, 0, .35);
+  display: none;
+}
+@media (max-width: 991.98px) {
+  html.bw-right-open .bw-backdrop { display: block; }
+}
+
+/* ---------------------------------------------------------------- top bar */
+.bw-topbar .bw-search { flex: 1 1 auto; max-width: 32rem; }
+.bw-topbar .bw-search kbd { font-size: .6875rem; }
+.bw-topbar .bw-badge { position: absolute; top: .1rem; right: -.1rem; font-size: .625rem; padding: .2em .45em; line-height: 1; }
+.bw-topbar .bw-user-header { text-transform: none; letter-spacing: normal; }
+.bw-topbar .dropdown-menu-card { min-width: 20rem; }
+.bw-topbar .bw-notifications { max-height: 24rem; overflow-y: auto; }
+.bw-topbar .dropdown-item .bw-check { visibility: hidden; }
+.bw-topbar .dropdown-item.active .bw-check { visibility: visible; }
+
+kbd.bw-kbd {
+  background: var(--tblr-bg-surface-secondary);
+  color: var(--tblr-secondary);
+  border: 1px solid var(--tblr-border-color);
+  box-shadow: none;
+  padding: .05rem .35rem;
+}
+
+@media print {
+  .bw-sidebar-right, .bw-backdrop { display: none !important; }
+  .page > .navbar-vertical ~ .page-wrapper { margin: 0 !important; }
+}
