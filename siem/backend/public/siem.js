@@ -1,9 +1,10 @@
-/* SIEM web UI shell behaviour. Embedded into the binary and served at /ui/assets/siem.js.
+/* SIEM web UI shell behaviour. Embedded into the binary and served at /ui/static/siem.js.
    Loaded synchronously in <head> so the sidebar state and the theme apply before the first paint.
 
    - Left sidebar: collapse to icons (desktop), remembered in localStorage.
    - Right sidebar: contextual help panel, remembered on desktop; an overlay on small screens.
    - Theme "auto": follows the operating system (the server renders light/dark explicitly).
+   - Forms: data-siem-confirm asks before submitting; file inputs check data-siem-max-bytes.
    - Keyboard: "/" search, "[" left sidebar, "]" or "?" help panel, Esc closes the help panel. */
 (function () {
   'use strict';
@@ -104,6 +105,23 @@
         e.preventDefault();
         toggleRight();
       }
+    });
+
+    // Destructive forms ask first: <form data-siem-confirm="Delete …?"> (no inline handlers, CSP).
+    document.addEventListener('submit', function (e) {
+      var form = e.target;
+      var question = form && form.getAttribute && form.getAttribute('data-siem-confirm');
+      if (question && !window.confirm(question)) e.preventDefault();
+    });
+
+    // A chosen file larger than data-siem-max-bytes is rejected before the upload starts.
+    document.addEventListener('change', function (e) {
+      var input = e.target;
+      if (!input || input.type !== 'file' || !input.files || !input.files.length) return;
+      var max = parseInt(input.getAttribute('data-siem-max-bytes') || '0', 10);
+      var tooBig = max > 0 && input.files[0].size > max;
+      input.classList.toggle('is-invalid', tooBig);
+      input.setCustomValidity(tooBig ? (input.getAttribute('data-siem-too-big') || 'File too large') : '');
     });
 
     // Leaving the small-screen layout must not leave the overlay state behind.

@@ -18,6 +18,12 @@
     "mongoDatabase": "siem",
     "cache": true
   },
+  "files": {
+    "type": "auto",
+    "path": "data/files",
+    "maxFileMb": 25,
+    "tenantQuotaMb": 1024
+  },
   "auth": {
     "mode": "local",
     "issuer": "uim-siem",

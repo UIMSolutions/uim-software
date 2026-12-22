@@ -25,6 +25,7 @@ This document describes the multi-tenant SIEM (Security Information and Event Ma
 | SOC Steering | Situational awareness | notification inbox, *Needs Attention* list, central search |
 | Platform | Multi-tenancy | provider and customer tenants, isolation, onboarding, suspension, offboarding |
 | Platform | Identity and access | local JWT or XSUAA, password policy, lockout, users, built-in and custom roles, audit log |
+| Platform | File storage | tenant file store with attachments to business objects, SHA-256 integrity, quota, audited access |
 | Platform | User experience | Fiori launchpad, user menu (profile, settings, EN / DE), help center, SSR web UI |
 
 ### C1.2 Capability dependencies
@@ -95,6 +96,7 @@ A tenant can define custom roles from all scopes except `TenantAdmin`. The last 
 |---------|------------------------|----------------|----------|
 | Authentication | `auth/login`, `auth/refresh`, `auth/logout`, `auth/me`, `auth/tenant`, `auth/password`, `auth/profile`, `auth/config` | — / any | Fiori app, web UI, scripts |
 | Identity and access | `iam/users`, `iam/roles`, `iam/scopes`, `iam/directory`, `iam/audit` | Admin | tenant administrators |
+| File storage | `files`, `files/{id}`, `files/{id}/content`, `files/usage` | Display / Edit / Approve | SOC, forensics, reporting |
 | Tenant management | `platform/tenants` | TenantAdmin | platform operators |
 | Event ingestion | `siem/ingest` | Edit | log shippers, agents, SOAR |
 | Entity services | `siem/{security-events, alerts, incidents, correlation-rules, threat-indicators, assets}` | Display / Edit / Respond / Engineer / Approve | SOC, integrations |

@@ -1,8 +1,11 @@
-/* BW web UI shell: collapsible left navigation, collapsible right help panel, top bar.
+/* BW web UI shell: collapsible left navigation (icons only and per group), collapsible and resizable right
+   side panel (help and notifications), top bar, file drop zone, effective-rights preview.
    Embedded into the binary (dub stringImportPaths "public") and served at /ui/static/bw.css.
    State classes live on <html> and are set by bw.js before the first paint:
      .bw-left-collapsed   left navigation shows icons only (desktop)
-     .bw-right-open       right help panel is visible                                                     */
+     .bw-right-open       right side panel is visible
+     .bw-resizing         the side panel is being resized (no transitions)
+   The panel width is the custom property --bw-right-width on <html> (remembered by bw.js).                  */
 
 :root {
   --bw-left-width: 15rem;
@@ -30,14 +33,37 @@
   }
 
   html.bw-left-collapsed .navbar-vertical .nav-link-title,
-  html.bw-left-collapsed .navbar-vertical .bw-nav-group,
+  html.bw-left-collapsed .navbar-vertical .bw-group-toggle,
   html.bw-left-collapsed .navbar-vertical .bw-brand-text { display: none !important; }
+  /* Icons only: every group is shown, separated by a line. */
+  html.bw-left-collapsed .navbar-vertical .bw-group-items { display: flex !important; }
   html.bw-left-collapsed .navbar-vertical .nav-link { justify-content: center; padding-left: 0; padding-right: 0; }
   html.bw-left-collapsed .navbar-vertical .nav-link-icon { margin-right: 0; }
   html.bw-left-collapsed .navbar-vertical .bw-nav-separator { display: block; }
   html.bw-left-collapsed .navbar-vertical .navbar-brand { justify-content: center; width: 100%; }
   html.bw-left-collapsed .navbar-vertical .navbar-brand .ti { margin-right: 0 !important; }
 }
+
+/* Groups of the navigation: the header collapses its items (the group of the current page stays open). */
+.navbar-vertical .bw-nav-group { margin-top: .75rem; }
+.navbar-vertical .bw-group-toggle {
+  width: 100%;
+  background: none;
+  border: 0;
+  color: inherit;
+  opacity: .65;
+  font-weight: 600;
+  letter-spacing: .04em;
+  padding-top: .25rem;
+  padding-bottom: .25rem;
+}
+.navbar-vertical .bw-group-toggle:hover,
+.navbar-vertical .bw-group-toggle:focus-visible { opacity: 1; }
+.navbar-vertical .bw-group-chevron { transition: transform var(--bw-transition); font-size: .875rem; }
+.navbar-vertical .bw-group-items { flex-direction: column; }
+.navbar-vertical .bw-nav-group.bw-group-collapsed:not(.bw-group-active) > .bw-group-items { display: none; }
+.navbar-vertical .bw-nav-group.bw-group-collapsed:not(.bw-group-active) .bw-group-chevron { transform: rotate(-90deg); }
+.navbar-vertical .bw-nav-group.bw-group-active .bw-group-chevron { opacity: .35; }
 
 .navbar-vertical .bw-nav-separator {
   display: none;
@@ -65,17 +91,47 @@ html.bw-left-collapsed .bw-collapse-btn .ti { transform: rotate(180deg); }
   visibility: hidden;
   transition: transform var(--bw-transition), visibility var(--bw-transition);
 }
+html.bw-resizing, html.bw-resizing * { transition: none !important; cursor: col-resize !important; user-select: none; }
+
+/* Drag handle on the left edge of the side panel (desktop). */
+.bw-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  width: 8px;
+  cursor: col-resize;
+  z-index: 1;
+}
+.bw-resize-handle::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 2px;
+  background: transparent;
+  transition: background var(--bw-transition);
+}
+.bw-resize-handle:hover::after,
+.bw-resize-handle:focus-visible::after,
+html.bw-resizing .bw-resize-handle::after { background: var(--tblr-primary); }
+.bw-resize-handle:focus-visible { outline: none; }
+@media (max-width: 991.98px) { .bw-resize-handle { display: none; } }
 html.bw-right-open .bw-sidebar-right { transform: none; visibility: visible; }
 .bw-sidebar-right .bw-sidebar-header {
   display: flex;
   align-items: center;
   gap: .5rem;
-  padding: .75rem 1rem;
+  padding: .5rem 1rem 0;
   border-bottom: 1px solid var(--tblr-border-color);
   min-height: 3.5rem;
 }
 .bw-sidebar-right .bw-sidebar-body { flex: 1 1 auto; overflow-y: auto; padding: 1rem; }
-.bw-sidebar-right .bw-sidebar-footer { padding: .75rem 1rem; border-top: 1px solid var(--tblr-border-color); }
+.bw-sidebar-right .bw-sidebar-header .nav-tabs { margin-bottom: -1px; }
+.bw-sidebar-right .text-truncate { white-space: normal; }
+.bw-sidebar-right .bw-sidebar-header .nav-link { white-space: nowrap; }
+.bw-sidebar-right .bw-sidebar-header .btn-close { margin-bottom: .5rem; }
 .bw-sidebar-right p { font-size: .8125rem; }
 
 /* On small screens the help panel overlays the page with a backdrop. */
@@ -107,6 +163,41 @@ kbd.bw-kbd {
   box-shadow: none;
   padding: .05rem .35rem;
 }
+
+/* ---------------------------------------------------------------- content next to an open side panel
+   Bootstrap columns follow the viewport; with the side panel open the content is narrower than the viewport
+   suggests, so multi-column rows fall back by the width the content really has (container query). */
+.page-wrapper { container-type: inline-size; container-name: bw-content; }
+@container bw-content (max-width: 1100px) {
+  .row > .col-lg-3, .row > .col-xl-3 { flex: 0 0 auto; width: 50%; }
+  .row > .col-lg-4, .row > .col-lg-8, .row > .col-xl-4 { flex: 0 0 auto; width: 100%; }
+}
+@container bw-content (max-width: 640px) {
+  .row > .col-sm-6, .row > .col-lg-6, .row > .col-lg-3, .row > .col-xl-3 { flex: 0 0 auto; width: 100%; }
+}
+
+/* ---------------------------------------------------------------- file drop zone */
+.bw-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .25rem;
+  padding: 1.25rem 1rem;
+  text-align: center;
+  border: 2px dashed var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius);
+  cursor: pointer;
+  transition: border-color var(--bw-transition), background var(--bw-transition);
+}
+.bw-dropzone:hover, .bw-dropzone:focus-visible { border-color: var(--tblr-primary); outline: none; }
+.bw-dropzone.bw-dragover { border-color: var(--tblr-primary); background: var(--tblr-primary-lt); }
+.bw-dropzone-name:empty { display: none; }
+
+/* ---------------------------------------------------------------- effective rights (user form) */
+[data-bw-scope] .bw-on,
+[data-bw-scope].bw-granted .bw-off { display: none; }
+[data-bw-scope].bw-granted .bw-on { display: inline-block; }
+[data-bw-scope]:not(.bw-granted) { opacity: .6; }
 
 @media print {
   .bw-sidebar-right, .bw-backdrop { display: none !important; }

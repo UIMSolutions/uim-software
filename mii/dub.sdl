@@ -9,7 +9,7 @@ license "Apache-2.0"
 targetName "uim-mii-platform-service"
 
 // Dependencies
-dependency "uim-framework" version="~>26.4.1"
+dependency "uim-framework" repository="git+https://github.com/UIMSolutions/uim-framework.git" version="~main"
 dependency "uim-platform:core" path=".."
 
 // Source files

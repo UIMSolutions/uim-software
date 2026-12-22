@@ -1,0 +1,757 @@
+{
+  "default": {
+    "locations": [
+      {
+        "id": "LOC-MUC",
+        "name": "Plant Munich",
+        "locationType": "plant",
+        "address": "Industriestrasse 12",
+        "postalCode": "80939",
+        "city": "Munich",
+        "country": "DE",
+        "latitude": "48.2045",
+        "longitude": "11.6160",
+        "timezone": "Europe/Berlin",
+        "sourceSystem": "S/4HANA"
+      },
+      {
+        "id": "LOC-HAM",
+        "name": "Port of Hamburg",
+        "locationType": "port",
+        "address": "Burchardkai",
+        "postalCode": "21129",
+        "city": "Hamburg",
+        "country": "DE",
+        "latitude": "53.5350",
+        "longitude": "9.9010",
+        "timezone": "Europe/Berlin",
+        "sourceSystem": "S/4HANA"
+      },
+      {
+        "id": "LOC-RTM",
+        "name": "Port of Rotterdam",
+        "locationType": "port",
+        "address": "Maasvlakte",
+        "postalCode": "3199",
+        "city": "Rotterdam",
+        "country": "NL",
+        "latitude": "51.9490",
+        "longitude": "4.0250",
+        "timezone": "Europe/Amsterdam",
+        "sourceSystem": "S/4HANA"
+      },
+      {
+        "id": "LOC-SHA",
+        "name": "Port of Shanghai",
+        "locationType": "port",
+        "address": "Yangshan Deep-Water Port",
+        "postalCode": "201306",
+        "city": "Shanghai",
+        "country": "CN",
+        "latitude": "30.6260",
+        "longitude": "122.0640",
+        "timezone": "Asia/Shanghai",
+        "sourceSystem": "S/4HANA"
+      },
+      {
+        "id": "LOC-FRA",
+        "name": "Air Cargo Center Frankfurt",
+        "locationType": "terminal",
+        "address": "CargoCity Sued",
+        "postalCode": "60549",
+        "city": "Frankfurt",
+        "country": "DE",
+        "latitude": "50.0260",
+        "longitude": "8.5570",
+        "timezone": "Europe/Berlin",
+        "sourceSystem": "S/4HANA"
+      },
+      {
+        "id": "LOC-LEJ",
+        "name": "Distribution Center Leipzig",
+        "locationType": "distributionCenter",
+        "address": "Messe-Allee 4",
+        "postalCode": "04356",
+        "city": "Leipzig",
+        "country": "DE",
+        "latitude": "51.3970",
+        "longitude": "12.3960",
+        "timezone": "Europe/Berlin",
+        "sourceSystem": "EWM"
+      },
+      {
+        "id": "LOC-SUP",
+        "name": "Dongfang Steel Works",
+        "locationType": "supplierSite",
+        "address": "88 Baoshan Road",
+        "postalCode": "201900",
+        "city": "Shanghai",
+        "country": "CN",
+        "latitude": "31.4050",
+        "longitude": "121.4890",
+        "timezone": "Asia/Shanghai",
+        "sourceSystem": "S/4HANA"
+      },
+      {
+        "id": "LOC-PAR",
+        "name": "Customer Lumiere Paris",
+        "locationType": "customerSite",
+        "address": "14 Rue de la Logistique",
+        "postalCode": "93290",
+        "city": "Tremblay",
+        "country": "FR",
+        "latitude": "48.9780",
+        "longitude": "2.5530",
+        "timezone": "Europe/Paris",
+        "sourceSystem": "S/4HANA"
+      },
+      {
+        "id": "LOC-VIE",
+        "name": "Customer Donau Handel Vienna",
+        "locationType": "customerSite",
+        "address": "Freudenauer Hafenstrasse 8",
+        "postalCode": "1020",
+        "city": "Vienna",
+        "country": "AT",
+        "latitude": "48.1830",
+        "longitude": "16.4720",
+        "timezone": "Europe/Vienna",
+        "sourceSystem": "S/4HANA"
+      },
+      {
+        "id": "LOC-MAD",
+        "name": "Customer Iberica Madrid",
+        "locationType": "customerSite",
+        "address": "Calle del Transporte 3",
+        "postalCode": "28821",
+        "city": "Coslada",
+        "country": "ES",
+        "latitude": "40.4240",
+        "longitude": "-3.5610",
+        "timezone": "Europe/Madrid",
+        "sourceSystem": "S/4HANA"
+      }
+    ],
+    "tracking-models": [
+      {
+        "id": "MOD-ROAD",
+        "name": "Road freight",
+        "description": "Direct truck transport to the customer",
+        "trackedObjectType": "shipment",
+        "expectedEvents": "departure, arrival, proofOfDelivery",
+        "milestones": "departure, arrival, proofOfDelivery",
+        "exceptionRules": "Later than planned arrival: overdue",
+        "version": "1.2",
+        "status": "active",
+        "activatedBy": "manager",
+        "activatedAt": "now-90d"
+      },
+      {
+        "id": "MOD-OCEAN",
+        "name": "Ocean freight import",
+        "description": "Supplier to plant via sea ports",
+        "trackedObjectType": "shipment",
+        "expectedEvents": "goodsIssue, departure, locationUpdate, arrival, goodsReceipt",
+        "milestones": "departure, port of discharge, customs cleared, arrival, goodsReceipt",
+        "exceptionRules": "Customs hold: exception",
+        "version": "2.0",
+        "status": "active",
+        "activatedBy": "manager",
+        "activatedAt": "now-60d"
+      },
+      {
+        "id": "MOD-O2D",
+        "name": "Order to delivery",
+        "description": "Progress by the delivered documents of a sales order",
+        "trackedObjectType": "trackedProcess",
+        "expectedEvents": "goodsIssue, departure, proofOfDelivery",
+        "milestones": "",
+        "version": "1.0",
+        "status": "active",
+        "activatedBy": "manager",
+        "activatedAt": "now-30d"
+      },
+      {
+        "id": "MOD-COLD",
+        "name": "Cold chain",
+        "description": "Temperature-controlled transports with sensor readings",
+        "trackedObjectType": "shipment",
+        "expectedEvents": "departure, sensorReading, arrival, proofOfDelivery",
+        "milestones": "departure, arrival, proofOfDelivery",
+        "exceptionRules": "Temperature above 8 °C: exception",
+        "version": "0.9",
+        "status": "draft"
+      }
+    ],
+    "purchase-orders": [
+      {
+        "id": "PO-4500017",
+        "orderNumber": "4500017001",
+        "name": "Steel coils Q4",
+        "supplierId": "SUP-DONGFANG",
+        "buyerLocationId": "LOC-MUC",
+        "supplierLocationId": "LOC-SUP",
+        "items": "40 x Steel coil 1250 mm",
+        "orderDate": "today-45d",
+        "expectedDeliveryDate": "today+6d",
+        "totalAmount": 184500,
+        "currency": "EUR",
+        "status": "confirmed",
+        "createdBy": "specialist"
+      },
+      {
+        "id": "PO-4500018",
+        "orderNumber": "4500018220",
+        "name": "Servo motors",
+        "supplierId": "SUP-NIDEC",
+        "buyerLocationId": "LOC-MUC",
+        "supplierLocationId": "LOC-SUP",
+        "items": "120 x Servo motor 750 W",
+        "orderDate": "today-30d",
+        "expectedDeliveryDate": "today-2d",
+        "totalAmount": 61200,
+        "currency": "EUR",
+        "status": "confirmed",
+        "createdBy": "specialist"
+      },
+      {
+        "id": "PO-4500019",
+        "orderNumber": "4500019005",
+        "name": "Packaging material",
+        "supplierId": "SUP-KARTON",
+        "buyerLocationId": "LOC-LEJ",
+        "items": "5000 x Folding box",
+        "orderDate": "today-3d",
+        "expectedDeliveryDate": "today+11d",
+        "totalAmount": 4350.5,
+        "currency": "EUR",
+        "status": "created",
+        "createdBy": "specialist"
+      }
+    ],
+    "sales-orders": [
+      {
+        "id": "SO-90021",
+        "orderNumber": "90021",
+        "name": "Pumps for Lumiere",
+        "customerId": "CUS-LUMIERE",
+        "sellerLocationId": "LOC-MUC",
+        "customerLocationId": "LOC-PAR",
+        "items": "12 x Industrial pump P-400",
+        "orderDate": "today-12d",
+        "requestedDeliveryDate": "today+1d",
+        "totalAmount": 38900,
+        "currency": "EUR",
+        "status": "packing",
+        "createdBy": "specialist"
+      },
+      {
+        "id": "SO-90022",
+        "orderNumber": "90022",
+        "name": "Spare parts for Donau Handel",
+        "customerId": "CUS-DONAU",
+        "sellerLocationId": "LOC-LEJ",
+        "customerLocationId": "LOC-VIE",
+        "items": "85 x Seal kit; 20 x Impeller",
+        "orderDate": "today-9d",
+        "requestedDeliveryDate": "today-1d",
+        "totalAmount": 7420,
+        "currency": "EUR",
+        "status": "picking",
+        "createdBy": "specialist"
+      },
+      {
+        "id": "SO-90023",
+        "orderNumber": "90023",
+        "name": "Control units for Iberica",
+        "customerId": "CUS-IBERICA",
+        "sellerLocationId": "LOC-MUC",
+        "customerLocationId": "LOC-MAD",
+        "items": "30 x Control unit CU-7",
+        "orderDate": "today-2d",
+        "requestedDeliveryDate": "today+9d",
+        "totalAmount": 22750,
+        "currency": "EUR",
+        "status": "accepted",
+        "createdBy": "specialist"
+      }
+    ],
+    "shipments": [
+      {
+        "id": "SHP-1001",
+        "shipmentNumber": "FR-2026-1001",
+        "name": "Pumps Munich - Paris",
+        "carrierName": "Alpine Logistics",
+        "carrierTrackingId": "ALP-88410",
+        "transportMode": "road",
+        "originLocationId": "LOC-MUC",
+        "destinationLocationId": "LOC-PAR",
+        "plannedDeparture": "now-20h",
+        "plannedArrival": "now+10h",
+        "trackingModelId": "MOD-ROAD",
+        "createdBy": "specialist"
+      },
+      {
+        "id": "SHP-1002",
+        "shipmentNumber": "FR-2026-1002",
+        "name": "Steel coils Shanghai - Hamburg",
+        "carrierName": "Nordic Ocean Lines",
+        "carrierTrackingId": "NOL-SHA-55120",
+        "transportMode": "ocean",
+        "originLocationId": "LOC-SHA",
+        "destinationLocationId": "LOC-MUC",
+        "plannedDeparture": "now-32d",
+        "plannedArrival": "now+5d",
+        "waypoints": "Shanghai, Rotterdam, Hamburg, Munich",
+        "trackingModelId": "MOD-OCEAN",
+        "createdBy": "specialist"
+      },
+      {
+        "id": "SHP-1003",
+        "shipmentNumber": "FR-2026-1003",
+        "name": "Servo motors Shanghai - Munich",
+        "carrierName": "SkyBridge Cargo",
+        "carrierTrackingId": "SBC-7741",
+        "transportMode": "air",
+        "originLocationId": "LOC-SHA",
+        "destinationLocationId": "LOC-MUC",
+        "plannedDeparture": "now-5d",
+        "plannedArrival": "now-36h",
+        "trackingModelId": "MOD-ROAD",
+        "createdBy": "specialist"
+      },
+      {
+        "id": "SHP-1004",
+        "shipmentNumber": "FR-2026-1004",
+        "name": "Spare parts Leipzig - Vienna",
+        "carrierName": "Alpine Logistics",
+        "carrierTrackingId": "ALP-88377",
+        "transportMode": "road",
+        "originLocationId": "LOC-LEJ",
+        "destinationLocationId": "LOC-VIE",
+        "plannedDeparture": "now-3d",
+        "plannedArrival": "now-50h",
+        "trackingModelId": "MOD-ROAD",
+        "createdBy": "specialist"
+      },
+      {
+        "id": "SHP-1005",
+        "shipmentNumber": "FR-2026-1005",
+        "name": "Return pallets Paris - Munich",
+        "carrierName": "Rapid Rail",
+        "transportMode": "rail",
+        "originLocationId": "LOC-PAR",
+        "destinationLocationId": "LOC-MUC",
+        "plannedDeparture": "now-6d",
+        "plannedArrival": "now-4d",
+        "createdBy": "specialist"
+      },
+      {
+        "id": "SHP-1006",
+        "shipmentNumber": "FR-2026-1006",
+        "name": "Control units Munich - Madrid",
+        "carrierName": "Rapid Rail",
+        "transportMode": "multimodal",
+        "originLocationId": "LOC-MUC",
+        "destinationLocationId": "LOC-MAD",
+        "plannedDeparture": "now+3d",
+        "plannedArrival": "now+8d",
+        "createdBy": "specialist"
+      },
+      {
+        "id": "SHP-1007",
+        "shipmentNumber": "FR-2026-1007",
+        "name": "Express samples Frankfurt - Madrid",
+        "carrierName": "SkyBridge Cargo",
+        "transportMode": "air",
+        "originLocationId": "LOC-FRA",
+        "destinationLocationId": "LOC-MAD",
+        "plannedDeparture": "now-4d",
+        "plannedArrival": "now-3d",
+        "createdBy": "specialist"
+      }
+    ],
+    "deliveries": [
+      {
+        "id": "DLV-8001",
+        "deliveryNumber": "80010021",
+        "name": "Pumps for Lumiere",
+        "deliveryType": "outbound",
+        "shipmentId": "SHP-1001",
+        "salesOrderId": "SO-90021",
+        "originLocationId": "LOC-MUC",
+        "destinationLocationId": "LOC-PAR",
+        "items": "12 x Industrial pump P-400",
+        "plannedDate": "today+1d",
+        "createdBy": "specialist"
+      },
+      {
+        "id": "DLV-8002",
+        "deliveryNumber": "80010022",
+        "name": "Spare parts part 1",
+        "deliveryType": "outbound",
+        "shipmentId": "SHP-1004",
+        "salesOrderId": "SO-90022",
+        "originLocationId": "LOC-LEJ",
+        "destinationLocationId": "LOC-VIE",
+        "items": "85 x Seal kit",
+        "plannedDate": "today-2d",
+        "createdBy": "specialist"
+      },
+      {
+        "id": "DLV-8003",
+        "deliveryNumber": "80010023",
+        "name": "Spare parts part 2",
+        "deliveryType": "outbound",
+        "salesOrderId": "SO-90022",
+        "originLocationId": "LOC-LEJ",
+        "destinationLocationId": "LOC-VIE",
+        "items": "20 x Impeller",
+        "plannedDate": "today-1d",
+        "createdBy": "specialist"
+      },
+      {
+        "id": "DLV-1801",
+        "deliveryNumber": "18001701",
+        "name": "Steel coils inbound",
+        "deliveryType": "inbound",
+        "shipmentId": "SHP-1002",
+        "purchaseOrderId": "PO-4500017",
+        "originLocationId": "LOC-SUP",
+        "destinationLocationId": "LOC-MUC",
+        "items": "40 x Steel coil",
+        "plannedDate": "today+5d",
+        "createdBy": "specialist"
+      },
+      {
+        "id": "DLV-1802",
+        "deliveryNumber": "18001802",
+        "name": "Servo motors inbound",
+        "deliveryType": "inbound",
+        "shipmentId": "SHP-1003",
+        "purchaseOrderId": "PO-4500018",
+        "originLocationId": "LOC-SUP",
+        "destinationLocationId": "LOC-MUC",
+        "items": "120 x Servo motor",
+        "plannedDate": "today-1d",
+        "createdBy": "specialist"
+      }
+    ],
+    "tracked-processes": [
+      {
+        "id": "PRC-501",
+        "name": "Lumiere pump delivery",
+        "processType": "soFulfillment",
+        "trackingModelId": "MOD-ROAD",
+        "shipmentIds": "SHP-1001",
+        "deliveryIds": "DLV-8001",
+        "salesOrderIds": "SO-90021",
+        "createdBy": "specialist"
+      },
+      {
+        "id": "PRC-502",
+        "name": "Steel import Q4",
+        "processType": "endToEnd",
+        "trackingModelId": "MOD-OCEAN",
+        "shipmentIds": "SHP-1002",
+        "deliveryIds": "DLV-1801",
+        "purchaseOrderIds": "PO-4500017",
+        "createdBy": "specialist"
+      },
+      {
+        "id": "PRC-503",
+        "name": "Donau spare parts",
+        "processType": "soFulfillment",
+        "trackingModelId": "MOD-O2D",
+        "deliveryIds": "DLV-8002,DLV-8003",
+        "salesOrderIds": "SO-90022",
+        "createdBy": "specialist"
+      },
+      {
+        "id": "PRC-504",
+        "name": "Servo motor import",
+        "processType": "poFulfillment",
+        "trackingModelId": "MOD-OCEAN",
+        "shipmentIds": "SHP-1003",
+        "purchaseOrderIds": "PO-4500018",
+        "createdBy": "specialist"
+      }
+    ],
+    "tracking-events": [
+      {
+        "id": "EVT-0001",
+        "eventType": "goodsIssue",
+        "trackedObjectType": "delivery",
+        "trackedObjectId": "18001701",
+        "eventTimestamp": "now-35d",
+        "reportedBy": "SUP-DONGFANG",
+        "locationId": "LOC-SUP",
+        "name": "Coils handed over"
+      },
+      {
+        "id": "EVT-0002",
+        "eventType": "departure",
+        "trackedObjectType": "shipment",
+        "trackedObjectId": "FR-2026-1002",
+        "eventTimestamp": "now-32d",
+        "reportedBy": "Nordic Ocean Lines",
+        "locationId": "LOC-SHA",
+        "name": "Vessel departed Shanghai"
+      },
+      {
+        "id": "EVT-0003",
+        "eventType": "arrival",
+        "trackedObjectType": "shipment",
+        "trackedObjectId": "FR-2026-1002",
+        "eventTimestamp": "now-3d",
+        "reportedBy": "Nordic Ocean Lines",
+        "locationId": "LOC-RTM",
+        "milestone": "port of discharge",
+        "name": "Arrived in Rotterdam"
+      },
+      {
+        "id": "EVT-0004",
+        "eventType": "milestoneCompletion",
+        "trackedObjectType": "shipment",
+        "trackedObjectId": "FR-2026-1002",
+        "eventTimestamp": "now-26h",
+        "reportedBy": "Customs broker",
+        "locationId": "LOC-RTM",
+        "milestone": "customs cleared",
+        "name": "Customs cleared"
+      },
+      {
+        "id": "EVT-0005",
+        "eventType": "locationUpdate",
+        "trackedObjectType": "shipment",
+        "trackedObjectId": "FR-2026-1002",
+        "eventTimestamp": "now-9h",
+        "reportedBy": "Nordic Ocean Lines",
+        "locationId": "LOC-HAM",
+        "name": "On feeder to Hamburg"
+      },
+      {
+        "id": "EVT-0006",
+        "eventType": "departure",
+        "trackedObjectType": "shipment",
+        "trackedObjectId": "SHP-1005",
+        "eventTimestamp": "now-6d",
+        "reportedBy": "Rapid Rail",
+        "locationId": "LOC-PAR",
+        "name": "Train departed"
+      },
+      {
+        "id": "EVT-0007",
+        "eventType": "arrival",
+        "trackedObjectType": "shipment",
+        "trackedObjectId": "SHP-1005",
+        "eventTimestamp": "now-97h",
+        "reportedBy": "Rapid Rail",
+        "locationId": "LOC-MUC",
+        "name": "Pallets returned"
+      },
+      {
+        "id": "EVT-0008",
+        "eventType": "departure",
+        "trackedObjectType": "shipment",
+        "trackedObjectId": "FR-2026-1003",
+        "eventTimestamp": "now-5d",
+        "reportedBy": "SkyBridge Cargo",
+        "locationId": "LOC-SHA",
+        "name": "Flight departed"
+      },
+      {
+        "id": "EVT-0009",
+        "eventType": "exception",
+        "trackedObjectType": "shipment",
+        "trackedObjectId": "FR-2026-1003",
+        "eventTimestamp": "now-40h",
+        "reportedBy": "SkyBridge Cargo",
+        "locationId": "LOC-FRA",
+        "name": "Customs hold",
+        "description": "Missing certificate of origin. Broker informed."
+      },
+      {
+        "id": "EVT-0010",
+        "eventType": "departure",
+        "trackedObjectType": "shipment",
+        "trackedObjectId": "FR-2026-1004",
+        "eventTimestamp": "now-3d",
+        "reportedBy": "Alpine Logistics",
+        "locationId": "LOC-LEJ",
+        "name": "Truck departed"
+      },
+      {
+        "id": "EVT-0011",
+        "eventType": "arrival",
+        "trackedObjectType": "shipment",
+        "trackedObjectId": "FR-2026-1004",
+        "eventTimestamp": "now-52h",
+        "reportedBy": "Alpine Logistics",
+        "locationId": "LOC-VIE",
+        "name": "Truck arrived"
+      },
+      {
+        "id": "EVT-0012",
+        "eventType": "proofOfDelivery",
+        "trackedObjectType": "delivery",
+        "trackedObjectId": "80010022",
+        "eventTimestamp": "now-51h",
+        "reportedBy": "Alpine Logistics",
+        "locationId": "LOC-VIE",
+        "name": "Signed by goods receipt"
+      },
+      {
+        "id": "EVT-0013",
+        "eventType": "departure",
+        "trackedObjectType": "shipment",
+        "trackedObjectId": "FR-2026-1007",
+        "eventTimestamp": "now-4d",
+        "reportedBy": "SkyBridge Cargo",
+        "locationId": "LOC-FRA",
+        "name": "Flight departed"
+      },
+      {
+        "id": "EVT-0014",
+        "eventType": "arrival",
+        "trackedObjectType": "shipment",
+        "trackedObjectId": "FR-2026-1007",
+        "eventTimestamp": "now-60h",
+        "reportedBy": "SkyBridge Cargo",
+        "locationId": "LOC-MAD",
+        "name": "Samples arrived late"
+      },
+      {
+        "id": "EVT-0015",
+        "eventType": "goodsIssue",
+        "trackedObjectType": "delivery",
+        "trackedObjectId": "80010021",
+        "eventTimestamp": "now-22h",
+        "reportedBy": "EWM",
+        "locationId": "LOC-MUC",
+        "name": "Pumps loaded"
+      },
+      {
+        "id": "EVT-0016",
+        "eventType": "departure",
+        "trackedObjectType": "shipment",
+        "trackedObjectId": "FR-2026-1001",
+        "eventTimestamp": "now-19h",
+        "reportedBy": "Alpine Logistics",
+        "locationId": "LOC-MUC",
+        "name": "Truck departed"
+      },
+      {
+        "id": "EVT-0017",
+        "eventType": "sensorReading",
+        "trackedObjectType": "shipment",
+        "trackedObjectId": "FR-2026-1001",
+        "eventTimestamp": "now-7h",
+        "reportedBy": "IoT gateway",
+        "name": "Shock sensor",
+        "sensorData": "{\"shock_g\":0.4,\"temperature_c\":11.2}"
+      },
+      {
+        "id": "EVT-0018",
+        "eventType": "locationUpdate",
+        "trackedObjectType": "shipment",
+        "trackedObjectId": "FR-2026-1001",
+        "eventTimestamp": "now-2h",
+        "reportedBy": "IoT gateway",
+        "name": "GPS position",
+        "description": "A4 near Metz",
+        "latitude": "49.1190",
+        "longitude": "6.1750"
+      },
+      {
+        "id": "EVT-0019",
+        "eventType": "departure",
+        "trackedObjectType": "shipment",
+        "trackedObjectId": "FR-2026-1099",
+        "eventTimestamp": "now-50m",
+        "reportedBy": "Alpine Logistics",
+        "locationId": "LOC-MUC",
+        "name": "Truck departed",
+        "description": "The shipment has not been created yet; the event is matched as soon as it exists."
+      }
+    ]
+  },
+  "acme": {
+    "locations": [
+      {
+        "id": "LOC-MUC",
+        "name": "ACME Warehouse Munich",
+        "locationType": "warehouse",
+        "address": "Lagerweg 1",
+        "postalCode": "85716",
+        "city": "Unterschleissheim",
+        "country": "DE",
+        "latitude": "48.2800",
+        "longitude": "11.5700",
+        "timezone": "Europe/Berlin",
+        "sourceSystem": "S/4HANA"
+      },
+      {
+        "id": "LOC-ZRH",
+        "name": "ACME Store Zurich",
+        "locationType": "customerSite",
+        "address": "Bahnhofplatz 2",
+        "postalCode": "8001",
+        "city": "Zurich",
+        "country": "CH",
+        "latitude": "47.3780",
+        "longitude": "8.5400",
+        "timezone": "Europe/Zurich",
+        "sourceSystem": "S/4HANA"
+      }
+    ],
+    "tracking-models": [
+      {
+        "id": "MOD-ROAD",
+        "name": "ACME road",
+        "trackedObjectType": "shipment",
+        "expectedEvents": "departure, arrival",
+        "milestones": "departure, arrival",
+        "status": "active",
+        "activatedBy": "admin",
+        "activatedAt": "now-20d"
+      }
+    ],
+    "shipments": [
+      {
+        "id": "SHP-1001",
+        "shipmentNumber": "ACME-1",
+        "name": "Store supplies Zurich",
+        "carrierName": "Swiss Haul",
+        "transportMode": "road",
+        "originLocationId": "LOC-MUC",
+        "destinationLocationId": "LOC-ZRH",
+        "plannedDeparture": "now-5h",
+        "plannedArrival": "now+3h",
+        "trackingModelId": "MOD-ROAD",
+        "createdBy": "specialist"
+      }
+    ],
+    "tracked-processes": [
+      {
+        "id": "PRC-1",
+        "name": "Zurich supplies",
+        "processType": "shipmentTracking",
+        "trackingModelId": "MOD-ROAD",
+        "shipmentIds": "SHP-1001",
+        "createdBy": "specialist"
+      }
+    ],
+    "tracking-events": [
+      {
+        "id": "EVT-1",
+        "eventType": "departure",
+        "trackedObjectType": "shipment",
+        "trackedObjectId": "ACME-1",
+        "eventTimestamp": "now-4h",
+        "locationId": "LOC-MUC",
+        "reportedBy": "Swiss Haul"
+      }
+    ]
+  }
+}

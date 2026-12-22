@@ -1,0 +1,124 @@
+/* GTT web UI shell: collapsible left navigation, collapsible right help panel, top bar.
+   Embedded into the binary (dub stringImportPaths "public") and served at /ui/static/gtt.css.
+   State classes live on <html> and are set by gtt.js before the first paint:
+     .gtt-left-collapsed   left navigation shows icons only (desktop)
+     .gtt-right-open       right help panel is visible                                                     */
+
+:root {
+  --gtt-left-width: 15rem;
+  --gtt-left-collapsed-width: 4.5rem;
+  --gtt-right-width: 22rem;
+  --gtt-transition: .2s ease;
+}
+
+/* ---------------------------------------------------------------- left sidebar (desktop) */
+@media (min-width: 992px) {
+  html { --gtt-left: var(--gtt-left-width); --gtt-right: 0rem; }
+  html.gtt-left-collapsed { --gtt-left: var(--gtt-left-collapsed-width); }
+  html.gtt-right-open { --gtt-right: var(--gtt-right-width); }
+
+  .page > .navbar-vertical.navbar-expand-lg {
+    width: var(--gtt-left);
+    transition: width var(--gtt-transition);
+    overflow-x: hidden;
+  }
+  .page > .navbar-vertical.navbar-expand-lg ~ .navbar,
+  .page > .navbar-vertical.navbar-expand-lg ~ .page-wrapper {
+    margin-left: var(--gtt-left);
+    margin-right: var(--gtt-right);
+    transition: margin var(--gtt-transition);
+  }
+
+  html.gtt-left-collapsed .navbar-vertical .nav-link-title,
+  html.gtt-left-collapsed .navbar-vertical .gtt-nav-group,
+  html.gtt-left-collapsed .navbar-vertical .gtt-brand-text { display: none !important; }
+  html.gtt-left-collapsed .navbar-vertical .nav-link { justify-content: center; padding-left: 0; padding-right: 0; }
+  html.gtt-left-collapsed .navbar-vertical .nav-link-icon { margin-right: 0; }
+  html.gtt-left-collapsed .navbar-vertical .gtt-nav-separator { display: block; }
+  html.gtt-left-collapsed .navbar-vertical .navbar-brand { justify-content: center; width: 100%; }
+  html.gtt-left-collapsed .navbar-vertical .navbar-brand .ti { margin-right: 0 !important; }
+}
+
+.navbar-vertical .gtt-nav-separator {
+  display: none;
+  margin: .5rem 1rem;
+  border-top: 1px solid rgba(255, 255, 255, .12);
+}
+.navbar-vertical .nav-link { white-space: nowrap; }
+.navbar-vertical .gtt-nav-group .nav-link { color: rgba(255, 255, 255, .6); font-size: .6875rem; min-height: 1.75rem; padding-top: .25rem; padding-bottom: 0; }
+@media (min-width: 992px) {
+  .navbar-vertical .navbar-nav .nav-link { min-height: 2.125rem; }
+  /* the collapse button stays reachable when the navigation scrolls */
+  .navbar-vertical #sidebar-menu > .mt-auto { position: sticky; bottom: 0; background: inherit; }
+  .navbar-vertical #sidebar-menu, .navbar-vertical > .container-fluid { background: inherit; }
+}
+.navbar-vertical .gtt-collapse-btn { color: inherit; opacity: .7; }
+.navbar-vertical .gtt-collapse-btn:hover { opacity: 1; }
+html.gtt-left-collapsed .gtt-collapse-btn .ti { transform: rotate(180deg); }
+
+/* ---------------------------------------------------------------- right sidebar (help panel) */
+.gtt-sidebar-right {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1031;
+  width: min(var(--gtt-right-width), 100vw);
+  display: flex;
+  flex-direction: column;
+  background: var(--tblr-bg-surface);
+  border-left: 1px solid var(--tblr-border-color);
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform var(--gtt-transition), visibility var(--gtt-transition);
+}
+html.gtt-right-open .gtt-sidebar-right { transform: none; visibility: visible; }
+.gtt-sidebar-right .gtt-sidebar-header {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .75rem 1rem;
+  border-bottom: 1px solid var(--tblr-border-color);
+  min-height: 3.5rem;
+}
+.gtt-sidebar-right .gtt-sidebar-body { flex: 1 1 auto; overflow-y: auto; padding: 1rem; }
+.gtt-sidebar-right .gtt-sidebar-footer { padding: .75rem 1rem; border-top: 1px solid var(--tblr-border-color); }
+.gtt-sidebar-right p { font-size: .8125rem; }
+
+/* On small screens the help panel overlays the page with a backdrop. */
+.gtt-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1030;
+  background: rgba(0, 0, 0, .35);
+  display: none;
+}
+@media (max-width: 991.98px) {
+  html.gtt-right-open .gtt-backdrop { display: block; }
+}
+
+/* ---------------------------------------------------------------- object page */
+.gtt-timeline { max-height: 32rem; overflow-y: auto; }
+
+/* ---------------------------------------------------------------- top bar */
+.gtt-topbar .gtt-search { flex: 1 1 auto; max-width: 32rem; }
+.gtt-topbar .gtt-search kbd { font-size: .6875rem; }
+.gtt-topbar .gtt-badge { position: absolute; top: .1rem; right: -.1rem; font-size: .625rem; padding: .2em .45em; line-height: 1; }
+.gtt-topbar .gtt-user-header { text-transform: none; letter-spacing: normal; }
+.gtt-topbar .dropdown-menu-card { min-width: 20rem; }
+.gtt-topbar .gtt-notifications { max-height: 24rem; overflow-y: auto; }
+.gtt-topbar .dropdown-item .gtt-check { visibility: hidden; }
+.gtt-topbar .dropdown-item.active .gtt-check { visibility: visible; }
+
+kbd.gtt-kbd {
+  background: var(--tblr-bg-surface-secondary);
+  color: var(--tblr-secondary);
+  border: 1px solid var(--tblr-border-color);
+  box-shadow: none;
+  padding: .05rem .35rem;
+}
+
+@media print {
+  .gtt-sidebar-right, .gtt-backdrop { display: none !important; }
+  .page > .navbar-vertical ~ .page-wrapper { margin: 0 !important; }
+}

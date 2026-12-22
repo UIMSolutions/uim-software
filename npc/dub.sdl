@@ -5,7 +5,7 @@ copyright "Copyright (c) 2018-2026, Ozan Nurettin Suel"
 license "Apache-2.0"
 targetName "uim-npc-platform-service"
 
-dependency "uim-framework" version="~>26.4.1"
+dependency "uim-framework" repository="git+https://github.com/UIMSolutions/uim-framework.git" version="~main"
 dependency "core" path="../core"
 
 sourcePaths "source"

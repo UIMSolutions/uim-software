@@ -39,6 +39,7 @@ It ingests security events, correlates them with detection rules and threat inte
   - **Role management**: seven built-in roles plus custom roles per tenant, built from scopes.
   - An audit log.
   - With XSUAA on SAP BTP, role collections replace local users.
+- **File storage**: evidence, reports and documents per tenant, uploaded on the *Files* page or attached to any incident, alert, event, rule, indicator or asset. Each file stores a SHA-256 digest. Uploads, downloads and deletions are audited. A per-file limit and a tenant quota apply. Downloads are always sent as sandboxed attachments. Content is kept in memory or on the filesystem (`files.type`).
 - **Notifications**: a personal inbox (alert raised or assigned, incident opened or assigned, rule changes) with read and dismiss actions, plus a *Needs Attention* list (critical, high or unassigned alerts, active incidents, SLA breaches).
 - **Central search** in the shell bar across all entity sets.
 - **User menu**: profile, settings, language (English / German), password change, Users and Roles, Tenants, Help, sign out.
@@ -124,6 +125,7 @@ All endpoints except health, metadata, OpenAPI, `auth/config` and `auth/login` n
 |------|-----------|
 | Auth | `GET auth/config`, `POST auth/login {tenant, username, password}`, `POST auth/refresh`, `POST auth/logout`, `GET auth/me`, `GET auth/tenant`, `POST auth/password`, `GET/PUT/PATCH auth/profile` |
 | IAM (Admin) | `GET/POST iam/users`, `GET/PUT/PATCH/DELETE iam/users/{id}`, `GET iam/directory`, `GET/POST iam/roles`, `GET/PUT/PATCH/DELETE iam/roles/{id}`, `GET iam/scopes`, `GET iam/audit` |
+| Files | `GET/POST files` (multipart field `file`, optional `description`, `entitySet`, `entityId`), `GET files/usage`, `GET/PATCH/DELETE files/{id}`, `GET files/{id}/content`. Display reads; Edit uploads and changes or deletes own files; Approve changes or deletes any file |
 | Tenancy (TenantAdmin) | `GET/POST platform/tenants`, `GET/PUT/PATCH/DELETE platform/tenants/{id}` |
 | Entities | `GET/POST siem/{set}`, `GET/PUT/PATCH/DELETE siem/{set}/{id}` for `security-events`, `alerts`, `incidents`, `correlation-rules`, `threat-indicators`, `assets`. Lists support `search`, `status`, any field as a filter, `orderby`, `$top` and `$skip` |
 | Operations | `POST siem/ingest`, `POST siem/alerts/{id}/assign`, `POST siem/alerts/escalate`, `GET siem/incidents/{id}/timeline`, `GET siem/assets/{id}/risk`, `POST siem/correlation-rules/{id}/test`, `GET siem/threat-indicators/{id}/sightings` |
@@ -149,6 +151,8 @@ Precedence: `backend/config/default.json` (or `SIEM_CONFIG`) → environment →
 | `SIEM_STORAGE` | `file` | `memory`, `file`, `postgres`, `mongodb` |
 | `SIEM_STORAGE_PATH`, `SIEM_STORAGE_CACHE` | `data/store`, `true` | file store location, read cache (disable for several instances) |
 | `SIEM_POSTGRES_URL` (`DATABASE_URL`), `SIEM_MONGO_URL` (`MONGODB_URI`), `SIEM_MONGO_DB` | | database connections |
+| `SIEM_FILES_STORAGE`, `SIEM_FILES_PATH` | `auto`, `data/files` | file content store: `memory`, `filesystem`, or `auto` (memory with the memory store, else filesystem) |
+| `SIEM_FILES_MAX_MB`, `SIEM_FILES_QUOTA_MB` | `25`, `1024` | largest upload, storage quota per tenant (`0` = unlimited); the HTTP request limit follows the upload limit |
 | `SIEM_AUTH_MODE` | `local` | `local` (JWT HS256) or `xsuaa` |
 | `SIEM_JWT_SECRET`, `SIEM_JWT_ISSUER`, `SIEM_TOKEN_TTL_MINUTES` | random per start, `uim-siem`, `60` | token settings; always set the secret in production |
 | `SIEM_ADMIN_USER`, `SIEM_ADMIN_PASSWORD` | `admin`, generated | bootstrap administrator of the provider tenant |

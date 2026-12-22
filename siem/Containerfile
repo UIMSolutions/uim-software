@@ -3,15 +3,17 @@
 FROM alpine:3.20 AS build
 RUN apk add --no-cache ldc dub gcc musl-dev openssl-dev zlib-dev
 WORKDIR /build/backend
-COPY backend/dub.sdl backend/dub.selections.json ./
+COPY backend/dub.sdl ./
 COPY backend/source/ source/
-# String imports: i18n catalogs and Diet templates are compiled into the binary.
+# String imports: i18n catalogs, Diet templates and the web UI assets are compiled into the binary.
 COPY backend/data/i18n/ data/i18n/
 COPY backend/views/ views/
+COPY backend/public/ public/
 RUN dub build --compiler=ldc2 --config=defaultRun --build=release
 
 FROM alpine:3.20
-RUN apk add --no-cache libgcc openssl zlib && adduser -D -H siem
+# ldc-runtime: druntime and Phobos, which Alpine links dynamically.
+RUN apk add --no-cache ldc-runtime libgcc openssl zlib && adduser -D -H -u 1000 siem
 WORKDIR /app/backend
 COPY --from=build /build/backend/build/uim-siem-platform-service ./build/
 COPY backend/config/ config/

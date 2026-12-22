@@ -56,7 +56,19 @@ Tenant data is isolated: every repository call is scoped to the tenant of the to
   - **Roles**: the seven built-in roles are read only (changing one returns `409`). Custom roles combine the scopes Display, Edit, Respond, Engineer, Approve and Admin. `TenantAdmin` cannot be granted by a tenant. A custom role can be deleted only when no user holds it.
   - The last administrator cannot be removed or demoted (directly or through a role change), and administrators cannot lock themselves out.
   - The **audit log** (`/api/v1/iam/audit`) records sign-ins, failed attempts, and user, role and tenant changes.
+- **Web UI** (`/ui`): administrators see an *Administration* group in the left sidebar:
+  - **Users** (`/ui/admin/users`): create users, assign roles with checkboxes, reset passwords, unlock and deactivate accounts.
+  - **Roles and authorizations** (`/ui/admin/roles`): a matrix of roles × scopes, plus forms for custom roles. Built-in roles open read only.
+  - **Audit log** (`/ui/admin/audit`): a searchable view of sign-ins, IAM changes and file access.
 - **SAP BTP (XSUAA)**: assign the role collections `SIEM_Viewer`, `SIEM_SecurityAnalyst`, `SIEM_IncidentResponder`, `SIEM_DetectionEngineer`, `SIEM_SocManager`, `SIEM_Administrator` and `SIEM_PlatformOperator` in the BTP cockpit. Local sign-in, password change and user administration are switched off, and profiles are read-only.
+
+## File storage
+
+- File metadata lives in the document store (collection `siem_files`). File content lives in a blob store under `files.path` (`<path>/<tenant>/<file id>`, written atomically). In `auto` mode the blob store is in memory when `storage.type=memory`, otherwise on the filesystem.
+- Limits: `files.maxFileMb` (default 25) per upload and `files.tenantQuotaMb` (default 1024) per tenant. The server's maximum request size follows the upload limit.
+- Offboarding a tenant also deletes its file contents.
+- **Backup**: back up `files.path` together with the document store. The two belong together.
+- With several instances, `files.path` must be shared storage (e.g. an NFS or CSI volume). Without it, use one instance.
 
 ## Monitoring
 
@@ -74,6 +86,10 @@ Tenant data is isolated: every repository call is scoped to the tenant of the to
 - **SAP BTP**: `mbt build && cf deploy mta_archives/uim-siem_1.0.0.mtar`.
   - The approuter is the single entry point.
   - XSUAA (tenant mode `dedicated`, so tenants are managed inside the application) and the database are bound through `mta.yaml`.
+
+## Upgrading: tenant keys
+
+Objects are now stored per tenant (`tenant:id`), so two tenants can use the same id. The first start of this version moves existing objects once and logs how many. Make a backup and stop all old instances first; earlier versions cannot read the moved objects. With PostgreSQL allow about 0.15 seconds per object; an interrupted move continues at the next start.
 
 ## Backup
 
