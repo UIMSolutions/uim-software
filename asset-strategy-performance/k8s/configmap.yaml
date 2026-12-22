@@ -1,11 +1,35 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: asset-strategy-performance-config
+  name: asp-config
   namespace: uim-platform
   labels:
-    app: asset-strategy-performance
+    app: asp
     part-of: uim-platform
 data:
-  ASSET_STRATEGY_PERFORMANCE_HOST: "0.0.0.0"
-  ASSET_STRATEGY_PERFORMANCE_PORT: "8105"
+  ASP_HOST: "0.0.0.0"
+  ASP_PORT: "8105"
+  ASP_LOG_LEVEL: "info"
+  # memory | file | postgres | mongodb
+  ASP_STORAGE: "file"
+  ASP_STORAGE_PATH: "data/store"
+  ASP_STORAGE_CACHE: "true"
+  # uploaded files: on the same volume as the file store; limits per file and tenant in MB (quota 0 = unlimited)
+  ASP_FILES_STORAGE: "filesystem"
+  ASP_FILES_PATH: "data/store/files"
+  ASP_FILES_MAX_MB: "25"
+  ASP_FILES_QUOTA_MB: "1024"
+  ASP_AUTH_MODE: "local"
+  ASP_TOKEN_TTL_MINUTES: "60"
+  ASP_SEED_DEMO: "false"
+  # lifecycle: interval of the overdue check and housekeeping (minutes)
+  ASP_HOUSEKEEPING_MINUTES: "5"
+  # multi-tenancy: provider tenant key, demo tenant "acme" (with ASP_SEED_DEMO)
+  ASP_PROVIDER_TENANT: "default"
+  ASP_DEMO_TENANT: "false"
+---
+# Create the secret out of band, e.g.
+#   kubectl -n uim-platform create secret generic asp-secrets \
+#     --from-literal=ASP_JWT_SECRET=$(openssl rand -hex 32) \
+#     --from-literal=ASP_ADMIN_PASSWORD='<initial admin password>'
+# Optional keys: ASP_POSTGRES_URL, ASP_MONGO_URL

@@ -1,0 +1,129 @@
+extends layout
+//- Create / change a user: master data, status, role assignment and password reset.
+//- Expects page (WebPage), v (UserFormView).
+
+block actions
+  .btn-list
+    a.btn(href="/ui/admin/users")
+      i.ti.ti-arrow-left.me-2
+      | #{page.t("ui.back")}
+    - if (!v.isNew && !v.self)
+      form.d-inline(method="post", action=v.action ~ "/delete", data-asp-confirm=page.t("ui.deleteQuestion", v.username))
+        input(type="hidden", name="_csrf", value=page.csrf)
+        button.btn.btn-outline-danger(type="submit")
+          i.ti.ti-trash.me-2
+          | #{page.t("ui.delete")}
+
+block content
+  - if (v.errors.length)
+    .alert.alert-danger(role="alert")
+      - foreach (e; v.errors)
+        div #{e}
+  form(method="post", action=v.action, autocomplete="off")
+    input(type="hidden", name="_csrf", value=page.csrf)
+    .row.row-cards
+      .col-lg-7
+        .card
+          .card-header
+            h3.card-title
+              i.ti.ti-user.me-2
+              | #{page.t("admin.userData")}
+          .card-body
+            .row
+              .col-md-6.mb-3
+                label.form-label.required(for="u-username") #{page.t("ui.username")}
+                - if (v.isNew)
+                  input#u-username(class="form-control" ~ ("username" in v.fieldErrors ? " is-invalid" : ""), name="username", value=v.username, required, minlength="3", maxlength="64", autocomplete="off")
+                  .form-hint #{page.t("admin.usernameHint")}
+                - else
+                  input#u-username.form-control(value=v.username, readonly)
+                - if (auto e = "username" in v.fieldErrors)
+                  .invalid-feedback.d-block #{*e}
+              .col-md-6.mb-3
+                label.form-label(for="u-display") #{page.field("displayName")}
+                input#u-display.form-control(name="displayName", value=v.displayName, maxlength="120")
+              .col-md-6.mb-3
+                label.form-label(for="u-email") #{page.t("ui.email")}
+                input#u-email(class="form-control" ~ ("email" in v.fieldErrors ? " is-invalid" : ""), type="email", name="email", value=v.email)
+                - if (auto e = "email" in v.fieldErrors)
+                  .invalid-feedback #{*e}
+              .col-md-6.mb-3
+                label.form-label(for="u-language") #{page.t("ui.language")}
+                select#u-language.form-select(name="language")
+                  option(value="", selected=v.language == "") #{page.t("ui.browserLanguage")}
+                  option(value="en", selected=v.language == "en", lang="en") English
+                  option(value="de", selected=v.language == "de", lang="de") Deutsch
+            .mb-2
+              label.form-check.form-switch
+                input.form-check-input(type="checkbox", name="active", value="true", checked=v.active, disabled=v.self)
+                span.form-check-label #{page.t("admin.active")}
+              - if (v.self)
+                input(type="hidden", name="active", value="true")
+                .form-hint #{page.t("admin.selfHint")}
+            - if (v.locked)
+              .alert.alert-warning.mt-3.mb-0
+                .d-flex.align-items-center
+                  i.ti.ti-lock.me-2
+                  .flex-grow-1 #{page.t("admin.lockedUntil", v.lockedUntil)}
+                  label.form-check.m-0
+                    input.form-check-input(type="checkbox", name="unlock", value="true")
+                    span.form-check-label #{page.t("admin.unlock")}
+        .card.mt-3
+          .card-header
+            h3.card-title
+              i.ti.ti-key.me-2
+              | #{v.isNew ? page.t("ui.password") : page.t("admin.resetPassword")}
+          .card-body
+            .row
+              .col-md-6.mb-3
+                label(class=v.isNew ? "form-label required" : "form-label", for="u-password") #{page.t("ui.newPassword")}
+                input#u-password(class="form-control" ~ ("password" in v.fieldErrors ? " is-invalid" : ""), type="password", name="password", required=v.isNew, autocomplete="new-password")
+                - if (auto e = "password" in v.fieldErrors)
+                  .invalid-feedback #{*e}
+              .col-md-6.mb-3
+                label.form-label(for="u-confirm") #{page.t("ui.confirmPassword")}
+                input#u-confirm(class="form-control" ~ ("confirmPassword" in v.fieldErrors ? " is-invalid" : ""), type="password", name="confirmPassword", autocomplete="new-password")
+                - if (auto e = "confirmPassword" in v.fieldErrors)
+                  .invalid-feedback #{*e}
+            .form-hint #{v.isNew ? page.t("admin.passwordHint") : page.t("admin.resetPasswordHint")}
+      .col-lg-5
+        .card
+          .card-header
+            h3.card-title
+              i.ti.ti-shield-lock.me-2
+              | #{page.t("admin.assignedRoles")}
+          .list-group.list-group-flush
+            - foreach (r; v.roles)
+              label.list-group-item.d-flex.gap-2(class=r.disabled ? "opacity-50" : "")
+                input.form-check-input.flex-shrink-0.mt-1(type="checkbox", name="roles", value=r.name, checked=r.checked, disabled=r.disabled)
+                - if (r.disabled && r.checked)
+                  input(type="hidden", name="roles", value=r.name)
+                span
+                  span.fw-medium #{r.label}
+                  - if (!r.builtIn)
+                    span.badge.bg-purple-lt.ms-2 #{page.t("admin.custom")}
+                  .small.text-secondary #{r.scopes}
+          - if (auto e = "roles" in v.fieldErrors)
+            .card-footer.text-danger.small #{*e}
+          .card-footer.small.text-secondary
+            | #{page.t("admin.rolesHint")}
+            |
+            a(href="/ui/admin/roles") #{page.t("admin.roles")}
+        - if (!v.isNew)
+          .card.mt-3
+            .card-body
+              .datagrid
+                .datagrid-item
+                  .datagrid-title #{page.t("admin.lastLogin")}
+                  .datagrid-content #{v.lastLoginAt}
+                .datagrid-item
+                  .datagrid-title #{page.field("createdAt")}
+                  .datagrid-content #{v.createdAt}
+                .datagrid-item
+                  .datagrid-title #{page.field("createdBy")}
+                  .datagrid-content #{v.createdBy.length ? v.createdBy : "—"}
+    .mt-3.text-end
+      a.btn.btn-link(href="/ui/admin/users") #{page.t("ui.cancel")}
+      button.btn.btn-primary(type="submit")
+        i.ti.ti-device-floppy.me-2
+        | #{page.t(v.isNew ? "ui.create" : "ui.save")}

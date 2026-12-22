@@ -1,0 +1,124 @@
+extends layout
+//- Product lifecycle cockpit: needs attention, key figures, decisions pending at the change board, change hotspots,
+//- products by type, KPI tiles per entity set. Expects page (WebPage), v (DashboardView).
+
+block actions
+  span.text-secondary.small
+    i.ti.ti-clock.me-1
+    | #{page.t("ui.asOf", v.generatedAt.length >= 16 ? v.generatedAt[0 .. 10] ~ " " ~ v.generatedAt[11 .. 16] : v.generatedAt)}
+
+block content
+  - import std.conv : to;
+  - bool hasAlerts;
+  - foreach (a; v.alerts) if (a.count > 0) hasAlerts = true;
+  .row.row-deck.row-cards
+    - if (hasAlerts)
+      .col-12
+        .row.row-cards.row-deck
+          - foreach (a; v.alerts)
+            - if (a.count > 0)
+              .col-sm-6.col-lg-3
+                a.card.card-sm.card-link.text-reset.text-decoration-none(href=a.href)
+                  .card-body
+                    .row.align-items-center
+                      .col-auto
+                        span(class="avatar text-white bg-" ~ a.color)
+                          i(class="ti ti-" ~ a.icon)
+                      .col
+                        .h2.mb-0 #{a.count}
+                        .text-secondary #{a.label}
+
+    .col-lg-4
+      .card
+        .card-header
+          h3.card-title
+            i.ti.ti-chart-bar.me-2
+            | #{page.t("dashboard.figures")}
+        .card-body
+          .d-flex.mb-2
+            div #{page.t("dashboard.releaseRate")}
+            .ms-auto.fw-bold #{v.releaseRate} %
+          .progress.progress-sm.mb-3
+            .progress-bar(class=v.releaseRate >= 75 ? "bg-green" : (v.releaseRate >= 50 ? "bg-yellow" : "bg-red"), style="width: #{v.releaseRate}%", role="progressbar", aria-valuenow=v.releaseRate, aria-valuemin="0", aria-valuemax="100", aria-label=page.t("dashboard.releaseRate"))
+          .datagrid
+            - foreach (k; [["products", v.products.to!string], ["releasedProducts", v.releasedProducts.to!string], ["inDesign", v.inDesign.to!string], ["openChanges", v.openChanges.to!string], ["criticalChanges", v.criticalChanges.to!string], ["averageCycleDays", v.averageCycleDays.to!string], ["objectsInReview", v.objectsInReview.to!string], ["openCollaborations", v.openCollaborations.to!string]])
+              .datagrid-item
+                .datagrid-title #{page.t("dashboard." ~ k[0])}
+                .datagrid-content #{k[1]}
+
+    .col-lg-8
+      .card
+        .card-header
+          h3.card-title
+            i.ti.ti-gavel.me-2
+            | #{page.t("dashboard.approvals")}
+          .card-actions
+            a.btn.btn-sm(href="/ui/change-requests?status=submitted") #{page.t("dashboard.allChanges")}
+        - if (v.approvals.length == 0)
+          .card-body.text-secondary #{page.t("dashboard.noApprovals")}
+        - else
+          .table-responsive
+            table.table.table-vcenter.card-table
+              thead
+                tr
+                  th #{page.t("dashboard.object")}
+                  th #{page.t("dashboard.type")}
+                  th #{page.t("dashboard.since")}
+                  th #{page.field("status")}
+              tbody
+                - foreach (a; v.approvals)
+                  tr
+                    td
+                      a(href=a.href) #{a.number}
+                      .small.text-secondary #{a.name}
+                    td
+                      | #{a.entity}
+                      - if (a.priority.length)
+                        span(class="badge ms-1 " ~ (a.critical ? "bg-red-lt" : "bg-secondary-lt")) #{a.priority}
+                    td.text-nowrap
+                      | #{a.since}
+                      - if (a.waitingDays > 0)
+                        span(class="badge ms-1 " ~ (a.waitingDays > 7 ? "bg-orange-lt" : "bg-secondary-lt")) #{page.t("dashboard.waitingDays", a.waitingDays.to!string)}
+                    td
+                      span(class="badge bg-" ~ a.statusColor ~ "-lt") #{a.status}
+
+    - foreach (block; [["dashboard.hotspots", "flame"], ["dashboard.types", "category"]])
+      - auto items = block[0] == "dashboard.hotspots" ? v.hotspots : v.types;
+      .col-lg-6
+        .card
+          .card-header
+            h3.card-title
+              i(class="ti ti-" ~ block[1] ~ " me-2")
+              | #{page.t(block[0])}
+          - if (items.length == 0)
+            .card-body.text-secondary #{page.t("dashboard.noData")}
+          - else
+            .list-group.list-group-flush
+              - foreach (c; items)
+                a.list-group-item.list-group-item-action(href=c.href)
+                  .d-flex.align-items-center.mb-1
+                    span #{c.label}
+                    - if (c.note.length)
+                      span.small.text-secondary.ms-2 #{c.note}
+                    span.ms-auto.fw-bold #{c.value}
+                  .progress.progress-sm
+                    .progress-bar(class="bg-" ~ c.color, style="width: #{c.percent}%", role="progressbar", aria-label=c.label)
+
+    .col-12
+      .row.row-cards
+        - foreach (t; v.tiles)
+          .col-sm-6.col-lg-4.col-xl-3
+            a.card.card-link.text-reset.text-decoration-none(href=t.href)
+              .card-body
+                .d-flex.align-items-center.mb-2
+                  span.avatar.avatar-sm.bg-primary-lt.me-2
+                    i(class="ti ti-" ~ t.icon)
+                  .fw-bold #{t.label}
+                  .ms-auto.h2.mb-0 #{t.total}
+                - if (t.total > 0)
+                  .progress.progress-separated.mb-2
+                    - foreach (s; t.byStatus)
+                      .progress-bar(class="bg-" ~ s.color, style="width: #{100.0 * s.count / t.total}%", role="progressbar", aria-label=s.label)
+                .d-flex.flex-wrap.gap-1
+                  - foreach (s; t.byStatus)
+                    span(class="badge bg-" ~ s.color ~ "-lt") #{s.label} #{s.count}

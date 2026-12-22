@@ -1,0 +1,132 @@
+{
+  "xsappname": "asp",
+  "tenant-mode": "shared",
+  "description": "Asset Strategy and Performance Management - authorization model",
+  "scopes": [
+    {
+      "name": "$XSAPPNAME.Display",
+      "description": "Read all product data"
+    },
+    {
+      "name": "$XSAPPNAME.Collaborate",
+      "description": "Raise change requests, work on collaborations, upload files"
+    },
+    {
+      "name": "$XSAPPNAME.Edit",
+      "description": "Maintain products, structures, BOMs, specifications, recipes and documents"
+    },
+    {
+      "name": "$XSAPPNAME.Approve",
+      "description": "Release and obsolete objects, decide change requests, revise released objects"
+    },
+    {
+      "name": "$XSAPPNAME.Admin",
+      "description": "Tenant administration: users, roles, audit log, metrics"
+    },
+    {
+      "name": "$XSAPPNAME.TenantAdmin",
+      "description": "Platform operation: onboard, suspend and offboard tenants"
+    }
+  ],
+  "role-templates": [
+    {
+      "name": "Viewer",
+      "description": "Displays all product data (read only)",
+      "scope-references": [
+        "$XSAPPNAME.Display"
+      ]
+    },
+    {
+      "name": "Collaborator",
+      "description": "Supplier or partner: raises change requests, works on collaborations, uploads files",
+      "scope-references": [
+        "$XSAPPNAME.Display",
+        "$XSAPPNAME.Collaborate"
+      ]
+    },
+    {
+      "name": "ProductEngineer",
+      "description": "Maintains products, structures, BOMs, specifications, recipes and documents",
+      "scope-references": [
+        "$XSAPPNAME.Display",
+        "$XSAPPNAME.Collaborate",
+        "$XSAPPNAME.Edit"
+      ]
+    },
+    {
+      "name": "ChangeManager",
+      "description": "Engineering plus decisions: releases objects and decides change requests",
+      "scope-references": [
+        "$XSAPPNAME.Display",
+        "$XSAPPNAME.Collaborate",
+        "$XSAPPNAME.Edit",
+        "$XSAPPNAME.Approve"
+      ]
+    },
+    {
+      "name": "Administrator",
+      "description": "Full access within the tenant",
+      "scope-references": [
+        "$XSAPPNAME.Display",
+        "$XSAPPNAME.Collaborate",
+        "$XSAPPNAME.Edit",
+        "$XSAPPNAME.Approve",
+        "$XSAPPNAME.Admin"
+      ]
+    },
+    {
+      "name": "PlatformOperator",
+      "description": "Tenant lifecycle (provider tenant)",
+      "scope-references": [
+        "$XSAPPNAME.Display",
+        "$XSAPPNAME.TenantAdmin"
+      ]
+    }
+  ],
+  "role-collections": [
+    {
+      "name": "ASP_Viewer",
+      "role-template-references": [
+        "$XSAPPNAME.Viewer"
+      ]
+    },
+    {
+      "name": "ASP_Collaborator",
+      "role-template-references": [
+        "$XSAPPNAME.Collaborator"
+      ]
+    },
+    {
+      "name": "ASP_ProductEngineer",
+      "role-template-references": [
+        "$XSAPPNAME.ProductEngineer"
+      ]
+    },
+    {
+      "name": "ASP_ChangeManager",
+      "role-template-references": [
+        "$XSAPPNAME.ChangeManager"
+      ]
+    },
+    {
+      "name": "ASP_Administrator",
+      "role-template-references": [
+        "$XSAPPNAME.Administrator"
+      ]
+    },
+    {
+      "name": "ASP_PlatformOperator",
+      "role-template-references": [
+        "$XSAPPNAME.PlatformOperator"
+      ]
+    }
+  ],
+  "oauth2-configuration": {
+    "token-validity": 3600,
+    "redirect-uris": [
+      "https://*.hana.ondemand.com/**",
+      "https://*.cfapps.*.hana.ondemand.com/**",
+      "http://localhost:5000/**"
+    ]
+  }
+}

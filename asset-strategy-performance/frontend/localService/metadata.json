@@ -1,0 +1,1514 @@
+{
+ "service": "asp",
+ "version": "v1",
+ "entitySets": [
+  {
+   "key": "id",
+   "entity": "Product",
+   "entitySet": "products",
+   "statusEnum": "ProductStatus",
+   "icon": "sap-icon://product",
+   "path": "/api/v1/asset-strategy-performance/products",
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "productNumber"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "name"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "finishedGood",
+     "values": [
+      "finishedGood",
+      "semiFinished",
+      "component",
+      "rawMaterial",
+      "packaging",
+      "software",
+      "service"
+     ],
+     "name": "productType",
+     "enum": "ProductType",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "category"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "default": "PC",
+     "system": false,
+     "required": true,
+     "name": "baseUnit"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "default": "A",
+     "system": false,
+     "required": false,
+     "name": "revision"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "brand"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "gtin"
+    },
+    {
+     "type": "number",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "netWeight"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "default": "KG",
+     "system": false,
+     "required": false,
+     "name": "weightUnit"
+    },
+    {
+     "type": "date",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "validFrom"
+    },
+    {
+     "type": "date",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "validTo"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "productManager"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "releasedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "releasedAt"
+    },
+    {
+     "type": "integer",
+     "column": true,
+     "system": true,
+     "required": false,
+     "name": "openChanges"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "inDesign",
+     "values": [
+      "inDesign",
+      "inReview",
+      "released",
+      "phaseOut",
+      "blocked",
+      "obsolete"
+     ],
+     "name": "status",
+     "enum": "ProductStatus",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  },
+  {
+   "key": "id",
+   "entity": "ProductStructure",
+   "entitySet": "product-structures",
+   "statusEnum": "ReleaseStatus",
+   "icon": "sap-icon://org-chart",
+   "path": "/api/v1/asset-strategy-performance/product-structures",
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "name"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "ref": "products",
+     "name": "productId"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "assembly",
+     "values": [
+      "assembly",
+      "module",
+      "part",
+      "software",
+      "document"
+     ],
+     "name": "nodeType",
+     "enum": "NodeType",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "ref": "product-structures",
+     "name": "parentNodeId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "ref": "products",
+     "name": "componentProductId"
+    },
+    {
+     "type": "integer",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "position"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "min": 0,
+     "max": 1000000000,
+     "name": "quantity",
+     "type": "number"
+    },
+    {
+     "type": "boolean",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "mandatory"
+    },
+    {
+     "type": "integer",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "level"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "default": "A",
+     "system": false,
+     "required": false,
+     "name": "revision"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "releasedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "releasedAt"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "draft",
+     "values": [
+      "draft",
+      "inReview",
+      "released",
+      "obsolete"
+     ],
+     "name": "status",
+     "enum": "ReleaseStatus",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  },
+  {
+   "key": "id",
+   "entity": "BillOfMaterial",
+   "entitySet": "boms",
+   "statusEnum": "ReleaseStatus",
+   "icon": "sap-icon://tree",
+   "path": "/api/v1/asset-strategy-performance/boms",
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "bomNumber"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "name"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "ref": "products",
+     "name": "productId"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "engineering",
+     "values": [
+      "engineering",
+      "manufacturing",
+      "sales",
+      "service"
+     ],
+     "name": "bomType",
+     "enum": "BomType",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "plant"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "min": 0,
+     "max": 1000000000,
+     "name": "baseQuantity",
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "default": "PC",
+     "system": false,
+     "required": false,
+     "name": "baseUnit"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "components"
+    },
+    {
+     "type": "integer",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "componentCount"
+    },
+    {
+     "type": "date",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "validFrom"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "default": "A",
+     "system": false,
+     "required": false,
+     "name": "revision"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "releasedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "releasedAt"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "draft",
+     "values": [
+      "draft",
+      "inReview",
+      "released",
+      "obsolete"
+     ],
+     "name": "status",
+     "enum": "ReleaseStatus",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  },
+  {
+   "key": "id",
+   "entity": "Specification",
+   "entitySet": "specifications",
+   "statusEnum": "ReleaseStatus",
+   "icon": "sap-icon://measure",
+   "path": "/api/v1/asset-strategy-performance/specifications",
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "specificationNumber"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "name"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "ref": "products",
+     "name": "productId"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "quality",
+     "values": [
+      "material",
+      "quality",
+      "performance",
+      "safety",
+      "regulatory",
+      "packaging"
+     ],
+     "name": "specificationType",
+     "enum": "SpecificationType",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": true,
+     "name": "property"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "targetValue"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "lowerLimit"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "upperLimit"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "unit"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "testMethod"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "complianceStandard"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "default": "A",
+     "system": false,
+     "required": false,
+     "name": "revision"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "releasedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "releasedAt"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "draft",
+     "values": [
+      "draft",
+      "inReview",
+      "released",
+      "obsolete"
+     ],
+     "name": "status",
+     "enum": "ReleaseStatus",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  },
+  {
+   "key": "id",
+   "entity": "Recipe",
+   "entitySet": "recipes",
+   "statusEnum": "ReleaseStatus",
+   "icon": "sap-icon://lab",
+   "path": "/api/v1/asset-strategy-performance/recipes",
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "recipeNumber"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "name"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "ref": "products",
+     "name": "productId"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "general",
+     "values": [
+      "general",
+      "master",
+      "site",
+      "control"
+     ],
+     "name": "recipeType",
+     "enum": "RecipeType",
+     "type": "enum"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "ingredients"
+    },
+    {
+     "type": "integer",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "ingredientCount"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "min": 0,
+     "max": 1000000000,
+     "name": "yieldValue",
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "default": "KG",
+     "system": false,
+     "required": false,
+     "name": "yieldUnit"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "min": 0,
+     "max": 1000000000,
+     "name": "batchSize",
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "default": "KG",
+     "system": false,
+     "required": false,
+     "name": "batchUnit"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "min": 0,
+     "max": 36500,
+     "name": "shelfLifeDays",
+     "type": "integer"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "storageConditions"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "instructions"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "default": "A",
+     "system": false,
+     "required": false,
+     "name": "revision"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "releasedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "releasedAt"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "draft",
+     "values": [
+      "draft",
+      "inReview",
+      "released",
+      "obsolete"
+     ],
+     "name": "status",
+     "enum": "ReleaseStatus",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  },
+  {
+   "key": "id",
+   "entity": "Document",
+   "entitySet": "documents",
+   "statusEnum": "ReleaseStatus",
+   "icon": "sap-icon://document",
+   "path": "/api/v1/asset-strategy-performance/documents",
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "documentNumber"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "name"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "ref": "products",
+     "name": "productId"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "drawing",
+     "values": [
+      "drawing",
+      "cadModel",
+      "specificationSheet",
+      "certificate",
+      "testReport",
+      "manual",
+      "other"
+     ],
+     "name": "documentType",
+     "enum": "DocumentType",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "default": "en",
+     "system": false,
+     "required": false,
+     "name": "language"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "author"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "fileName"
+    },
+    {
+     "type": "date",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "validUntil"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "default": "A",
+     "system": false,
+     "required": false,
+     "name": "revision"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "releasedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "releasedAt"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "draft",
+     "values": [
+      "draft",
+      "inReview",
+      "released",
+      "obsolete"
+     ],
+     "name": "status",
+     "enum": "ReleaseStatus",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  },
+  {
+   "key": "id",
+   "entity": "ChangeRequest",
+   "entitySet": "change-requests",
+   "statusEnum": "ChangeStatus",
+   "icon": "sap-icon://request",
+   "path": "/api/v1/asset-strategy-performance/change-requests",
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "changeNumber"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "name"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "ref": "products",
+     "name": "productId"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "design",
+     "values": [
+      "design",
+      "bom",
+      "document",
+      "specification",
+      "recipe",
+      "process"
+     ],
+     "name": "changeType",
+     "enum": "ChangeType",
+     "type": "enum"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "medium",
+     "values": [
+      "low",
+      "medium",
+      "high",
+      "critical"
+     ],
+     "name": "priority",
+     "enum": "Priority",
+     "type": "enum"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "reason"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "impact"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "requestedBy"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "assignedTo"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "affectedBomIds"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "affectedSpecificationIds"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "affectedRecipeIds"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "affectedDocumentIds"
+    },
+    {
+     "type": "date",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "dueDate"
+    },
+    {
+     "type": "boolean",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "overdue"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "decidedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "decidedAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "implementedAt"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "draft",
+     "values": [
+      "draft",
+      "submitted",
+      "inReview",
+      "approved",
+      "rejected",
+      "implemented",
+      "closed",
+      "cancelled"
+     ],
+     "name": "status",
+     "enum": "ChangeStatus",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  },
+  {
+   "key": "id",
+   "entity": "Collaboration",
+   "entitySet": "collaborations",
+   "statusEnum": "CollaborationStatus",
+   "icon": "sap-icon://group",
+   "path": "/api/v1/asset-strategy-performance/collaborations",
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "name"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "ref": "products",
+     "name": "productId"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "designReview",
+     "values": [
+      "designReview",
+      "supplierInquiry",
+      "qualityIssue",
+      "complianceCheck",
+      "task"
+     ],
+     "name": "collaborationType",
+     "enum": "CollaborationType",
+     "type": "enum"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "medium",
+     "values": [
+      "low",
+      "medium",
+      "high",
+      "critical"
+     ],
+     "name": "priority",
+     "enum": "Priority",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "assignedTo"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "participants"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "ref": "documents",
+     "name": "relatedDocumentId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "ref": "change-requests",
+     "name": "relatedChangeRequestId"
+    },
+    {
+     "type": "date",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "dueDate"
+    },
+    {
+     "type": "boolean",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "overdue"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "resolution"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "resolvedAt"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "open",
+     "values": [
+      "open",
+      "inProgress",
+      "resolved",
+      "closed",
+      "cancelled"
+     ],
+     "name": "status",
+     "enum": "CollaborationStatus",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  }
+ ]
+}

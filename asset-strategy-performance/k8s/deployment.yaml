@@ -1,30 +1,44 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: asset-strategy-performance
+  name: asp
   namespace: uim-platform
   labels:
-    app: asset-strategy-performance
+    app: asp
     part-of: uim-platform
 spec:
+  # File store and uploaded files are kept in one volume: run a single replica. To scale out, use postgres or
+  # mongodb and a shared (ReadWriteMany) volume for ASP_FILES_PATH
+  # (ASP_JWT_SECRET must then be identical on all replicas, which the shared secret guarantees).
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
-      app: asset-strategy-performance
+      app: asp
   template:
     metadata:
       labels:
-        app: asset-strategy-performance
+        app: asp
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
       containers:
-      - name: asset-strategy-performance
-        image: uim-platform/asset-strategy-performance:latest
+      - name: asp
+        image: uim-platform/asp:latest
         ports:
         - containerPort: 8105
           protocol: TCP
         envFrom:
         - configMapRef:
-            name: asset-strategy-performance-config
+            name: asp-config
+        - secretRef:
+            name: asp-secrets
+        volumeMounts:
+        - name: store
+          mountPath: /app/backend/data/store
         livenessProbe:
           httpGet:
             path: /health
@@ -33,7 +47,7 @@ spec:
           periodSeconds: 30
         readinessProbe:
           httpGet:
-            path: /health
+            path: /api/v1/health
             port: 8105
           initialDelaySeconds: 5
           periodSeconds: 10
@@ -44,3 +58,21 @@ spec:
           limits:
             memory: "256Mi"
             cpu: "500m"
+      volumes:
+      - name: store
+        persistentVolumeClaim:
+          claimName: asp-store
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: asp-store
+  namespace: uim-platform
+  labels:
+    app: asp
+    part-of: uim-platform
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 5Gi

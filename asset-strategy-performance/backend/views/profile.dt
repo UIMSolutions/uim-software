@@ -1,0 +1,106 @@
+extends layout
+//- Profile of the signed-in user: identity, roles, authorizations; edit name / e-mail / language and change the
+//- password (local users only).
+//- Expects page (WebPage), v (ProfileView).
+
+block actions
+  a.btn(href="/ui/settings")
+    i.ti.ti-settings.me-2
+    | #{page.t("ui.settings")}
+
+block content
+  - if (v.errors.length)
+    .alert.alert-danger(role="alert")
+      - foreach (e; v.errors)
+        div #{e}
+  .row.row-cards
+    .col-lg-5
+      .card
+        .card-body.text-center
+          span.avatar.avatar-xl.bg-primary-lt.mb-3 #{page.initials}
+          h3.m-0 #{v.displayName}
+          .text-secondary #{v.userName}
+          .mt-3.d-flex.flex-wrap.justify-content-center.gap-1
+            - foreach (r; v.roles)
+              span.badge.bg-blue-lt #{r}
+        .card-body
+          .datagrid
+            .datagrid-item
+              .datagrid-title #{page.t("ui.email")}
+              .datagrid-content #{v.email.length ? v.email : "—"}
+            .datagrid-item
+              .datagrid-title #{page.t("ui.language")}
+              .datagrid-content #{v.language == "de" ? "Deutsch" : (v.language == "en" ? "English" : page.t("ui.browserLanguage"))}
+            - if (v.localUser)
+              .datagrid-item
+                .datagrid-title #{page.t("ui.lastLogin")}
+                .datagrid-content #{v.lastLoginAt}
+              .datagrid-item
+                .datagrid-title #{page.t("ui.passwordChangedAt")}
+                .datagrid-content #{v.passwordChangedAt}
+              .datagrid-item
+                .datagrid-title #{page.field("createdAt")}
+                .datagrid-content #{v.createdAt}
+      .card.mt-3
+        .card-header
+          h3.card-title
+            i.ti.ti-shield-lock.me-2
+            | #{page.t("ui.authorizations")}
+        .list-group.list-group-flush
+          - foreach (s; v.scopes)
+            .list-group-item
+              i.ti.ti-check.text-green.me-2
+              | #{s}
+    .col-lg-7
+      - if (v.localUser)
+        form.card.mb-3(method="post", action="/ui/profile")
+          input(type="hidden", name="_csrf", value=page.csrf)
+          .card-header
+            h3.card-title
+              i.ti.ti-user-edit.me-2
+              | #{page.t("ui.editProfile")}
+          .card-body
+            - auto nameErr = v.fieldErrors.get("displayName", "");
+            .mb-3
+              label.form-label.required(for="pr-displayName") #{page.field("displayName")}
+              input.form-control#pr-displayName(type="text", name="displayName", value=v.displayName, autocomplete="name", required, class=nameErr.length ? "is-invalid" : "")
+              - if (nameErr.length)
+                .invalid-feedback #{nameErr}
+            - auto mailErr = v.fieldErrors.get("email", "");
+            .mb-3
+              label.form-label(for="pr-email") #{page.t("ui.email")}
+              input.form-control#pr-email(type="email", name="email", value=v.email, autocomplete="email", class=mailErr.length ? "is-invalid" : "")
+              - if (mailErr.length)
+                .invalid-feedback #{mailErr}
+            .mb-3
+              label.form-label(for="pr-language") #{page.t("ui.language")}
+              select.form-select#pr-language(name="language")
+                - foreach (l; [["", page.t("ui.browserLanguage")], ["en", "English"], ["de", "Deutsch"]])
+                  option(value=l[0], selected=v.language == l[0]) #{l[1]}
+          .card-footer.text-end
+            button.btn.btn-primary(type="submit")
+              i.ti.ti-device-floppy.me-2
+              | #{page.t("ui.save")}
+        form.card(method="post", action="/ui/profile/password", autocomplete="off")
+          input(type="hidden", name="_csrf", value=page.csrf)
+          .card-header
+            h3.card-title
+              i.ti.ti-key.me-2
+              | #{page.t("ui.changePassword")}
+          .card-body
+            - foreach (f; [["currentPassword", "current-password"], ["newPassword", "new-password"], ["confirmPassword", "new-password"]])
+              - auto err = v.fieldErrors.get(f[0], "");
+              .mb-3
+                label.form-label.required(for="p-" ~ f[0]) #{page.t("ui." ~ f[0])}
+                input.form-control(id="p-" ~ f[0], type="password", name=f[0], autocomplete=f[1], required, class=err.length ? "is-invalid" : "")
+                - if (err.length)
+                  .invalid-feedback #{err}
+            .form-hint #{page.t("ui.passwordHint")}
+          .card-footer.text-end
+            button.btn.btn-primary(type="submit")
+              i.ti.ti-device-floppy.me-2
+              | #{page.t("ui.changePassword")}
+      - else
+        .alert.alert-info
+          i.ti.ti-info-circle.me-2
+          | #{page.t("ui.externalProfile")}

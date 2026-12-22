@@ -1,0 +1,173 @@
+/* ASP web UI shell: collapsible left navigation, collapsible right help panel, top bar.
+   Embedded into the binary (dub stringImportPaths "public") and served at /ui/static/asp.css.
+   State classes live on <html> and are set by asp.js before the first paint:
+     .asp-left-collapsed   left navigation shows icons only (desktop)
+     .asp-right-open       right help panel is visible                                                     */
+
+:root {
+  --asp-left-width: 15rem;
+  --asp-left-collapsed-width: 4.5rem;
+  --asp-right-width: 22rem;
+  --asp-transition: .2s ease;
+}
+
+/* ---------------------------------------------------------------- left sidebar (desktop) */
+@media (min-width: 992px) {
+  html { --asp-left: var(--asp-left-width); --asp-right: 0rem; }
+  html.asp-left-collapsed { --asp-left: var(--asp-left-collapsed-width); }
+  html.asp-right-open { --asp-right: var(--asp-right-width); }
+
+  .page > .navbar-vertical.navbar-expand-lg {
+    width: var(--asp-left);
+    transition: width var(--asp-transition);
+    overflow-x: hidden;
+  }
+  .page > .navbar-vertical.navbar-expand-lg ~ .navbar,
+  .page > .navbar-vertical.navbar-expand-lg ~ .page-wrapper {
+    margin-left: var(--asp-left);
+    margin-right: var(--asp-right);
+    transition: margin var(--asp-transition);
+  }
+
+  html.asp-left-collapsed .navbar-vertical .nav-link-title,
+  html.asp-left-collapsed .navbar-vertical .asp-nav-group,
+  html.asp-left-collapsed .navbar-vertical .asp-brand-text { display: none !important; }
+  html.asp-left-collapsed .navbar-vertical .nav-link { justify-content: center; padding-left: 0; padding-right: 0; }
+  html.asp-left-collapsed .navbar-vertical .nav-link-icon { margin-right: 0; }
+  html.asp-left-collapsed .navbar-vertical .asp-nav-separator { display: block; }
+  html.asp-left-collapsed .navbar-vertical .navbar-brand { justify-content: center; width: 100%; }
+  html.asp-left-collapsed .navbar-vertical .navbar-brand .ti { margin-right: 0 !important; }
+}
+
+.navbar-vertical .asp-nav-separator {
+  display: none;
+  margin: .5rem 1rem;
+  border-top: 1px solid rgba(255, 255, 255, .12);
+}
+.navbar-vertical .nav-link { white-space: nowrap; }
+.navbar-vertical .asp-nav-group .nav-link { color: rgba(255, 255, 255, .6); font-size: .6875rem; min-height: 1.75rem; padding-top: .25rem; padding-bottom: 0; }
+@media (min-width: 992px) {
+  .navbar-vertical .navbar-nav .nav-link { min-height: 2.125rem; }
+  /* the collapse button stays reachable when the navigation scrolls */
+  .navbar-vertical #sidebar-menu > .mt-auto { position: sticky; bottom: 0; background: inherit; }
+  .navbar-vertical #sidebar-menu, .navbar-vertical > .container-fluid { background: inherit; }
+}
+.navbar-vertical .asp-collapse-btn { color: inherit; opacity: .7; }
+.navbar-vertical .asp-collapse-btn:hover { opacity: 1; }
+html.asp-left-collapsed .asp-collapse-btn .ti { transform: rotate(180deg); }
+
+/* ---------------------------------------------------------------- right sidebar (help panel) */
+.asp-sidebar-right {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1031;
+  width: min(var(--asp-right-width), 100vw);
+  display: flex;
+  flex-direction: column;
+  background: var(--tblr-bg-surface);
+  border-left: 1px solid var(--tblr-border-color);
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform var(--asp-transition), visibility var(--asp-transition);
+}
+html.asp-right-open .asp-sidebar-right { transform: none; visibility: visible; }
+.asp-sidebar-right .asp-sidebar-header {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .75rem 1rem;
+  border-bottom: 1px solid var(--tblr-border-color);
+  min-height: 3.5rem;
+}
+.asp-sidebar-right .asp-sidebar-body { flex: 1 1 auto; overflow-y: auto; padding: 1rem; }
+.asp-sidebar-right .asp-sidebar-footer { padding: .75rem 1rem; border-top: 1px solid var(--tblr-border-color); }
+.asp-sidebar-right p { font-size: .8125rem; }
+
+/* On small screens the help panel overlays the page with a backdrop. */
+.asp-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1030;
+  background: rgba(0, 0, 0, .35);
+  display: none;
+}
+@media (max-width: 991.98px) {
+  html.asp-right-open .asp-backdrop { display: block; }
+}
+
+/* ---------------------------------------------------------------- file drop zone */
+.asp-dropzone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .25rem;
+  min-height: 7.5rem;
+  padding: 1rem;
+  text-align: center;
+  color: var(--tblr-secondary);
+  border: 2px dashed var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius);
+  background: var(--tblr-bg-surface-secondary);
+  cursor: pointer;
+  transition: border-color var(--asp-transition), background-color var(--asp-transition);
+}
+.asp-dropzone-sm { min-height: 4rem; flex-direction: row; flex-wrap: wrap; gap: .5rem; padding: .625rem 1rem; }
+.asp-dropzone strong { color: var(--tblr-primary); font-weight: 600; }
+.asp-dropzone-icon { font-size: 1.75rem; color: var(--tblr-primary); }
+.asp-dropzone-sm .asp-dropzone-icon { font-size: 1.25rem; }
+/* the real input covers the zone: clicks and drops reach it natively, and it keeps its own validation */
+.asp-dropzone-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.asp-dropzone:hover, .asp-dropzone.asp-dragover { border-color: var(--tblr-primary); background: var(--tblr-primary-lt); }
+.asp-dropzone:focus-within { border-color: var(--tblr-primary); box-shadow: 0 0 0 .25rem rgba(var(--tblr-primary-rgb), .25); }
+.asp-dropzone-file { display: none; max-width: 100%; color: var(--tblr-body-color); font-weight: 500; }
+.asp-dropzone.asp-has-file { border-style: solid; border-color: var(--tblr-success); }
+.asp-dropzone.asp-has-file .asp-dropzone-file { display: block; }
+.asp-dropzone.asp-has-file .asp-dropzone-text { display: none; }
+.asp-dropzone.asp-invalid { border-color: var(--tblr-danger); }
+.asp-dropzone.asp-invalid .asp-dropzone-file { color: var(--tblr-danger); }
+
+/* ---------------------------------------------------------------- object page */
+/* read-only fields (released objects, missing authorization) must not look editable */
+.page-body .form-control[readonly],
+.page-body .form-select:disabled {
+  background-color: var(--tblr-bg-surface-secondary);
+  color: var(--tblr-secondary);
+  border-style: dashed;
+  box-shadow: none;
+}
+.page-body .form-control[readonly]:focus { border-color: var(--tblr-border-color); box-shadow: none; }
+.asp-insight { max-height: 32rem; overflow-y: auto; }
+
+/* ---------------------------------------------------------------- top bar */
+.asp-topbar .asp-search { flex: 1 1 auto; max-width: 32rem; }
+/* small screens: search and the action icons share one row instead of wrapping */
+@media (max-width: 767.98px) {
+  .asp-topbar > .container-xl { flex-wrap: nowrap; }
+  .asp-topbar .asp-search { min-width: 0; }
+  .asp-topbar .asp-search .input-icon-addon:last-child { display: none !important; }
+  .asp-topbar .navbar-nav { flex-shrink: 0; margin-left: 0 !important; }
+}
+.asp-topbar .asp-search kbd { font-size: .6875rem; }
+.asp-topbar .asp-badge { position: absolute; top: .1rem; right: -.1rem; font-size: .625rem; padding: .2em .45em; line-height: 1; }
+.asp-topbar .asp-user-header { text-transform: none; letter-spacing: normal; }
+.asp-topbar .dropdown-menu-card { min-width: 20rem; }
+.asp-topbar .asp-notifications { max-height: 24rem; overflow-y: auto; }
+.asp-topbar .dropdown-item .asp-check { visibility: hidden; }
+.asp-topbar .dropdown-item.active .asp-check { visibility: visible; }
+
+kbd.asp-kbd {
+  background: var(--tblr-bg-surface-secondary);
+  color: var(--tblr-secondary);
+  border: 1px solid var(--tblr-border-color);
+  box-shadow: none;
+  padding: .05rem .35rem;
+}
+
+@media print {
+  .asp-sidebar-right, .asp-backdrop { display: none !important; }
+  .page > .navbar-vertical ~ .page-wrapper { margin: 0 !important; }
+}

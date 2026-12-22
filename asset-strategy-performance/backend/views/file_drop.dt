@@ -1,0 +1,12 @@
+//- File picker with drag and drop, labelled in the page language (the native control would follow the
+//- browser language). The real <input type="file"> covers the zone transparently, so clicking and dropping
+//- work without script; asp.js shows the chosen file and highlights the zone while dragging.
+//- Expects page (WebPage), dropId (string), maxFileBytes (long), maxFile (string), compact (bool).
+label.asp-dropzone(for=dropId, class=compact ? "asp-dropzone-sm" : "")
+  input.asp-dropzone-input(id=dropId, type="file", name="file", required, aria-describedby=dropId ~ "-hint", data-asp-max-bytes=maxFileBytes.to!string, data-asp-too-big=page.t("files.maxSize", maxFile))
+  i.ti.ti-cloud-upload.asp-dropzone-icon(aria-hidden="true")
+  span.asp-dropzone-text
+    strong #{page.t("files.dropChoose")}
+    |  #{page.t("files.dropOr")}
+  span.asp-dropzone-file.text-truncate(aria-live="polite")
+.form-hint(id=dropId ~ "-hint") #{page.t("files.maxSize", maxFile)}
