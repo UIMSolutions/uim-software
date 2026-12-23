@@ -38,6 +38,8 @@ sap.ui.define([
     // Value help texts of references: number and name of the referenced object.
     const LABEL_FIELDS = ["equipmentNumber", "locationNumber", "modelNumber", "instructionNumber", "name"];
     const PLANNED_FIELDS = ["dueDate", "nextReviewDate", "nextMaintenanceDate"];
+    // Input hints of long text fields with a format.
+    const HINTS = { steps: "detail.stepsHint", supportedIndicators: "detail.indicatorsHint" };
     // Fields holding several keys (comma-separated) → entity set.
     const LIST_REFS = {};
     // Objects with a release lifecycle (ReleaseStatus): released versions are locked, only status changes remain.
@@ -48,7 +50,8 @@ sap.ui.define([
         "failure-modes": ["closed"], assessments: ["archived"]
     };
     const isFinal = (set, status) => (FINAL[set] || []).indexOf(status) >= 0;
-    const isLocked = (set, status) => RELEASABLE.indexOf(set) >= 0 && status === "released";
+    // Approved assessments are the basis of the equipment criticality and sealed as well (backend isLockedWhenApproved).
+    const isLocked = (set, status) => (RELEASABLE.indexOf(set) >= 0 && status === "released") || (set === "assessments" && status === "approved");
 
     // New failure mode / assessment for the equipment shown.
     const reportFailure = { key: "reportFailure", scope: "collaborate", icon: "sap-icon://quality-issue", handler: "_reportFailure" };
@@ -143,7 +146,7 @@ sap.ui.define([
             const page = this.byId("detailPage");
             page.setBusy(true);
             try {
-                const item = await this.api.get("asp/" + this._set + "/" + encodeURIComponent(this._id));
+                const item = await this.api.get("asset-strategy-performance/" + this._set + "/" + encodeURIComponent(this._id));
                 this._original = item;
                 this.getModel("edit").setData(JSON.parse(JSON.stringify(item)));
                 this._updateHeader();
@@ -239,7 +242,7 @@ sap.ui.define([
             const set = this._set;
             const id = this._id;
             const still = () => set === this._set && id === this._id;
-            const get = (path) => this.api.get("asp/" + path).catch(() => null);
+            const get = (path) => this.api.get("asset-strategy-performance/" + path).catch(() => null);
             if (set === "equipment") {
                 const profile = await get("equipment/" + encodeURIComponent(id) + "/risk-profile");
                 if (profile && still()) detail.setProperty("/riskProfile", profile);
@@ -397,7 +400,7 @@ sap.ui.define([
                     const filter = {};
                     filter[refField.name] = this._id;
                     filter.$top = 100;
-                    this.api.get("asp/" + meta.entitySet, filter).then((r) => {
+                    this.api.get("asset-strategy-performance/" + meta.entitySet, filter).then((r) => {
                         model.setProperty("/items", r.resources);
                         panel.setHeaderText(this.text("related.count", [title, r.total]));
                         panel.setVisible(r.total > 0);
@@ -505,7 +508,7 @@ sap.ui.define([
                 case "json":
                     return new TextArea({
                         value: "{" + path + "}", rows: 4, width: "100%", growing: true, growingMaxLines: 12,
-                        placeholder: (f.name === "components" || f.name === "ingredients") ? this.text("detail.linesHint") : ""
+                        placeholder: HINTS[f.name] ? this.text(HINTS[f.name]) : ""
                     });
                 default:
                     if (f.ref) {
@@ -516,7 +519,7 @@ sap.ui.define([
                     }
                     return new Input({
                         value: "{" + path + "}",
-                        placeholder: (f.name === "components" || f.name === "ingredients") ? this.text("detail.linesHint") : "",
+                        placeholder: HINTS[f.name] ? this.text(HINTS[f.name]) : "",
                         maxLength: f.length || 0
                     });
             }
@@ -551,7 +554,7 @@ sap.ui.define([
 
         _loadRef: function (set) {
             if (!this._refCache[set]) {
-                this._refCache[set] = this.api.get("asp/" + set, { $top: 1000, orderby: "id" })
+                this._refCache[set] = this.api.get("asset-strategy-performance/" + set, { $top: 1000, orderby: "id" })
                     .then((r) => r.resources.map((x) => ({ id: x.id, status: x.status,
                         label: LABEL_FIELDS.map((n) => x[n]).filter(Boolean).slice(0, 2).join(" \u2013 ") })))
                     .catch(() => []);
@@ -587,8 +590,8 @@ sap.ui.define([
             page.setBusy(true);
             try {
                 const saved = isNew
-                    ? await this.api.post("asp/" + this._set, payload)
-                    : await this.api.put("asp/" + this._set + "/" + encodeURIComponent(this._id), payload);
+                    ? await this.api.post("asset-strategy-performance/" + this._set, payload)
+                    : await this.api.put("asset-strategy-performance/" + this._set + "/" + encodeURIComponent(this._id), payload);
                 this._refCache = {};
                 this.toast(isNew ? "msg.created" : "msg.saved", [this.setTitle(this._set, false)]);
                 if (isNew) {
@@ -659,7 +662,7 @@ sap.ui.define([
                 return;
             }
             try {
-                await this.api.del("asp/" + this._set + "/" + encodeURIComponent(this._id));
+                await this.api.del("asset-strategy-performance/" + this._set + "/" + encodeURIComponent(this._id));
                 this.toast("msg.deleted", [name]);
                 this.getRouter().navTo("list", { set: this._set }, true);
             } catch (e) {
@@ -672,7 +675,7 @@ sap.ui.define([
             const page = this.byId("detailPage");
             page.setBusy(true);
             try {
-                const saved = await this.api.put("asp/" + this._set + "/" + encodeURIComponent(this._id), Object.assign({ status: status }, extra || {}));
+                const saved = await this.api.put("asset-strategy-performance/" + this._set + "/" + encodeURIComponent(this._id), Object.assign({ status: status }, extra || {}));
                 this._show(saved);
                 const statusField = this._meta.fields.find((f) => f.name === "status");
                 this.toast("msg.statusChanged", [this.formatter.enumText(this.getBundle(), statusField.enum, saved.status)]);

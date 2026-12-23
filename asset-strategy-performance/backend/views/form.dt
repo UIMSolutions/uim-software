@@ -37,7 +37,7 @@ block content
           - if (v.locked)
             .alert.alert-info(role="status")
               i.ti.ti-lock.me-2
-              | #{page.t("ui.lockedReleased")}
+              | #{page.t(v.storedStatus == "approved" ? "ui.lockedApproved" : "ui.lockedReleased")}
           .row
             - foreach (f; v.fields)
               - auto wide = f.type == "text" || f.type == "json";
@@ -84,7 +84,7 @@ block content
               | #{page.t(v.isNew ? "ui.create" : "ui.save")}
     - if (!v.isNew)
       .col-lg-4
-        //- Follow-up objects: new BOM / specification / document for a product, raise a change request.
+        //- Follow-up objects: new failure mode / assessment / indicator / instruction for a piece of equipment.
         - if (v.createLinks.length)
           .card.mb-3
             .card-body.d-flex.flex-wrap.gap-2

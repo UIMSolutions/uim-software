@@ -170,7 +170,7 @@ sap.ui.define([
                     $top: 1000
                 };
                 (d.filters || []).forEach((x) => { params[x.field] = x.value; });
-                const result = await this.api.get("asp/" + this._set, params);
+                const result = await this.api.get("asset-strategy-performance/" + this._set, params);
                 list.setProperty("/names", await this._names());
                 list.setProperty("/resources", result.resources);
                 list.setProperty("/countText", this.text("list.count", [this.setTitle(this._set), result.total]));
@@ -188,7 +188,7 @@ sap.ui.define([
             const sets = [...new Set(this._meta.fields.filter((f) => f.column && f.ref).map((f) => f.ref))];
             const names = {};
             await Promise.all(sets.map(async (set) => {
-                const result = await this.api.get("asp/" + set, { $top: 1000 }).catch(() => ({ resources: [] }));
+                const result = await this.api.get("asset-strategy-performance/" + set, { $top: 1000 }).catch(() => ({ resources: [] }));
                 result.resources.forEach((r) => { names[set + "/" + r.id] = r.name || r.equipmentNumber || r.locationNumber || r.modelNumber || r.instructionNumber; });
             }));
             return names;

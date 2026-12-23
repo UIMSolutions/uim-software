@@ -624,7 +624,7 @@ class WebController {
         q.orderBy = w.req.query.get("sort", "");
         q.descending = w.req.query.get("dir", "") == "desc";
         q.top = pageSize;
-        // Field filters of deep links (overview, notifications), e.g. /ui/change-requests?overdue=true.
+        // Field filters of deep links (overview, notifications), e.g. /ui/failure-modes?overdue=true.
         static foreach (name; FieldNameTuple!T) {{
             static if (name != "status" && name != "tenantId") {
                 if (auto f = jsonName(name) in w.req.query)
@@ -836,9 +836,9 @@ class WebController {
             f.label = w.page.field(f.name, T.entitySet);
             f.error = fieldErrors.get(f.name, "");
             if (!v.editable || (!mayEdit && f.name != "status")) f.readonly = true;
-            // Released objects are locked: only their status changes (revise, obsolete).
-            static if (isLockedWhenReleased!T)
-                if (v.storedStatus == "released" && f.name != "status") {
+            // Released instructions and approved assessments are locked: only their status changes (revise, obsolete, archive).
+            static if (isLockedWhenReleased!T || isLockedWhenApproved!T)
+                if (v.storedStatus == lockedStatus!T && f.name != "status") {
                     f.readonly = true;
                     f.hint = "";
                 }
@@ -847,8 +847,8 @@ class WebController {
             static if (is(T == Model))
                 if (f.name == "supportedIndicators") f.hint = w.page.t("hint.indicators");
         }
-        static if (isLockedWhenReleased!T)
-            if (v.storedStatus == "released") v.locked = true;
+        static if (isLockedWhenReleased!T || isLockedWhenApproved!T)
+            if (v.storedStatus == lockedStatus!T) v.locked = true;
         static if (__traits(hasMember, T, "status"))
             limitStatus!T(w, v);
         if (!v.isNew)

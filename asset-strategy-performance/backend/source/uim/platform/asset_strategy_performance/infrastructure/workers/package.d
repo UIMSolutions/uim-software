@@ -14,7 +14,7 @@ import uim.platform.asset_strategy_performance.ports.services : ITokenService;
 
 @safe:
 
-/// In-process event bus. Handlers subscribe to a topic prefix (e.g. "change-requests.").
+/// In-process event bus. Handlers subscribe to a topic prefix (e.g. "failure-modes.").
 /// A handler failure is logged and never breaks the business transaction that published the event.
 class InProcessEventBus : IEventPublisher {
     private struct Subscription {

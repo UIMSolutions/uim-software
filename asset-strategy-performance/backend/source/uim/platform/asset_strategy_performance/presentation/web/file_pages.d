@@ -12,7 +12,7 @@ import vibe.textfilter.urlencode : urlEncode;
 import uim.platform.asset_strategy_performance.application;
 import uim.platform.asset_strategy_performance.domain;
 import uim.platform.asset_strategy_performance.infrastructure.container : Container;
-import uim.platform.asset_strategy_performance.presentation.http.files : readUpload, writeDownload;
+import uim.platform.asset_strategy_performance.presentation.http.files : mayPreview, readUpload, writeDownload, writePreview;
 import uim.platform.asset_strategy_performance.presentation.web.models;
 import uim.platform.asset_strategy_performance.presentation.web.session;
 
@@ -24,6 +24,8 @@ alias Secure = HTTPServerRequestDelegate delegate(void delegate(ref WebRequest) 
 ///   GET  /ui/files                    files of the tenant with search, usage and upload (Display)
 ///   POST /ui/files                    upload (multipart; `next` returns to an object page)   (Collaborate or Edit)
 ///   GET  /ui/files/<id>/download      download as attachment (audited)                        (Display)
+///   GET  /ui/files/<id>/preview       inline view of images and plain text (audited)          (Display)
+///   POST /ui/files/<id>/describe      change the description (own files; Approve: all)
 ///   POST /ui/files/<id>/delete        delete (own files; Approve: all)
 final class FilePages {
     enum path = "/ui/files";
@@ -40,6 +42,8 @@ final class FilePages {
         router.get(path, secured(&list));
         router.post(path, secured(&upload));
         router.get(path ~ "/:id/download", secured(&download));
+        router.get(path ~ "/:id/preview", secured(&preview));
+        router.post(path ~ "/:id/describe", secured(&describe));
         router.post(path ~ "/:id/delete", secured(&remove));
     }
 
@@ -54,6 +58,8 @@ final class FilePages {
             r.icon = fileIcon(f.contentType, f.name);
             r.downloadHref = path ~ "/" ~ urlEncode(f.id) ~ "/download";
             r.deleteAction = path ~ "/" ~ urlEncode(f.id) ~ "/delete";
+            r.describeAction = path ~ "/" ~ urlEncode(f.id) ~ "/describe";
+            if (mayPreview(f.name)) r.previewHref = path ~ "/" ~ urlEncode(f.id) ~ "/preview";
             r.size = w.page.bytes(f.size);
             r.contentType = f.contentType;
             r.description = f.description;
@@ -112,6 +118,27 @@ final class FilePages {
         StoredFile f;
         auto content = c.files.download(w.principal, w.req.params["id"], f);
         writeDownload(w.res, f, content);
+    }
+
+    private void preview(ref WebRequest w) {
+        StoredFile f;
+        auto content = c.files.download(w.principal, w.req.params["id"], f);
+        writePreview(w.res, f, content);
+    }
+
+    private void describe(ref WebRequest w) {
+        auto next = safeLocalPath(w.req.form.get("next", ""), path);
+        try {
+            auto f = c.files.describe(w.principal, w.req.params["id"], w.req.form.get("description", ""));
+            sessions.flash(w.req, "success", w.page.t("files.described", f.name));
+        } catch (AspException e) {
+            if (e.kind != ErrorKind.validation) throw e;
+            string text;
+            foreach (fe; e.fieldErrors)
+                text ~= (text.length ? " " : "") ~ c.messages.text(w.lang, fe.messageKey, fe.args);
+            sessions.flash(w.req, "danger", text);
+        }
+        w.res.redirect(next);
     }
 
     private void remove(ref WebRequest w) {

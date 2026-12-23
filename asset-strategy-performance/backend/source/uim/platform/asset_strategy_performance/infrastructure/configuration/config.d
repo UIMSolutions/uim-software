@@ -30,7 +30,7 @@ struct StorageConfig {
     bool cache = true;                   /// write-through cache for postgres / mongodb
 }
 
-/// File storage (proofs of delivery, freight documents, reports): metadata in the document store, content in a blob store.
+/// File storage (photos, inspection reports, P&IDs, data sheets, certificates): metadata in the document store, content in a blob store.
 struct FileStorageConfig {
     string type = "auto";                /// auto (memory with the memory store, else filesystem) | memory | filesystem
     string path = "data/files";          /// filesystem blob directory

@@ -40,7 +40,7 @@ struct FileUsage {
     long maxFileBytes;
 }
 
-/// File storage of a tenant: proofs of delivery, freight documents, photos and reports, optionally attached to a business object.
+/// File storage of a tenant: photos, inspection reports, P&IDs, data sheets and certificates, optionally attached to a business object.
 ///
 /// Authorizations (built on the existing scopes, so every role template and custom role works unchanged):
 ///   - Display: list, open and download files

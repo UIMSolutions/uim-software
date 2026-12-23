@@ -130,6 +130,8 @@ struct FileRowView {
     string icon;           /// tabler icon by file type
     string downloadHref;
     string deleteAction;
+    string describeAction; /// POST target for a new description
+    string previewHref;    /// inline preview (images, plain text) or ""
     string size;
     string contentType;
     string description;
@@ -138,7 +140,7 @@ struct FileRowView {
     string sha256;
     string attachedLabel;  /// "Document · DOC-1001" or ""
     string attachedHref;
-    bool canChange;        /// the user may delete it (own file, or Approve)
+    bool canChange;        /// the user may edit the description and delete it (own file, or Approve)
 }
 
 /// File storage page.
@@ -237,6 +239,7 @@ struct RoleFormView {
     bool builtIn;          /// read only
     string name;
     string label;
+    string copiedFrom;     /// label of the role a new role was copied from, or ""
     string description;
     ScopeChoice[] scopes;
     string[] holders;      /// usernames holding the role
@@ -586,7 +589,7 @@ HelpTopic helpTopic(ref WebPage page, string id) {
     return h;
 }
 
-/// First path segment below /ui ("/ui/products/PRD-1" → "products", "/ui/" → "").
+/// First path segment below /ui ("/ui/equipment/EQ-1001" → "equipment", "/ui/" → "").
 string pageKey(string path) pure {
     enum prefix = "/ui/";
     if (path.length <= prefix.length || path[0 .. prefix.length] != prefix)
@@ -629,7 +632,7 @@ string withQueryParam(string uri, string name, string value) {
 // Display helpers
 // ----------------------------------------------------------------------------------------------------------------
 
-/// "productNumber" → "Product Number", "change-requests" → "Change Requests".
+/// "equipmentNumber" → "Equipment Number", "failure-modes" → "Failure Modes".
 string humanize(string name) pure {
     auto r = appender!string;
     bool upperNext = true;
@@ -645,7 +648,7 @@ string humanize(string name) pure {
         upperNext = false;
     }
     auto s = r.data;
-    // "Id" suffix of reference fields reads better without it: "Product Id" → "Product".
+    // "Id" suffix of reference fields reads better without it: "Location Id" → "Location".
     if (s.length > 3 && s[$ - 3 .. $] == " Id")
         s = s[0 .. $ - 3];
     return s;
@@ -770,27 +773,27 @@ string displayTime(string iso) pure {
 }
 
 unittest {
-    assert(humanize("productNumber") == "Product Number");
-    assert(humanize("change-requests") == "Change Requests");
-    assert(humanize("productId") == "Product");
-    assert(initialsOf("Product Engineer") == "PE");
-    assert(singularOf("Deliveries") == "Delivery" && singularOf("Products") == "Product");
+    assert(humanize("equipmentNumber") == "Equipment Number");
+    assert(humanize("failure-modes") == "Failure Modes");
+    assert(humanize("locationId") == "Location");
+    assert(initialsOf("Reliability Engineer") == "RE");
+    assert(singularOf("Deliveries") == "Delivery" && singularOf("Locations") == "Location");
     WebPage page;
-    assert(page.field("productNumber") == "Product Number" && page.t("ui.save") == "ui.save");
+    assert(page.field("equipmentNumber") == "Equipment Number" && page.t("ui.save") == "ui.save");
     page.tr = (string key, string fallback, const(string)[] args) @safe =>
-        key == "field.change-requests.name" ? "Title" : fallback;
-    assert(page.field("name", "change-requests") == "Title");
-    assert(page.field("name", "products") == "Name");
+        key == "field.failure-modes.name" ? "Title" : fallback;
+    assert(page.field("name", "failure-modes") == "Title");
+    assert(page.field("name", "equipment") == "Name");
     assert(formatNumber(12) == "12" && formatNumber(12.5) == "12.5");
     assert(displayTime("2026-12-08T09:30:00Z") == "2026-12-08 09:30" && displayTime("") == "");
     assert(tablerIcon("sap-icon://machine") == "engine" && tablerIcon("sap-icon://unknown") == "file");
     assert(navGroup("equipment") == "assetRegister" && navGroup("indicators") == "condition" && navGroup("failure-modes") == "strategy");
-    assert(pageKey("/ui/products/PRD-1") == "products" && pageKey("/ui/") == "" && pageKey("/ui/help") == "help");
+    assert(pageKey("/ui/equipment/EQ-1001") == "equipment" && pageKey("/ui/") == "" && pageKey("/ui/help") == "help");
     assert(pageKey("/ui/admin/users/U1") == "admin" && pageKey("/ui/files") == "files");
-    assert(withQueryParam("/ui/products?search=x&lang=en", "lang", "de") == "/ui/products?search=x&lang=de");
-    assert(withQueryParam("/ui/products?lang=en", "lang", "") == "/ui/products");
+    assert(withQueryParam("/ui/equipment?search=x&lang=en", "lang", "de") == "/ui/equipment?search=x&lang=de");
+    assert(withQueryParam("/ui/equipment?lang=en", "lang", "") == "/ui/equipment");
     assert(fileIcon("application/pdf", "DRAWING.PDF") == "file-type-pdf" && fileIcon("image/png", "x") == "photo");
-    assert(safeLocalPath("/ui/products/P1", "/ui/files") == "/ui/products/P1");
+    assert(safeLocalPath("/ui/equipment/EQ-1", "/ui/files") == "/ui/equipment/EQ-1");
     assert(safeLocalPath("//evil.example/ui/", "/ui/files") == "/ui/files");
     assert(safeLocalPath("https://evil.example", "/ui/files") == "/ui/files");
     assert(safeLocalPath("/ui//evil.example", "/ui/files") == "/ui/files");

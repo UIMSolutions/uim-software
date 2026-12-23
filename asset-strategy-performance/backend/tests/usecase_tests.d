@@ -251,6 +251,8 @@ unittest {
     a = assessments.update(manager, "ASM-1", j(`{"status":"approved","nextReviewDate":"2099-12-31"}`));
     assert(a.approvedBy == "manager");
     assert(notified(c, technician, "notification.assessment.approved"));
+    // the approved content is sealed: a technician cannot change the basis of the criticality afterwards
+    assert(throws!ConflictException(() { assessments.update(technician, "ASM-1", j(`{"likelihood":1}`)); }));
 
     // the equipment takes criticality and risk score from its approved assessment
     auto e = c.useCase!Equipment.get(engineer, "EQ-1");

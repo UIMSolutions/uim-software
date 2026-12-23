@@ -27,6 +27,7 @@ import uim.platform.asset_strategy_performance.presentation.web.session;
 ///   GET  /ui/admin/users              users with roles and status;  /new, /<id> → form;  POST → save
 ///   POST /ui/admin/users/<id>/delete
 ///   GET  /ui/admin/roles              authorization matrix: roles × scopes;  /new, /<id> → form;  POST → save
+///   GET  /ui/admin/roles/new?from=<id>  new custom role pre-filled with the authorizations of an existing role
 ///   POST /ui/admin/roles/<id>/delete
 ///   GET  /ui/admin/audit              security audit log (sign-ins, IAM changes, file access)
 final class AdminPages {
@@ -238,6 +239,21 @@ final class AdminPages {
             v.modifiedAt = displayTime(r.modifiedAt);
             v.modifiedBy = r.modifiedBy;
             v.scopes = scopeChoices(w, r.scopes, false);
+        } else if (w.req.query.get("from", "").strip.length) {
+            auto from = w.req.query.get("from", "").strip;
+            // "Copy as new role": start from the authorizations of an existing role. Scopes a tenant cannot
+            // grant (TenantAdmin of PlatformOperator) are dropped; the name stays empty because it is unique.
+            const(string)[] granted;
+            if (isBuiltInRole(from)) {
+                granted = scopesOf(from.to!Role).filter!(s => grantableByTenant(s)).map!(s => s.to!string).array;
+                v.description = w.page.t("admin.copyOf", roleLabel(w.page, from));
+            } else {
+                auto r = c.roleManagement.get(w.principal, from);
+                granted = r.scopes.filter!(s => s != "TenantAdmin").array;
+                v.description = r.description.length ? r.description : w.page.t("admin.copyOf", r.name);
+            }
+            v.copiedFrom = roleLabel(w.page, from);
+            v.scopes = scopeChoices(w, granted, false);
         } else {
             v.scopes = scopeChoices(w, ["Display"], false);
         }

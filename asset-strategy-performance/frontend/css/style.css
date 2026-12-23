@@ -27,13 +27,15 @@
 .aspUserMenu .sapMObjStatus { justify-content: center; }
 
 /* 5 x 5 risk matrix on the launchpad (colors from the semantic theme parameters) */
-.aspMatrix .aspCell { width: 2.5rem; min-width: 2.5rem; height: 2.25rem; margin: 1px; }
-.aspMatrix .aspCell .sapMBtnInner { width: 100%; height: 100%; border-radius: 0.25rem; padding: 0; }
-.aspMatrix .aspCell-low .sapMBtnInner { background: var(--sapSuccessBackground); }
-.aspMatrix .aspCell-medium .sapMBtnInner { background: var(--sapInformationBackground); }
-.aspMatrix .aspCell-high .sapMBtnInner { background: var(--sapWarningBackground); }
-.aspMatrix .aspCell-critical .sapMBtnInner { background: var(--sapErrorBackground); }
+.aspMatrix .aspCell.sapMBtn { width: 2.75rem; min-width: 2.75rem; height: 2.25rem; padding: 1px; }
+.aspMatrix .aspCell.sapMBtn .sapMBtnInner { width: 100%; height: 100%; min-width: 0; padding: 0; border-radius: 0.25rem;
+    border: 1px solid var(--sapList_BorderColor, #d9d9d9) !important; text-shadow: none; }
+.aspMatrix .aspCell-low.sapMBtn .sapMBtnInner { background-color: var(--sapSuccessBackground, #d6f2de) !important; }
+.aspMatrix .aspCell-medium.sapMBtn .sapMBtnInner { background-color: var(--sapInformationBackground, #dbeafb) !important; }
+.aspMatrix .aspCell-high.sapMBtn .sapMBtnInner { background-color: var(--sapWarningBackground, #fde4c8) !important; }
+.aspMatrix .aspCell-critical.sapMBtn .sapMBtnInner { background-color: var(--sapErrorBackground, #fbd0d0) !important; }
 .aspMatrix .aspCell.sapMBtnDisabled { opacity: 1; }
-.aspMatrix .aspCell .sapMBtnContent { font-weight: bold; }
-.aspMatrixAxis { writing-mode: vertical-rl; transform: rotate(180deg); margin-right: 0.25rem; }
-.aspMatrixFoot { margin-left: 3.75rem; }
+.aspMatrix .aspCell.sapMBtn .sapMBtnText { color: var(--sapTextColor, #32363a) !important; font-weight: bold; }
+.aspMatrixAxis.sapMText { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; overflow: visible;
+    width: 1.25rem; margin-right: 0.25rem; }
+.aspMatrixFoot { margin-left: 4rem; }

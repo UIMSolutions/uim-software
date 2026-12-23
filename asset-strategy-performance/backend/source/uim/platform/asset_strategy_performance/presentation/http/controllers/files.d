@@ -14,7 +14,7 @@ import uim.platform.asset_strategy_performance.presentation.http.pipeline;
 
 @safe:
 
-/// File storage of the tenant (proofs of delivery, freight documents, reports):
+/// File storage of the tenant (photos, inspection reports, P&IDs, data sheets, certificates):
 ///   GET    /api/v1/files[?entitySet=&entityId=&search=]   list                      (Display)
 ///   POST   /api/v1/files                                  upload, multipart field "file" plus optional
 ///                                                         description, entitySet, entityId  (Collaborate or Edit)

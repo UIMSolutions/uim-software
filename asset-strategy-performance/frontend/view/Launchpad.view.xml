@@ -72,10 +72,10 @@
                 <VBox renderType="Bare" class="sapUiSmallMarginBottom">
                     <Title text="{i18n>launchpad.riskMatrix}" level="H3" titleStyle="H6" class="sapUiTinyMarginBottom"/>
                     <HBox renderType="Bare" alignItems="Center">
-                        <Text text="{i18n>matrix.likelihood}" class="aspMuted aspMatrixAxis"/>
+                        <Text text="{i18n>matrix.likelihood}" wrapping="false" class="aspMuted aspMatrixAxis"/>
                         <VBox id="riskMatrix" renderType="Bare" class="aspMatrix"/>
                     </HBox>
-                    <Text text="{i18n>matrix.consequence}" textAlign="Center" width="15rem" class="aspMuted sapUiTinyMarginTop aspMatrixFoot"/>
+                    <Text text="{i18n>matrix.consequence}" textAlign="Center" width="14rem" class="aspMuted sapUiTinyMarginTop aspMatrixFoot"/>
                     <Text text="{parts: ['i18n>matrix.unassessed', 'overview>/riskMatrix/unassessed'], formatter: '.formatPattern'}"
                         visible="{= ${overview>/riskMatrix/unassessed} > 0 }" class="aspMuted sapUiTinyMarginTop"/>
                 </VBox>

@@ -9,7 +9,7 @@ import uim.platform.asset_strategy_performance.domain.types;
 
 @safe:
 
-/// Metadata of a file in the file storage of a tenant (proofs of delivery, freight documents, photos, reports).
+/// Metadata of a file in the file storage of a tenant (photos, inspection reports, P&IDs, data sheets, certificates).
 /// The content lives in a blob store under `id`; this record is what lists, searches and audits see.
 /// A file may be attached to a business object (`entitySet` + `entityId`, e.g. an inspection photo).
 struct StoredFile {
@@ -22,7 +22,7 @@ struct StoredFile {
     long size;                /// bytes
     string sha256;            /// hex digest of the content (integrity)
     string description;
-    string entitySet;         /// attached to: entity set ("documents") or empty
+    string entitySet;         /// attached to: entity set ("equipment", "locations", …) or empty
     string entityId;          /// attached to: object id or empty
     UserId createdBy;
     UserId modifiedBy;

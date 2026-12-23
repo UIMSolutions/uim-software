@@ -5,19 +5,19 @@
   "scopes": [
     {
       "name": "$XSAPPNAME.Display",
-      "description": "Read all product data"
+      "description": "Read all asset data"
     },
     {
       "name": "$XSAPPNAME.Collaborate",
-      "description": "Raise change requests, work on collaborations, upload files"
+      "description": "Field work: record readings, report failure modes, perform assessments, upload files"
     },
     {
       "name": "$XSAPPNAME.Edit",
-      "description": "Maintain products, structures, BOMs, specifications, recipes and documents"
+      "description": "Maintain locations, models, equipment, functions, FMEA and maintenance instructions"
     },
     {
       "name": "$XSAPPNAME.Approve",
-      "description": "Release and obsolete objects, decide change requests, revise released objects"
+      "description": "Approve assessments, accept risks, release instructions, publish models, decommission equipment"
     },
     {
       "name": "$XSAPPNAME.Admin",
@@ -31,22 +31,22 @@
   "role-templates": [
     {
       "name": "Viewer",
-      "description": "Displays all product data (read only)",
+      "description": "Displays all asset data (read only)",
       "scope-references": [
         "$XSAPPNAME.Display"
       ]
     },
     {
-      "name": "Collaborator",
-      "description": "Supplier or partner: raises change requests, works on collaborations, uploads files",
+      "name": "Technician",
+      "description": "Maintenance technician: records readings, reports failure modes, performs assessments, uploads files",
       "scope-references": [
         "$XSAPPNAME.Display",
         "$XSAPPNAME.Collaborate"
       ]
     },
     {
-      "name": "ProductEngineer",
-      "description": "Maintains products, structures, BOMs, specifications, recipes and documents",
+      "name": "ReliabilityEngineer",
+      "description": "Maintains the asset register, functions, FMEA and maintenance instructions",
       "scope-references": [
         "$XSAPPNAME.Display",
         "$XSAPPNAME.Collaborate",
@@ -54,8 +54,8 @@
       ]
     },
     {
-      "name": "ChangeManager",
-      "description": "Engineering plus decisions: releases objects and decides change requests",
+      "name": "AssetManager",
+      "description": "Engineering plus decisions: approves assessments, accepts risks, releases instructions, decommissions equipment",
       "scope-references": [
         "$XSAPPNAME.Display",
         "$XSAPPNAME.Collaborate",
@@ -91,21 +91,21 @@
       ]
     },
     {
-      "name": "ASP_Collaborator",
+      "name": "ASP_Technician",
       "role-template-references": [
-        "$XSAPPNAME.Collaborator"
+        "$XSAPPNAME.Technician"
       ]
     },
     {
-      "name": "ASP_ProductEngineer",
+      "name": "ASP_ReliabilityEngineer",
       "role-template-references": [
-        "$XSAPPNAME.ProductEngineer"
+        "$XSAPPNAME.ReliabilityEngineer"
       ]
     },
     {
-      "name": "ASP_ChangeManager",
+      "name": "ASP_AssetManager",
       "role-template-references": [
-        "$XSAPPNAME.ChangeManager"
+        "$XSAPPNAME.AssetManager"
       ]
     },
     {

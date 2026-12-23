@@ -27,6 +27,16 @@
                   a.fw-medium.text-break(href=r.downloadHref, title=page.t("files.download")) #{r.name}
                   - if (r.description.length)
                     .small.text-secondary.text-break #{r.description}
+                  - if (r.canChange)
+                    details.asp-describe
+                      summary.small.text-secondary
+                        i.ti.ti-pencil.me-1(aria-hidden="true")
+                        | #{page.t(r.description.length ? "files.editDescription" : "files.addDescription")}
+                      form.d-flex.gap-2.mt-1(method="post", action=r.describeAction)
+                        input(type="hidden", name="_csrf", value=page.csrf)
+                        input(type="hidden", name="next", value=next)
+                        input.form-control.form-control-sm(type="text", name="description", value=r.description, maxlength="1000", aria-label=page.t("files.description"))
+                        button.btn.btn-sm.btn-primary(type="submit") #{page.t("ui.save")}
                   .small.text-secondary.font-monospace.text-truncate(style="max-width: 18rem", title="SHA-256 " ~ r.sha256) #{r.sha256[0 .. r.sha256.length > 16 ? 16 : $]}…
             - if (showAttachment)
               td
@@ -39,6 +49,9 @@
               div #{r.createdAt}
               .small.text-secondary #{r.createdBy}
             td.text-nowrap
+              - if (r.previewHref.length)
+                a.btn.btn-sm.btn-ghost-secondary(href=r.previewHref, target="_blank", rel="noopener", aria-label=page.t("files.preview") ~ ": " ~ r.name, title=page.t("files.preview"))
+                  i.ti.ti-eye
               a.btn.btn-sm.btn-ghost-primary(href=r.downloadHref, aria-label=page.t("files.download"), title=page.t("files.download"))
                 i.ti.ti-download
               - if (r.canChange)

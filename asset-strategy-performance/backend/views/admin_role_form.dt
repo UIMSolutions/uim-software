@@ -7,6 +7,10 @@ block actions
     a.btn(href="/ui/admin/roles")
       i.ti.ti-arrow-left.me-2
       | #{page.t("ui.back")}
+    - if (!v.isNew)
+      a.btn(href="/ui/admin/roles/new?from=" ~ v.name, title=page.t("admin.copyRoleHint"))
+        i.ti.ti-copy.me-2
+        | #{page.t("admin.copyRole")}
     - if (!v.isNew && !v.builtIn)
       form.d-inline(method="post", action=v.action ~ "/delete", data-asp-confirm=page.t("ui.deleteQuestion", v.name))
         input(type="hidden", name="_csrf", value=page.csrf)
@@ -19,6 +23,10 @@ block content
     .alert.alert-danger(role="alert")
       - foreach (e; v.errors)
         div #{e}
+  - if (v.copiedFrom.length)
+    .alert.alert-info
+      i.ti.ti-copy.me-2
+      | #{page.t("admin.copiedFrom", v.copiedFrom)}
   - if (v.builtIn)
     .alert.alert-info
       i.ti.ti-lock.me-2

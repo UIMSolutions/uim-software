@@ -97,7 +97,7 @@ sap.ui.define([
             const page = this.byId("launchpadPage");
             page.setBusy(true);
             try {
-                const overview = await this.api.get("asp/overview");
+                const overview = await this.api.get("asset-strategy-performance/overview");
                 const alerts = overview.alerts || {};
                 overview.alertCount = ATTENTION.filter((a) => a.type !== "Information").reduce((n, a) => n + (alerts[a.key] || 0), 0);
                 this.getModel("overview").setData(overview);
@@ -134,7 +134,7 @@ sap.ui.define([
             box.destroyItems();
             const byKey = {};
             (matrix.cells || []).forEach((c) => { byKey[c.likelihood + "/" + c.consequence] = c; });
-            const label = (text) => new Text({ text: text, textAlign: "Center", width: "2.5rem" }).addStyleClass("aspMuted");
+            const label = (text) => new Text({ text: text, textAlign: "Center", width: "2.75rem" }).addStyleClass("aspMuted");
             for (let l = 5; l >= 1; l--) {
                 const row = new HBox({ alignItems: "Center", renderType: "Bare" });
                 row.addItem(label(String(l)));

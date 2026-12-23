@@ -30,7 +30,7 @@ sap.ui.define([
             const page = this.byId("searchPage");
             page.setBusy(true);
             try {
-                const result = await this.api.get("asp/search", { q: query, top: TOP });
+                const result = await this.api.get("asset-strategy-performance/search", { q: query, top: TOP });
                 const bundle = this.getBundle();
                 const groups = (result.groups || []).map((g) => {
                     const meta = this.meta(g.entitySet) || {};

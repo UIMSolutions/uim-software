@@ -52,7 +52,7 @@ sap.ui.define([
                 return;
             }
             try {
-                const data = await this.api.get("asp/notifications");
+                const data = await this.api.get("asset-strategy-performance/notifications");
                 (data.items || []).forEach((n) => {
                     n.actorText = n.actor && n.actor !== "system" ? this.text("notifications.by", [n.actor]) : this.text("notifications.system");
                 });
@@ -84,7 +84,7 @@ sap.ui.define([
         onNotificationPress: async function (event) {
             const n = event.getSource().getBindingContext("notifications").getObject();
             if (!n.read) {
-                await this.api.post("asp/notifications/" + encodeURIComponent(n.id) + "/read").catch(() => null);
+                await this.api.post("asset-strategy-performance/notifications/" + encodeURIComponent(n.id) + "/read").catch(() => null);
             }
             this._loadNotifications();
             if (n.entitySet && n.entityId && this.meta(n.entitySet)) {
@@ -99,7 +99,7 @@ sap.ui.define([
         onNotificationClose: async function (event) {
             const n = event.getSource().getBindingContext("notifications").getObject();
             try {
-                await this.api.del("asp/notifications/" + encodeURIComponent(n.id));
+                await this.api.del("asset-strategy-performance/notifications/" + encodeURIComponent(n.id));
             } catch (e) {
                 this.showError(e);
             }
@@ -107,7 +107,7 @@ sap.ui.define([
         },
 
         onReadAllNotifications: async function () {
-            await this.api.post("asp/notifications/read-all").catch((e) => this.showError(e));
+            await this.api.post("asset-strategy-performance/notifications/read-all").catch((e) => this.showError(e));
             this._loadNotifications();
         },
 
@@ -115,7 +115,7 @@ sap.ui.define([
             if (!(await this.confirm("notifications.confirmDismissAll"))) {
                 return;
             }
-            await this.api.del("asp/notifications").catch((e) => this.showError(e));
+            await this.api.del("asset-strategy-performance/notifications").catch((e) => this.showError(e));
             this._loadNotifications();
         },
 
@@ -136,7 +136,7 @@ sap.ui.define([
             }
             this._suggestQuery = query;
             try {
-                const result = await this.api.get("asp/search", { q: query, top: SUGGESTIONS });
+                const result = await this.api.get("asset-strategy-performance/search", { q: query, top: SUGGESTIONS });
                 if (this._suggestQuery !== query) {
                     return; // a newer request is under way
                 }

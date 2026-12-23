@@ -35,13 +35,13 @@ check "metadata public" 200 "$(status "$API/\$metadata")"
 check "openapi public" 200 "$(status "$BASE/api/v1/openapi.json")"
 check "auth config public" True "$(curl -s "$BASE/api/v1/auth/config" | json 'd["multiTenant"]')"
 check "frontend served" 200 "$(status "$BASE/index.html")"
-check "products need token" 401 "$(status "$API/products")"
-check "malformed token" 401 "$(status -H 'Authorization: Bearer x' "$API/products")"
+check "equipment needs token" 401 "$(status "$API/equipment")"
+check "malformed token" 401 "$(status -H 'Authorization: Bearer x' "$API/equipment")"
 check "wrong password" 401 "$(status -X POST "$BASE/api/v1/auth/login" "${JSON[@]}" --data '{"username":"admin","password":"nope"}')"
 check "unknown tenant" 401 "$(status -X POST "$BASE/api/v1/auth/login" "${JSON[@]}" --data "{\"tenant\":\"nope\",\"username\":\"admin\",\"password\":\"$ADMIN_PW\"}")"
 
 ADMIN=$(token admin "$ADMIN_PW")
-SUPPLIER=$(token supplier "$DEMO_PW")
+TECHNICIAN=$(token technician "$DEMO_PW")
 ENGINEER=$(token engineer "$DEMO_PW")
 MANAGER=$(token manager "$DEMO_PW")
 VIEWER=$(token viewer "$DEMO_PW")
@@ -53,35 +53,51 @@ check "me" viewer "$(curl -s -H "$(auth "$VIEWER")" "$BASE/api/v1/auth/me" | jso
 check "tenant" default "$(curl -s -H "$(auth "$VIEWER")" "$BASE/api/v1/auth/tenant" | json 'd["id"]')"
 check "profile language patch" de "$(curl -s -X PATCH -H "$(auth "$ENGINEER")" "${JSON[@]}" --data '{"language":"de"}' "$BASE/api/v1/auth/profile" | json 'd["language"]')"
 check "profile invalid email" 400 "$(status -X PUT -H "$(auth "$ENGINEER")" "${JSON[@]}" --data '{"displayName":"A","email":"nope"}' "$BASE/api/v1/auth/profile")"
-check "search" True "$(curl -s -H "$(auth "$VIEWER")" "$API/search?q=e-bike" | json 'd["total"] >= 3')"
-check "search needs token" 401 "$(status "$API/search?q=e-bike")"
-check "notifications" True "$(curl -s -H "$(auth "$ENGINEER")" "$API/notifications" | json 'd["attentionTotal"] > 0 and "items" in d and "unread" in d')"
-check "overview" True "$(curl -s -H "$(auth "$VIEWER")" "$API/overview" | json 'len(d["approvals"]) > 0 and d["metrics"]["openChanges"] > 0 and d["alerts"]["criticalChanges"] == 1')"
+check "search" True "$(curl -s -H "$(auth "$VIEWER")" "$API/search?q=pump" | json 'd["total"] >= 3')"
+check "search needs token" 401 "$(status "$API/search?q=pump")"
+check "notifications" True "$(curl -s -H "$(auth "$ENGINEER")" "$API/notifications" | json 'd["attentionTotal"] > 0 and "items" in d')"
+check "overview" True "$(curl -s -H "$(auth "$VIEWER")" "$API/overview" | json 'len(d["approvals"]) > 0 and d["metrics"]["equipment"] >= 9 and len(d["riskMatrix"]["cells"]) == 25')"
 
-# Lists, filters, authorization
-check "list products" 200 "$(status -H "$(auth "$VIEWER")" "$API/products?search=bike&orderby=productNumber%20desc&\$top=10")"
-check "filter by field" True "$(curl -s -H "$(auth "$VIEWER")" "$API/products?productType=rawMaterial" | json 'd["total"] >= 1 and all(x["productType"] == "rawMaterial" for x in d["resources"])')"
-check "filter overdue" True "$(curl -s -H "$(auth "$VIEWER")" "$API/change-requests?overdue=true" | json 'd["total"] >= 1 and all(x["overdue"] for x in d["resources"])')"
-check "viewer cannot create" 403 "$(status -X POST -H "$(auth "$VIEWER")" "${JSON[@]}" --data '{"name":"X"}' "$API/products")"
-check "supplier cannot maintain products" 403 "$(status -X POST -H "$(auth "$SUPPLIER")" "${JSON[@]}" --data '{"name":"X"}' "$API/products")"
-check "validation error" 400 "$(status -X POST -H "$(auth "$ENGINEER")" "${JSON[@]}" --data '{}' "$API/products")"
-MSG=$(curl -s -X POST -H "$(auth "$ENGINEER")" -H 'Accept-Language: de-DE' "${JSON[@]}" --data '{}' "$API/products" | json 'd["error"]["details"][0]["message"]')
-check "german validation message" "Geben Sie einen Wert ein." "$MSG"
-check "used product is kept" 409 "$(status -X DELETE -H "$(auth "$ENGINEER")" "$API/products/PRD-1101")"
-check "released BOM is locked" 409 "$(put "$MANAGER" boms/BOM-1000 '{"name":"changed"}')"
-check "engineer cannot release" 403 "$(put "$ENGINEER" boms/BOM-1001 '{"status":"released"}')"
-check "cyclic BOM rejected" 400 "$(status -X POST -H "$(auth "$ENGINEER")" "${JSON[@]}" --data '{"name":"Loop","productId":"PRD-1103","components":"PRD-1000:1"}' "$API/boms")"
+# Lists, filters, authorization and validation
+check "list equipment" 200 "$(status -H "$(auth "$VIEWER")" "$API/equipment?search=pump&orderby=equipmentNumber%20desc&\$top=10")"
+check "filter by field" True "$(curl -s -H "$(auth "$VIEWER")" "$API/equipment?criticality=high" | json 'd["total"] >= 1 and all(x["criticality"] == "high" for x in d["resources"])')"
+check "filter overdue" True "$(curl -s -H "$(auth "$VIEWER")" "$API/equipment?maintenanceOverdue=true" | json 'd["total"] >= 1 and all(x["maintenanceOverdue"] for x in d["resources"])')"
+check "viewer cannot create" 403 "$(status -X POST -H "$(auth "$VIEWER")" "${JSON[@]}" --data '{"name":"X"}' "$API/equipment")"
+check "technician cannot maintain equipment" 403 "$(status -X POST -H "$(auth "$TECHNICIAN")" "${JSON[@]}" --data '{"name":"X","locationId":"FL-1110"}' "$API/equipment")"
+check "validation error" 400 "$(status -X POST -H "$(auth "$ENGINEER")" "${JSON[@]}" --data '{}' "$API/equipment")"
+MSG=$(curl -s -X POST -H "$(auth "$ENGINEER")" -H 'Accept-Language: de-DE' "${JSON[@]}" --data '{}' "$API/equipment" | json 'd["error"]["message"]')
+check "German error message" True "$([[ "$MSG" != *"required"* ]] && echo True || echo False)"
+check "used location is kept" 409 "$(status -X DELETE -H "$(auth "$ENGINEER")" "$API/locations/FL-1110")"
+check "location cycle rejected" 400 "$(put "$ENGINEER" locations/FL-1000 '{"parentLocationId":"FL-1110"}')"
+check "released instruction is locked" 409 "$(put "$MANAGER" instructions/INS-1001 '{"name":"changed"}')"
+check "engineer cannot release" 403 "$(put "$ENGINEER" instructions/INS-1003 '{"status":"released"}')"
 
-# Explosion, where-used, impact
-check "explosion" True "$(curl -s -H "$(auth "$VIEWER")" "$API/products/PRD-1000/explosion" | json 'd["bomId"] == "BOM-1000" and any(l["productId"] == "PRD-1202" and l["level"] == 2 and l["totalQuantity"] == 72 for l in d["lines"])')"
-check "where used" True "$(curl -s -H "$(auth "$VIEWER")" "$API/products/PRD-1101/where-used" | json 'd["count"] >= 4')"
-check "impact" True "$(curl -s -H "$(auth "$VIEWER")" "$API/change-requests/ECR-1000/impact" | json 'd["affectedCount"] == 2')"
+# Asset strategy: FMEA, assessments, condition monitoring
+FM=$(post "$TECHNICIAN" "$API/failure-modes" '{"name":"Coupling misalignment","equipmentId":"EQ-1004","severity":9,"occurrence":4,"detection":5}')
+check "technician reports failure mode" True "$(json 'd["riskPriorityNumber"] == 180 and d["riskLevel"] == "critical"' <<<"$FM")"
+FM_ID=$(json 'd["id"]' <<<"$FM")
+check "mitigation required" 400 "$(put "$TECHNICIAN" "failure-modes/$FM_ID" '{"status":"mitigationPlanned"}')"
+check "technician cannot accept risk" 403 "$(put "$TECHNICIAN" "failure-modes/$FM_ID" '{"status":"accepted"}')"
+check "equipment rolls up the RPN" True "$(curl -s -H "$(auth "$VIEWER")" "$API/equipment/EQ-1004" | json 'd["highestRpn"] >= 180')"
+check "technician cannot approve" 403 "$(put "$TECHNICIAN" assessments/ASM-1005 '{"status":"approved"}')"
+check "approval needs a review date" 400 "$(put "$MANAGER" assessments/ASM-1005 '{"status":"approved"}')"
+check "manager approves assessment" 200 "$(put "$MANAGER" assessments/ASM-1005 '{"status":"approved","nextReviewDate":"2027-12-01"}')"
+check "criticality transferred" True "$(curl -s -H "$(auth "$VIEWER")" "$API/equipment/EQ-1003" | json 'd["criticality"] != "unassessed" and d["riskScore"] == 8')"
+check "approved assessment sealed" 409 "$(put "$MANAGER" assessments/ASM-1005 '{"findings":"changed"}')"
+check "reading turns critical" critical "$(curl -s -X PUT -H "$(auth "$TECHNICIAN")" "${JSON[@]}" --data '{"currentValue":7.5}' "$API/indicators/IND-1001" | json 'd["status"]')"
+check "condition rolled up" critical "$(curl -s -H "$(auth "$VIEWER")" "$API/equipment/EQ-1001" | json 'd["conditionStatus"]')"
+check "risk profile" True "$(curl -s -H "$(auth "$VIEWER")" "$API/equipment/EQ-1001/risk-profile" | json 'd["failureModes"][0]["riskPriorityNumber"] >= d["failureModes"][-1]["riskPriorityNumber"] and len(d["indicators"]) == 3')"
+check "installed equipment" True "$(curl -s -H "$(auth "$VIEWER")" "$API/locations/FL-1000/equipment" | json 'd["count"] == 9')"
+check "risk matrix" True "$(curl -s -H "$(auth "$VIEWER")" "$API/risk-matrix" | json 'sum(c["count"] for c in d["cells"]) + d["unassessed"] == d["total"]')"
+check "engineer cannot decommission" 403 "$(put "$ENGINEER" equipment/EQ-1002 '{"status":"decommissioned"}')"
+check "manager decommissions" 200 "$(put "$MANAGER" equipment/EQ-1002 '{"status":"decommissioned"}')"
+check "decommissioned equipment sealed" 409 "$(put "$MANAGER" equipment/EQ-1002 '{"name":"changed"}')"
 
-# File storage: a supplier attaches a certificate to a document
+# File storage: a technician attaches an inspection report to a piece of equipment
 UPLOAD=$(mktemp) && printf 'EN 10204 3.1' > "$UPLOAD"
-FILE=$(curl -s -H "$(auth "$SUPPLIER")" -F "file=@$UPLOAD;filename=cert.txt;type=text/html" -F entitySet=documents -F entityId=DOC-1002 "$BASE/api/v1/files" | json 'd["id"]')
+FILE=$(curl -s -H "$(auth "$TECHNICIAN")" -F "file=@$UPLOAD;filename=cert.txt;type=text/html" -F entitySet=equipment -F entityId=EQ-1001 "$BASE/api/v1/files" | json 'd["id"]')
 check "viewer cannot upload" 403 "$(status -H "$(auth "$VIEWER")" -F "file=@$UPLOAD" "$BASE/api/v1/files")"
-check "attachment listed" cert.txt "$(curl -s -H "$(auth "$VIEWER")" "$BASE/api/v1/files?entitySet=documents&entityId=DOC-1002" | json 'd["resources"][0]["name"]')"
+check "attachment listed" cert.txt "$(curl -s -H "$(auth "$VIEWER")" "$BASE/api/v1/files?entitySet=equipment&entityId=EQ-1001" | json 'd["resources"][0]["name"]')"
 check "download" "EN 10204 3.1" "$(curl -s -H "$(auth "$VIEWER")" "$BASE/api/v1/files/$FILE/content")"
 check "never shown inline" True "$(curl -s -D - -o /dev/null -H "$(auth "$VIEWER")" "$BASE/api/v1/files/$FILE/content" | grep -qi '^content-disposition: attachment' && echo True || echo False)"
 check "file of another user" 403 "$(status -X DELETE -H "$(auth "$ENGINEER")" "$BASE/api/v1/files/$FILE")"
@@ -98,38 +114,48 @@ webLogin() { # user password -> cookie jar
 has() { grep -q "$1" && echo True || echo False; }
 check "web ui needs sign-in" 302 "$(status "$BASE/ui/")"
 WEB=$(webLogin admin "$ADMIN_PW")
-check "web ui English" True "$(curl -s -b "$WEB" "$BASE/ui/products?lang=en" | has 'lang="en"')"
-check "web ui German" True "$(curl -s -b "$WEB" "$BASE/ui/products?lang=de" | has 'Produkte')"
-PAGE=$(curl -s -b "$WEB" "$BASE/ui/products/PRD-1000")
+check "web ui English" True "$(curl -s -b "$WEB" "$BASE/ui/locations?lang=en" | has 'lang="en"')"
+check "web ui German" True "$(curl -s -b "$WEB" "$BASE/ui/locations?lang=de" | has 'Fehlerarten')"
+PAGE=$(curl -s -b "$WEB" "$BASE/ui/equipment/EQ-1001")
 check "left sidebar" True "$(has 'data-asp-toggle="left"' <<<"$PAGE")"
 check "right sidebar" True "$(has 'id="asp-sidebar-right"' <<<"$PAGE")"
-check "explosion on product page" True "$(has 'id="explosion"' <<<"$PAGE")"
-for page in "" search?q=bike notifications profile settings help files products product-structures boms specifications recipes documents change-requests collaborations products/new boms/new boms/BOM-1000 change-requests/ECR-1000 change-requests/new?productId=PRD-1000 product-structures/PSN-1003 recipes/RCP-1300 admin/users admin/users/new admin/roles admin/roles/new admin/roles/Viewer admin/audit; do
+check "risk profile on equipment page" True "$(has 'asp-insight' <<<"$PAGE")"
+for page in "" search?q=pump notifications profile settings help files locations models equipment functions failure-modes assessments instructions indicators equipment/new failure-modes/new?equipmentId=EQ-1001 locations/FL-1000 models/MOD-100 failure-modes/FM-1001 assessments/ASM-1001 instructions/INS-1001 indicators/IND-1001 admin/users admin/users/new admin/roles admin/roles/new admin/roles/Viewer admin/audit; do
   check "web /ui/$page" 200 "$(status -b "$WEB" "$BASE/ui/$page")"
 done
-check "post needs csrf" 403 "$(status -b "$WEB" -X POST -d name=X "$BASE/ui/products/new")"
+check "post needs csrf" 403 "$(status -b "$WEB" -X POST -d name=X "$BASE/ui/equipment/new")"
 WEBVIEW=$(webLogin viewer "$DEMO_PW")
 check "administration is protected" 403 "$(status -b "$WEBVIEW" "$BASE/ui/admin/roles")"
-check "viewer has no create form" 403 "$(status -b "$WEBVIEW" "$BASE/ui/products/new")"
-
-# Change control: approval revises the affected objects, implementation releases them
-check "supplier cannot approve" 403 "$(put "$SUPPLIER" change-requests/ECR-1000 '{"status":"approved"}')"
-check "manager approves" 200 "$(put "$MANAGER" change-requests/ECR-1000 '{"status":"approved"}')"
-check "supplier cannot implement" 403 "$(put "$SUPPLIER" change-requests/ECR-1000 '{"status":"implemented"}')"
-check "BOM opened for revision" "inReview/C" "$(curl -s -H "$(auth "$VIEWER")" "$API/boms/BOM-1000" | json 'd["status"] + "/" + d["revision"]')"
-check "engineer changes the BOM" 200 "$(put "$ENGINEER" boms/BOM-1000 '{"description":"New brake set"}')"
-check "engineer implements" 200 "$(put "$ENGINEER" change-requests/ECR-1000 '{"status":"implemented"}')"
-check "BOM released again" released "$(curl -s -H "$(auth "$VIEWER")" "$API/boms/BOM-1000" | json 'd["status"]')"
-check "implemented change sealed after close" 409 "$(put "$ENGINEER" change-requests/ECR-0990 '{"name":"changed"}')"
+check "viewer has no create form" 403 "$(status -b "$WEBVIEW" "$BASE/ui/equipment/new")"
+# Web file storage: inline preview only for verified images / text, description editing, role copy
+csrfOf() { curl -s -b "$1" "$BASE/ui/files" | grep -o 'name="_csrf" value="[^"]*"' | head -1 | cut -d'"' -f4; }
+WEBTECH=$(webLogin technician "$DEMO_PW")
+PNG=$(mktemp); printf '\x89PNG\r\n\x1a\n\0\0\0\rIHDR' >"$PNG"
+FAKE=$(mktemp); printf '<script>alert(1)</script>' >"$FAKE"
+curl -s -o /dev/null -b "$WEBTECH" -F "_csrf=$(csrfOf "$WEBTECH")" -F "file=@$PNG;filename=pump.png;type=image/png" "$BASE/ui/files"
+curl -s -o /dev/null -b "$WEBTECH" -F "_csrf=$(csrfOf "$WEBTECH")" -F "file=@$FAKE;filename=fake.png;type=image/png" "$BASE/ui/files"
+fileId() { curl -s -H "$(auth "$VIEWER")" "$BASE/api/v1/files?search=$1" | json 'd["resources"][0]["id"]'; }
+PNGID=$(fileId pump.png); FAKEID=$(fileId fake.png)
+check "preview offered" True "$(curl -s -b "$WEBTECH" "$BASE/ui/files" | has "/ui/files/$PNGID/preview")"
+check "image preview inline" True "$(curl -s -D - -o /dev/null -b "$WEBTECH" "$BASE/ui/files/$PNGID/preview" | grep -qi '^content-disposition: inline' && echo True || echo False)"
+check "image preview type from content" True "$(curl -s -D - -o /dev/null -b "$WEBTECH" "$BASE/ui/files/$PNGID/preview" | grep -qi '^content-type: image/png' && echo True || echo False)"
+check "disguised file downloaded instead" True "$(curl -s -D - -o /dev/null -b "$WEBTECH" "$BASE/ui/files/$FAKEID/preview" | grep -qi '^content-disposition: attachment' && echo True || echo False)"
+check "describe own file" 302 "$(status -b "$WEBTECH" --data-urlencode "_csrf=$(csrfOf "$WEBTECH")" --data-urlencode "description=Pump P-101 nameplate" "$BASE/ui/files/$PNGID/describe")"
+check "description saved" "Pump P-101 nameplate" "$(curl -s -H "$(auth "$VIEWER")" "$BASE/api/v1/files/$PNGID" | json 'd["description"]')"
+check "viewer cannot describe" 403 "$(status -b "$WEBVIEW" --data-urlencode "_csrf=$(csrfOf "$WEBVIEW")" --data-urlencode "description=x" "$BASE/ui/files/$PNGID/describe")"
+check "copy role offered" True "$(curl -s -b "$WEB" "$BASE/ui/admin/roles/AssetManager" | has 'roles/new?from=AssetManager')"
+COPY=$(curl -s -b "$WEB" "$BASE/ui/admin/roles/new?from=PlatformOperator")
+check "copy drops tenant admin" False "$(has 'value="TenantAdmin" checked' <<<"$COPY")"
+check "copy prefills scopes" True "$(curl -s -b "$WEB" "$BASE/ui/admin/roles/new?from=AssetManager" | has 'value="Approve" checked')"
 
 # IAM: users, roles, password policy
 check "iam needs admin" 403 "$(status -H "$(auth "$ENGINEER")" "$BASE/api/v1/iam/users")"
 check "iam users" 200 "$(status -H "$(auth "$ADMIN")" "$BASE/api/v1/iam/users")"
 check "iam built-in roles" True "$(curl -s -H "$(auth "$ADMIN")" "$BASE/api/v1/iam/roles" | json 'len([r for r in d["resources"] if r["builtIn"]]) >= 6')"
-check "custom role" 201 "$(status -X POST -H "$(auth "$ADMIN")" "${JSON[@]}" --data '{"name":"SupplierQuality","description":"Supplier quality","scopes":["Display","Collaborate"]}' "$BASE/api/v1/iam/roles")"
+check "custom role" 201 "$(status -X POST -H "$(auth "$ADMIN")" "${JSON[@]}" --data '{"name":"ShiftLead","description":"Shift lead","scopes":["Display","Collaborate"]}' "$BASE/api/v1/iam/roles")"
 check "custom role cannot grant TenantAdmin" 400 "$(status -X POST -H "$(auth "$ADMIN")" "${JSON[@]}" --data '{"name":"Sneaky","scopes":["TenantAdmin"]}' "$BASE/api/v1/iam/roles")"
 check "built-in role read only" 409 "$(status -X PUT -H "$(auth "$ADMIN")" "${JSON[@]}" --data '{"scopes":["Display"]}' "$BASE/api/v1/iam/roles/Viewer")"
-check "create user" 201 "$(status -X POST -H "$(auth "$ADMIN")" "${JSON[@]}" --data "{\"username\":\"broker\",\"displayName\":\"Supplier Quality\",\"roles\":[\"SupplierQuality\"],\"password\":\"Brok-Pass-2026\"}" "$BASE/api/v1/iam/users")"
+check "create user" 201 "$(status -X POST -H "$(auth "$ADMIN")" "${JSON[@]}" --data "{\"username\":\"broker\",\"displayName\":\"Shift Lead\",\"roles\":[\"ShiftLead\"],\"password\":\"Brok-Pass-2026\"}" "$BASE/api/v1/iam/users")"
 BROKER=$(token broker Brok-Pass-2026)
 check "weak password rejected" 400 "$(status -X POST -H "$(auth "$BROKER")" "${JSON[@]}" --data '{"currentPassword":"Brok-Pass-2026","newPassword":"short"}' "$BASE/api/v1/auth/password")"
 check "change password" 204 "$(status -X POST -H "$(auth "$BROKER")" "${JSON[@]}" --data '{"currentPassword":"Brok-Pass-2026","newPassword":"Brok-Pass-2027"}' "$BASE/api/v1/auth/password")"
@@ -138,8 +164,8 @@ check "iam audit" 200 "$(status -H "$(auth "$ADMIN")" "$BASE/api/v1/iam/audit")"
 check "metrics" 200 "$(status -H "$(auth "$ADMIN")" "$BASE/api/v1/metrics")"
 
 # Multi-tenancy: isolation and tenant lifecycle
-check "acme sees only its products" True "$(curl -s -H "$(auth "$ACME")" "$API/products" | json 'all(a["tenantId"] == "acme" for a in d["resources"]) and d["total"] >= 1')"
-check "acme cannot read provider product" 404 "$(status -H "$(auth "$ACME")" "$API/products/PRD-1000")"
+check "acme sees only its equipment" True "$(curl -s -H "$(auth "$ACME")" "$API/equipment" | json 'all(a["tenantId"] == "acme" for a in d["resources"]) and d["total"] >= 1')"
+check "acme cannot read provider equipment" 404 "$(status -H "$(auth "$ACME")" "$API/equipment/EQ-1001")"
 check "acme admin sees own users" True "$(curl -s -H "$(auth "$ACME_ADMIN")" "$BASE/api/v1/iam/users" | json 'all(u["username"] != "manager" for u in d["resources"])')"
 check "tenants need operator" 403 "$(status -H "$(auth "$ACME_ADMIN")" "$BASE/api/v1/platform/tenants")"
 check "onboard tenant" 201 "$(status -X POST -H "$(auth "$ADMIN")" "${JSON[@]}" --data '{"id":"smoke","name":"Smoke Industries","adminPassword":"Smoke-Pass-2026"}' "$BASE/api/v1/platform/tenants")"

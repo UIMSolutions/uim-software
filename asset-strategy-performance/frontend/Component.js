@@ -54,7 +54,7 @@ sap.ui.define([
         _bootstrap: async function () {
             const [config, metadata] = await Promise.all([
                 api.get("auth/config").catch(() => ({ mode: "local", localLogin: true })),
-                api.get("asp/$metadata").catch(() => ({ entitySets: [] }))
+                api.get("asset-strategy-performance/$metadata").catch(() => ({ entitySets: [] }))
             ]);
             session.configure(config);
 

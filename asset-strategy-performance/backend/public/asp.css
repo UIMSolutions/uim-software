@@ -177,3 +177,10 @@ kbd.asp-kbd {
 .asp-matrix td { padding: 0; }
 .asp-cell { display: flex; align-items: center; justify-content: center; height: 2.1rem; border-radius: 4px; text-decoration: none; }
 a.asp-cell:hover, a.asp-cell:focus { filter: brightness(0.9); outline: 2px solid var(--tblr-primary); outline-offset: 1px; }
+
+/* ---------------------------------------------------------------- file list: inline description editor */
+.asp-describe > summary { cursor: pointer; list-style: none; display: inline-block; }
+.asp-describe > summary::-webkit-details-marker { display: none; }
+.asp-describe > summary:hover { color: var(--tblr-primary) !important; }
+.asp-describe[open] > summary { display: none; }
+.asp-describe form { max-width: 28rem; }

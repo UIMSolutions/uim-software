@@ -21,6 +21,20 @@ enum isSealable(T) = __traits(hasMember, T, "status");
 /// Versioned objects that are locked while released: only their status may change (revise, obsolete).
 enum isLockedWhenReleased(T) = is(typeof(T.status) == ReleaseStatus);
 
+/// An approved assessment is the basis of the criticality of its equipment: its content is sealed, only archiving
+/// remains (a changed assessment is a new one).
+enum isLockedWhenApproved(T) = is(typeof(T.status) == AssessmentStatus);
+
+/// The status in which the content of a lockable entity is sealed ("released" / "approved").
+template lockedStatus(T) {
+    static if (isLockedWhenReleased!T)
+        enum lockedStatus = "released";
+    else static if (isLockedWhenApproved!T)
+        enum lockedStatus = "approved";
+    else
+        enum lockedStatus = "";
+}
+
 /// Scope needed to create and change objects of an entity set (Edit unless the entity names another).
 template editScopeOf(T) {
     static if (__traits(hasMember, T, "editScope"))
@@ -162,6 +176,8 @@ struct StatusPolicy {
             // Terminal objects are sealed; released versioned objects only change their status.
             static if (isLockedWhenReleased!T)
                 immutable locked = before.status == ReleaseStatus.released;
+            else static if (isLockedWhenApproved!T)
+                immutable locked = before.status == AssessmentStatus.approved;
             else
                 enum locked = false;
             if (before.id.length && (isTerminal(before.status) || locked)) {
@@ -170,7 +186,8 @@ struct StatusPolicy {
                 a.modifiedAt = b.modifiedAt;
                 a.status = b.status;
                 if (a != b)
-                    throw new ConflictException(isTerminal(before.status) ? "error.immutable" : "error.released",
+                    throw new ConflictException(isTerminal(before.status) ? "error.immutable"
+                        : (isLockedWhenApproved!T ? "error.approved" : "error.released"),
                         [T.entitySet, before.id, before.status.to!string]);
                 if (isTerminal(before.status) && before.status != after.status)
                     throw new ConflictException("error.transition", [before.status.to!string, after.status.to!string]);
@@ -231,6 +248,7 @@ unittest {
     static assert(editScopeOf!FailureMode == Scope.Collaborate && editScopeOf!Equipment == Scope.Edit);
     static assert(deleteScopeOf!FailureMode == Scope.Edit && deleteScopeOf!Location == Scope.Edit);
     static assert(isLockedWhenReleased!Instruction && !isLockedWhenReleased!Model);
+    static assert(isLockedWhenApproved!Assessment && !isLockedWhenApproved!FailureMode);
 
     Principal technician;
     technician.userId = "u0";

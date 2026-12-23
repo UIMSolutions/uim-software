@@ -85,7 +85,7 @@
         </f:header>
         <f:content>
             <VBox renderType="Bare">
-                <MessageStrip text="{i18n>detail.lockedReleased}" type="Information" showIcon="true" class="sapUiResponsiveMargin"
+                <MessageStrip text="{= ${detail>/set} === 'assessments' ? ${i18n>detail.lockedApproved} : ${i18n>detail.lockedReleased} }" type="Information" showIcon="true" class="sapUiResponsiveMargin"
                     visible="{= !!${detail>/locked} &amp;&amp; !${detail>/editMode} }"/>
                 <!-- Risk profile of a piece of equipment (GET equipment/:id/risk-profile) -->
                 <Panel headerText="{parts: ['i18n>insight.failureModes', 'detail>/riskProfile/openFailureModes'], formatter: '.formatCount'}"
