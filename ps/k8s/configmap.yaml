@@ -9,3 +9,22 @@ metadata:
 data:
   PS_HOST: "0.0.0.0"
   PS_PORT: "8121"
+  PS_LOG_LEVEL: "info"
+  # memory | file | postgres | mongodb
+  PS_STORAGE: "file"
+  PS_STORAGE_PATH: "data/store"
+  PS_STORAGE_CACHE: "true"
+  PS_AUTH_MODE: "local"
+  PS_TOKEN_TTL_MINUTES: "60"
+  PS_SEED_DEMO: "false"
+  # lifecycle: interval of the overdue check and housekeeping (minutes)
+  PS_HOUSEKEEPING_MINUTES: "5"
+  # multi-tenancy: provider tenant key, demo tenant "acme" (with PS_SEED_DEMO)
+  PS_PROVIDER_TENANT: "default"
+  PS_DEMO_TENANT: "false"
+---
+# Create the secret out of band, e.g.
+#   kubectl -n uim-platform create secret generic ps-secrets \
+#     --from-literal=PS_JWT_SECRET=$(openssl rand -hex 32) \
+#     --from-literal=PS_ADMIN_PASSWORD='<initial admin password>'
+# Optional keys: PS_POSTGRES_URL, PS_MONGO_URL

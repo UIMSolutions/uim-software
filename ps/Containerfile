@@ -1,17 +1,30 @@
-FROM alpine:3.20 AS base
-RUN apk add --no-cache ldc dub gcc musl-dev
-
-FROM base AS build
-WORKDIR /build
-COPY dub.sdl ./
-COPY source/ source/
-RUN dub build --compiler=ldc2 -b release
+# PS - backend (D / vibe.d) serving the Fiori 3 frontend.
+# Build from the project root:  docker build -t uim-platform/ps .
+FROM alpine:3.20 AS build
+RUN apk add --no-cache ldc dub gcc musl-dev openssl-dev zlib-dev
+WORKDIR /build/backend
+COPY backend/dub.sdl ./
+COPY backend/source/ source/
+# String imports: the message catalogs are compiled into the binary.
+COPY backend/data/i18n/ data/i18n/
+RUN dub build --compiler=ldc2 --config=defaultRun --build=release
 
 FROM alpine:3.20
-RUN apk add --no-cache libgcc
-WORKDIR /app
-COPY --from=build /build/uim-ps-platform-service .
+# ldc-runtime: druntime and Phobos, which Alpine links dynamically.
+RUN apk add --no-cache ldc-runtime libgcc openssl zlib && adduser -D -H -u 1000 ps
+WORKDIR /app/backend
+COPY --from=build /build/backend/build/uim-ps-platform-service ./build/
+COPY backend/config/ config/
+COPY backend/data/seed/ data/seed/
+COPY frontend/ /app/frontend/
+RUN rm -rf /app/frontend/test /app/frontend/node_modules && mkdir -p data/store && chown -R ps data
+USER ps
 EXPOSE 8121
-ENV PS_HOST=0.0.0.0
-ENV PS_PORT=8121
-CMD ["./uim-ps-platform-service"]
+# Secrets (PS_JWT_SECRET, PS_ADMIN_PASSWORD, PS_POSTGRES_URL, PS_MONGO_URL) are injected at runtime.
+ENV PS_HOST=0.0.0.0 \
+    PS_PORT=8121 \
+    PS_STORAGE=file \
+    PS_STORAGE_PATH=data/store \
+    PS_FRONTEND_PATH=/app/frontend
+HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:8121/api/v1/health || exit 1
+CMD ["./build/uim-ps-platform-service"]

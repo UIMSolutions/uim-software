@@ -1,0 +1,132 @@
+{
+  "xsappname": "ps",
+  "tenant-mode": "shared",
+  "description": "Project System - authorization model",
+  "scopes": [
+    {
+      "name": "$XSAPPNAME.Display",
+      "description": "Read all project data"
+    },
+    {
+      "name": "$XSAPPNAME.Collaborate",
+      "description": "Project team: confirm activities, report milestones"
+    },
+    {
+      "name": "$XSAPPNAME.Edit",
+      "description": "Maintain projects, WBS elements, activities, milestones, costs and budgets"
+    },
+    {
+      "name": "$XSAPPNAME.Approve",
+      "description": "Release, lock and close projects; approve, release and lock budgets"
+    },
+    {
+      "name": "$XSAPPNAME.Admin",
+      "description": "Tenant administration: users, roles, audit log, metrics"
+    },
+    {
+      "name": "$XSAPPNAME.TenantAdmin",
+      "description": "Platform operation: onboard, suspend and offboard tenants"
+    }
+  ],
+  "role-templates": [
+    {
+      "name": "Viewer",
+      "description": "Displays all project data (read only)",
+      "scope-references": [
+        "$XSAPPNAME.Display"
+      ]
+    },
+    {
+      "name": "TeamMember",
+      "description": "Project team: confirms work and reports milestones",
+      "scope-references": [
+        "$XSAPPNAME.Display",
+        "$XSAPPNAME.Collaborate"
+      ]
+    },
+    {
+      "name": "ProjectPlanner",
+      "description": "Maintains structure, schedule, costs and budgets",
+      "scope-references": [
+        "$XSAPPNAME.Display",
+        "$XSAPPNAME.Collaborate",
+        "$XSAPPNAME.Edit"
+      ]
+    },
+    {
+      "name": "ProjectManager",
+      "description": "Planning plus decisions: releases and closes projects, approves budgets",
+      "scope-references": [
+        "$XSAPPNAME.Display",
+        "$XSAPPNAME.Collaborate",
+        "$XSAPPNAME.Edit",
+        "$XSAPPNAME.Approve"
+      ]
+    },
+    {
+      "name": "Administrator",
+      "description": "Full access within the tenant",
+      "scope-references": [
+        "$XSAPPNAME.Display",
+        "$XSAPPNAME.Collaborate",
+        "$XSAPPNAME.Edit",
+        "$XSAPPNAME.Approve",
+        "$XSAPPNAME.Admin"
+      ]
+    },
+    {
+      "name": "PlatformOperator",
+      "description": "Tenant lifecycle (provider tenant)",
+      "scope-references": [
+        "$XSAPPNAME.Display",
+        "$XSAPPNAME.TenantAdmin"
+      ]
+    }
+  ],
+  "role-collections": [
+    {
+      "name": "PS_Viewer",
+      "role-template-references": [
+        "$XSAPPNAME.Viewer"
+      ]
+    },
+    {
+      "name": "PS_TeamMember",
+      "role-template-references": [
+        "$XSAPPNAME.TeamMember"
+      ]
+    },
+    {
+      "name": "PS_ProjectPlanner",
+      "role-template-references": [
+        "$XSAPPNAME.ProjectPlanner"
+      ]
+    },
+    {
+      "name": "PS_ProjectManager",
+      "role-template-references": [
+        "$XSAPPNAME.ProjectManager"
+      ]
+    },
+    {
+      "name": "PS_Administrator",
+      "role-template-references": [
+        "$XSAPPNAME.Administrator"
+      ]
+    },
+    {
+      "name": "PS_PlatformOperator",
+      "role-template-references": [
+        "$XSAPPNAME.PlatformOperator"
+      ]
+    }
+  ],
+  "oauth2-configuration": {
+    "token-validity": 3600,
+    "redirect-uris": [
+      "https://*.hana.ondemand.com/**",
+      "https://*.cfapps.*.hana.ondemand.com/**",
+      "http://localhost:5000/**"
+    ]
+  }
+}

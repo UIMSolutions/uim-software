@@ -1,0 +1,179 @@
+<mvc:View
+    controllerName="uim.ps.controller.EntityDetail"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:f="sap.f">
+    <!-- Fiori object page: display, edit and create mode; Save/Cancel in the footer while editing -->
+    <f:DynamicPage id="detailPage" toggleHeaderOnTitleClick="true" showFooter="{detail>/editMode}" busyIndicatorDelay="0">
+        <f:title>
+            <f:DynamicPageTitle id="detailTitle">
+                <f:heading>
+                    <Title text="{detail>/title}" wrapping="true"/>
+                </f:heading>
+                <f:expandedContent>
+                    <Text text="{detail>/subtitle}"/>
+                </f:expandedContent>
+                <f:snappedContent>
+                    <Text text="{detail>/subtitle}"/>
+                </f:snappedContent>
+                <f:navigationActions>
+                    <Button icon="sap-icon://sys-help" tooltip="{i18n>shell.help}" press=".onHelp" type="Transparent"/>
+                </f:navigationActions>
+                <f:actions>
+                    <!-- lifecycle quick actions are inserted here by the controller -->
+                    <Button text="{i18n>common.edit}" type="Emphasized" press=".onEdit"
+                        visible="{= !${detail>/editMode} &amp;&amp; ${detail>/canEdit} }"/>
+                    <Button text="{i18n>common.delete}" press=".onDelete"
+                        visible="{= !${detail>/editMode} &amp;&amp; ${detail>/canDelete} }"/>
+                </f:actions>
+            </f:DynamicPageTitle>
+        </f:title>
+        <f:header>
+            <f:DynamicPageHeader pinnable="true">
+                <FlexBox wrap="Wrap" alignItems="Start" visible="{= !${detail>/isNew} }">
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= !!${detail>/statusText} }">
+                        <Label text="{i18n>field.status}"/>
+                        <ObjectStatus text="{detail>/statusText}" state="{detail>/statusState}" icon="{detail>/statusIcon}" class="sapMObjectStatusLarge"/>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= !!${detail>/planned} }">
+                        <Label text="{i18n>detail.planned}"/>
+                        <ObjectStatus text="{= ${edit>/overdue} ? ${detail>/planned} + ' · ' + ${i18n>detail.overdue} : ${detail>/planned} }"
+                            state="{= ${edit>/overdue} ? 'Error' : 'None' }"
+                            icon="{= ${edit>/overdue} ? 'sap-icon://lateness' : 'sap-icon://appointment-2' }"/>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= ${edit>/progress} !== undefined }">
+                        <Label text="{i18n>field.progress}"/>
+                        <ProgressIndicator percentValue="{edit>/progress}" displayValue="{path: 'edit>/progress', formatter: '.formatter.percent'}"
+                            displayOnly="true" width="10rem"/>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= !!${edit>/budgetHealth} &amp;&amp; ${edit>/budgetHealth} !== 'none' }">
+                        <Label text="{i18n>field.budgetHealth}"/>
+                        <ObjectStatus text="{parts: [{value: 'BudgetHealth'}, 'edit>/budgetHealth'], formatter: '.enumText'}"
+                            state="{parts: [{value: 'BudgetHealth'}, 'edit>/budgetHealth'], formatter: '.enumState'}" class="sapMObjectStatusLarge"/>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= ${edit>/availableBudget} !== undefined }">
+                        <Label text="{i18n>field.availableBudget}"/>
+                        <ObjectNumber number="{path: 'edit>/availableBudget', formatter: '.formatter.amount'}" unit="{edit>/currency}"
+                            state="{= ${edit>/availableBudget} &lt; 0 ? 'Error' : 'None' }"/>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= ${edit>/isReached} === true }">
+                        <Label text="{i18n>field.status}"/>
+                        <ObjectStatus text="{i18n>field.isReached}" state="Success" icon="sap-icon://flag" class="sapMObjectStatusLarge"/>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom" visible="{= !!${edit>/releasedAt} }">
+                        <Label text="{i18n>field.releasedAt}"/>
+                        <Text text="{= ${edit>/releasedBy} + ' · ' + ${path: 'edit>/releasedAt', formatter: '.formatter.dateTime'} }"/>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                        <Label text="{i18n>field.id}"/>
+                        <Text text="{edit>/id}"/>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                        <Label text="{i18n>field.createdBy}"/>
+                        <Text text="{edit>/createdBy}"/>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                        <Label text="{i18n>field.modifiedAt}"/>
+                        <Text text="{path: 'edit>/modifiedAt', formatter: '.formatter.dateTime'}"/>
+                    </VBox>
+                </FlexBox>
+            </f:DynamicPageHeader>
+        </f:header>
+        <f:content>
+            <VBox renderType="Bare">
+                <MessageStrip text="{detail>/notice}" type="Information" showIcon="true" class="sapUiResponsiveMargin"
+                    visible="{= !!${detail>/notice} &amp;&amp; !${detail>/editMode} }"/>
+                <!-- Cost report of a project (GET projects/:id/cost-report) -->
+                <Panel headerText="{i18n>insight.costReport}" expandable="true" expanded="true" class="sapUiResponsiveMargin"
+                    visible="{= !!${detail>/costReport} &amp;&amp; !${detail>/editMode} }">
+                    <FlexBox wrap="Wrap" class="sapUiTinyMarginBottom">
+                        <VBox class="sapUiMediumMarginEnd"><Label text="{i18n>field.totalBudget}"/>
+                            <ObjectNumber number="{path: 'detail>/costReport/budget', formatter: '.formatter.amount'}" unit="{detail>/costReport/currency}"/></VBox>
+                        <VBox class="sapUiMediumMarginEnd"><Label text="{i18n>field.totalPlannedCost}"/>
+                            <ObjectNumber number="{path: 'detail>/costReport/planned', formatter: '.formatter.amount'}" unit="{detail>/costReport/currency}"/></VBox>
+                        <VBox class="sapUiMediumMarginEnd"><Label text="{i18n>field.totalActualCost}"/>
+                            <ObjectNumber number="{path: 'detail>/costReport/actual', formatter: '.formatter.amount'}" unit="{detail>/costReport/currency}"/></VBox>
+                        <VBox class="sapUiMediumMarginEnd"><Label text="{i18n>field.totalCommittedCost}"/>
+                            <ObjectNumber number="{path: 'detail>/costReport/committed', formatter: '.formatter.amount'}" unit="{detail>/costReport/currency}"/></VBox>
+                        <VBox class="sapUiMediumMarginEnd" visible="{= ${detail>/costReport/budget} > 0 }"><Label text="{i18n>field.availableBudget}"/>
+                            <ObjectNumber number="{path: 'detail>/costReport/available', formatter: '.formatter.amount'}" unit="{detail>/costReport/currency}"
+                                state="{= ${detail>/costReport/available} &lt; 0 ? 'Error' : 'None' }"/></VBox>
+                    </FlexBox>
+                    <ProgressIndicator percentValue="{path: 'detail>/costReport/usage', formatter: '.formatter.barValue'}" displayOnly="true" width="100%"
+                        displayValue="{path: 'detail>/costReport/usage', formatter: '.formatUsage'}" state="{path: 'detail>/costReport/usage', formatter: '.formatter.usageState'}"
+                        visible="{= ${detail>/costReport/budget} > 0 }"/>
+                    <Table items="{detail>/costReport/categories}" noDataText="{i18n>insight.noCosts}" popinLayout="GridSmall">
+                        <columns>
+                            <Column><Text text="{i18n>field.costCategory}"/></Column>
+                            <Column hAlign="End"><Text text="{i18n>field.plannedCost}"/></Column>
+                            <Column hAlign="End"><Text text="{i18n>field.actualCost}"/></Column>
+                            <Column hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>field.committedCost}"/></Column>
+                            <Column hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>field.remainingCost}"/></Column>
+                        </columns>
+                        <ColumnListItem>
+                            <Text text="{parts: [{value: 'CostCategory'}, 'detail>costCategory'], formatter: '.enumText'}"/>
+                            <ObjectNumber number="{path: 'detail>planned', formatter: '.formatter.amount'}" emphasized="false"/>
+                            <ObjectNumber number="{path: 'detail>actual', formatter: '.formatter.amount'}"/>
+                            <ObjectNumber number="{path: 'detail>committed', formatter: '.formatter.amount'}" emphasized="false"/>
+                            <ObjectNumber number="{path: 'detail>remaining', formatter: '.formatter.amount'}" emphasized="false"/>
+                        </ColumnListItem>
+                    </Table>
+                    <Table items="{detail>/costReport/budgets}" noDataText="{i18n>insight.noBudgets}" popinLayout="GridSmall" class="sapUiSmallMarginTop">
+                        <columns>
+                            <Column><Text text="{i18n>entity.budgets.singular}"/></Column>
+                            <Column hAlign="End"><Text text="{i18n>field.currentBudget}"/></Column>
+                            <Column hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>field.assignedBudget}"/></Column>
+                            <Column hAlign="End"><Text text="{i18n>field.availableBudget}"/></Column>
+                            <Column width="9rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>field.status}"/></Column>
+                        </columns>
+                        <ColumnListItem type="Navigation" press=".onInsightPress">
+                            <ObjectIdentifier title="{parts: ['detail>wbsCode', 'detail>fiscalYear'], formatter: '.formatBudgetArea'}" text="{detail>id}"/>
+                            <ObjectNumber number="{path: 'detail>current', formatter: '.formatter.amount'}" emphasized="false"/>
+                            <ObjectNumber number="{path: 'detail>assigned', formatter: '.formatter.amount'}" emphasized="false"/>
+                            <ObjectNumber number="{path: 'detail>available', formatter: '.formatter.amount'}" state="{= ${detail>available} &lt; 0 ? 'Error' : 'None' }"/>
+                            <ObjectStatus text="{parts: ['detail>entitySet', 'detail>status'], formatter: '.rowStatusText'}"
+                                state="{parts: ['detail>entitySet', 'detail>status'], formatter: '.rowStatusState'}"/>
+                        </ColumnListItem>
+                    </Table>
+                </Panel>
+                <!-- Structure of a project (GET projects/:id/structure) -->
+                <Panel headerText="{parts: ['i18n>insight.structure', 'detail>/structure/count'], formatter: '.formatCount'}"
+                    visible="{= !!${detail>/structure} &amp;&amp; !${detail>/editMode} }" expandable="true" expanded="true" class="sapUiResponsiveMargin">
+                    <Table items="{detail>/structure/entries}" noDataText="{i18n>insight.noStructure}" growing="true" growingThreshold="30" popinLayout="GridSmall">
+                        <columns>
+                            <Column width="3rem" minScreenWidth="Tablet"/>
+                            <Column><Text text="{i18n>field.name}"/></Column>
+                            <Column width="9rem" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>detail.type}"/></Column>
+                            <Column width="8rem"><Text text="{i18n>field.plannedFinishDate}"/></Column>
+                            <Column width="9rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>field.progress}"/></Column>
+                            <Column width="9rem" hAlign="End" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>field.actualCost}"/></Column>
+                            <Column width="10rem"><Text text="{i18n>field.status}"/></Column>
+                        </columns>
+                        <ColumnListItem type="Navigation" press=".onInsightPress" highlight="{= ${detail>overdue} ? 'Error' : 'None' }">
+                            <core:Icon src="{path: 'detail>entitySet', formatter: '.rowIcon'}" color="Neutral"/>
+                            <ObjectIdentifier title="{= ${detail>indent} + ${detail>number} }" text="{= ${detail>indent} + ${detail>name} }"/>
+                            <Text text="{parts: ['detail>entitySet', 'detail>type'], formatter: '.rowTypeText'}"/>
+                            <ObjectStatus text="{path: 'detail>plannedFinishDate', formatter: '.formatter.date'}" state="{= ${detail>overdue} ? 'Error' : 'None' }"/>
+                            <ProgressIndicator percentValue="{detail>progress}" displayValue="{path: 'detail>progress', formatter: '.formatter.percent'}"
+                                displayOnly="true" width="8rem" visible="{= ${detail>entitySet} !== 'milestones' }"/>
+                            <ObjectNumber number="{path: 'detail>actualCost', formatter: '.formatter.amount'}" emphasized="false" visible="{= ${detail>entitySet} !== 'milestones' }"/>
+                            <ObjectStatus text="{parts: ['detail>entitySet', 'detail>status'], formatter: '.rowStatusText'}"
+                                state="{parts: ['detail>entitySet', 'detail>status'], formatter: '.rowStatusState'}"/>
+                        </ColumnListItem>
+                    </Table>
+                </Panel>
+                <VBox id="formContainer" renderType="Bare"/>
+            </VBox>
+        </f:content>
+        <f:footer>
+            <OverflowToolbar>
+                <Button id="messagesButton" icon="sap-icon://message-error" type="Negative" text="{= String(${detail>/errors}.length) }"
+                    visible="{= ${detail>/errors}.length > 0 }" press=".onShowMessages"/>
+                <ToolbarSpacer/>
+                <Button text="{i18n>common.save}" type="Emphasized" press=".onSave"/>
+                <Button text="{i18n>common.cancel}" press=".onCancel"/>
+            </OverflowToolbar>
+        </f:footer>
+    </f:DynamicPage>
+</mvc:View>
