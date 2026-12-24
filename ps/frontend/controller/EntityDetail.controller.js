@@ -25,12 +25,12 @@ sap.ui.define([
     "sap/m/ColumnListItem",
     "sap/m/ObjectIdentifier",
     "sap/m/DateTimePicker",
-    "sap/m/HBox",
+    "uim/ps/control/LinkList",
     "sap/m/MultiComboBox",
     "sap/ui/model/type/DateTime"
 ], function (BaseController, JSONModel, SimpleForm, Title, Item, ListItem, Label, Text, Input, TextArea, StepInput,
     Switch, DatePicker, Select, ComboBox, ObjectStatus, Link, MessagePopover, MessageItem, Button, Panel, Table,
-    Column, ColumnListItem, ObjectIdentifier, DateTimePicker, HBox, MultiComboBox, DateTime) {
+    Column, ColumnListItem, ObjectIdentifier, DateTimePicker, LinkList, MultiComboBox, DateTime) {
     "use strict";
 
     const TITLE_FIELDS = ["projectDefinition", "wbsCode", "activityNumber", "milestoneNumber", "documentNumber", "name", "id"];
@@ -126,25 +126,31 @@ sap.ui.define([
             detail.setData({ set: this._set, editMode: isNew, isNew: isNew, canEdit: this.session.canEdit(this._set), canDelete: this.session.canDelete(this._set), errors: [], project: null, structure: null, costReport: null });
 
             if (isNew) {
+                this._load = null;
+                this.byId("detailPage").setBusy(false);
                 this.getModel("edit").setData(Object.assign(this._defaults(), this.getOwnerComponent().takePrefill(this._set)));
                 this._updateHeader();
                 this._buildForms(true);
                 return;
             }
             const page = this.byId("detailPage");
+            // a slow response must not replace an object opened in the meantime
+            const load = this._load = {};
             page.setBusy(true);
             try {
                 const item = await this.api.get("ps/" + this._set + "/" + encodeURIComponent(this._id));
                 // a locked or closed project freezes its objects
                 const project = item.projectId
                     ? await this.api.get("ps/projects/" + encodeURIComponent(item.projectId)).catch(() => null) : null;
+                if (load !== this._load) return;
                 detail.setProperty("/project", project);
                 this._show(item);
             } catch (e) {
+                if (load !== this._load) return;
                 this.showError(e);
                 if (e.status === 404) this.navBack();
             } finally {
-                page.setBusy(false);
+                if (load === this._load) page.setBusy(false);
             }
         },
 
@@ -448,10 +454,16 @@ sap.ui.define([
                 });
             }
             if (LIST_REFS[f.name]) {
-                const box = new HBox({ wrap: "Wrap" });
-                this._keys(this.getModel("edit").getProperty("/" + f.name)).forEach((key) =>
-                    box.addItem(new Link({ text: key, press: () => this._open(LIST_REFS[f.name], key) }).addStyleClass("sapUiTinyMarginEnd")));
-                return box.getItems().length ? box : new Text({ text: "–" });
+                const keys = this._keys(this.getModel("edit").getProperty("/" + f.name));
+                if (!keys.length) {
+                    return new Text({ text: "–" });
+                }
+                const links = keys.map((key) => new Link({ text: key, press: () => this._open(LIST_REFS[f.name], key) }).addStyleClass("sapUiSmallMarginEnd"));
+                this._loadRef(LIST_REFS[f.name]).then((items) => keys.forEach((key, i) => {
+                    const target = items.find((it) => it.id === key);
+                    if (target && target.label && !links[i].isDestroyed()) links[i].setText(target.label);
+                }));
+                return new LinkList({ wrap: "Wrap", items: links });
             }
             if (f.ref) {
                 const link = new Link({

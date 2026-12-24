@@ -24,7 +24,7 @@
             <Label text="{i18n>profile.roles}"/>
             <Text text="{path: 'profile>/roles', formatter: '.formatRoleNames'}"/>
             <Label text="{i18n>profile.scopes}"/>
-            <Text text="{path: 'session>/user/scopes', formatter: '.formatter.rolesText'}"/>
+            <Text text="{path: 'session>/user/scopes', formatter: '.scopeList'}"/>
             <Label text="{i18n>profile.lastLogin}" visible="{= !!${profile>/lastLoginAt} }"/>
             <Text text="{path: 'profile>/lastLoginAt', formatter: '.formatter.dateTime'}" visible="{= !!${profile>/lastLoginAt} }"/>
             <Label text="{i18n>profile.passwordChanged}" visible="{= !!${profile>/passwordChangedAt} }"/>

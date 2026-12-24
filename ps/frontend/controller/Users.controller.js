@@ -77,15 +77,6 @@ sap.ui.define([
             return this.getBundle().hasText(key) ? this.text(key) : "";
         },
 
-        scopeText: function (scope) {
-            const key = "scope." + scope;
-            return this.getBundle().hasText(key) ? this.text(key) : scope;
-        },
-
-        scopeList: function (scopes) {
-            return (scopes || []).map((s) => this.scopeText(s)).join(", ");
-        },
-
         // --- users ---------------------------------------------------------------------------------
         onCreate: function () {
             this._openDialog({ isNew: true, username: "", displayName: "", email: "", language: "en", roles: ["Viewer"], active: true, password: "", error: "" });

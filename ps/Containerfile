@@ -1,9 +1,9 @@
 # PS - backend (D / vibe.d) serving the Fiori 3 frontend.
 # Build from the project root:  docker build -t uim-platform/ps .
 FROM alpine:3.20 AS build
-RUN apk add --no-cache ldc dub gcc musl-dev openssl-dev zlib-dev
+RUN apk add --no-cache ldc dub git gcc musl-dev openssl-dev zlib-dev
 WORKDIR /build/backend
-COPY backend/dub.sdl ./
+COPY backend/dub.sdl backend/dub.selections.json ./
 COPY backend/source/ source/
 # String imports: the message catalogs are compiled into the binary.
 COPY backend/data/i18n/ data/i18n/

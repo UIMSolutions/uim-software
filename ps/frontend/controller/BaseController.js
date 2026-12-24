@@ -35,6 +35,16 @@ sap.ui.define([
             return this.getBundle().getText(key, args);
         },
 
+        /** Translated name of an authorization (i18n scope.<name>). */
+        scopeText: function (scope) {
+            const key = "scope." + scope;
+            return this.getBundle().hasText(key) ? this.text(key) : scope;
+        },
+
+        scopeList: function (scopes) {
+            return (scopes || []).map((s) => this.scopeText(s)).join(", ");
+        },
+
         /** Title of an entity set (i18n entity.<set>.title). */
         setTitle: function (set, plural) {
             const key = "entity." + set + (plural === false ? ".singular" : ".title");
