@@ -1,0 +1,119 @@
+//- Application shell: left navigation, top bar (search, help, notifications, user menu), content.
+//- Expects `page` (WebPage). Child templates fill `block actions` and `block content`.
+doctype html
+html(lang=page.lang, data-bs-theme=page.themeAttribute)
+  head
+    include head
+    title #{page.title} · #{page.t("appTitle")}
+    //- No page copies in the browser storage (they would outlive the sign-out), no eval, no injected styles.
+    meta(name="htmx-config", content=`{"historyCacheSize":0,"allowEval":false,"includeIndicatorStyles":false}`)
+    script(src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js", defer)
+  body
+    a.visually-hidden-focusable.position-absolute.p-2(href="#main") #{page.t("ui.skipToContent")}
+    .page
+      - if (page.authenticated)
+        aside.navbar.navbar-vertical.navbar-expand-lg(data-bs-theme="dark", aria-label=page.t("ui.navigation"))
+          .container-fluid
+            button.navbar-toggler(type="button", data-bs-toggle="collapse", data-bs-target="#sidebar-menu", aria-controls="sidebar-menu", aria-expanded="false", aria-label=page.t("ui.toggleNavigation"))
+              span.navbar-toggler-icon
+            .navbar-brand
+              a.text-reset.text-decoration-none(href="/ui/")
+                i.ti.ti-briefcase.me-2
+                | #{page.t("appTitle")}
+            #sidebar-menu.collapse.navbar-collapse
+              ul.navbar-nav.pt-lg-3
+                - auto home = page.currentUrl == "/ui/";
+                li(class=home ? "nav-item active" : "nav-item")
+                  a.nav-link(href="/ui/", aria-current=home ? "page" : null)
+                    span.nav-link-icon
+                      i.ti.ti-layout-dashboard
+                    span.nav-link-title #{page.t("launchpad.title")}
+                - string group;
+                - foreach (item; page.nav)
+                  - if (item.group != group)
+                    - group = item.group;
+                    li.nav-item.mt-2.ps-nav-group
+                      .nav-link.disabled.text-uppercase.small #{group}
+                  li(class=item.active ? "nav-item active" : "nav-item")
+                    a.nav-link(href=item.href, aria-current=item.active ? "page" : null)
+                      span.nav-link-icon
+                        i(class="ti ti-" ~ item.icon)
+                      span.nav-link-title #{item.label}
+                li.nav-item.mt-2
+                  a.nav-link(href="/ui/help")
+                    span.nav-link-icon
+                      i.ti.ti-help-circle
+                    span.nav-link-title #{page.t("help.title")}
+
+        header.navbar.navbar-expand-md.d-print-none.ps-topbar
+          .container-xl.gap-2
+            form.ps-search(method="get", action="/ui/search", role="search")
+              .input-icon
+                span.input-icon-addon
+                  i.ti.ti-search
+                input.form-control(type="search", name="q", value=page.search, placeholder=page.t("shell.search"), aria-label=page.t("search.title"), autocomplete="off")
+            .navbar-nav.flex-row.align-items-center.ms-auto.gap-1
+              .nav-item
+                a.nav-link.px-2(href="/ui/help#" ~ page.helpTopic, aria-label=page.t("help.title"), title=page.t("help.title"))
+                  i.ti.ti-help.fs-2
+              .nav-item
+                a.nav-link.px-2.position-relative(href="/ui/notifications", aria-label=page.t("notifications.title"), title=page.t("notifications.title"))
+                  i.ti.ti-bell.fs-2
+                  - if (page.unread > 0)
+                    span.badge.bg-red.text-white.ps-badge #{page.unread > 99 ? "99+" : page.number(page.unread)}
+              .nav-item.dropdown.ms-2
+                a.nav-link.d-flex.lh-1.text-reset.p-0(href="#", data-bs-toggle="dropdown", aria-label=page.t("ui.userMenu"))
+                  span.avatar.avatar-sm.bg-primary-lt #{page.initials}
+                  .d-none.d-xl-block.ps-2
+                    div #{page.displayName}
+                    .mt-1.small.text-secondary #{page.roles}
+                .dropdown-menu.dropdown-menu-end.dropdown-menu-arrow
+                  .dropdown-item-text
+                    .fw-bold #{page.displayName}
+                    .small.text-secondary #{page.userName} · #{page.tenant}
+                  .dropdown-divider
+                  a.dropdown-item(href="/ui/profile")
+                    i.ti.ti-user.me-2
+                    | #{page.t("shell.profile")}
+                  a.dropdown-item(href="/ui/settings")
+                    i.ti.ti-settings.me-2
+                    | #{page.t("shell.settings")}
+                  .dropdown-divider
+                  - foreach (l; ["en", "de"])
+                    form(method="post", action="/ui/settings")
+                      input(type="hidden", name="_csrf", value=page.csrf)
+                      input(type="hidden", name="language", value=l)
+                      input(type="hidden", name="next", value=page.currentUrl)
+                      button.dropdown-item(type="submit", class=page.lang == l ? "active" : "", aria-current=page.lang == l ? "true" : null)
+                        i.ti.ti-language.me-2
+                        | #{page.t("language." ~ l)}
+                  .dropdown-divider
+                  - if (page.administrates)
+                    a.dropdown-item(href="/index.html")
+                      i.ti.ti-users.me-2
+                      | #{page.t("ui.administrationApp")}
+                  a.dropdown-item(href="/api/v1/openapi.json", target="_blank", rel="noopener")
+                    i.ti.ti-api.me-2
+                    | #{page.t("tile.api.title")}
+                  .dropdown-divider
+                  form(method="post", action="/ui/logout")
+                    input(type="hidden", name="_csrf", value=page.csrf)
+                    button.dropdown-item(type="submit")
+                      i.ti.ti-logout.me-2
+                      | #{page.t("shell.logout")}
+
+      .page-wrapper
+        .page-header.d-print-none
+          .container-xl
+            .row.g-2.align-items-center
+              .col
+                - if (page.pretitle.length)
+                  .page-pretitle #{page.pretitle}
+                h1.page-title #{page.title}
+              .col-auto.ms-auto.d-print-none
+                block actions
+        main#main.page-body(tabindex="-1")
+          .container-xl
+            - if (page.flashText.length)
+              div(class="alert alert-" ~ page.flashType, role="status") #{page.flashText}
+            block content

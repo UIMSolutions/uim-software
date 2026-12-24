@@ -21,6 +21,13 @@
       "csrfProtection": true
     },
     {
+      "source": "^/ui(/.*)?$",
+      "target": "/ui$1",
+      "destination": "ps-backend",
+      "authenticationType": "xsuaa",
+      "csrfProtection": false
+    },
+    {
       "source": "^/(.*)$",
       "target": "$1",
       "localDir": "resources",

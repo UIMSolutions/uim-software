@@ -1,0 +1,109 @@
+extends layout
+//- Object page: create / change form generated from the entity metadata, values maintained by the system.
+//- Expects page (WebPage), v (FormView). _was.<field> carries the value the user saw (see forms.d).
+
+block actions
+  .btn-list
+    a.btn(href=v.basePath)
+      i.ti.ti-arrow-left.me-2
+      | #{v.label}
+    - if (v.canDelete)
+      button.btn.btn-outline-danger(type="button", data-bs-toggle="modal", data-bs-target="#delete-modal")
+        i.ti.ti-trash.me-2
+        | #{page.t("common.delete")}
+
+block content
+  - if (v.errors.length)
+    .alert.alert-danger(role="alert")
+      - foreach (e; v.errors)
+        div #{e}
+  - if (v.notice.length)
+    .alert.alert-warning(role="status") #{v.notice}
+  .row.row-cards
+    div(class=v.isNew ? "col-12" : "col-lg-8")
+      form.card(method="post", action=v.action)
+        input(type="hidden", name="_csrf", value=page.csrf)
+        .card-header
+          h2.card-title #{page.t("detail.section.general")}
+          - if (v.status.length)
+            .card-actions
+              span(class="badge bg-" ~ v.statusColor ~ "-lt") #{v.status}
+        .card-body
+          .row
+            - foreach (f; v.fields)
+              div(class=f.type == "text" || f.type == "json" ? "col-12 mb-3" : "col-md-6 mb-3")
+                - if (f.readonly)
+                  .form-label #{f.label}
+                  .ps-value
+                    - if (f.href.length)
+                      a(href=f.href) #{f.display}
+                    - else
+                      | #{f.display.length ? f.display : "—"}
+                - else
+                  - if (!v.isNew)
+                    input(type="hidden", name="_was." ~ f.name, value=f.original)
+                  - auto cls = f.error.length ? " is-invalid" : "";
+                  - auto describedBy = f.error.length || f.hint.length ? "h-" ~ f.name : null;
+                  - if (f.type == "boolean")
+                    label.form-check.form-switch.mt-md-4
+                      input.form-check-input(type="checkbox", name=f.name, value="true", checked=f.value == "true", class=cls)
+                      span.form-check-label #{f.label}
+                  - else
+                    label(class=f.required ? "form-label required" : "form-label", for="f-" ~ f.name) #{f.label}
+                    - if (f.type == "enum" || f.type == "ref")
+                      select(id="f-" ~ f.name, name=f.name, class="form-select" ~ cls, required=f.required, aria-describedby=describedBy)
+                        - if (f.type == "ref")
+                          option(value="") —
+                        - foreach (o; f.options)
+                          option(value=o.value, selected=f.value == o.value) #{o.label}
+                    - else if (f.type == "text" || f.type == "json")
+                      //- the line break after the tag is dropped by the browser and keeps a leading one of the value
+                      textarea(id="f-" ~ f.name, name=f.name, class="form-control" ~ cls, rows="3", required=f.required, aria-describedby=describedBy) #{f.value}
+                    - else if (f.type == "integer" || f.type == "number")
+                      input(id="f-" ~ f.name, name=f.name, class="form-control" ~ cls, type="number", step=f.type == "integer" ? "1" : "any", value=f.value, min=f.min, max=f.max, required=f.required, aria-describedby=describedBy)
+                    - else if (f.type == "date")
+                      input(id="f-" ~ f.name, name=f.name, class="form-control" ~ cls, type="date", value=f.value, required=f.required, aria-describedby=describedBy)
+                    - else
+                      input(id="f-" ~ f.name, name=f.name, class="form-control" ~ cls, type="text", value=f.value, maxlength=f.maxLength, required=f.required, aria-describedby=describedBy)
+                  - if (f.error.length)
+                    .invalid-feedback.d-block(id="h-" ~ f.name) #{f.error}
+                  - else if (f.hint.length)
+                    .form-hint(id="h-" ~ f.name) #{f.hint}
+        - if (v.editable)
+          .card-footer.text-end
+            a.btn.btn-link(href=v.isNew ? v.basePath : v.action) #{page.t("common.cancel")}
+            button.btn.btn-primary(type="submit") #{page.t(v.isNew ? "common.create" : "common.save")}
+    - if (!v.isNew)
+      .col-lg-4
+        - if (v.links.length)
+          .card.mb-3
+            .card-header
+              h2.card-title #{page.t("detail.section.related")}
+            .list-group.list-group-flush
+              - foreach (l; v.links)
+                a.list-group-item.list-group-item-action(href=l.href)
+                  i(class="ti me-2 text-primary ti-" ~ l.icon)
+                  | #{l.label}
+        .card
+          .card-header
+            h2.card-title #{page.t("detail.section.admin")}
+          .card-body
+            .datagrid
+              - foreach (f; v.systemFields)
+                .datagrid-item
+                  .datagrid-title #{f.label}
+                  .datagrid-content.text-break #{f.display.length ? f.display : "—"}
+            .small.text-secondary.mt-3 #{page.t("ui.utcHint")}
+
+  - if (v.canDelete)
+    #delete-modal.modal.modal-blur.fade(tabindex="-1", role="dialog", aria-labelledby="delete-title", aria-hidden="true")
+      .modal-dialog.modal-sm.modal-dialog-centered
+        .modal-content
+          .modal-status.bg-danger
+          .modal-body.text-center.py-4
+            #delete-title #{page.t("msg.confirmDelete", v.heading)}
+          .modal-footer
+            button.btn.me-auto(type="button", data-bs-dismiss="modal") #{page.t("common.cancel")}
+            form(method="post", action=v.action ~ "/delete")
+              input(type="hidden", name="_csrf", value=page.csrf)
+              button.btn.btn-danger(type="submit") #{page.t("common.delete")}

@@ -17,6 +17,18 @@ After five failed attempts the account is locked for 15 minutes. Your administra
 - **Question mark**: help for the current page.
 - **Your initials**: language (EN / DE), profile, settings, change password and sign out. Administrators also find users, roles and tenants here.
 
+## Web interface
+
+Under `/ui` the same projects are available as plain web pages. The menu on the left opens the lists; the data, rights and rules are the same as in the Fiori app. Differences:
+
+- The object page is a form right away. Fields you may not change are shown as text; only what you changed is saved.
+- Status changes are made in the field *Status*, which offers the steps you may take next.
+- A project links to its structure, cost report and objects.
+- Switch the language in the user menu or already on the sign-in page.
+- You are signed out after eight hours without activity.
+
+The following sections describe the Fiori app.
+
 ## Home page
 
 The top shows what needs attention, for example exceeded budgets, overdue projects and budgets waiting for approval. *Show* opens the matching list. Below are the key figures, costs and budgets of the active projects, pending decisions (oldest first), projects at risk and the next milestones.

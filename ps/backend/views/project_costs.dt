@@ -1,0 +1,71 @@
+extends layout
+//- Cost report of a project. Expects page (WebPage), v (CostsView).
+
+block actions
+  .btn-list
+    a.btn(href=v.projectHref)
+      i.ti.ti-arrow-left.me-2
+      | #{page.entityOne("projects")}
+    a.btn(href=v.structureHref) #{page.t("help.structure.title")}
+
+block content
+  .row.row-cards
+    .col-12
+      .card
+        .card-body
+          .datagrid.mb-3
+            - foreach (f; v.figures)
+              .datagrid-item
+                .datagrid-title #{f[0]}
+                .datagrid-content.h3.mb-0 #{f[1]} #{v.currency}
+          .d-flex.mb-2
+            div #{page.field("budgetUsage")}: #{v.usage}
+            .ms-auto
+              span(class="badge bg-" ~ v.healthColor ~ "-lt") #{v.health}
+          .progress.progress-sm(role="progressbar", aria-valuenow=v.percent, aria-valuemin="0", aria-valuemax="100", aria-label=page.field("budgetUsage"))
+            .progress-bar(class="bg-" ~ v.healthColor, style="width: #{v.percent}%")
+    .col-12
+      .card
+        .card-header
+          h2.card-title #{page.entity("costs")} (#{v.currency})
+        - if (v.categories.length == 0)
+          .card-body.text-secondary #{page.t("insight.noCosts")}
+        - else
+          .table-responsive
+            table.table.table-vcenter.card-table
+              thead
+                tr
+                  th #{page.field("costCategory")}
+                  - foreach (h; ["plannedCost", "actualCost", "committedCost", "remainingCost"])
+                    th.text-end #{page.field(h)}
+              tbody
+                - foreach (r; v.categories)
+                  tr
+                    td
+                      a(href=r.href) #{r.label}
+                    - foreach (a; r.amounts)
+                      td.text-end.text-nowrap #{a}
+    .col-12
+      .card
+        .card-header
+          h2.card-title #{page.entity("budgets")} (#{v.currency})
+        - if (v.budgets.length == 0)
+          .card-body.text-secondary #{page.t("insight.noBudgets")}
+        - else
+          .table-responsive
+            table.table.table-vcenter.card-table
+              thead
+                tr
+                  th #{page.field("wbsElementId")}
+                  - foreach (h; ["currentBudget", "assignedBudget", "availableBudget"])
+                    th.text-end #{page.field(h)}
+                  th #{page.field("status")}
+              tbody
+                - foreach (r; v.budgets)
+                  tr
+                    td
+                      a(href=r.href) #{r.label}
+                    - foreach (a; r.amounts)
+                      td.text-end.text-nowrap #{a}
+                    td
+                      span(class="badge bg-" ~ r.statusColor ~ "-lt") #{r.status}

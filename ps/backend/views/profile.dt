@@ -1,0 +1,75 @@
+extends layout
+//- Profile of the signed-in user; name, e-mail, language and password of local users can be changed.
+//- Expects page (WebPage), v (ProfileView).
+
+block content
+  - if (v.errors.length)
+    .alert.alert-danger(role="alert")
+      - foreach (e; v.errors)
+        div #{e}
+  .row.row-cards
+    .col-lg-5
+      .card
+        .card-body
+          .datagrid
+            .datagrid-item
+              .datagrid-title #{page.t("profile.username")}
+              .datagrid-content #{v.userName}
+            .datagrid-item
+              .datagrid-title #{page.t("shell.tenant")}
+              .datagrid-content #{page.tenant}
+            - if (v.localUser)
+              .datagrid-item
+                .datagrid-title #{page.t("profile.lastLogin")}
+                .datagrid-content #{v.lastLoginAt.length ? v.lastLoginAt : "—"}
+              .datagrid-item
+                .datagrid-title #{page.t("profile.passwordChanged")}
+                .datagrid-content #{v.passwordChangedAt.length ? v.passwordChangedAt : "—"}
+        .card-body
+          .subheader.mb-2 #{page.t("profile.roles")}
+          - foreach (r; v.roles)
+            span.badge.bg-blue-lt.me-1 #{r}
+          .subheader.mt-3.mb-2 #{page.t("profile.scopes")}
+          - foreach (s; v.scopes)
+            div
+              strong #{s[0]}
+              | : #{s[1]}
+    .col-lg-7
+      - if (!v.localUser)
+        .alert.alert-info #{page.t("profile.external")}
+      - else
+        form.card.mb-3(method="post", action="/ui/profile")
+          input(type="hidden", name="_csrf", value=page.csrf)
+          .card-header
+            h2.card-title #{page.t("profile.personal")}
+          .card-body
+            - foreach (f; [["displayName", "text", "name", v.displayName], ["email", "email", "email", v.email]])
+              - auto err = v.fieldErrors.get(f[0], "");
+              .mb-3
+                label.form-label(for="p-" ~ f[0]) #{page.t("profile." ~ f[0])}
+                input(id="p-" ~ f[0], type=f[1], name=f[0], value=f[3], autocomplete=f[2], required=f[0] == "displayName", class="form-control" ~ (err.length ? " is-invalid" : ""))
+                - if (err.length)
+                  .invalid-feedback #{err}
+            .mb-3
+              label.form-label(for="p-language") #{page.t("profile.language")}
+              select#p-language.form-select(name="language")
+                option(value="") #{page.t("ui.browserLanguage")}
+                - foreach (l; ["en", "de"])
+                  option(value=l, selected=v.language == l) #{page.t("language." ~ l)}
+          .card-footer.text-end
+            button.btn.btn-primary(type="submit") #{page.t("common.save")}
+        form.card(method="post", action="/ui/profile/password")
+          input(type="hidden", name="_csrf", value=page.csrf)
+          .card-header
+            h2.card-title #{page.t("password.title")}
+          .card-body
+            - foreach (f; [["currentPassword", "current-password", "password.current"], ["newPassword", "new-password", "password.new"], ["confirmPassword", "new-password", "password.repeat"]])
+              - auto err = v.fieldErrors.get(f[0], "");
+              .mb-3
+                label.form-label.required(for="p-" ~ f[0]) #{page.t(f[2])}
+                input(id="p-" ~ f[0], type="password", name=f[0], autocomplete=f[1], required, class="form-control" ~ (err.length ? " is-invalid" : ""))
+                - if (err.length)
+                  .invalid-feedback #{err}
+            .form-hint #{page.t("password.policy")}
+          .card-footer.text-end
+            button.btn.btn-primary(type="submit") #{page.t("shell.changePassword")}

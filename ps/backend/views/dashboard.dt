@@ -1,0 +1,79 @@
+extends layout
+//- Launchpad. Expects page (WebPage), v (DashboardView).
+
+block actions
+  span.text-secondary.small #{page.t("launchpad.updated", v.generatedAt)} UTC
+
+block content
+  .row.row-deck.row-cards
+    .col-12
+      .card
+        .card-header
+          h2.card-title #{page.t("alerts.title")}
+        - if (v.alerts.length == 0)
+          .card-body.text-secondary #{page.t("alerts.none")}
+        - else
+          .list-group.list-group-flush
+            - foreach (a; v.alerts)
+              a.list-group-item.list-group-item-action.d-flex.align-items-center(href=a.href)
+                span(class="avatar avatar-sm text-white me-3 bg-" ~ a.color)
+                  i(class="ti ti-" ~ a.icon)
+                span.flex-fill #{a.text}
+                i.ti.ti-chevron-right.text-secondary
+
+    .col-12
+      .row.row-cards.row-deck.flex-fill
+        - foreach (k; v.kpis)
+          .col-sm-6.col-lg
+            a.card.card-sm.card-link.text-reset.text-decoration-none(href=k.href)
+              .card-body
+                .subheader #{k.label}
+                div(class=k.critical ? "h1 mb-1 text-red" : "h1 mb-1") #{k.value}
+                .text-secondary.small #{k.note}
+
+    - foreach (f; v.finances)
+      .col-md-6.col-xl-4
+        .card
+          .card-header
+            h2.card-title #{page.t("launchpad.finances")} · #{f.currency}
+          .card-body
+            .d-flex.mb-2
+              div #{f.projects}
+              .ms-auto.fw-bold.text-nowrap.ps-2 #{f.actual}
+            .progress.progress-sm.mb-2(role="progressbar", aria-valuenow=f.percent, aria-valuemin="0", aria-valuemax="100", aria-label=page.field("budgetUsage"))
+              .progress-bar(class="bg-" ~ f.color, style="width: #{f.percent}%")
+            .small.text-secondary
+              div #{f.usage} #{page.t("launchpad.ofBudget")}
+              div #{page.t("launchpad.budget", f.budget)}
+              div #{page.t("launchpad.committed", f.committed)}
+              div #{page.t("launchpad.planned", f.planned)}
+
+    - foreach (block; [["launchpad.approvals", "launchpad.approvals.none"], ["launchpad.hotspots", "launchpad.hotspots.none"], ["launchpad.milestones", "launchpad.none"]])
+      - auto lines = block[0] == "launchpad.approvals" ? v.decisions : (block[0] == "launchpad.hotspots" ? v.hotspots : v.milestones);
+      .col-lg-6.col-xl-4
+        .card
+          .card-header
+            h2.card-title #{page.t(block[0])}
+          - if (lines.length == 0)
+            .card-body.text-secondary #{page.t(block[1])}
+          - else
+            .list-group.list-group-flush
+              - foreach (l; lines)
+                a.list-group-item.list-group-item-action(href=l.href)
+                  .d-flex.align-items-center
+                    .fw-medium.text-truncate #{l.title}
+                    - if (l.badge.length)
+                      span(class="badge ms-auto bg-" ~ l.badgeColor ~ "-lt") #{l.badge}
+                  .small.text-secondary.d-flex
+                    span.text-truncate #{l.subtitle}
+                    span.ms-auto.ps-2.text-nowrap #{l.note}
+
+    - foreach (t; v.tiles)
+      .col-sm-6.col-lg-4.col-xl-2
+        a.card.card-sm.card-link.text-reset.text-decoration-none(href=t.href)
+          .card-body
+            .d-flex.align-items-center
+              i(class="ti fs-2 text-primary ti-" ~ t.icon)
+              .ms-auto.h2.mb-0 #{page.number(t.total)}
+            .fw-bold.mt-2 #{t.label}
+            .small.text-secondary #{t.description}

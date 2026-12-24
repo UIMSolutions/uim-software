@@ -20,7 +20,7 @@ modules:
     build-parameters:
       builder: custom
       commands: []
-      ignore: ["source/", "tests/", ".dub/", "data/store/"]
+      ignore: ["source/", "tests/", "views/", "public/", ".dub/", "data/store/"]
     parameters:
       buildpack: binary_buildpack
       command: ./build/uim-ps-platform-service
@@ -31,6 +31,7 @@ modules:
     properties:
       PS_SEED_DEMO: "false"
       PS_LOG_LEVEL: info
+      PS_SECURE_COOKIES: "true"
     requires:
       - name: ps-xsuaa
       - name: ps-db

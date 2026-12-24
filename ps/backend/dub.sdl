@@ -19,7 +19,8 @@ libs "crypto" platform="posix"
 // Source files
 sourcePaths "source"
 importPaths "source"
-stringImportPaths "data/i18n"
+// message catalogs, Diet templates, stylesheet and script of the web interface, and the texts shared with the Fiori app
+stringImportPaths "data/i18n" "views" "public" "../frontend/i18n"
 
 configuration "defaultRun" {
     targetType "executable"

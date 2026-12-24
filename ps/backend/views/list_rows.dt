@@ -1,0 +1,38 @@
+//- Table and pager of a list report, inside list.dt or alone for htmx. Expects page (WebPage), v (ListView).
+- import std.conv : to;
+- if (v.rows.length == 0)
+  .empty
+    .empty-icon
+      i(class="ti ti-" ~ v.icon)
+    p.empty-title #{page.t("list.noMatch")}
+- else
+  .table-responsive
+    table.table.table-vcenter.table-hover.card-table
+      thead
+        tr
+          - foreach (h; v.headers)
+            th(class=h.numeric ? "text-end" : null, aria-sort=h.indicator == "asc" ? "ascending" : (h.indicator == "desc" ? "descending" : null))
+              a.text-reset.text-decoration-none(href=h.href, hx-get=h.href, hx-target="#rows", hx-push-url="true")
+                | #{h.label}
+                - if (h.indicator.length)
+                  i(class=h.indicator == "asc" ? "ti ti-chevron-up ms-1" : "ti ti-chevron-down ms-1")
+      tbody
+        - foreach (r; v.rows)
+          tr
+            - foreach (i, cell; r.cells)
+              td(class=cell.numeric ? "text-end text-nowrap" : null)
+                - if (i == 0)
+                  a.fw-medium(href=r.href) #{cell.text.length ? cell.text : r.id}
+                - else if (cell.badge.length)
+                  span(class="badge bg-" ~ cell.badge ~ "-lt") #{cell.text}
+                - else if (cell.href.length)
+                  a.text-reset(href=cell.href) #{cell.text}
+                - else
+                  | #{cell.text}
+  .card-footer.d-flex.flex-wrap.align-items-center.gap-2
+    p.m-0.text-secondary #{page.t("ui.showing", v.from.to!string, v.to.to!string, v.total.to!string)}
+    - if (v.pages.length)
+      ul.pagination.m-0.ms-auto
+        - foreach (p; v.pages)
+          li(class="page-item" ~ (p.active ? " active" : "") ~ (p.disabled ? " disabled" : ""))
+            a.page-link(href=p.href, hx-get=p.href, hx-target="#rows", hx-push-url="true", aria-current=p.active ? "page" : null) #{p.label}

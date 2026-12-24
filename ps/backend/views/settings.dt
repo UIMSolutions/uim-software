@@ -1,0 +1,23 @@
+extends layout
+//- Language and theme. Expects page (WebPage), v (SettingsView).
+
+block content
+  form.card(method="post", action="/ui/settings")
+    input(type="hidden", name="_csrf", value=page.csrf)
+    .card-body
+      .mb-4
+        label.form-label(for="s-language") #{page.t("settings.language")}
+        select#s-language.form-select(name="language")
+          option(value="") #{page.t("ui.browserLanguage")}
+          - foreach (l; ["en", "de"])
+            option(value=l, selected=v.language == l) #{page.t("language." ~ l)}
+        .form-hint #{page.t("ui.languageHint")}
+      fieldset
+        legend.form-label #{page.t("settings.theme")}
+        - foreach (t; ["light", "dark", "auto"])
+          label.form-check.form-check-inline
+            input.form-check-input(type="radio", name="theme", value=t, checked=v.theme == t)
+            span.form-check-label #{page.t("ui.theme." ~ t)}
+        .form-hint #{page.t("ui.themeHint")}
+    .card-footer.text-end
+      button.btn.btn-primary(type="submit") #{page.t("common.save")}

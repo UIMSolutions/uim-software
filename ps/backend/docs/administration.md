@@ -21,6 +21,13 @@ In production:
 - Leave `PS_DEMO_PASSWORD` unset and set `PS_SEED_DEMO=false`.
 - Turn `PS_STORAGE_CACHE` off if several instances share a database.
 - Use PostgreSQL or MongoDB for larger amounts of data. The file store suits tests and small installations.
+- Set `PS_SECURE_COOKIES=true` as soon as users reach the service through HTTPS. Over plain HTTP the sign-in at `/ui` does not work with this setting.
+
+## Web interface
+
+The pages under `/ui` keep the sign-in in a session on the server; the browser only gets a cookie. Sessions are in memory: they end at a restart, and several instances need sticky sessions. Users, roles and tenants are maintained in the Fiori app.
+
+The browser needs access to `cdn.jsdelivr.net`, from where tabler.io and htmx are loaded.
 
 ## Tenants
 
@@ -77,6 +84,7 @@ The deployment runs one replica with the file store on a persistent volume. To r
 `mbt build && cf deploy mta_archives/uim-ps_1.0.0.mtar`
 
 - Users sign in through XSUAA. Assign the role collections `PS_Viewer` to `PS_PlatformOperator` in the BTP cockpit. Local users, custom roles and password change are not available in this mode.
+- The approuter forwards `/ui` with the token of the user. The Fiori app stays the start page.
 - The tenant is the identity zone (`zid`) of the token. Set `PS_PROVIDER_TENANT` to the zone of the provider subaccount; otherwise the tenant administration stays locked.
 - `xs-security.json` uses `tenant-mode: shared`. The callbacks of the SAP SaaS Provisioning service are **not implemented**, so subscriptions from other subaccounts need this integration first.
 - Users of a zone that is not registered as tenant are accepted, and their data is isolated. Register the zone under *Tenants* to set a retention or to be able to suspend it.

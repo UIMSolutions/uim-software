@@ -15,10 +15,12 @@ import uim.platform.ps.domain;
 import uim.platform.ps.infrastructure.container : Container;
 import uim.platform.ps.presentation.http.controllers;
 import uim.platform.ps.presentation.http.pipeline;
+import uim.platform.ps.presentation.web.controller : WebController;
 
 @safe:
 
-/// Builds the HTTP router: API resources first, then the Fiori frontend as static files.
+/// Builds the HTTP router: API resources first, then the web interface (/ui), then the Fiori frontend as
+/// static files, whose handler matches every path.
 URLRouter buildRouter(Container c) {
     auto router = new URLRouter;
     auto api = new ApiPipeline(c);
@@ -36,6 +38,8 @@ URLRouter buildRouter(Container c) {
     router.any("/api/*", api.open((ref ApiContext ctx) @safe {
         throw new NotFoundException("route", ctx.req.requestPath.toString);
     }));
+
+    new WebController(c).registerRoutes(router);
 
     auto frontend = c.config.server.frontendPath;
     if ((() @trusted => exists(buildPath(frontend, "index.html")))()) {

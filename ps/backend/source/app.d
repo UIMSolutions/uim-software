@@ -39,6 +39,7 @@ int main(string[] args) {
     settings.port = config.server.port;
     settings.maxRequestSize = 1024 * 1024;
     settings.serverString = "uim-ps";
+    configureWebSessions(settings, container.clock, config.server.secureCookies);
 
     listenHTTP(settings, buildRouter(container));
 
@@ -50,6 +51,7 @@ int main(string[] args) {
     logInfo("  tenants   : %s registered, provider '%s'", container.tenantDirectory.ids().length,
         container.tenantDirectory.providerTenant);
     logInfo("  frontend  : %s", config.server.frontendPath);
+    logInfo("  web UI    : http://%s:%s/ui/", config.server.host, config.server.port);
     logInfo("  API docs  : /api/v1/openapi.json");
     return runApplication();
 }

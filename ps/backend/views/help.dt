@@ -1,0 +1,18 @@
+extends layout
+//- Help topics. Expects page (WebPage), v (HelpTopic[]). The bodies are markup from the catalogs of the service.
+
+block content
+  .row.g-4
+    .col-lg-3.d-none.d-lg-block
+      .card.sticky-top
+        .list-group.list-group-flush
+          - foreach (h; v)
+            a.list-group-item.list-group-item-action(href="#" ~ h.id)
+              i(class="ti me-2 ti-" ~ h.icon)
+              | #{h.title}
+    .col-lg-9
+      - foreach (h; v)
+        .card.mb-3(id=h.id)
+          .card-header
+            h2.card-title #{h.title}
+          .card-body.markdown !{h.body_}
