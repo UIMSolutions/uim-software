@@ -6,7 +6,8 @@
 module uim.platform.defense.application.services;
 
 public {
-    import uim.platform.defense.application.services.authorization;
+    import uim.platform.defense.application.services.role_catalog;
+    import uim.platform.defense.application.services.profile_rules;
     import uim.platform.defense.application.services.references;
     import uim.platform.defense.application.services.password_policy;
 }

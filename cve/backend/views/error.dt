@@ -1,0 +1,9 @@
+doctype html
+html(lang=page.tag)
+	head
+		include head
+	body
+		.page.page-center
+			main.container-tight.py-4.text-center
+				h1.h2= text
+				a.btn.btn-primary(href="/")= page.t("navOverview")

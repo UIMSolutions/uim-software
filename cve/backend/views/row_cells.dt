@@ -1,0 +1,7 @@
+- foreach (i, cell; row.cells)
+	td
+		- if (i == 0 && row.href.length)
+			a(href=row.href)
+				include cell
+		- else
+			include cell

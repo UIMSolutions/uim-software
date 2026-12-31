@@ -1,0 +1,19 @@
+extends layout
+block actions
+	- if (view.createHref.length)
+		a.btn.btn-primary(href=view.createHref)
+			svg.icon(aria-hidden="true")
+				use(href="/static/vendor/icons/icons.svg#plus")
+			| #{page.t("create")}
+block content
+	.card
+		- if (view.searchable)
+			form.card-header.d-flex.flex-wrap.gap-2(role="search", action=view.path, hx-get=view.path, hx-target="#rows", hx-push-url="true", hx-trigger="input delay:300ms, submit")
+				input.form-control.w-auto.flex-grow-1(type="search", name="search", value=view.search, placeholder=page.t("search"), aria-label=page.t("search"))
+				- foreach (f; view.filters)
+					select.form-select.w-auto(name=f.name, aria-label=f.label)
+						option(value="") #{f.label}: #{page.t("all")}
+						- foreach (o; f.options)
+							option(value=o.value, selected=o.selected)= o.text
+		#rows
+			include rows

@@ -1,0 +1,36 @@
+name "uim-ibp-connector"
+description "Connector for SAP Integrated Business Planning: D library, vibe.d REST adapter, Tabler web UI and command line"
+authors "Ozan Nurettin Süel"
+copyright "Copyright © 2018-2026, Ozan Nurettin Süel"
+license "Apache-2.0"
+
+targetPath "build"
+sourcePaths "source"
+importPaths "source"
+stringImportPaths "views"
+
+dependency "vibe-d" version="~>0.10.7"
+dependency "uim-foundation:yaml" version="~>0.3.0"
+dependency "uim-foundation:xml" version="~>0.3.0"
+
+// What other packages get: dependency "uim-ibp-connector"
+configuration "library" {
+    targetType "library"
+    excludedSourceFiles "source/app.d"
+}
+
+// dub build -c application: one binary with web UI, REST API and command line
+configuration "application" {
+    targetType "executable"
+    targetName "ibp-connector"
+    mainSourceFile "source/app.d"
+}
+
+// dub test: unittest blocks in source/ and tests/, without app.d
+configuration "unittest" {
+    targetType "executable"
+    targetName "ibp-connector-test"
+    sourcePaths "source" "tests"
+    excludedSourceFiles "source/app.d"
+    dflags "-main"
+}

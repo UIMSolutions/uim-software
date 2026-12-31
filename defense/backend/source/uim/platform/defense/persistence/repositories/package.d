@@ -103,6 +103,37 @@ class DocumentUserRepository : IUserRepository {
     }
 }
 
+/// Custom roles of the local IAM on top of a document store. The id is derived from tenant and name.
+class DocumentRoleRepository : IRoleRepository {
+    private IDocumentStore store;
+
+    this(IDocumentStore store) {
+        this.store = store;
+    }
+
+    RoleDefinition[] findAll(TenantId tenantId) {
+        RoleDefinition[] roles;
+        foreach (doc; store.list(RoleDefinition.collection, tenantId))
+            roles ~= toDomain!RoleDefinition(doc);
+        return roles;
+    }
+
+    bool tryFind(TenantId tenantId, string name, out RoleDefinition role) {
+        auto doc = store.find(RoleDefinition.collection, RoleDefinition.idOf(tenantId, name));
+        if (doc.type != Json.Type.object) return false;
+        role = toDomain!RoleDefinition(doc);
+        return true;
+    }
+
+    void save(RoleDefinition role) {
+        store.upsert(RoleDefinition.collection, role.id, toRecord(role));
+    }
+
+    bool remove(TenantId tenantId, string name) {
+        return store.remove(RoleDefinition.collection, RoleDefinition.idOf(tenantId, name));
+    }
+}
+
 unittest {
     import uim.platform.defense.persistence.storages.memory : MemoryDocumentStore;
 

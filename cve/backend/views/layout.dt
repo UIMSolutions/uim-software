@@ -1,0 +1,63 @@
+//- Frame of every signed-in page: left navigation, top bar, content and the details panel on the right.
+doctype html
+html(lang=page.tag)
+	head
+		include head
+	body
+		.page
+			aside#menu.navbar.navbar-vertical.navbar-expand-lg(data-bs-theme="dark", aria-label=page.t("menu"))
+				.container-fluid
+					button.navbar-toggler(type="button", data-bs-toggle="collapse", data-bs-target="#menu-items", aria-controls="menu-items", aria-expanded="false", aria-label=page.t("menu"))
+						span.navbar-toggler-icon
+					.navbar-brand
+						a.text-reset.text-decoration-none(href="/", title=page.t("appTitle"))
+							svg.icon(aria-hidden="true")
+								use(href="/static/vendor/icons/icons.svg#shield-check")
+							span.nav-link-title.ms-2= page.t("appTitle")
+					#menu-items.collapse.navbar-collapse
+						ul.navbar-nav
+							- foreach (item; page.nav)
+								li(class=item.active ? "nav-item active" : "nav-item")
+									a.nav-link(href=item.href, title=item.label, aria-current=item.active ? "page" : null)
+										span.nav-link-icon
+											svg.icon(aria-hidden="true")
+												use(href="/static/vendor/icons/icons.svg##{item.icon}")
+										span.nav-link-title= item.label
+			.page-wrapper
+				header.navbar.d-print-none
+					.container-fluid.flex-nowrap
+						button#toggle-menu.btn.btn-ghost-secondary.btn-icon.d-none.d-lg-inline-flex(type="button", aria-controls="menu", aria-expanded="true", aria-label=page.t("menu"), title=page.t("menu"))
+							svg.icon(aria-hidden="true")
+								use(href="/static/vendor/icons/icons.svg#menu-2")
+						.ms-auto.d-flex.align-items-center.gap-1
+							include language
+							.dropdown
+								button.btn.btn-ghost-secondary(type="button", data-bs-toggle="dropdown", aria-expanded="false", aria-label=page.t("profile"))
+									svg.icon(aria-hidden="true")
+										use(href="/static/vendor/icons/icons.svg#user")
+									span.d-none.d-md-inline= page.userName
+								.dropdown-menu.dropdown-menu-end
+									span.dropdown-header= page.userRole
+									a.dropdown-item(href="/profile")= page.t("profile")
+									a.dropdown-item(href="/password")= page.t("changePassword")
+									.dropdown-divider
+									button.dropdown-item(type="button", hx-post="/logout", hx-swap="none")= page.t("signOut")
+							button#toggle-details.btn.btn-ghost-secondary.btn-icon(type="button", aria-controls="details", aria-expanded="false", aria-label=page.t("details"), title=page.t("details"))
+								svg.icon(aria-hidden="true")
+									use(href="/static/vendor/icons/icons.svg#layout-sidebar-right")
+				main.page-body
+					.container-fluid
+						#message(aria-live="polite")
+							- if (page.notice.length)
+								.alert.alert-success(role="status")= page.notice
+						.d-flex.align-items-center.gap-2.mb-3
+							h1.page-title.text-break= page.title
+							.ms-auto
+								block actions
+						block content
+			#details-backdrop
+			aside#details(aria-label=page.t("details"))
+				.d-flex.align-items-center.p-3.border-bottom
+					h2.m-0.h3= page.t("details")
+					button#close-details.btn-close.ms-auto(type="button", aria-label=page.t("close"))
+				#details-body.p-3(hx-get=page.details, hx-trigger="load")

@@ -1,0 +1,8 @@
+//- Generated password, shown exactly once.
+.card
+	.card-body
+		label.form-label(for="issued")= page.t("temporaryPassword", issued.user.username)
+		input#issued.form-control.font-monospace(value=issued.password, readonly, autofocus)
+		.form-hint= page.t("temporaryPasswordHint")
+	.card-footer.text-end
+		a.btn.btn-primary(href="/users")= page.t("close")

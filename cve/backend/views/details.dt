@@ -1,0 +1,37 @@
+//- Content of the right sidebar.
+- if (view.title.length)
+	h3.mb-1.text-break= view.title
+	- if (view.sub.length)
+		p.text-secondary.text-break= view.sub
+- if (view.actions.length)
+	.btn-list.mb-3
+		- foreach (a; view.actions)
+			a.btn.btn-sm(href=a.href)
+				svg.icon(aria-hidden="true")
+					use(href="/static/vendor/icons/icons.svg##{a.icon}")
+				| #{a.label}
+- if (view.lines.length)
+	dl
+		- foreach (l; view.lines)
+			- if (l.value.text.length)
+				- auto cell = l.value;
+				- if (l.label.length)
+					dt.text-secondary.small= l.label
+				dd.mb-2
+					- if (l.href.length)
+						a(href=l.href, rel="noopener noreferrer")
+							include cell
+					- else
+						include cell
+- if (view.listTitle.length)
+	h4.mt-3= view.listTitle
+	- if (!view.list.length)
+		p.text-secondary= page.t("noData")
+	.list-group.list-group-flush
+		- foreach (row; view.list)
+			a.list-group-item.list-group-item-action.px-0(href=row.href)
+				.fw-medium.text-break= row.name
+				.d-flex.flex-wrap.gap-1
+					- foreach (cell; row.cells[1 .. $])
+						- if (cell.color.length)
+							span(class="badge bg-#{cell.color}-lt")= cell.text

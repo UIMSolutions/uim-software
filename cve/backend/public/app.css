@@ -1,0 +1,37 @@
+/* The left sidebar is Tabler's own (html[data-bs-sidebar=folded]). This is the details panel on the right:
+   html[data-details=open] shows it, next to the content on wide screens and above it on narrow ones. */
+:root { --details-width: 22rem; }
+
+#details {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-end: 0;
+    z-index: 1040;
+    width: min(var(--details-width), 100vw);
+    overflow-y: auto;
+    background: var(--tblr-bg-surface);
+    border-inline-start: 1px solid var(--tblr-border-color);
+    visibility: hidden;
+    transform: translateX(100%);
+}
+html[data-details=open] #details { visibility: visible; transform: none; }
+
+#details-backdrop { display: none; position: fixed; inset: 0; z-index: 1035; background: rgb(0 0 0 / .4); }
+
+@media (min-width: 1200px) {
+    html[data-details=open] .page-wrapper { margin-inline-end: var(--details-width); }
+}
+@media (max-width: 1199.98px) {
+    html[data-details=open] #details-backdrop { display: block; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    #details { transition: transform .2s, visibility .2s; }
+    .page-wrapper { transition: margin .2s; }
+}
+@media print {
+    #details, #details-backdrop { display: none !important; }
+    .page-wrapper { margin: 0 !important; }
+}
+
+.selectable { cursor: pointer; }
+.languages { max-height: 70vh; overflow-y: auto; }

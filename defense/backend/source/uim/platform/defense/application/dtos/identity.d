@@ -8,8 +8,28 @@ module uim.platform.defense.application.dtos.identity;
 import std.conv : to;
 import vibe.data.json : Json;
 import uim.platform.defense.domain;
+import uim.platform.defense.ports.services : IssuedToken;
 
 @safe:
+
+/// Result of a sign-in, token refresh or password change.
+struct LoginResult {
+    IssuedToken token;
+    User user;
+    Principal principal;
+}
+
+/// Public view of a role and the scopes it grants.
+Json roleView(const ref RoleDefinition role) {
+    auto j = Json.emptyObject;
+    j["name"] = role.name;
+    j["description"] = role.description;
+    j["builtIn"] = isBuiltInRole(role.name);
+    auto scopes = Json.emptyArray;
+    foreach (s; role.scopes) scopes ~= Json(s);
+    j["scopes"] = scopes;
+    return j;
+}
 
 /// Public view of a user (never exposes the password hash).
 Json userView(const ref User user) {

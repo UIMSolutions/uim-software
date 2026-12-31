@@ -22,7 +22,7 @@ struct KpiSource {
 }
 
 /// Launchpad overview: tile KPIs and operational alerts.
-class OverviewUseCase {
+class OverviewUseCase : IOverview {
     private KpiSource[] sources;
     private IRepository!ReadinessProfile readiness;
     private IRepository!MaintenanceTask maintenance;

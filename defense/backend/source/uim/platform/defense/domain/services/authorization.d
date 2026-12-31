@@ -3,10 +3,12 @@
 * License: Subject to the terms of the Apache 2.0 license, as written in the included LICENSE.txt file.
 * Authors: Ozan Nurettin Suel (aka UI-Manufaktur UG *R.I.P*)
 *****************************************************************************************************************/
-module uim.platform.defense.application.services.authorization;
+module uim.platform.defense.domain.services.authorization;
 
 import std.conv : to;
-import uim.platform.defense.domain;
+import uim.platform.defense.domain.enumerations.security : Scope;
+import uim.platform.defense.domain.exceptions;
+import uim.platform.defense.domain.types.principal : Principal;
 
 @safe:
 

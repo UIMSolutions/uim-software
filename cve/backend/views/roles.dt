@@ -1,0 +1,37 @@
+extends layout
+//- Roles in rows, rights in columns.
+block actions
+	- if (canCreate)
+		a.btn.btn-primary(href="/roles/new")
+			svg.icon(aria-hidden="true")
+				use(href="/static/vendor/icons/icons.svg#plus")
+			| #{page.t("create")}
+block content
+	- import std.algorithm.searching : canFind;
+	.card
+		.table-responsive
+			table.table.table-vcenter.card-table.table-hover
+				thead
+					tr
+						th(scope="col")= page.t("role")
+						- foreach (r; allRights)
+							th.text-center.text-wrap(scope="col")= page.right(r)
+						th.text-end(scope="col")= page.t("navUsers")
+				tbody
+					- foreach (v; list)
+						tr.selectable(hx-get="/roles/#{v.role.id}/details", hx-target="#details-body")
+							th(scope="row")
+								a(href="/roles/#{v.role.id}")= page.role(v.role.name)
+								- if (v.role.builtIn)
+									span.badge.bg-secondary-lt.ms-2= page.t("builtIn")
+								- else if (v.role.description.length)
+									.small.text-secondary.text-break= v.role.description
+							- foreach (r; allRights)
+								td.text-center
+									- if (v.role.rights.canFind(r))
+										svg.icon.text-green(role="img", aria-label=page.t("yes"))
+											use(href="/static/vendor/icons/icons.svg#check")
+									- else
+										svg.icon.text-secondary(role="img", aria-label=page.t("no"))
+											use(href="/static/vendor/icons/icons.svg#minus")
+							td.text-end= v.users

@@ -1,0 +1,31 @@
+//- Table of a list; also sent alone to htmx.
+- if (!view.rows.length)
+	.card-body.text-secondary= page.t("noData")
+- else
+	.table-responsive
+		table.table.table-vcenter.card-table.table-hover
+			thead
+				tr
+					- foreach (h; view.headers)
+						th(scope="col")= h
+					- if (view.rows[0].details.length)
+						th
+			tbody
+				- foreach (row; view.rows)
+					- if (row.details.length)
+						tr.selectable(hx-get=row.details, hx-target="#details-body")
+							include row_cells
+							td.text-end
+								button.btn.btn-ghost-secondary.btn-icon.btn-sm(type="button", aria-label=page.t("details") ~ ": " ~ row.name, title=page.t("details"))
+									svg.icon(aria-hidden="true")
+										use(href="/static/vendor/icons/icons.svg#layout-sidebar-right")
+					- else
+						tr
+							include row_cells
+	.card-footer.d-flex.align-items-center.gap-2
+		span.text-secondary #{view.from}–#{view.to} / #{view.total}
+		.ms-auto.btn-list
+			- if (view.previousHref.length)
+				a.btn.btn-sm(href=view.previousHref, hx-get=view.previousHref, hx-target="#rows", hx-push-url="true")= page.t("previous")
+			- if (view.nextHref.length)
+				a.btn.btn-sm(href=view.nextHref, hx-get=view.nextHref, hx-target="#rows", hx-push-url="true")= page.t("next")

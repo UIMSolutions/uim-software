@@ -1,0 +1,17 @@
+doctype html
+html(lang=page.tag)
+	head
+		include head
+	body
+		.page.page-center
+			main.container.container-tight.py-4
+				.d-flex.align-items-center.mb-4
+					svg.icon.icon-lg.text-primary(aria-hidden="true")
+						use(href="/static/vendor/icons/icons.svg#shield-check")
+					h1.m-0.ms-2= page.t("appTitle")
+					.ms-auto
+						include language
+				#message(aria-live="polite")
+				.card
+					#login.card-body
+						include login_form

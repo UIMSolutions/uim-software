@@ -19,6 +19,14 @@ interface IRepository(T) if (isEntity!T) {
     size_t countAll();
 }
 
+/// Driven port: custom roles of the local IAM. Names are unique per tenant, regardless of case.
+interface IRoleRepository {
+    RoleDefinition[] findAll(TenantId tenantId);
+    bool tryFind(TenantId tenantId, string name, out RoleDefinition role);
+    void save(RoleDefinition role);
+    bool remove(TenantId tenantId, string name);
+}
+
 /// Driven port: identities of the local IAM.
 interface IUserRepository {
     User[] findAll(TenantId tenantId);

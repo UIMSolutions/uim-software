@@ -18,6 +18,7 @@ public {
     import uim.platform.defense.domain.entities.budget_trigger;
     import uim.platform.defense.domain.entities.offline_sync_record;
     import uim.platform.defense.domain.entities.user;
+    import uim.platform.defense.domain.entities.role;
 }
 
 /// All business entities, in launchpad order.

@@ -1,0 +1,53 @@
+//- Form of one object; sent alone when the input has errors.
+- if (view.error.length)
+	.alert.alert-danger(role="alert")= view.error
+form.card(hx-post=view.isNew ? view.path : null, hx-put=view.isNew ? null : view.path, hx-target="#form", hx-disabled-elt="find button[type=submit]")
+	input(type="hidden", name="version", value=view.version_)
+	.card-body
+		- if (view.hint.length)
+			p.text-secondary= view.hint
+		.row.g-3
+			- foreach (f; view.fields)
+				- bool off = f.readOnly || !view.editable;
+				- string css = f.error.length ? " is-invalid" : "";
+				- string help = f.error.length || f.hint.length ? "help-" ~ f.name : null;
+				- if (f.type == "rights")
+					.col-12
+						fieldset(aria-describedby=help)
+							legend.form-label.required= f.label
+							- foreach (o; f.options)
+								label.form-check
+									input(class="form-check-input" ~ css, type="checkbox", name=f.name, value=o.value, checked=o.selected, disabled=off || o.disabled)
+									span.form-check-label= o.text
+							- if (f.error.length)
+								.text-danger.small(id=help)= f.error
+							- else if (!off)
+								.form-hint(id=help)= f.hint
+				- else if (f.type == "check")
+					.col-12
+						label.form-check.form-switch
+							input.form-check-input(type="checkbox", name=f.name, value="true", checked=f.value.length > 0, disabled=off)
+							span.form-check-label= f.label
+				- else
+					div(class=f.type == "area" ? "col-12" : "col-md-6")
+						label(class=f.required ? "form-label required" : "form-label", for="field-#{f.name}")= f.label
+						- if (f.type == "select")
+							select(id="field-#{f.name}", class="form-select" ~ css, name=f.name, required=f.required, disabled=off, aria-describedby=help)
+								- foreach (o; f.options)
+									option(value=o.value, selected=o.selected)= o.text
+						- else if (f.type == "area")
+							textarea(id="field-#{f.name}", class="form-control" ~ css, name=f.name, rows="4", readonly=off, aria-describedby=help)= f.value
+						- else
+							input(id="field-#{f.name}", class="form-control" ~ css, type=f.type, name=f.name, value=f.value, required=f.required, readonly=off, autocomplete=f.type == "password" ? (f.name == "currentPassword" ? "current-password" : "new-password") : "off", aria-describedby=help)
+						- if (f.error.length)
+							.invalid-feedback.d-block(id=help)= f.error
+						- else if (f.hint.length)
+							.form-hint(id=help)= f.hint
+	.card-footer.d-flex.flex-wrap.gap-2
+		- if (view.remove.label.length)
+			button.btn.btn-outline-danger(type="button", hx-delete=view.remove.href, hx-confirm=view.remove.confirm)= view.remove.label
+		- if (view.reset.label.length)
+			button.btn(type="button", hx-post=view.reset.href, hx-target="#form", hx-confirm=view.reset.confirm)= view.reset.label
+		a.btn.ms-auto(href=view.back)= page.t(view.editable ? "cancel" : "close")
+		- if (view.editable)
+			button.btn.btn-primary(type="submit")= view.submit

@@ -9,4 +9,6 @@ public {
     import uim.platform.defense.domain.services.validator;
     import uim.platform.defense.domain.services.status_policy;
     import uim.platform.defense.domain.services.readiness;
+    import uim.platform.defense.domain.services.authorization;
+    import uim.platform.defense.domain.services.roles;
 }

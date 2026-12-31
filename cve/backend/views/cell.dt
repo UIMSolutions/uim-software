@@ -1,0 +1,7 @@
+//- One value; expects `cell`.
+- if (cell.color.length)
+	span(class="badge bg-#{cell.color}-lt")= cell.text
+- else
+	span.text-break= cell.text
+- if (cell.sub.length)
+	.small.text-secondary.text-break= cell.sub

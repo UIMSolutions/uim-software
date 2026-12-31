@@ -8,11 +8,12 @@ module uim.platform.defense.infrastructure.monitoring;
 import std.datetime.stopwatch : StopWatch;
 import std.datetime.systime : Clock;
 import vibe.data.json : Json;
+import uim.platform.defense.ports.services : IRequestMetrics;
 
 @safe:
 
 /// Request metrics (counts per status class and route group, latency, uptime).
-class RequestMetrics {
+class RequestMetrics : IRequestMetrics {
     private long started;
     private long total;
     private long[string] byClass;

@@ -1,0 +1,4 @@
+extends layout
+block content
+	#form
+		include form_body

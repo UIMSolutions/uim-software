@@ -1,0 +1,51 @@
+extends layout
+block content
+	- import std.traits : EnumMembers;
+	.row.row-cards
+		.col-6.col-lg-3
+			a.card.card-link(href="/findings?status=active")
+				.card-body
+					.subheader= page.t("kpiOpen")
+					.h1.m-0= figures.openFindings
+		.col-6.col-lg-3
+			a.card.card-link(href="/findings?status=active")
+				.card-body
+					.subheader= page.t("kpiOverdue")
+					div(class=figures.overdueFindings ? "h1 m-0 text-red" : "h1 m-0")= figures.overdueFindings
+		.col-6.col-lg-3
+			a.card.card-link(href="/vulnerabilities")
+				.card-body
+					.subheader= page.t("kpiExploited")
+					.h1.m-0= figures.exploited
+		.col-6.col-lg-3
+			a.card.card-link(href=mine)
+				.card-body
+					.subheader= page.t("kpiMine")
+					.h1.m-0= figures.myFindings
+		.col-lg-4
+			.card
+				.card-header
+					h2.card-title= page.t("bySeverity")
+				.card-body
+					- foreach_reverse (s; [EnumMembers!Severity])
+						.d-flex.mb-1
+							span(class="badge bg-#{colorOf(s)}-lt")= page.codeText(s)
+							span.ms-auto= figures.openBySeverity[s]
+						progress.progress.progress-sm.w-100.mb-3(value=figures.openBySeverity[s], max=figures.openFindings ? figures.openFindings : 1, aria-label=page.codeText(s))
+		.col-lg-8
+			.card
+				.card-header
+					h2.card-title= page.t("nextDue")
+				- if (!rows.length)
+					.card-body.text-secondary= page.t("noData")
+				- else
+					.table-responsive
+						table.table.table-vcenter.card-table.table-hover
+							thead
+								tr
+									- foreach (key; ["vulnerability", "severity", "assetName", "status", "assignee", "dueOn"])
+										th(scope="col")= page.t(key)
+							tbody
+								- foreach (row; rows)
+									tr.selectable(hx-get=row.details, hx-target="#details-body")
+										include row_cells

@@ -1,0 +1,9 @@
+//- Language menu
+.dropdown
+	button.btn.btn-ghost-secondary(type="button", data-bs-toggle="dropdown", aria-expanded="false", aria-label=page.t("language"))
+		svg.icon(aria-hidden="true")
+			use(href="/static/vendor/icons/icons.svg#language")
+		span= page.language
+	form.dropdown-menu.dropdown-menu-end.languages(hx-post="/language", hx-swap="none")
+		- foreach (l; page.languages)
+			button(class=l[0] == page.language ? "dropdown-item active" : "dropdown-item", type="submit", name="language", value=l[0], lang=l[0] == "cnr" ? "sr-Latn-ME" : l[0])= l[1]

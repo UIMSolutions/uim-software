@@ -5,8 +5,8 @@
 *****************************************************************************************************************/
 module uim.platform.defense.application.usecases.authentication;
 
-import std.conv : ConvException, to;
 import std.string : strip, toLower;
+import uim.platform.defense.application.dtos.identity : LoginResult;
 import uim.platform.defense.application.services;
 import uim.platform.defense.domain;
 import uim.platform.defense.ports;
@@ -20,15 +20,10 @@ struct AuthPolicy {
     size_t minPasswordLength = 10;
 }
 
-struct LoginResult {
-    IssuedToken token;
-    User user;
-    Principal principal;
-}
-
 /// Login, token refresh, logout and password change (local IAM with JWT).
-class AuthenticationUseCase {
+class AuthenticationUseCase : IAuthentication {
     private IUserRepository users;
+    private RoleCatalog roles;
     private IPasswordHasher hasher;
     private ITokenService tokens;
     private IAuditLog audit;
@@ -36,9 +31,10 @@ class AuthenticationUseCase {
     private AuthPolicy policy;
     private string dummyHash;
 
-    this(IUserRepository users, IPasswordHasher hasher, ITokenService tokens, IAuditLog audit, IClock clock,
+    this(IUserRepository users, RoleCatalog roles, IPasswordHasher hasher, ITokenService tokens, IAuditLog audit, IClock clock,
         AuthPolicy policy) {
         this.users = users;
+        this.roles = roles;
         this.hasher = hasher;
         this.tokens = tokens;
         this.audit = audit;
@@ -153,8 +149,8 @@ class AuthenticationUseCase {
         return issueFor(user);
     }
 
-    /// Builds the principal of a user; unknown role names are ignored.
-    static Principal principalOf(const ref User user) {
+    /// Builds the principal of a user; the rights come from its current roles.
+    private Principal principalOf(const ref User user) {
         Principal p;
         p.userId = user.id;
         p.username = user.username;
@@ -163,13 +159,7 @@ class AuthenticationUseCase {
         p.roles = user.roles.dup;
         p.sessionEpoch = user.sessionEpoch;
         p.mustChangePassword = user.mustChangePassword;
-        foreach (name; user.roles) {
-            try {
-                foreach (s; scopesOf(name.to!Role))
-                    if (!p.has(s)) p.scopes ~= s;
-            } catch (ConvException) {
-            }
-        }
+        p.scopes = roles.scopesOf(user.tenantId, user.roles);
         return p;
     }
 

@@ -5,6 +5,7 @@
 *****************************************************************************************************************/
 module uim.platform.defense.ports.services;
 
+import vibe.data.json : Json;
 import uim.platform.defense.domain;
 
 @safe:
@@ -57,6 +58,12 @@ interface IRateLimiter {
     /// Counts one request. Returns 0 if it is allowed, otherwise the seconds to wait.
     long hit(string key);
     void purge();
+}
+
+/// Driven port: request metrics.
+interface IRequestMetrics {
+    void record(string path, int status, long micros);
+    Json snapshot(string storageKind, bool storageHealthy);
 }
 
 /// Driven port: clock (testable time).

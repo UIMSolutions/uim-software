@@ -1,0 +1,12 @@
+//- Shown alone after a failed sign-in.
+- if (error.length)
+	.alert.alert-danger(role="alert")= error
+form(hx-post="/login", hx-target="#login", hx-disabled-elt="find button")
+	input(type="hidden", name="next", value=next)
+	.mb-3
+		label.form-label(for="username")= page.t("username")
+		input#username.form-control(name="username", value=username, autocomplete="username", autocapitalize="none", required, autofocus)
+	.mb-3
+		label.form-label(for="password")= page.t("password")
+		input#password.form-control(type="password", name="password", autocomplete="current-password", required)
+	button.btn.btn-primary.w-100(type="submit")= page.t("signIn")

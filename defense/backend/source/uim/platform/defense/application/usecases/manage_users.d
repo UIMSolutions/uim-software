@@ -5,9 +5,8 @@
 *****************************************************************************************************************/
 module uim.platform.defense.application.usecases.manage_users;
 
-import std.algorithm : canFind, count, filter, sort;
-import std.array : array;
-import std.conv : ConvException, to;
+import std.algorithm : canFind, sort;
+import std.conv : to;
 import std.string : strip, toLower;
 import vibe.data.json : Json;
 import uim.platform.defense.application.dtos;
@@ -19,16 +18,18 @@ import uim.platform.defense.ports;
 @safe:
 
 /// Identity & access management: administration of users and role assignments (scope Admin).
-class ManageUsersUseCase {
+class ManageUsersUseCase : IManageUsers {
     private IUserRepository users;
+    private RoleCatalog catalog;
     private IPasswordHasher hasher;
     private IAuditLog audit;
     private IClock clock;
     private IIdGenerator ids;
     private AuthPolicy policy;
 
-    this(IUserRepository users, IPasswordHasher hasher, IAuditLog audit, IClock clock, IIdGenerator ids, AuthPolicy policy) {
+    this(IUserRepository users, RoleCatalog catalog, IPasswordHasher hasher, IAuditLog audit, IClock clock, IIdGenerator ids, AuthPolicy policy) {
         this.users = users;
+        this.catalog = catalog;
         this.hasher = hasher;
         this.audit = audit;
         this.clock = clock;
@@ -52,12 +53,12 @@ class ManageUsersUseCase {
         requireScope(actor, Scope.Admin);
         FieldError[] errors;
         User user;
-        user.username = str(payload, "username").strip.toLower;
-        user.displayName = str(payload, "displayName").strip;
-        user.email = str(payload, "email").strip;
-        user.language = str(payload, "language", "en");
-        user.mustChangePassword = flag(payload, "mustChangePassword", true);
-        user.roles = parseRoles(payload, errors);
+        user.username = textOf(payload, "username").strip.toLower;
+        user.displayName = textOf(payload, "displayName").strip;
+        user.email = textOf(payload, "email").strip;
+        user.language = textOf(payload, "language", "en");
+        user.mustChangePassword = flagOf(payload, "mustChangePassword", true);
+        user.roles = parseRoles(actor.tenantId, payload, errors);
         if ("active" in payload && payload["active"].type == Json.Type.bool_)
             user.active = payload["active"].get!bool;
 
@@ -69,7 +70,7 @@ class ManageUsersUseCase {
         User existing;
         if (user.username.length && users.tryFindByUsername(user.username, existing))
             errors ~= FieldError("username", "validation.usernameTaken");
-        auto password = str(payload, "password");
+        auto password = textOf(payload, "password");
         errors ~= checkPassword(password, user.username, policy.minPasswordLength);
         if (errors.length) throw new ValidationException(errors);
 
@@ -90,20 +91,20 @@ class ManageUsersUseCase {
         requireScope(actor, Scope.Admin);
         auto user = load(actor, id);
         FieldError[] errors;
-        if ("displayName" in payload) user.displayName = str(payload, "displayName").strip;
-        if ("email" in payload) user.email = str(payload, "email").strip;
-        if ("language" in payload) user.language = str(payload, "language", "en");
-        if ("roles" in payload) user.roles = parseRoles(payload, errors);
+        if ("displayName" in payload) user.displayName = textOf(payload, "displayName").strip;
+        if ("email" in payload) user.email = textOf(payload, "email").strip;
+        if ("language" in payload) user.language = textOf(payload, "language", "en");
+        if ("roles" in payload) user.roles = parseRoles(actor.tenantId, payload, errors);
         if ("active" in payload && payload["active"].type == Json.Type.bool_)
             user.active = payload["active"].get!bool;
         if ("mustChangePassword" in payload)
-            user.mustChangePassword = flag(payload, "mustChangePassword", user.mustChangePassword);
+            user.mustChangePassword = flagOf(payload, "mustChangePassword", user.mustChangePassword);
         errors ~= checkProfile(user);
-        if (flag(payload, "unlock", false)) {
+        if (flagOf(payload, "unlock", false)) {
             user.lockedUntil = "";
             user.failedLogins = 0;
         }
-        auto password = str(payload, "password");
+        auto password = textOf(payload, "password");
         if (password.length) {
             errors ~= checkPassword(password, user.username, policy.minPasswordLength);
         }
@@ -111,13 +112,13 @@ class ManageUsersUseCase {
         if (password.length) {
             user.passwordHash = hasher.hash(password);
             user.passwordChangedAt = clock.nowIso();
-            user.mustChangePassword = flag(payload, "mustChangePassword", true);
+            user.mustChangePassword = flagOf(payload, "mustChangePassword", true);
         }
         // A new password, deactivation or an explicit request ends all sessions of the user.
-        immutable endSessions = password.length || !user.active || flag(payload, "endSessions", false);
+        immutable endSessions = password.length || !user.active || flagOf(payload, "endSessions", false);
         if (endSessions) user.sessionEpoch++;
 
-        if (user.id == actor.userId && (!user.active || !user.roles.canFind("Administrator")))
+        if (user.id == actor.userId && !catalog.isAdministrator(user))
             throw new ConflictException("error.selfLockout");
         ensureAdminRemains(actor.tenantId, user);
 
@@ -146,21 +147,6 @@ class ManageUsersUseCase {
         return audit is null ? null : audit.recent(actor.tenantId, max);
     }
 
-    /// Role catalog with the scopes each role grants.
-    static Json roleCatalog() {
-        import std.traits : EnumMembers;
-        auto arr = Json.emptyArray;
-        static foreach (r; EnumMembers!Role) {{
-            auto j = Json.emptyObject;
-            j["name"] = r.to!string;
-            auto scopes = Json.emptyArray;
-            foreach (s; scopesOf(r)) scopes ~= Json(s.to!string);
-            j["scopes"] = scopes;
-            arr ~= j;
-        }}
-        return arr;
-    }
-
     private User load(const ref Principal actor, UserId id) {
         User user;
         if (!users.tryFindById(id, user) || user.tenantId != actor.tenantId)
@@ -170,32 +156,21 @@ class ManageUsersUseCase {
 
     /// At least one active administrator must remain in the tenant.
     private void ensureAdminRemains(TenantId tenant, const ref User changed) {
-        auto admins = users.findAll(tenant)
-            .filter!(u => u.id != changed.id && u.active && u.roles.canFind("Administrator"))
-            .count;
-        if (admins == 0 && !(changed.active && changed.roles.canFind("Administrator")))
-            throw new ConflictException("error.lastAdmin");
+        if (catalog.isAdministrator(changed)) return;
+        foreach (u; users.findAll(tenant))
+            if (u.id != changed.id && catalog.isAdministrator(u)) return;
+        throw new ConflictException("error.lastAdmin");
     }
 
-    private static string[] parseRoles(Json payload, ref FieldError[] errors) {
+    /// Only roles that exist in the tenant (built-in or custom) can be assigned.
+    private string[] parseRoles(TenantId tenant, Json payload, ref FieldError[] errors) {
         string[] roles;
-        auto p = "roles" in payload;
-        if (p is null) return roles;
-        string[] names;
-        if (p.type == Json.Type.array) {
-            foreach (r; (*p).byValue) if (r.type == Json.Type.string) names ~= r.get!string;
-        } else if (p.type == Json.Type.string) {
-            import std.array : split;
-            foreach (r; p.get!string.split(",")) names ~= r.strip;
-        }
-        foreach (name; names) {
-            if (!name.length) continue;
-            try {
-                auto role = name.to!Role.to!string;
-                if (!roles.canFind(role)) roles ~= role;
-            } catch (ConvException) {
+        foreach (name; listOf(payload, "roles")) {
+            RoleDefinition role;
+            if (!catalog.tryFind(tenant, name, role))
                 errors ~= FieldError("roles", "validation.role", [name]);
-            }
+            else if (!roles.canFind(role.name))
+                roles ~= role.name;
         }
         return roles;
     }
@@ -206,37 +181,6 @@ class ManageUsersUseCase {
         import std.ascii : isDigit, isLower;
         import std.utf : byCodeUnit;
         return name.length <= 64 && name.byCodeUnit.all!(ch => isLower(ch) || isDigit(ch) || ch == '.' || ch == '_' || ch == '-' || ch == '@');
-    }
-
-    private static FieldError[] checkProfile(const ref User user) {
-        FieldError[] errors;
-        if (user.email.length && !isEmail(user.email))
-            errors ~= FieldError("email", "validation.email");
-        if (!isSupportedLanguage(user.language))
-            errors ~= FieldError("language", "validation.language", [user.language]);
-        return errors;
-    }
-
-    /// Plausibility check only: one @, a non-empty local part, a dot inside the domain and no white space.
-    private static bool isEmail(string email) pure {
-        import std.string : indexOf, indexOfAny, lastIndexOf;
-        immutable at = email.indexOf('@');
-        if (email.length > 254 || at < 1 || at != email.lastIndexOf('@') || email.indexOfAny(" \t\r\n<>,;") >= 0) return false;
-        auto domain = email[at + 1 .. $];
-        immutable dot = domain.lastIndexOf('.');
-        return dot > 0 && dot + 1 < domain.length;
-    }
-
-    private static bool flag(Json payload, string key, bool fallback) {
-        if (payload.type != Json.Type.object) return fallback;
-        auto p = key in payload;
-        return p !is null && p.type == Json.Type.bool_ ? p.get!bool : fallback;
-    }
-
-    private static string str(Json payload, string key, string fallback = "") {
-        if (payload.type != Json.Type.object) return fallback;
-        auto p = key in payload;
-        return p !is null && p.type == Json.Type.string ? p.get!string : fallback;
     }
 
     private void record(const ref Principal actor, string action, string target, string detail) {
