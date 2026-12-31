@@ -21,6 +21,8 @@ public {
 
   import uim.software.core.classes;
   import uim.software.core.exceptions;
+  // Prefer the local exception base over the one re-exported by uim.oop.
+  import uim.software.core.exceptions.exception : UIMException;
   import uim.software.core.helpers;
   import uim.software.core.interfaces;
   import uim.software.core.mixins;
