@@ -1,4 +1,11 @@
-core/libuim-software-core.a
-ead/uim-ead-platform-service
-.yamlink/health-snapshots.ndjson
-ead/uim-ead-platform-service
+/.yamlink/health-snapshots.ndjson
+.dub/
+*.o
+/libuim-platform.a
+/core/libuim-*.a
+/service/libuim-*.a
+/*-test-library
+/*/*-test-default
+/*/*-test-defaultTest
+/*/uim-*-platform-service
+/bn-supply-chain/uim-bn-supply-chain-service

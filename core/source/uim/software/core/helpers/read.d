@@ -45,11 +45,11 @@ string[] readStringArray(Json data, string key) {
 }
 /// 
 unittest {
-  // import std.stdio : writeln;
+  import vibe.data.json : parseJsonString;
 
   void testReadStringArray()
   {
-    Json data = Json.parse(`{"names": ["Alice", "Bob", "Charlie"]}`);
+    Json data = parseJsonString(`{"names": ["Alice", "Bob", "Charlie"]}`);
     string[] names = readStringArray(data, "names");
     assert(names.length == 3);
     assert(names[0] == "Alice");
@@ -59,10 +59,13 @@ unittest {
 
   void testReadTime()
   {
-    Json data = Json.parse(`{"timestamp": "2024-01-01T12:00:00Z"}`);
+    Json data = parseJsonString(`{"timestamp": "2024-01-01T12:00:00Z"}`);
     SysTime time = readTime(data, "timestamp");
     assert(time.toISOExtString == "2024-01-01T12:00:00Z");
   }
+
+  testReadStringArray();
+  testReadTime();
 }
 
 Json readObject(Json data, string key, Json fallback = Json.emptyObject) {

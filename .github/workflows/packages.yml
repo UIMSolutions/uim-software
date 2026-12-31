@@ -1,0 +1,23 @@
+name: Shared packages
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/check_packages.py
+      - uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ldc-latest
+      - name: Test shared core and resolve sibling packages
+        run: |
+          cd core
+          dub test --compiler=ldc2
+          cd ..
+          for manifest in */dub.sdl; do
+            if grep -q '^dependency "core" ' "$manifest"; then
+              (cd "$(dirname "$manifest")" && dub describe --compiler=ldc2 > /dev/null)
+            fi
+          done
