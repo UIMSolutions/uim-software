@@ -71,6 +71,14 @@ Principal authenticateToken(Container c, string token) {
     return p;
 }
 
+/// Token of the Authorization header, or "".
+string bearerToken(HTTPServerRequest req) {
+    auto auth = req.headers.get("Authorization", "").strip;
+    if (auth.length > 7 && (auth.startsWith("Bearer ") || auth.startsWith("bearer ")))
+        return auth[7 .. $].strip;
+    return "";
+}
+
 /// The API pipeline: security headers, CORS, language negotiation, JWT authentication,
 /// localized error mapping and request metrics around every API handler.
 class ApiPipeline {
@@ -147,13 +155,6 @@ class ApiPipeline {
             res.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE, OPTIONS";
             res.headers["Access-Control-Max-Age"] = "600";
         }
-    }
-
-    private static string bearerToken(HTTPServerRequest req) {
-        auto auth = req.headers.get("Authorization", "").strip;
-        if (auth.length > 7 && (auth.startsWith("Bearer ") || auth.startsWith("bearer ")))
-            return auth[7 .. $].strip;
-        return "";
     }
 
     /// Localized error body (OData-like): { "error": { code, message, status, details[] } }.

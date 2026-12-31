@@ -1,0 +1,35 @@
+extends layout
+//- User administration: list. Expects page (WebPage), v (UsersView).
+
+block actions
+  a.btn.btn-primary(href="/ui/users/new")
+    i.ti.ti-user-plus.me-2
+    | #{page.t("iam.createUser")}
+
+block content
+  .card
+    .table-responsive
+      table.table.table-vcenter.table-hover.card-table
+        thead
+          tr
+            th #{page.t("iam.user")}
+            th #{page.t("iam.roles")}
+            th #{page.t("iam.state")}
+            th #{page.t("iam.lastLogin")}
+        tbody
+          - foreach (u; v.users)
+            tr
+              td
+                .d-flex.align-items-center
+                  span.avatar.avatar-sm.bg-primary-lt.me-2 #{u.initials}
+                  div
+                    a.fw-medium(href=u.href) #{u.displayName}
+                    .small.text-secondary #{u.username}
+              td
+                - foreach (r; u.roles)
+                  span.badge.bg-blue-lt.me-1 #{r}
+              td
+                span(class="badge bg-" ~ u.stateColor ~ "-lt") #{u.state}
+                - if (u.mustChangePassword)
+                  i.ti.ti-key.ms-2.text-secondary(title=page.t("iam.mustChangePassword"), aria-label=page.t("iam.mustChangePassword"))
+              td.text-secondary #{u.lastLogin.length ? u.lastLogin : "—"}

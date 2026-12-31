@@ -1,0 +1,52 @@
+extends layout
+//- Structure of a project, top down. Expects page (WebPage), v (StructureView).
+
+block actions
+  .btn-list
+    a.btn(href=v.projectHref)
+      i.ti.ti-arrow-left.me-2(aria-hidden="true")
+      | #{page.entityOne("projects")}
+    a.btn(href=v.costsHref) #{page.t("insight.costReport")}
+    - if (v.addElementHref.length)
+      a.btn(href=v.addElementHref) #{page.t("action.addElement")}
+      a.btn(href=v.addActivityHref) #{page.t("action.addActivity")}
+
+block content
+  .card
+    - if (v.rows.length == 0)
+      .card-body.text-secondary #{page.t("insight.noStructure")}
+    - else
+      .table-responsive
+        table.table.table-vcenter.card-table
+          thead
+            tr
+              th #{page.field("name")}
+              th #{page.field("status")}
+              th #{page.field("plannedStartDate")}
+              th #{page.field("plannedFinishDate")}
+              th #{page.field("progress")}
+              th.text-end #{page.field("plannedCost")} (#{v.currency})
+              th.text-end #{page.field("actualCost")} (#{v.currency})
+          tbody
+            - foreach (r; v.rows)
+              tr
+                td
+                  .d-flex.align-items-center(style="padding-left: #{r.depth * 1.5}rem")
+                    i(aria-hidden="true", class="ti me-2 text-secondary ti-" ~ r.icon, title=r.kind, role="img", aria-label=r.kind)
+                    a.me-2.text-nowrap(href=r.href) #{r.number}
+                    span #{r.name}
+                td
+                  - if (r.status.length)
+                    span(class="badge bg-" ~ r.statusColor ~ "-lt") #{r.status}
+                td.text-nowrap #{r.start}
+                td.text-nowrap
+                  | #{r.finish}
+                  - if (r.overdue)
+                    span.badge.bg-red-lt.ms-1 #{page.t("detail.overdue")}
+                td.text-nowrap
+                  .d-flex.align-items-center
+                    .progress.progress-sm.ps-progress.me-2(role="progressbar", aria-valuenow=r.percent, aria-valuemin="0", aria-valuemax="100", aria-label=page.field("progress"))
+                      .progress-bar(style="width: #{r.percent}%")
+                    span.small #{r.progress}
+                td.text-end.text-nowrap #{r.plannedCost}
+                td.text-end.text-nowrap #{r.actualCost}

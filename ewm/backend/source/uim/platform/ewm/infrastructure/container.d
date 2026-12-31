@@ -37,6 +37,8 @@ class Container {
     MemoryAuditLog audit;
     MessageCatalogs messages;
     RequestMetrics metrics;
+    IRateLimiter loginLimiter;
+    IRateLimiter apiLimiter;
 
     AuthenticationUseCase authentication;
     ManageUsersUseCase iam;
@@ -97,6 +99,8 @@ Container buildContainer(AppConfig config, IDocumentStore store = null) {
     c.messages = new MessageCatalogs;
     c.metrics = new RequestMetrics;
     c.audit = new MemoryAuditLog;
+    c.loginLimiter = new WindowRateLimiter(c.clock, config.auth.loginAttemptsPerMinute);
+    c.apiLimiter = new WindowRateLimiter(c.clock, config.auth.requestsPerMinute);
     c.hasher = new Pbkdf2PasswordHasher(config.auth.passwordIterations);
     c.users = new DocumentUserRepository(c.store);
 
@@ -104,7 +108,8 @@ Container buildContainer(AppConfig config, IDocumentStore store = null) {
     if (config.auth.mode == "xsuaa") {
         if (!config.auth.verificationKey.length)
             throw new Exception("auth.mode=xsuaa requires the XSUAA verification key (bind the xsuaa service)");
-        c.tokens = JwtTokenService.xsuaa(config.auth.xsappname, config.auth.verificationKey, c.clock);
+        c.tokens = JwtTokenService.xsuaa(config.auth.xsappname, config.auth.verificationKey, c.clock,
+            config.auth.clientId);
     } else {
         auto secret = config.auth.jwtSecret;
         if (secret.length < 32) {
@@ -133,7 +138,9 @@ Container buildContainer(AppConfig config, IDocumentStore store = null) {
     policy.maxFailedLogins = config.auth.maxFailedLogins;
     policy.lockMinutes = config.auth.lockMinutes;
     policy.minPasswordLength = config.auth.minPasswordLength;
-    c.authentication = new AuthenticationUseCase(c.users, c.hasher, c.tokens, c.audit, c.clock, policy);
+    policy.maxSessionHours = config.auth.maxSessionHours;
+    c.authentication = new AuthenticationUseCase(c.users, c.hasher, c.tokens, c.audit, c.clock, policy,
+        c.loginLimiter);
     c.iam = new ManageUsersUseCase(c.users, c.hasher, c.audit, c.clock, c.ids, policy);
 
     // --- Warehouse processes: rules, derivations, goods issue gate -----------------------------

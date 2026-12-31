@@ -36,6 +36,8 @@ bool runCli(string[] args) @trusted {
         auto c = loadConfig();
         writefln("source        : %s", c.configSource);
         writefln("listen        : %s:%s", c.server.host, c.server.port);
+        writefln("tls           : %s", c.server.ownTls ? "own certificate" : c.server.https ? "terminated by proxy" : "off");
+        writefln("rate limits   : %s requests/min, %s sign-ins/min", c.server.requestsPerMinute, c.server.loginsPerMinute);
         writefln("frontend      : %s", c.server.frontendPath);
         writefln("log level     : %s", c.logLevel);
         writefln("storage       : %s (cache=%s)", c.storage.type, c.storage.cache);

@@ -12,6 +12,7 @@ import std.conv : to;
 import std.format : format;
 import vibe.data.json : Json;
 import uim.platform.ewm.domain;
+import uim.platform.ewm.presentation.web.texts : Texts;
 
 @safe:
 
@@ -43,6 +44,13 @@ struct WebPage {
     string flashType;   /// tabler alert color: success, danger, warning, info
     string flashText;
     NavItem[] nav;
+    bool home;          /// the overview page is open
+    Texts texts;
+
+    /// User interface text in the language of the page.
+    string t(string key, string[] args...) {
+        return texts.t(key, args);
+    }
 
     bool authenticated() const {
         return userName.length > 0;
@@ -61,6 +69,7 @@ struct ColumnView {
     string label;
     string type;
     string refSet;
+    string enumName;
 }
 
 /// One table cell.
@@ -100,7 +109,7 @@ struct ListView {
     string basePath;
     string search;
     string status;
-    string[] statuses;
+    Option[] statuses;
     SortLink[] headers;
     RowView[] rows;
     PageLink[] pages;
@@ -117,8 +126,7 @@ struct FieldView {
     string value;
     bool required;
     bool readonly;
-    string[] values;    /// enum values
-    Option[] options;   /// ref value help
+    Option[] options;   /// values of an enum or ref field
     string min;
     string max;
     string maxLength;
@@ -161,7 +169,7 @@ struct StatusCount {
 
 /// Alert counter of the dashboard.
 struct AlertView {
-    string label;
+    string label;       /// sentence that includes the count
     string icon;
     long count;
     string color;
@@ -193,6 +201,59 @@ struct DashboardView {
     string stockQuantity;
     long tasksConfirmedToday;
     string generatedAt;
+}
+
+/// Row of the user list.
+struct UserRow {
+    string id;
+    string href;
+    string username;
+    string displayName;
+    string initials;
+    string roles;
+    string state;
+    string stateColor;
+    string lastLogin;
+    bool locked;
+}
+
+/// Entry of the security audit log.
+struct AuditRow {
+    string time;
+    string action;
+    string actor;
+    string target;
+    string detail;
+    bool success;
+}
+
+/// Role with description and scopes; `selected` in the form of a user.
+struct RoleView {
+    string name;
+    string description;
+    string scopes;
+    bool selected;
+}
+
+/// Form of a user (administration) or of the own profile.
+struct UserForm {
+    string id;
+    string username;
+    string displayName;
+    string email;
+    string language;
+    bool active = true;
+    bool mustChangePassword;
+    bool locked;
+    bool isNew;
+    bool isSelf;
+    RoleView[] roles;
+    string[] errors;
+    string[string] fieldErrors;
+
+    string error(string field) const {
+        return fieldErrors.get(field, "");
+    }
 }
 
 // ----------------------------------------------------------------------------------------------------------------
@@ -238,12 +299,12 @@ string tablerIcon(string sapIcon) pure {
     }
 }
 
-/// Navigation group of an entity set.
+/// Navigation group (text key) of an entity set, the same grouping as the Fiori launchpad.
 string navGroup(string entitySet) pure {
     switch (entitySet) {
-    case "warehouses", "storage-bins", "products", "resources": return "Master Data";
-    case "stock-items", "handling-units", "physical-inventories": return "Stock";
-    default: return "Processes";
+    case "warehouses", "storage-bins", "products", "stock-items": return "launchpad.group.structure";
+    case "inbound-deliveries", "outbound-deliveries", "handling-units": return "launchpad.group.processes";
+    default: return "launchpad.group.execution";
     }
 }
 

@@ -38,6 +38,8 @@ class Container {
     MemoryAuditLog audit;
     MessageCatalogs messages;
     RequestMetrics metrics;
+    IRateLimiter loginLimiter;     /// failed sign-ins per client address
+    IRateLimiter apiLimiter;       /// API requests per user
 
     AuthenticationUseCase authentication;
     ManageUsersUseCase iam;
@@ -101,6 +103,8 @@ Container buildContainer(AppConfig config, IDocumentStore store = null) {
     c.metrics = new RequestMetrics;
     c.audit = new MemoryAuditLog;
     c.hasher = new Pbkdf2PasswordHasher(config.auth.passwordIterations);
+    c.loginLimiter = new MemoryRateLimiter(config.auth.loginAttemptsPerAddress, config.auth.lockMinutes * 60, c.clock);
+    c.apiLimiter = new MemoryRateLimiter(config.server.requestsPerMinute, 60, c.clock);
     c.users = new DocumentUserRepository(c.store);
     c.tenantRepository = new DocumentTenantRepository(c.store);
 
@@ -108,7 +112,8 @@ Container buildContainer(AppConfig config, IDocumentStore store = null) {
     if (config.auth.mode == "xsuaa") {
         if (!config.auth.verificationKey.length)
             throw new Exception("auth.mode=xsuaa requires the XSUAA verification key (bind the xsuaa service)");
-        c.tokens = JwtTokenService.xsuaa(config.auth.xsappname, config.auth.verificationKey, c.clock);
+        c.tokens = JwtTokenService.xsuaa(config.auth.xsappname, config.auth.verificationKey, c.clock,
+            config.auth.clientId);
     } else {
         auto secret = config.auth.jwtSecret;
         if (secret.length < 32) {
@@ -142,7 +147,7 @@ Container buildContainer(AppConfig config, IDocumentStore store = null) {
     TenancyPolicy tenancy;
     tenancy.providerTenant = config.tenancy.providerTenant;
     c.authentication = new AuthenticationUseCase(c.users, c.hasher, c.tokens, c.audit, c.clock, policy,
-        c.tenantRepository, tenancy);
+        c.tenantRepository, tenancy, c.loginLimiter);
     c.iam = new ManageUsersUseCase(c.users, c.hasher, c.audit, c.clock, c.ids, policy, tenancy);
     c.tenants = new ManageTenantsUseCase(c.tenantRepository, c.users, new DocumentTenantDataPurger(c.store), c.hasher,
         c.audit, c.clock, c.ids, policy, tenancy);

@@ -26,6 +26,7 @@ Json userView(const ref User user) {
     j["active"] = user.active;
     j["locked"] = user.lockedUntil.length > 0;
     j["lockedUntil"] = user.lockedUntil;
+    j["mustChangePassword"] = user.mustChangePassword;
     j["failedLogins"] = user.failedLogins;
     j["lastLoginAt"] = user.lastLoginAt;
     j["createdAt"] = user.createdAt;
@@ -47,5 +48,6 @@ Json principalView(const ref Principal p) {
     foreach (s; p.scopes) scopes ~= Json(s.to!string);
     j["scopes"] = scopes;
     j["expiresAt"] = p.expiresAt;
+    j["mustChangePassword"] = p.mustChangePassword;
     return j;
 }

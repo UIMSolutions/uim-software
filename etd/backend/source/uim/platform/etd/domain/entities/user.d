@@ -19,7 +19,7 @@ struct User {
     string username;
     string displayName;
     string email;
-    string language = "en";
+    string language;            /// preferred language; empty = the browser decides
     string passwordHash;
     string[] roles;
     bool active = true;
@@ -27,8 +27,15 @@ struct User {
     string lockedUntil;
     string lastLoginAt;
     string passwordChangedAt;
+    bool mustChangePassword;    /// set by an administrator with an initial or reset password
+    long tokenVersion;          /// raised to end all sessions; tokens carry the version they were issued with
     UserId createdBy;
     UserId modifiedBy;
     string createdAt;
     string modifiedAt;
+
+    /// Locked after failed sign-ins; the lock ends by itself at `lockedUntil`.
+    bool isLocked(string nowIso) const {
+        return lockedUntil.length > 0 && lockedUntil > nowIso;
+    }
 }

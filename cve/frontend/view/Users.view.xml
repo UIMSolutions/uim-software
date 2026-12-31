@@ -1,0 +1,36 @@
+<mvc:View controllerName="uim.cve.controller.Users" xmlns="sap.m"
+    xmlns:mvc="sap.ui.core.mvc" xmlns:core="sap.ui.core" xmlns:f="sap.ui.layout.form" xmlns:tnt="sap.tnt" height="100%">
+    <Page title="{i18n>navUsers}">
+        <Table items="{/items}" growing="true" growingThreshold="50" sticky="HeaderToolbar,ColumnHeaders" noDataText="{i18n>noData}" class="sapUiResponsiveMargin" width="auto">
+            <headerToolbar><OverflowToolbar>
+                <ToolbarSpacer/>
+                <SearchField value="{/search}" search=".reload" width="16rem" placeholder="{i18n>search}"/>
+                <Button type="Emphasized" icon="sap-icon://add" text="{i18n>create}" press=".onCreate" visible="{session>/canManageUsers}"/>
+            </OverflowToolbar></headerToolbar>
+            <columns>
+                <Column><Text text="{i18n>username}"/></Column>
+                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>email}"/></Column>
+                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>role}"/></Column>
+                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>status}"/></Column>
+                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>lastLogin}"/></Column>
+                <Column width="10rem" hAlign="End"/>
+            </columns>
+            <items>
+                <ColumnListItem>
+                    <cells>
+                        <ObjectIdentifier title="{username}" text="{displayName}"/>
+                        <Text text="{email}"/>
+                        <Text text="{path: 'role', formatter: '.formatter.role'}"/>
+                        <ObjectStatus text="{= ${locked} ? ${i18n>locked} : ${active} ? ${i18n>active} : ${i18n>inactive} }" state="{= ${locked} ? 'Indication02' : ${active} ? 'Indication04' : 'None' }"/>
+                        <Text text="{path: 'lastLoginAt', formatter: '.formatter.dateTime'}"/>
+                        <HBox justifyContent="End">
+                            <Button type="Transparent" icon="sap-icon://reset" tooltip="{i18n>resetPassword}" press=".onReset"/>
+                            <Button type="Transparent" icon="sap-icon://edit" tooltip="{i18n>edit}" press=".onEdit" visible="true"/>
+                            <Button type="Transparent" icon="sap-icon://delete" tooltip="{i18n>delete}" press=".onDelete" visible="true"/>
+                        </HBox>
+                    </cells>
+                </ColumnListItem>
+            </items>
+        </Table>
+    </Page>
+</mvc:View>

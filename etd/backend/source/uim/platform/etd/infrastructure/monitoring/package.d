@@ -27,7 +27,9 @@ class RequestMetrics {
     void record(string path, int status, long micros) {
         total++;
         byClass[(status / 100).to!string ~ "xx"]++;
-        byGroup[groupOf(path)]++;
+        // Unknown paths share one group, otherwise scanners could grow the table without limit.
+        auto group = groupOf(path);
+        byGroup[status == 404 && group !in byGroup ? "unknown" : group]++;
         totalMicros += micros;
         if (micros > maxMicros) maxMicros = micros;
     }

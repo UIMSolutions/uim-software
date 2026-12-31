@@ -9,4 +9,5 @@ public {
     import uim.platform.ewm.application.services.authorization;
     import uim.platform.ewm.application.services.references;
     import uim.platform.ewm.application.services.password_policy;
+    import uim.platform.ewm.application.services.user_fields;
 }

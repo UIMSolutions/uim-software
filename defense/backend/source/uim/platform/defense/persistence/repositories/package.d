@@ -81,11 +81,11 @@ class DocumentUserRepository : IUserRepository {
     bool tryFindByUsername(string username, out User user) {
         auto wanted = username.toLower;
         foreach (doc; store.list(User.collection)) {
-            auto candidate = toDomain!User(doc);
-            if (candidate.username.toLower == wanted) {
-                user = candidate;
-                return true;
-            }
+            // Compare the raw field first: only the match is mapped to a domain object.
+            auto name = "username" in doc;
+            if (name is null || name.type != Json.Type.string || name.get!string.toLower != wanted) continue;
+            user = toDomain!User(doc);
+            return true;
         }
         return false;
     }

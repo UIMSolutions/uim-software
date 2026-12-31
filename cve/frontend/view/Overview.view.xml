@@ -1,0 +1,54 @@
+<mvc:View controllerName="uim.cve.controller.Overview" xmlns="sap.m"
+    xmlns:mvc="sap.ui.core.mvc" xmlns:core="sap.ui.core" xmlns:f="sap.ui.layout.form" xmlns:tnt="sap.tnt" height="100%">
+    <Page title="{i18n>navOverview}">
+        <HBox wrap="Wrap" class="sapUiResponsiveMargin">
+            <GenericTile header="{i18n>kpiOpen}" press=".onFindings" class="cveTile">
+                <TileContent><NumericContent value="{/openFindings}" valueColor="Neutral" withMargin="false" truncateValueTo="6"/></TileContent>
+            </GenericTile>
+            <GenericTile header="{i18n>kpiOverdue}" press=".onFindings" class="cveTile">
+                <TileContent><NumericContent value="{/overdueFindings}" valueColor="{= ${/overdueFindings} > 0 ? 'Error' : 'Good' }" withMargin="false" truncateValueTo="6"/></TileContent>
+            </GenericTile>
+            <GenericTile header="{i18n>kpiExploited}" press=".onVulnerabilities" class="cveTile">
+                <TileContent><NumericContent value="{/exploited}" valueColor="{= ${/exploited} > 0 ? 'Critical' : 'Good' }" withMargin="false" truncateValueTo="6"/></TileContent>
+            </GenericTile>
+            <GenericTile header="{i18n>kpiMine}" press=".onMine" class="cveTile">
+                <TileContent><NumericContent value="{/myFindings}" valueColor="Neutral" withMargin="false" truncateValueTo="6"/></TileContent>
+            </GenericTile>
+        </HBox>
+        <Panel headerText="{i18n>bySeverity}" class="sapUiResponsiveMargin" width="auto">
+            <List items="{/severities}" showSeparators="None">
+                <CustomListItem>
+                    <HBox alignItems="Center">
+                        <ObjectStatus text="{path: 'severity', formatter: '.formatter.severity'}" state="{path: 'severity', formatter: '.formatter.severityState'}" class="cveBarLabel"/>
+                        <ProgressIndicator percentValue="{percent}" displayValue="{count}" state="{path: 'severity', formatter: '.formatter.barState'}" displayAnimation="false">
+                            <layoutData><FlexItemData growFactor="1" minWidth="0"/></layoutData>
+                        </ProgressIndicator>
+                    </HBox>
+                </CustomListItem>
+            </List>
+        </Panel>
+        <Table items="{/next}" growing="true" growingThreshold="50" sticky="HeaderToolbar,ColumnHeaders" noDataText="{i18n>noData}" class="sapUiResponsiveMargin" width="auto">
+            <headerToolbar><OverflowToolbar>
+                <Title text="{i18n>nextDue}"/>
+            </OverflowToolbar></headerToolbar>
+            <columns>
+                <Column width="28%"><Text text="{i18n>vulnerability}"/></Column>
+                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>assetName}"/></Column>
+                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>severity}"/></Column>
+                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>dueOn}"/></Column>
+                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>status}"/></Column>
+            </columns>
+            <items>
+                <ColumnListItem type="Active" press=".onOpen">
+                    <cells>
+                        <ObjectIdentifier title="{cveId}" text="{title}"/>
+                        <Text text="{assetName}"/>
+                        <ObjectStatus text="{path: 'severity', formatter: '.formatter.severity'}" state="{path: 'severity', formatter: '.formatter.severityState'}" icon="{path: 'severity', formatter: '.formatter.severityIcon'}"/>
+                        <ObjectStatus text="{path: 'dueOn', formatter: '.formatter.date'}" state="{= ${overdue} ? 'Indication02' : 'None'}" icon="{= ${overdue} ? 'sap-icon://lateness' : ''}" tooltip="{= ${overdue} ? ${i18n>overdue} : ''}"/>
+                        <ObjectStatus text="{path: 'status', formatter: '.formatter.findingStatus'}" state="{path: 'status', formatter: '.formatter.findingState'}"/>
+                    </cells>
+                </ColumnListItem>
+            </items>
+        </Table>
+    </Page>
+</mvc:View>

@@ -3,6 +3,7 @@
     "host": "0.0.0.0",
     "port": 8121,
     "frontendPath": "../frontend",
+    "secureCookies": false,
     "corsOrigins": [
       "http://localhost:8080"
     ]

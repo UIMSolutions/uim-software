@@ -1,0 +1,27 @@
+<mvc:View controllerName="uim.cve.controller.Login" xmlns="sap.m"
+    xmlns:mvc="sap.ui.core.mvc" xmlns:core="sap.ui.core" xmlns:f="sap.ui.layout.form" xmlns:tnt="sap.tnt" height="100%">
+    <Page showHeader="false">
+        <VBox class="cveLogin">
+            <Panel headerText="{i18n>signIn}">
+                <MessageStrip text="{i18n>errorSession}" type="Information" showIcon="true" visible="{session>/expired}" class="sapUiTinyMarginBottom"/>
+                <MessageStrip text="{/error}" type="Error" showIcon="true" visible="{= !!${/error} }" class="sapUiTinyMarginBottom"/>
+                <VBox visible="{= !${session>/mustChangePassword} }">
+                    <Label text="{i18n>username}" labelFor="username" required="true"/>
+                    <Input id="username" value="{/username}" submit=".onSignIn"/>
+                    <Label text="{i18n>password}" labelFor="password" required="true"/>
+                    <Input id="password" value="{/password}" type="Password" submit=".onSignIn"/>
+                    <Button text="{i18n>signIn}" type="Emphasized" width="100%" press=".onSignIn" class="sapUiSmallMarginTop"/>
+                </VBox>
+                <VBox visible="{session>/mustChangePassword}">
+                    <MessageStrip text="{i18n>errorChangePassword}" type="Warning" showIcon="true" class="sapUiTinyMarginBottom"/>
+                    <Label text="{i18n>newPassword}" labelFor="newPassword" required="true"/>
+                    <Input id="newPassword" value="{/newPassword}" type="Password" submit=".onSetPassword"/>
+                    <Label text="{i18n>repeatPassword}" labelFor="repeatPassword" required="true"/>
+                    <Input id="repeatPassword" value="{/repeatPassword}" type="Password" submit=".onSetPassword"/>
+                    <Text text="{parts: ['i18n>passwordHint', 'session>/minPasswordLength'], formatter: '.formatMessage'}" class="sapUiTinyMarginTop"/>
+                    <Button text="{i18n>save}" type="Emphasized" width="100%" press=".onSetPassword" class="sapUiSmallMarginTop"/>
+                </VBox>
+            </Panel>
+        </VBox>
+    </Page>
+</mvc:View>

@@ -7,10 +7,10 @@ sap.ui.define([
     "sap/m/StandardListItem",
     "sap/m/SuggestionItem",
     "sap/m/Button",
-    "sap/base/i18n/Localization",
-    "sap/ui/core/Theming"
+    "sap/ui/core/Theming",
+    "uim/eam/model/languages"
 ], function (BaseController, JSONModel, Fragment, ResponsivePopover, List, StandardListItem, SuggestionItem, Button,
-    Localization, Theming) {
+    Theming, languages) {
     "use strict";
 
     // Notifications are refreshed in the background while signed in.
@@ -39,7 +39,7 @@ sap.ui.define([
         },
 
         _language: function () {
-            return Localization.getLanguage().slice(0, 2) === "de" ? "de" : "en";
+            return languages.current();
         },
 
         // --- Notifications (GET /api/v1/eam/notifications) ----------------------------------------
@@ -180,7 +180,7 @@ sap.ui.define([
             this.getRouter().navTo("login", {}, true);
         },
 
-        // --- Language (EN / DE) ------------------------------------------------------------------
+        // --- Language -----------------------------------------------------------------------------
         onLanguageSelect: function (event) {
             this.switchLanguage(event.getParameter("item").getKey());
         },
@@ -290,7 +290,7 @@ sap.ui.define([
                 return;
             }
             try {
-                await this.api.post("auth/password", { currentPassword: d.current, newPassword: d.next });
+                await this.session.changePassword(d.current, d.next);
                 this._password.close();
                 this.toast("password.changed");
             } catch (e) {

@@ -11,6 +11,7 @@ import uim.platform.eam.application;
 import uim.platform.eam.domain;
 import uim.platform.eam.infrastructure.container : Container;
 import uim.platform.eam.presentation.http.pipeline;
+import uim.platform.eam.presentation.http.security : clientAddress;
 
 @safe:
 
@@ -20,7 +21,7 @@ import uim.platform.eam.presentation.http.pipeline;
 ///   POST /api/v1/auth/refresh    new JWT with current roles
 ///   POST /api/v1/auth/logout     revokes the current JWT
 ///   GET  /api/v1/auth/me         current principal
-///   POST /api/v1/auth/password   {currentPassword, newPassword}
+///   POST /api/v1/auth/password   {currentPassword, newPassword} → new JWT; all others become invalid
 ///   GET  /api/v1/auth/profile      own user record (local IAM)
 ///   PUT  /api/v1/auth/profile      {displayName, email, language}
 class AuthController {
@@ -58,7 +59,8 @@ class AuthController {
 
     private void login(ref ApiContext ctx) {
         auto body_ = ctx.body_;
-        auto result = c.authentication.login(str(body_, "username"), str(body_, "password"), str(body_, "tenant"));
+        auto result = c.authentication.login(str(body_, "username"), str(body_, "password"), str(body_, "tenant"),
+            clientAddress(ctx.req, c.config.server));
         ctx.send(tokenResponse(result));
     }
 
@@ -80,8 +82,8 @@ class AuthController {
 
     private void password(ref ApiContext ctx) {
         auto body_ = ctx.body_;
-        c.authentication.changePassword(ctx.principal, str(body_, "currentPassword"), str(body_, "newPassword"));
-        ctx.noContent();
+        auto result = c.authentication.changePassword(ctx.principal, str(body_, "currentPassword"), str(body_, "newPassword"));
+        ctx.send(tokenResponse(result));
     }
 
     /// Own profile; identities of an external provider (XSUAA) are shown read-only from the token.

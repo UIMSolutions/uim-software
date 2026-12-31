@@ -1,0 +1,92 @@
+{
+  "xsappname": "cve",
+  "tenant-mode": "dedicated",
+  "description": "CVE Manager",
+  "scopes": [
+    {
+      "name": "$XSAPPNAME.Display",
+      "description": "Read vulnerabilities, assets and findings"
+    },
+    {
+      "name": "$XSAPPNAME.Edit",
+      "description": "Maintain vulnerabilities, assets and findings"
+    },
+    {
+      "name": "$XSAPPNAME.Approve",
+      "description": "Accept risks and mark false positives"
+    },
+    {
+      "name": "$XSAPPNAME.Admin",
+      "description": "Read the audit log"
+    }
+  ],
+  "role-templates": [
+    {
+      "name": "Viewer",
+      "description": "Viewer",
+      "scope-references": [
+        "$XSAPPNAME.Display"
+      ]
+    },
+    {
+      "name": "Analyst",
+      "description": "Analyst",
+      "scope-references": [
+        "$XSAPPNAME.Display",
+        "$XSAPPNAME.Edit"
+      ]
+    },
+    {
+      "name": "Manager",
+      "description": "Manager",
+      "scope-references": [
+        "$XSAPPNAME.Display",
+        "$XSAPPNAME.Edit",
+        "$XSAPPNAME.Approve"
+      ]
+    },
+    {
+      "name": "Administrator",
+      "description": "Administrator",
+      "scope-references": [
+        "$XSAPPNAME.Display",
+        "$XSAPPNAME.Edit",
+        "$XSAPPNAME.Approve",
+        "$XSAPPNAME.Admin"
+      ]
+    }
+  ],
+  "role-collections": [
+    {
+      "name": "CVE_Viewer",
+      "role-template-references": [
+        "$XSAPPNAME.Viewer"
+      ]
+    },
+    {
+      "name": "CVE_Analyst",
+      "role-template-references": [
+        "$XSAPPNAME.Analyst"
+      ]
+    },
+    {
+      "name": "CVE_Manager",
+      "role-template-references": [
+        "$XSAPPNAME.Manager"
+      ]
+    },
+    {
+      "name": "CVE_Administrator",
+      "role-template-references": [
+        "$XSAPPNAME.Administrator"
+      ]
+    }
+  ],
+  "oauth2-configuration": {
+    "token-validity": 3600,
+    "redirect-uris": [
+      "https://*.hana.ondemand.com/**",
+      "http://localhost:5000/**"
+    ]
+  }
+}

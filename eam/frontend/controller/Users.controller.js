@@ -1,8 +1,9 @@
 sap.ui.define([
     "uim/eam/controller/BaseController",
     "sap/ui/model/json/JSONModel",
-    "sap/ui/core/Fragment"
-], function (BaseController, JSONModel, Fragment) {
+    "sap/ui/core/Fragment",
+    "uim/eam/model/languages"
+], function (BaseController, JSONModel, Fragment, languages) {
     "use strict";
 
     return BaseController.extend("uim.eam.controller.Users", {
@@ -67,7 +68,7 @@ sap.ui.define([
         },
 
         onCreate: function () {
-            this._openDialog({ isNew: true, username: "", displayName: "", email: "", language: "en", roles: ["Viewer"], active: true, password: "", error: "" });
+            this._openDialog({ isNew: true, username: "", displayName: "", email: "", language: languages.current(), roles: ["Viewer"], active: true, password: "", error: "" });
         },
 
         onEdit: function (event) {

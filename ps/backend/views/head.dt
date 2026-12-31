@@ -1,0 +1,10 @@
+//- Shared <head> assets: tabler.io core and icons (pinned; the versions are also in the content security policy of
+//- WebController), stylesheet and script of the web interface.
+meta(charset="utf-8")
+meta(name="viewport", content="width=device-width, initial-scale=1, viewport-fit=cover")
+link(rel="icon", href="data:,")
+link(rel="stylesheet", href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0/dist/css/tabler.min.css")
+link(rel="stylesheet", href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css")
+link(rel="stylesheet", href="/ui/static/ps.css")
+script(src="/ui/static/ps.js")
+script(src="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0/dist/js/tabler.min.js", defer)

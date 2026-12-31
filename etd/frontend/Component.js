@@ -21,17 +21,21 @@ sap.ui.define([
 
             this.setModel(models.createDeviceModel(), "device");
             this.setModel(session.model, "session");
+            this.setModel(new JSONModel(window.etdLanguages.list), "languages");
             this.setModel(new JSONModel({ entitySets: [], bySet: {} }), "meta");
             this.setModel(new JSONModel({ tiles: [], attention: {}, alertCount: 0 }), "overview");
 
             api.onUnauthorized(this._onUnauthorized.bind(this));
+            api.onPasswordChangeRequired(this._onPasswordChangeRequired.bind(this));
             this._ready = this._bootstrap();
 
             // Route guard: every hash change passes parse() before a route matches.
             const router = this.getRouter();
             const parse = router.parse.bind(router);
             router.parse = (hash) => {
-                if (!session.isAuthenticated() && !isPublicHash(hash || "")) {
+                // The sign-in page also hosts the mandatory change of an initial password.
+                const blocked = !session.isAuthenticated() || session.mustChangePassword();
+                if (blocked && !isPublicHash(hash || "")) {
                     this._returnHash = hash;
                     router.navTo("login", {}, true);
                     return;
@@ -71,6 +75,12 @@ sap.ui.define([
             const hash = this._returnHash;
             this._returnHash = null;
             return hash && hash !== "login" ? hash : null;
+        },
+
+        /** An administrator requested a password change while the user was working. */
+        _onPasswordChangeRequired: function () {
+            session.requirePasswordChange();
+            this.getRouter().navTo("login", {}, true);
         },
 
         _onUnauthorized: function () {

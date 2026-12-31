@@ -12,6 +12,8 @@ sap.ui.define([], function () {
         roles: ["Administrator"], scopes: ["Display", "Edit", "Approve", "Admin"], expiresAt: Math.floor(Date.now() / 1000) + 3600
     };
 
+    const profile = { username: "admin", displayName: user.displayName, email: "", language: "en" };
+
     async function load(set) {
         if (!cache[set]) {
             const res = await fetch(root + "mockdata/" + set + ".json");
@@ -28,11 +30,14 @@ sap.ui.define([], function () {
     async function handle(method, path, body) {
         const { segments, params } = parse(path);
         if (segments[0] === "auth") {
-            if (segments[1] === "config") return { mode: "local", localLogin: true, languages: ["en", "de"], storage: "mock" };
-            if (segments[1] === "login" || segments[1] === "refresh") {
+            if (segments[1] === "config") return { mode: "local", localLogin: true, languages: window.EWM_LANGUAGES.list.map((l) => l.key), storage: "mock" };
+            if (["login", "refresh", "password"].indexOf(segments[1]) >= 0) {
                 return { access_token: "mock", token_type: "Bearer", expires_in: 3600, expires_at: user.expiresAt, user: user };
             }
             if (segments[1] === "me") return user;
+            if (segments[1] === "profile") {
+                return method === "PUT" ? Object.assign(profile, body) : profile;
+            }
             return null;
         }
         if (segments[0] === "iam") {

@@ -5,8 +5,11 @@ RUN apk add --no-cache ldc dub git gcc musl-dev openssl-dev zlib-dev
 WORKDIR /build/backend
 COPY backend/dub.sdl backend/dub.selections.json ./
 COPY backend/source/ source/
-# String imports: the message catalogs are compiled into the binary.
+# String imports: message catalogs, templates and static files of the web interface are compiled into the binary.
 COPY backend/data/i18n/ data/i18n/
+COPY backend/views/ views/
+COPY backend/public/ public/
+COPY frontend/i18n/ /build/frontend/i18n/
 RUN dub build --compiler=ldc2 --config=defaultRun --build=release
 
 FROM alpine:3.20

@@ -10,6 +10,8 @@ data:
   PS_HOST: "0.0.0.0"
   PS_PORT: "8121"
   PS_LOG_LEVEL: "info"
+  # session cookie of the web interface (/ui) only over HTTPS; needs TLS at the ingress
+  PS_SECURE_COOKIES: "true"
   # memory | file | postgres | mongodb
   PS_STORAGE: "file"
   PS_STORAGE_PATH: "data/store"

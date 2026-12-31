@@ -38,9 +38,11 @@ class AuthenticationUseCase {
     private IClock clock;
     private AuthPolicy policy;
     private string dummyHash;
+    private IRateLimiter attempts;
 
     this(IUserRepository users, IPasswordHasher hasher, ITokenService tokens, IAuditLog audit, IClock clock,
-        AuthPolicy policy, ITenantRepository tenants = null, TenancyPolicy tenancy = TenancyPolicy.init) {
+        AuthPolicy policy, ITenantRepository tenants = null, TenancyPolicy tenancy = TenancyPolicy.init,
+        IRateLimiter attempts = null) {
         this.users = users;
         this.tenants = tenants;
         this.tenancy = tenancy;
@@ -49,12 +51,16 @@ class AuthenticationUseCase {
         this.audit = audit;
         this.clock = clock;
         this.policy = policy;
+        this.attempts = attempts;
     }
 
     /// Signs a user in. `tenant` selects the tenant; without it the username must be unique across tenants.
-    LoginResult login(string username, string password, string tenant = "") {
+    /// Failed attempts are limited per `clientAddress` (all user names together) in addition to the account lockout.
+    LoginResult login(string username, string password, string tenant = "", string clientAddress = "") {
         if (!tokens.canIssue)
             throw new AuthenticationException("error.localLoginDisabled");
+        immutable attemptKey = clientAddress.length ? "login:" ~ clientAddress : "";
+        countAttempt(attemptKey, "", "login", clientAddress);
 
         auto name = username.strip.toLower;
         auto tenantKey = tenant.strip.toLower;
@@ -86,10 +92,6 @@ class AuthenticationUseCase {
             record(user.tenantId, name, "login", false, "locked");
             throw new AccountLockedException();
         }
-        if (!user.active) {
-            record(user.tenantId, name, "login", false, "inactive");
-            throw new AuthenticationException("error.invalidCredentials");
-        }
         if (!hasher.verify(password, user.passwordHash)) {
             user.failedLogins++;
             if (user.failedLogins >= policy.maxFailedLogins) {
@@ -98,6 +100,12 @@ class AuthenticationUseCase {
             }
             users.save(user);
             record(user.tenantId, name, "login", false, "wrong password");
+            throw new AuthenticationException("error.invalidCredentials");
+        }
+
+        // Checked after the password: neither the answer nor its timing reveals deactivated accounts.
+        if (!user.active) {
+            record(user.tenantId, name, "login", false, "inactive");
             throw new AuthenticationException("error.invalidCredentials");
         }
 
@@ -110,6 +118,8 @@ class AuthenticationUseCase {
         user.failedLogins = 0;
         user.lockedUntil = "";
         user.lastLoginAt = now;
+        if (hasher.needsRehash(user.passwordHash))
+            user.passwordHash = hasher.hash(password);
         users.save(user);
 
         LoginResult result;
@@ -118,8 +128,30 @@ class AuthenticationUseCase {
         result.token = tokens.issue(result.principal);
         result.principal.tokenId = result.token.tokenId;
         result.principal.expiresAt = result.token.expiresAt;
-        record(user.tenantId, name, "login", true, "");
+        if (attempts !is null && attemptKey.length) attempts.release(attemptKey);
+        record(user.tenantId, name, "login", true, clientAddress.length ? "from " ~ clientAddress : "");
         return result;
+    }
+
+    /// Principal of an access token. With the local IAM the user record decides, not the token: deactivation, locks,
+    /// role changes and password changes take effect with the next request. Suspended tenants are always rejected.
+    /// Throws AuthenticationException when the token is invalid, expired, revoked or outdated.
+    Principal authenticate(string token) {
+        auto p = tokens.verify(token);
+        if (tokens.canIssue) {
+            User user;
+            if (!users.tryFindById(p.userId, user) || !user.active || user.tenantId != p.tenantId
+                    || user.sessionVersion != p.sessionVersion
+                    || (user.lockedUntil.length && user.lockedUntil > clock.nowIso()))
+                throw new AuthenticationException("error.tokenInvalid");
+            auto current = principalOf(user, tenancy.providerTenant);
+            current.tokenId = p.tokenId;
+            current.expiresAt = p.expiresAt;
+            p = current;
+        }
+        if (!isTenantActive(tenants, p.tenantId))
+            throw new AuthenticationException("error.tenantSuspended");
+        return p;
     }
 
     /// Issues a fresh token with the current roles of the user and revokes the old one.
@@ -151,8 +183,13 @@ class AuthenticationUseCase {
         record(actor.tenantId, actor.username, "logout", true, "");
     }
 
-    void changePassword(const ref Principal actor, string currentPassword, string newPassword) {
+    /// Changes the own password. All tokens of the user become invalid; the result carries a new one, so that only
+    /// the session that made the change goes on.
+    LoginResult changePassword(const ref Principal actor, string currentPassword, string newPassword) {
         if (!actor.authenticated) throw new AuthenticationException();
+        // A stolen session must not be able to guess the current password.
+        immutable attemptKey = "password:" ~ actor.userId;
+        countAttempt(attemptKey, actor.tenantId, "changePassword", actor.username);
         User user;
         if (!users.tryFindById(actor.userId, user))
             throw new AuthenticationException("error.localLoginDisabled");
@@ -164,10 +201,13 @@ class AuthenticationUseCase {
         if (errors.length) throw new ValidationException(errors);
         user.passwordHash = hasher.hash(newPassword);
         user.passwordChangedAt = clock.nowIso();
+        user.sessionVersion++;
         user.modifiedBy = user.username;
         user.modifiedAt = user.passwordChangedAt;
         users.save(user);
+        if (attempts !is null) attempts.release(attemptKey);
         record(user.tenantId, user.username, "changePassword", true, "");
+        return refresh(actor);
     }
 
     /// Own user record of the signed-in user, without the password hash. False when the identity comes from an
@@ -184,7 +224,7 @@ class AuthenticationUseCase {
     /// Unknown local users (external identity provider) are ignored.
     void updatePreferences(const ref Principal actor, string language) {
         if (!actor.authenticated) throw new AuthenticationException();
-        if (language.length && language != "en" && language != "de")
+        if (language.length && !isSupportedLanguage(language))
             throw new ValidationException([FieldError("language", "validation.type")]);
         User user;
         if (!users.tryFindById(actor.userId, user))
@@ -207,7 +247,7 @@ class AuthenticationUseCase {
             errors ~= FieldError("displayName", "validation.required");
         if (email.length && !isPlausibleEmail(email))
             errors ~= FieldError("email", "validation.email");
-        if (language.length && language != "en" && language != "de")
+        if (language.length && !isSupportedLanguage(language))
             errors ~= FieldError("language", "validation.type");
         if (errors.length)
             throw new ValidationException(errors);
@@ -224,14 +264,6 @@ class AuthenticationUseCase {
         return true;
     }
 
-    /// name@domain.tld, no spaces.
-    static bool isPlausibleEmail(string s) pure {
-        import std.string : indexOf, lastIndexOf;
-        immutable at = s.indexOf('@');
-        immutable dot = s.lastIndexOf('.');
-        return at > 0 && dot > at + 1 && dot < cast(long) s.length - 1 && s.indexOf(' ') < 0 && s.indexOf('@', at + 1) < 0;
-    }
-
     /// Builds the principal of a user; unknown role names are ignored, provider-only roles (platform
     /// administration) only take effect in the provider tenant.
     static Principal principalOf(const ref User user, TenantId providerTenant = defaultTenant) {
@@ -240,6 +272,7 @@ class AuthenticationUseCase {
         p.username = user.username;
         p.displayName = user.displayName.length ? user.displayName : user.username;
         p.tenantId = user.tenantId;
+        p.sessionVersion = user.sessionVersion;
         p.roles = user.roles.dup;
         foreach (name; user.roles) {
             try {
@@ -251,6 +284,15 @@ class AuthenticationUseCase {
             }
         }
         return p;
+    }
+
+    /// Counts an attempt; throws RateLimitException when there were too many.
+    private void countAttempt(string key, string tenant, string action, string actor) {
+        if (attempts is null || !key.length) return;
+        immutable wait = attempts.acquire(key);
+        if (wait <= 0) return;
+        record(tenant, actor, action, false, "too many attempts");
+        throw new RateLimitException(wait);
     }
 
     private void record(string tenant, string actor, string action, bool success, string detail) {

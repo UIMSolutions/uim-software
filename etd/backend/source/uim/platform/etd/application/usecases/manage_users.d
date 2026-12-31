@@ -55,10 +55,14 @@ class ManageUsersUseCase {
         user.username = str(payload, "username").strip.toLower;
         user.displayName = str(payload, "displayName").strip;
         user.email = str(payload, "email").strip;
-        user.language = str(payload, "language", "en");
+        user.language = parseLanguage(payload, "", errors);
         user.roles = parseRoles(payload, errors);
         if ("active" in payload && payload["active"].type == Json.Type.bool_)
             user.active = payload["active"].get!bool;
+
+        checkEmail(user.email, errors);
+        // The administrator knows the initial password, so the user has to replace it.
+        user.mustChangePassword = flag(payload, "mustChangePassword", true);
 
         if (user.username.length < 3)
             errors ~= FieldError("username", "validation.username");
@@ -87,8 +91,11 @@ class ManageUsersUseCase {
         auto user = load(actor, id);
         FieldError[] errors;
         if ("displayName" in payload) user.displayName = str(payload, "displayName").strip;
-        if ("email" in payload) user.email = str(payload, "email").strip;
-        if ("language" in payload) user.language = str(payload, "language", "en");
+        if ("email" in payload) {
+            user.email = str(payload, "email").strip;
+            checkEmail(user.email, errors);
+        }
+        user.language = parseLanguage(payload, user.language, errors);
         if ("roles" in payload) user.roles = parseRoles(payload, errors);
         if ("active" in payload && payload["active"].type == Json.Type.bool_)
             user.active = payload["active"].get!bool;
@@ -96,15 +103,20 @@ class ManageUsersUseCase {
             user.lockedUntil = "";
             user.failedLogins = 0;
         }
+        immutable self = user.id == actor.userId;
+        user.mustChangePassword = flag(payload, "mustChangePassword", user.mustChangePassword);
         auto password = str(payload, "password");
         if (password.length) {
             errors ~= checkPassword(password, user.username, policy.minPasswordLength);
             user.passwordHash = hasher.hash(password);
             user.passwordChangedAt = clock.nowIso();
+            user.mustChangePassword = flag(payload, "mustChangePassword", !self);
+            user.tokenVersion++;
         }
+        if (!user.active) user.tokenVersion++;
         if (errors.length) throw new ValidationException(errors);
 
-        if (user.id == actor.userId && (!user.active || !user.roles.canFind("Administrator")))
+        if (self && (!user.active || !user.roles.canFind("Administrator")))
             throw new ConflictException("error.selfLockout");
         ensureAdminRemains(actor.tenantId, user);
 
@@ -113,6 +125,15 @@ class ManageUsersUseCase {
         users.save(user);
         record(actor, "update", user.username, "roles=" ~ user.roles.to!string ~ " active=" ~ user.active.to!string);
         return user;
+    }
+
+    /// Ends all sessions of a user: every token issued so far becomes invalid.
+    void revokeSessions(const ref Principal actor, UserId id) {
+        requireScope(actor, Scope.Admin);
+        auto user = load(actor, id);
+        user.tokenVersion++;
+        users.save(user);
+        record(actor, "revokeSessions", user.username, "");
     }
 
     void remove(const ref Principal actor, UserId id) {
@@ -184,6 +205,26 @@ class ManageUsersUseCase {
             }
         }
         return roles;
+    }
+
+    private static string parseLanguage(Json payload, string current, ref FieldError[] errors) {
+        auto wanted = str(payload, "language");
+        if (!wanted.length) return current;
+        auto code = normalizeLanguage(wanted);
+        if (!code.length) errors ~= FieldError("language", "validation.language", [wanted]);
+        return code;
+    }
+
+    private static void checkEmail(string email, ref FieldError[] errors) {
+        import std.regex : ctRegex, matchFirst;
+        if (email.length && !email.matchFirst(ctRegex!`^[^\s@]+@[^\s@]+\.[^\s@]+$`))
+            errors ~= FieldError("email", "validation.email");
+    }
+
+    private static bool flag(Json payload, string key, bool fallback) {
+        if (payload.type != Json.Type.object) return fallback;
+        auto p = key in payload;
+        return p !is null && p.type == Json.Type.bool_ ? p.get!bool : fallback;
     }
 
     private static string str(Json payload, string key, string fallback = "") {

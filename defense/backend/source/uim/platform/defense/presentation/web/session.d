@@ -18,10 +18,11 @@ import uim.platform.defense.presentation.http.pipeline : authenticateToken;
 
 /// Enables server-side sessions for the web UI. The session cookie is HttpOnly and SameSite=Strict
 /// (vibe.d default); the JWT itself never reaches the browser.
-void configureWebSessions(HTTPServerSettings settings) {
+/// With `secure` the browser sends it over HTTPS only.
+void configureWebSessions(HTTPServerSettings settings, bool secure = false) {
     settings.sessionStore = new MemorySessionStore;
     settings.sessionIdCookie = "defense.session";
-    settings.sessionOptions = SessionOption.httpOnly;
+    settings.sessionOptions = secure ? SessionOption.httpOnly | SessionOption.secure : SessionOption.httpOnly;
 }
 
 /// Cookie that remembers the chosen UI language across sessions (also before sign-in).
@@ -67,6 +68,11 @@ struct WebSessions {
         req.session.set("csrf", randomHex(32));
         if (!chosenLanguage(req).length && !browserLanguage && userLanguage.length)
             req.session.set("lang", c.messages.negotiate(userLanguage));
+    }
+
+    /// Continues the session with a new token (after a password change ended all sessions of the user).
+    void renew(HTTPServerRequest req, string token) {
+        req.session.set("token", token);
     }
 
     void end(HTTPServerRequest req, HTTPServerResponse res) {
@@ -123,6 +129,7 @@ struct WebSessions {
         auto cookie = res.setCookie(languageCookie, code, "/ui");
         cookie.maxAge = 365 * 24 * 60 * 60;
         cookie.httpOnly = true;
+        cookie.secure = c.config.server.secure;
         cookie.sameSite = Cookie.SameSite.lax;
     }
 

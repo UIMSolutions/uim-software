@@ -3,8 +3,9 @@ sap.ui.define([
     "sap/ui/model/json/JSONModel",
     "uim/eam/model/models",
     "uim/eam/model/api",
+    "uim/eam/model/languages",
     "uim/eam/model/session"
-], function (UIComponent, JSONModel, models, api, session) {
+], function (UIComponent, JSONModel, models, api, languages, session) {
     "use strict";
 
     // Hashes reachable without a session (sign-in and help).
@@ -21,6 +22,7 @@ sap.ui.define([
 
             this.setModel(models.createDeviceModel(), "device");
             this.setModel(session.model, "session");
+            this.setModel(languages.createModel(), "languages");
             this.setModel(new JSONModel({ entitySets: [], bySet: {} }), "meta");
             this.setModel(new JSONModel({ tiles: [], alerts: {}, alertCount: 0, orders: [], plans: [], performance: {} }), "overview");
             this.setModel(new JSONModel({ total: 0, items: [] }), "notifications");

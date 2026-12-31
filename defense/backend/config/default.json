@@ -3,7 +3,13 @@
     "host": "0.0.0.0",
     "port": 8130,
     "frontendPath": "../frontend",
-    "corsOrigins": ["http://localhost:8080"]
+    "corsOrigins": ["http://localhost:8080"],
+    "tlsCertificate": "",
+    "tlsKey": "",
+    "https": false,
+    "trustProxy": false,
+    "requestsPerMinute": 600,
+    "loginsPerMinute": 20
   },
   "log": { "level": "info" },
   "storage": {

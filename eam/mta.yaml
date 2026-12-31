@@ -31,6 +31,7 @@ modules:
     properties:
       EAM_SEED_DEMO: "false"
       EAM_LOG_LEVEL: info
+      EAM_HTTPS: "true"
       EAM_PROVIDER_NAME: Provider
       # EAM_PROVIDER_TENANT defaults to the zone id of the provider subaccount (VCAP_SERVICES xsuaa.zoneid)
     requires:

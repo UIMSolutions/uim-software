@@ -11,7 +11,7 @@ import std.string : strip, toLower;
 import vibe.core.log : logInfo, logWarn;
 import vibe.data.json : Json;
 import uim.platform.eam.application.services;
-import uim.platform.eam.application.usecases.authentication : AuthPolicy, AuthenticationUseCase;
+import uim.platform.eam.application.usecases.authentication : AuthPolicy;
 import uim.platform.eam.domain;
 import uim.platform.eam.ports;
 
@@ -104,7 +104,7 @@ class ManageTenantsUseCase {
             errors ~= FieldError("id", "validation.tenantKey");
         if (!t.name.length)
             errors ~= FieldError("name", "validation.required");
-        if (t.contactEmail.length && !AuthenticationUseCase.isPlausibleEmail(t.contactEmail))
+        if (t.contactEmail.length && !isPlausibleEmail(t.contactEmail))
             errors ~= FieldError("contactEmail", "validation.email");
         Tenant existing;
         if (t.id.length && tenants.tryFind(t.id, existing))
@@ -112,7 +112,7 @@ class ManageTenantsUseCase {
 
         auto adminName = str(payload, "adminUsername", "admin").strip.toLower;
         auto adminPassword = str(payload, "adminPassword");
-        if (adminName.length < 3)
+        if (!isValidUsername(adminName))
             errors ~= FieldError("adminUsername", "validation.username");
         foreach (e; checkPassword(adminPassword, adminName, auth.minPasswordLength))
             errors ~= FieldError("adminPassword", e.messageKey, e.args);
@@ -154,7 +154,7 @@ class ManageTenantsUseCase {
         if ("subdomain" in payload) t.subdomain = str(payload, "subdomain").strip.toLower;
         if ("contactEmail" in payload) t.contactEmail = str(payload, "contactEmail").strip;
         if (!t.name.length) errors ~= FieldError("name", "validation.required");
-        if (t.contactEmail.length && !AuthenticationUseCase.isPlausibleEmail(t.contactEmail))
+        if (t.contactEmail.length && !isPlausibleEmail(t.contactEmail))
             errors ~= FieldError("contactEmail", "validation.email");
         if (auto s = "status" in payload) {
             try {

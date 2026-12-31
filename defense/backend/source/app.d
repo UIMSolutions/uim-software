@@ -8,6 +8,7 @@ module app;
 import vibe.core.core : runApplication;
 import vibe.core.log : logInfo;
 import vibe.http.server : HTTPServerSettings, listenHTTP;
+import vibe.stream.tls : createTLSContext, TLSContextKind;
 import uim.platform.defense;
 
 int main(string[] args) {
@@ -20,24 +21,30 @@ int main(string[] args) {
     auto container = buildContainer(config);
     bootstrapIdentities(container);
     seedDemoData(container);
-    startHousekeeping(container.tokens);
+    startHousekeeping(container.tokens, container.requestLimiter, container.loginLimiter);
 
     auto settings = new HTTPServerSettings;
     settings.bindAddresses = [config.server.host];
     settings.port = config.server.port;
     settings.maxRequestSize = 1024 * 1024;
     settings.serverString = "uim-defense";
-    configureWebSessions(settings);
+    if (config.server.ownTls) {
+        settings.tlsContext = createTLSContext(TLSContextKind.server);
+        settings.tlsContext.useCertificateChainFile(config.server.tlsCertificate);
+        settings.tlsContext.usePrivateKeyFile(config.server.tlsKey);
+    }
+    configureWebSessions(settings, config.server.secure);
 
     listenHTTP(settings, buildRouter(container));
 
+    immutable scheme = config.server.ownTls ? "https" : "http";
     logInfo("Defense & Security service %s", serviceVersion);
-    logInfo("  listening : http://%s:%s", config.server.host, config.server.port);
+    logInfo("  listening : %s://%s:%s", scheme, config.server.host, config.server.port);
     logInfo("  config    : %s", config.configSource);
     logInfo("  storage   : %s", container.store.kind);
     logInfo("  auth      : %s (JWT)", container.tokens.mode);
     logInfo("  frontend  : %s", config.server.frontendPath);
-    logInfo("  web UI    : http://%s:%s/ui/", config.server.host, config.server.port);
+    logInfo("  web UI    : %s://%s:%s/ui/", scheme, config.server.host, config.server.port);
     logInfo("  API docs  : /api/v1/openapi.json");
     return runApplication();
 }

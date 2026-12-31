@@ -33,6 +33,16 @@ interface ITokenService {
 interface IPasswordHasher {
     string hash(string password);
     bool verify(string password, string encoded);
+    /// True if the hash was made with weaker settings than the current ones.
+    bool needsRehash(string encoded);
+}
+
+/// Driven port: counts hits per key in a time window.
+interface IRateLimiter {
+    /// Seconds until the key may be used again; 0 if it is within its limit.
+    long retryAfter(string key);
+    void hit(string key);
+    void purge();
 }
 
 /// Security relevant event (login, logout, user change, access denied).

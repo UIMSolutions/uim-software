@@ -5,11 +5,12 @@
 *****************************************************************************************************************/
 module uim.platform.ewm.presentation.http.controllers.iam;
 
-import std.conv : to;
+import std.conv : ConvException, to;
 import vibe.data.json : Json;
 import vibe.http.router : URLRouter;
 import uim.platform.ewm.application;
 import uim.platform.ewm.domain;
+import uim.platform.ewm.ports.services : IClock;
 import uim.platform.ewm.presentation.http.pipeline;
 
 @safe:
@@ -19,9 +20,11 @@ import uim.platform.ewm.presentation.http.pipeline;
 ///   GET /api/v1/iam/roles, GET /api/v1/iam/audit
 class IamController {
     private ManageUsersUseCase iam;
+    private IClock clock;
 
-    this(ManageUsersUseCase iam) {
+    this(ManageUsersUseCase iam, IClock clock) {
         this.iam = iam;
+        this.clock = clock;
     }
 
     void registerRoutes(URLRouter router, ApiPipeline api) {
@@ -37,24 +40,24 @@ class IamController {
 
     private void list(ref ApiContext ctx) {
         auto arr = Json.emptyArray;
-        foreach (ref u; iam.list(ctx.principal)) arr ~= userView(u);
+        foreach (ref u; iam.list(ctx.principal)) arr ~= userView(u, clock.nowIso());
         ctx.send(Json(["count": Json(cast(long) arr.length), "resources": arr]));
     }
 
     private void getOne(ref ApiContext ctx) {
         auto u = iam.get(ctx.principal, ctx.param("id"));
-        ctx.send(userView(u));
+        ctx.send(userView(u, clock.nowIso()));
     }
 
     private void create(ref ApiContext ctx) {
         auto u = iam.create(ctx.principal, ctx.body_);
         ctx.res.headers["Location"] = "/api/v1/iam/users/" ~ u.id;
-        ctx.send(userView(u), 201);
+        ctx.send(userView(u, clock.nowIso()), 201);
     }
 
     private void update(ref ApiContext ctx) {
         auto u = iam.update(ctx.principal, ctx.param("id"), ctx.body_);
-        ctx.send(userView(u));
+        ctx.send(userView(u, clock.nowIso()));
     }
 
     private void remove(ref ApiContext ctx) {
@@ -70,7 +73,11 @@ class IamController {
     private void auditTrail(ref ApiContext ctx) {
         size_t max = 200;
         auto top = ctx.query("$top", ctx.query("top"));
-        if (top.length) max = top.to!size_t;
+        try {
+            if (top.length) max = top.to!size_t;
+        } catch (ConvException) {
+            throw new ValidationException([FieldError("$top", "validation.type")]);
+        }
         auto arr = Json.emptyArray;
         foreach (e; iam.auditTrail(ctx.principal, max)) {
             auto j = Json.emptyObject;

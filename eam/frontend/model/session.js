@@ -111,6 +111,11 @@ sap.ui.define([
             return store(await api.post("auth/refresh"));
         },
 
+        /** Changes the own password. All tokens of the user become invalid, so this session goes on with the returned one. */
+        changePassword: async function (current, next) {
+            return store(await api.post("auth/password", { currentPassword: current, newPassword: next }));
+        },
+
         /** Updates user fields of the session model without a new token (e.g. after saving the profile). */
         patchUser: function (values) {
             const user = Object.assign({}, model.getProperty("/user"), values);

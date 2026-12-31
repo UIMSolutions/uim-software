@@ -9,9 +9,8 @@
             <Label text="{i18n>iam.email}" labelFor="userEmail"/>
             <Input id="userEmail" value="{user>/email}" type="Email"/>
             <Label text="{i18n>settings.language}" labelFor="userLanguage"/>
-            <Select id="userLanguage" selectedKey="{user>/language}">
-                <core:Item key="en" text="English"/>
-                <core:Item key="de" text="Deutsch"/>
+            <Select id="userLanguage" selectedKey="{user>/language}" items="{languages>/items}">
+                <core:Item key="{languages>key}" text="{languages>name}"/>
             </Select>
             <Label text="{i18n>iam.roles}" required="true" labelFor="userRoles"/>
             <MultiComboBox id="userRoles" selectedKeys="{user>/roles}" items="{iam>/roles}">

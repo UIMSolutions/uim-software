@@ -5,15 +5,17 @@
 *****************************************************************************************************************/
 module uim.platform.eam.presentation.http.pipeline;
 
-import std.algorithm.searching : canFind, startsWith;
+import std.algorithm.searching : canFind, endsWith, startsWith;
 import std.conv : to;
 import std.datetime.stopwatch : AutoStart, StopWatch;
-import std.string : strip;
+import std.string : strip, toLower;
 import vibe.core.log : logError;
 import vibe.data.json : Json, JSONException;
+import vibe.http.common : HTTPMethod;
 import vibe.http.server : HTTPServerRequest, HTTPServerRequestDelegate, HTTPServerResponse, HTTPStatus;
 import uim.platform.eam.domain;
 import uim.platform.eam.infrastructure.container : Container;
+import uim.platform.eam.presentation.http.security;
 
 @safe:
 
@@ -50,24 +52,7 @@ struct ApiContext {
 
 alias ApiHandler = void delegate(ref ApiContext ctx) @safe;
 
-/// Verifies a JWT and returns its principal (shared by the REST API and the web UI).
-/// Throws AuthenticationException when the token is invalid, expired or revoked.
-Principal authenticateToken(Container c, string token) {
-    auto p = c.tokens.verify(token);
-    // Local IAM: deactivated or locked users lose access immediately, not only at token expiry.
-    if (c.tokens.mode == "local") {
-        User u;
-        if (!c.users.tryFindById(p.userId, u) || !u.active
-                || (u.lockedUntil.length && u.lockedUntil > c.clock.nowIso()))
-            throw new AuthenticationException("error.tokenInvalid");
-    }
-    // Suspended tenants lose access immediately (all users, all token types).
-    if (!c.tenants.isActive(p.tenantId))
-        throw new AuthenticationException("error.tenantSuspended");
-    return p;
-}
-
-/// The API pipeline: security headers, CORS, language negotiation, JWT authentication,
+/// The API pipeline: security headers, CORS, language negotiation, JWT authentication, rate limit per user,
 /// localized error mapping and request metrics around every API handler.
 class ApiPipeline {
     private Container c;
@@ -104,10 +89,17 @@ class ApiPipeline {
             try {
                 auto token = bearerToken(req);
                 if (token.length)
-                    ctx.principal = authenticate(token);
+                    ctx.principal = c.authentication.authenticate(token);
                 else if (requireAuth)
                     throw new AuthenticationException();
-                handler(ctx);
+                if (ctx.principal.authenticated) {
+                    immutable wait = c.apiLimiter.acquire(ctx.principal.tenantId ~ "/" ~ ctx.principal.userId);
+                    if (wait > 0) throw new RateLimitException(wait);
+                }
+                if (hasForeignBody(req))
+                    writeMessage(ctx, 415, "unsupportedMediaType", "error.unsupportedMediaType");
+                else
+                    handler(ctx);
             } catch (EamException e) {
                 writeProblem(ctx, e);
             } catch (JSONException e) {
@@ -120,8 +112,12 @@ class ApiPipeline {
         };
     }
 
-    private Principal authenticate(string token) {
-        return authenticateToken(c, token);
+    /// True for a request body that is not declared as JSON (it would otherwise be ignored silently).
+    private static bool hasForeignBody(HTTPServerRequest req) {
+        if (req.method == HTTPMethod.GET || req.method == HTTPMethod.HEAD) return false;
+        immutable hasBody = req.headers.get("Content-Length", "0") != "0" || "Transfer-Encoding" in req.headers;
+        auto type = req.contentType.toLower;
+        return hasBody && type != "application/json" && !type.endsWith("+json");
     }
 
     private string negotiateLanguage(HTTPServerRequest req) {
@@ -130,9 +126,7 @@ class ApiPipeline {
     }
 
     private void applyHeaders(HTTPServerRequest req, HTTPServerResponse res) {
-        res.headers["X-Content-Type-Options"] = "nosniff";
-        res.headers["X-Frame-Options"] = "SAMEORIGIN";
-        res.headers["Referrer-Policy"] = "same-origin";
+        applySecurityHeaders(res, c.config.server);
         res.headers["Cache-Control"] = "no-store";
         res.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'self'";
         auto origin = req.headers.get("Origin", "");
@@ -162,8 +156,11 @@ class ApiPipeline {
         case ErrorKind.notFound: status = 404; break;
         case ErrorKind.conflict: status = 409; break;
         case ErrorKind.locked: status = 423; break;
+        case ErrorKind.rateLimited: status = 429; break;
         case ErrorKind.unavailable: status = 503; break;
         }
+        if (auto limited = cast(RateLimitException) e)
+            ctx.res.headers["Retry-After"] = limited.retryAfterSeconds.to!string;
         if (status == 401)
             ctx.res.headers["WWW-Authenticate"] = `Bearer realm="eam"`;
 

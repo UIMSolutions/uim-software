@@ -1,9 +1,8 @@
 sap.ui.define([
     "uim/etd/controller/BaseController",
     "sap/ui/core/routing/HashChanger",
-    "sap/ui/model/json/JSONModel",
-    "sap/base/i18n/Localization"
-], function (BaseController, HashChanger, JSONModel, Localization) {
+    "sap/ui/model/json/JSONModel"
+], function (BaseController, HashChanger, JSONModel) {
     "use strict";
 
     return BaseController.extend("uim.etd.controller.Login", {
@@ -12,12 +11,16 @@ sap.ui.define([
         onInit: function () {
             this.setModel(new JSONModel({
                 username: "", password: "", busy: false, state: "None", message: "", messageType: "Information",
-                language: Localization.getLanguage().slice(0, 2)
+                language: window.etdLanguages.current
             }), "login");
             this.getRouter().getRoute("login").attachPatternMatched(this._onMatched, this);
         },
 
         _onMatched: function () {
+            if (this.session.mustChangePassword()) {
+                this._changeInitialPassword();
+                return;
+            }
             if (this.session.isAuthenticated()) {
                 this.getRouter().navTo("launchpad", {}, true);
                 return;
@@ -41,13 +44,19 @@ sap.ui.define([
             }
             login.setProperty("/busy", true);
             try {
-                await this.session.login(d.username.trim(), d.password);
+                const response = await this.session.login(d.username.trim(), d.password);
                 login.setData(Object.assign(login.getData(), { password: "", state: "None", message: "" }));
-                const target = this.getOwnerComponent().takeReturnHash();
-                if (target) {
-                    HashChanger.getInstance().replaceHash(target);
+                // The language of the user profile applies unless another one was chosen in this browser.
+                const languages = window.etdLanguages;
+                if (response.language && response.language !== languages.current && !languages.isChosen()) {
+                    languages.choose(response.language);
+                    window.location.reload();
+                    return;
+                }
+                if (this.session.mustChangePassword()) {
+                    this._changeInitialPassword();
                 } else {
-                    this.getRouter().navTo("launchpad", {}, true);
+                    this._enter();
                 }
             } catch (e) {
                 login.setProperty("/state", "Error");
@@ -59,8 +68,22 @@ sap.ui.define([
             }
         },
 
+        /** Opens the page requested before sign-in, or the home page. */
+        _enter: function () {
+            const target = this.getOwnerComponent().takeReturnHash();
+            if (target) {
+                HashChanger.getInstance().replaceHash(target);
+            } else {
+                this.getRouter().navTo("launchpad", {}, true);
+            }
+        },
+
+        _changeInitialPassword: function () {
+            this.getOwnerComponent().getRootControl().getController().openChangePassword(true, () => this._enter());
+        },
+
         onLanguageChange: function (event) {
-            localStorage.setItem("etd.language", event.getParameter("selectedItem").getKey());
+            window.etdLanguages.choose(event.getParameter("selectedItem").getKey());
             window.location.reload();
         },
 

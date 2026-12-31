@@ -14,6 +14,7 @@ sap.ui.define([
         localLogin: true,
         storage: "",
         notice: "",
+        passwordChangeRequired: false,
         user: { displayName: "", username: "", initials: "", roles: [], scopes: [] },
         can: { display: false, edit: false, approve: false, admin: false },
         expiresAt: 0
@@ -34,7 +35,9 @@ sap.ui.define([
             admin: scopes.indexOf("Admin") >= 0
         });
         model.setProperty("/expiresAt", expiresAt || user.expiresAt || 0);
-        model.setProperty("/authenticated", true);
+        // With an initial password the token only opens the password change; the app treats that as "not signed in yet".
+        model.setProperty("/passwordChangeRequired", !!user.mustChangePassword);
+        model.setProperty("/authenticated", !user.mustChangePassword);
         model.setProperty("/notice", "");
     }
 
@@ -66,11 +69,21 @@ sap.ui.define([
 
         login: async function (username, password) {
             const response = await api.post("auth/login", { username: username, password: password });
-            store(response);
-            if (response.language) {
-                localStorage.setItem("ewm.language", localStorage.getItem("ewm.language") || response.language);
-            }
-            return response;
+            return store(response);
+        },
+
+        /** Changes the own password. The server ends all sessions and answers with a new token for this one. */
+        changePassword: async function (currentPassword, newPassword) {
+            return store(await api.post("auth/password", { currentPassword: currentPassword, newPassword: newPassword }));
+        },
+
+        /** Saves display name, e-mail and language of the own account. */
+        saveProfile: async function (profile) {
+            const saved = await api.put("auth/profile", profile);
+            const user = model.getProperty("/user");
+            const displayName = saved.displayName || user.username;
+            model.setProperty("/user", Object.assign({}, user, { displayName: displayName, initials: initials(displayName) }));
+            return saved;
         },
 
         /** Restores a stored local session, or picks up the XSUAA session forwarded by the approuter. */
@@ -108,6 +121,7 @@ sap.ui.define([
             api.setToken(null);
             sessionStorage.removeItem(STORAGE_KEY);
             model.setProperty("/authenticated", false);
+            model.setProperty("/passwordChangeRequired", false);
             model.setProperty("/can", { display: false, edit: false, approve: false, admin: false });
         }
     };

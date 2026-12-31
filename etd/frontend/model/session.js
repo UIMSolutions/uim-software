@@ -64,12 +64,18 @@ sap.ui.define([
 
         can: (what) => !!model.getProperty("/can/" + what),
 
+        mustChangePassword: () => !!(model.getProperty("/authenticated") && model.getProperty("/user/mustChangePassword")),
+
+        requirePasswordChange: () => model.setProperty("/user/mustChangePassword", true),
+
+        /** Changes the own password. The backend ends all other sessions and returns a new token for this one. */
+        changePassword: async function (currentPassword, newPassword) {
+            store(await api.post("auth/password", { currentPassword: currentPassword, newPassword: newPassword }));
+        },
+
         login: async function (username, password) {
             const response = await api.post("auth/login", { username: username, password: password });
             store(response);
-            if (response.language) {
-                localStorage.setItem("etd.language", localStorage.getItem("etd.language") || response.language);
-            }
             return response;
         },
 

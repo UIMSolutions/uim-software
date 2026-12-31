@@ -1,0 +1,20 @@
+# D / dub
+backend/.dub/
+backend/build/
+backend/*.a
+backend/*.lst
+backend/data/store/
+*-test-*
+
+# Node / UI5 tooling
+node_modules/
+frontend/dist/
+approuter/resources/
+
+# Local secrets - never commit
+approuter/default-env.json
+.env
+*.local.json
+*.pem
+mta_archives/
+*.mtar

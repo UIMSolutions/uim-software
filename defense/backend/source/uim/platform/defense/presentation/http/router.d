@@ -37,7 +37,7 @@ URLRouter buildRouter(Container c) {
         throw new NotFoundException("route", ctx.req.requestPath.toString);
     }));
 
-    // Server-side rendered tabler.io UI in English and German (Diet templates).
+    // Server-side rendered tabler.io UI (Diet templates).
     new WebController(c).registerRoutes(router);
 
     auto frontend = c.config.server.frontendPath;
@@ -45,6 +45,7 @@ URLRouter buildRouter(Container c) {
         auto settings = new HTTPFileServerSettings;
         settings.maxAge = 0.seconds;
         settings.preWriteCallback = (scope HTTPServerRequest req, scope HTTPServerResponse res, ref string path) @safe {
+            applyTransportSecurity(c, res);
             res.headers["X-Content-Type-Options"] = "nosniff";
             res.headers["X-Frame-Options"] = "SAMEORIGIN";
             res.headers["Referrer-Policy"] = "same-origin";

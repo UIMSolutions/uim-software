@@ -346,7 +346,7 @@ unittest {
     assert(c.authentication.updateProfile(planner, " Pia Planner ", "pia@example.com", "de", u));
     assert(u.displayName == "Pia Planner" && u.email == "pia@example.com" && u.language == "de" && u.passwordHash is null);
     try {
-        c.authentication.updateProfile(planner, "", "not-an-email", "fr", u);
+        c.authentication.updateProfile(planner, "", "not-an-email", "xx", u);
         assert(false);
     } catch (ValidationException e) {
         assert(e.fieldErrors.length == 3);
@@ -391,7 +391,10 @@ unittest {
 
     auto leadPrincipal = login(c, "lead", "Maintenance12345");
     assert(leadPrincipal.has(Scope.Approve) && !leadPrincipal.has(Scope.Admin));
-    c.authentication.changePassword(leadPrincipal, "Maintenance12345", "NewSecret98765");
+    auto other = c.authentication.login("lead", "Maintenance12345");
+    auto changed = c.authentication.changePassword(leadPrincipal, "Maintenance12345", "NewSecret98765");
+    assert(throws!AuthenticationException(() { c.authentication.authenticate(other.token.token); }));   // signed out
+    assert(c.authentication.authenticate(changed.token.token).username == "lead");                      // goes on
     assert(login(c, "lead", "NewSecret98765").username == "lead");
     assert(lead.roles == ["MaintenancePlanner", "MaintenanceSupervisor"]);
 }
@@ -503,4 +506,59 @@ unittest {
     assert(order.orderType == OrderType.corrective && order.priority == Priority.high && order.workCenterId == "WC-MECH");
     auto history = c.maintenance.equipmentHistory(admin, "EQ-P101");
     assert(history["spareParts"].length == 3 && history["breakdowns"].get!long == 1 && history["mttrHours"].get!double == 4);
+}
+
+// Access tokens follow the user record: role changes, deactivation and password resets take effect at once
+unittest {
+    auto c = testContainer();
+    auto admin = login(c, "admin", adminPassword);
+    auto token = c.authentication.login("planner", demoPassword).token.token;
+    auto planner = c.authentication.authenticate(token);
+    assert(planner.has(Scope.Edit) && !planner.has(Scope.Approve));
+
+    c.iam.update(admin, planner.userId, j(`{"roles":["Viewer"]}`));
+    assert(!c.authentication.authenticate(token).has(Scope.Edit));
+    c.iam.update(admin, planner.userId, j(`{"active":false}`));
+    assert(throws!AuthenticationException(() { c.authentication.authenticate(token); }));
+    c.iam.update(admin, planner.userId, j(`{"active":true}`));
+    assert(c.authentication.authenticate(token).username == "planner");
+
+    // a rejected change has no side effects, a password reset ends all sessions
+    assert(throws!ValidationException(() { c.iam.update(admin, planner.userId, j(`{"password":"short"}`)); }));
+    assert(c.authentication.authenticate(token).username == "planner");
+    c.iam.update(admin, planner.userId, j(`{"password":"Replaced12345"}`));
+    assert(throws!AuthenticationException(() { c.authentication.authenticate(token); }));
+    assert(login(c, "planner", "Replaced12345").username == "planner");
+}
+
+// Sign-in protection per address, renewal of weak hashes, user data validation, audit log visibility
+unittest {
+    auto c = testContainer();
+    foreach (i; 0 .. 40)
+        assert(login(c, "viewer", demoPassword).username == "viewer");   // successful sign-ins do not count
+    foreach (i; 0 .. 30)
+        assert(throws!AuthenticationException(() { c.authentication.login("ghost", "Whatever12345", "", "10.0.0.1"); }));
+    assert(throws!RateLimitException(() { c.authentication.login("viewer", demoPassword, "", "10.0.0.1"); }));
+    assert(c.authentication.login("viewer", demoPassword, "", "10.0.0.2").user.username == "viewer");
+
+    User viewer;
+    assert(c.users.tryFindByUsername(defaultTenant, "viewer", viewer));
+    viewer.passwordHash = new Pbkdf2PasswordHasher(10).hash(demoPassword);
+    c.users.save(viewer);
+    login(c, "viewer", demoPassword);
+    assert(c.users.tryFindById(viewer.id, viewer) && !c.hasher.needsRehash(viewer.passwordHash));
+
+    auto admin = login(c, "admin", adminPassword);
+    foreach (bad; [`"username":"With Space"`, `"username":"okname","email":"nope"`, `"username":"okname","language":"xx"`])
+        assert(throws!ValidationException(() {
+            c.iam.create(admin, j(`{` ~ bad ~ `,"password":"Another12345","roles":["Viewer"]}`));
+        }), bad);
+    assert(c.iam.create(admin, j(`{"username":"hanako","language":"ja","password":"Another12345","roles":["Viewer"]}`))
+        .language == "ja");
+
+    // names typed by unknown users may belong to other tenants: only the platform administrator sees them
+    c.iam.create(admin, j(`{"username":"ops","password":"Control123456x","roles":["Administrator"]}`));
+    auto ops = login(c, "ops", "Control123456x");
+    assert(c.iam.auditTrail(admin, 500).canFind!(e => e.actor == "ghost"));
+    assert(!c.iam.auditTrail(ops, 500).canFind!(e => e.actor == "ghost"));
 }

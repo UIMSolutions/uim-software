@@ -1,0 +1,81 @@
+/* Web interface of PS: additions to tabler.io. Embedded into the binary and served at /ui/static/ps.css. */
+
+.navbar-vertical .ps-nav-group .nav-link { color: rgba(255, 255, 255, .6); font-size: .6875rem; min-height: 1.75rem; padding-bottom: 0; }
+
+.ps-topbar .ps-search { flex: 1 1 auto; max-width: 32rem; }
+.ps-topbar .ps-badge { position: absolute; top: .1rem; right: -.1rem; font-size: .625rem; padding: .2em .45em; line-height: 1; }
+
+.ps-list-search { max-width: 24rem; }
+.ps-progress { width: 4rem; }
+
+/* read-only value of an object page */
+.ps-value { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ps-value > a { white-space: normal; }
+
+/* htmx adds .htmx-request while a request runs */
+.htmx-indicator { visibility: hidden; }
+.htmx-request.htmx-indicator, .htmx-request .htmx-indicator { visibility: visible; }
+
+/* anchors of the help page stay clear of the window edge */
+.card[id] { scroll-margin-top: 1rem; }
+
+/* ---- Sidebars. ps.js sets the classes on <html> before the first paint:
+        .ps-left-collapsed   the navigation is an icon bar (from 992 px)
+        .ps-right-open       the help is visible: own column from 1200 px, otherwise on top of the page ---- */
+:root { --ps-left-width: 15rem; --ps-left-collapsed: 4.5rem; --ps-right-width: 22rem; }
+
+@media (min-width: 992px) {
+  .navbar-vertical.navbar-expand-lg { width: var(--ps-left-width); overflow-x: hidden; }
+  .navbar-vertical.navbar-expand-lg ~ .navbar,
+  .navbar-vertical.navbar-expand-lg ~ .page-wrapper { margin-left: var(--ps-left-width); }
+
+  .ps-left-collapsed .navbar-vertical.navbar-expand-lg { width: var(--ps-left-collapsed); }
+  .ps-left-collapsed .navbar-vertical.navbar-expand-lg ~ .navbar,
+  .ps-left-collapsed .navbar-vertical.navbar-expand-lg ~ .page-wrapper { margin-left: var(--ps-left-collapsed); }
+
+  /* labels stay readable for screen readers */
+  .ps-left-collapsed .navbar-vertical .ps-collapsible {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .ps-left-collapsed .navbar-vertical .nav-link-icon { text-align: center; }
+  .ps-left-collapsed #sidebar-menu .nav-link { justify-content: center; padding-left: 0; padding-right: 0; }
+  .ps-left-collapsed .navbar-vertical .nav-link-icon,
+  .ps-left-collapsed .navbar-vertical .navbar-brand .ti { margin: 0 !important; }
+  .ps-left-collapsed #sidebar-menu .ps-nav-group .nav-link { min-height: 0; margin: .25rem 1rem; padding: 0; border-top: 1px solid rgba(255, 255, 255, .16); }
+  .ps-left-collapsed .ps-collapse-icon { transform: scaleX(-1); }
+}
+.navbar-vertical button.nav-link { background: none; border: 0; padding: .5rem 1rem; justify-content: flex-start; }
+
+/* entries may get narrower than tabler's minimum in a small column */
+.datagrid { grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--tblr-datagrid-item-width)), 1fr)); }
+
+.ps-sidebar-right {
+  position: fixed; inset: 0 0 0 auto; z-index: 1040; width: min(var(--ps-right-width), 100vw);
+  display: flex; flex-direction: column;
+  background: var(--tblr-bg-surface); border-left: 1px solid var(--tblr-border-color);
+  transform: translateX(100%); visibility: hidden;
+}
+.ps-right-open .ps-sidebar-right { transform: none; visibility: visible; }
+.ps-sidebar-right:focus { outline: 0; }
+.ps-sidebar-header { display: flex; align-items: center; min-height: 3.5rem; padding: .5rem 1rem; border-bottom: 1px solid var(--tblr-border-color); }
+.ps-sidebar-body { flex: 1 1 auto; overflow-y: auto; padding: 1rem; }
+.ps-sidebar-footer { padding: .75rem 1rem; border-top: 1px solid var(--tblr-border-color); }
+.ps-shortcuts { display: grid; grid-template-columns: auto 1fr; gap: .5rem 1rem; }
+.ps-shortcuts dt, .ps-shortcuts dd { margin: 0; }
+
+.ps-backdrop { display: none; position: fixed; inset: 0; z-index: 1039; background: rgba(0, 0, 0, .4); }
+@media (max-width: 1199.98px) { .ps-right-open .ps-backdrop { display: block; } }
+@media (min-width: 1200px) { .ps-right-open .page { margin-right: var(--ps-right-width); } }
+
+/* only after a toggle, not while a page loads */
+@media (prefers-reduced-motion: no-preference) {
+  .ps-animate .ps-sidebar-right { transition: transform .2s ease, visibility .2s ease; }
+  .ps-animate.ps-right-open .ps-sidebar-right { transition: transform .2s ease; }  /* visible at once: it takes the focus */
+  .ps-animate .page { transition: margin .2s ease; }
+  .ps-animate .navbar-vertical { transition: width .2s ease; }
+  .ps-animate .navbar-vertical ~ .navbar, .ps-animate .navbar-vertical ~ .page-wrapper { transition: margin .2s ease; }
+}
+@media print {
+  .ps-sidebar-right, .ps-backdrop, .navbar-vertical { display: none !important; }
+  .page, .page-wrapper { margin: 0 !important; }
+}

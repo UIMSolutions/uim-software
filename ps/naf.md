@@ -97,6 +97,7 @@ flowchart LR
 | Project reports | `/api/v1/ps/projects/{id}/structure`, `/api/v1/ps/projects/{id}/cost-report` |
 | Overview, search, notifications | `/api/v1/ps/overview`, `…/search`, `…/notifications` |
 | Fiori app | `/` (OpenUI5, English and German) |
+| Web interface | `/ui` (HTML pages, English and German) |
 | Session and profile | `/api/v1/auth/*` |
 | Identity management | `/api/v1/iam/*` |
 | Tenant management | `/api/v1/platform/tenants` |
@@ -130,6 +131,7 @@ flowchart LR
 |----------|------------|
 | Backend | D, vibe.d 0.10.7, uim-framework 26.12 |
 | Frontend | OpenUI5 1.120, SAP Fiori 3 |
+| Web interface | Diet templates, tabler.io 1.0.0, htmx 2.0.4 |
 | Entry point on BTP | SAP approuter, XSUAA |
 | Storage | Memory, JSON files, PostgreSQL or MongoDB |
 

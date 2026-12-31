@@ -49,6 +49,11 @@ check "viewer cannot create" 403 "$(post "$VIEWER" log-sources '{"code":"X","nam
 check "validation error" 400 "$(post "$ANALYST" detection-rules '{}')"
 MSG=$(curl -s -X POST -H "Authorization: Bearer $ANALYST" -H 'Accept-Language: de-DE' -H 'Content-Type: application/json' --data '{}' "$API/detection-rules" | json 'd["error"]["details"][0]["message"]')
 check "german message" "Geben Sie einen Wert ein." "$MSG"
+check "japanese message" "値を入力してください。" "$(curl -s -X POST -H "Authorization: Bearer $ANALYST" -H 'Accept-Language: ja-JP,en;q=0.5' -H 'Content-Type: application/json' --data '{}' "$API/detection-rules" | json 'd["error"]["details"][0]["message"]')"
+check "30 languages" 30 "$(curl -s "$BASE/api/v1/auth/config" | json 'len(d["languages"])')"
+check "form post refused" 415 "$(status -X POST -H "Authorization: Bearer $ANALYST" --data 'title=x' "$API/incidents")"
+check "private file hidden" 404 "$(status "$BASE/package.json")"
+check "frontend CSP" 1 "$(curl -sI "$BASE/index.html" | grep -ci '^content-security-policy:.*script-src')"
 check "bad json" 400 "$(status -X POST -H "Authorization: Bearer $ANALYST" -H 'Content-Type: application/json' --data '{bad' "$API/incidents")"
 check "invalid ip indicator" 400 "$(post "$ANALYST" threat-indicators '{"indicatorType":"ip","value":"999.1.1.1"}')"
 check "analyst cannot activate rule" 403 "$(put "$ANALYST" detection-rules/RUL-0005 '{"status":"active"}')"
@@ -69,11 +74,25 @@ check "unknown api route" 404 "$(status "$BASE/api/v1/nothing")"
 check "iam needs admin" 403 "$(status -H "Authorization: Bearer $ANALYST" "$BASE/api/v1/iam/users")"
 check "iam users" 200 "$(status -H "Authorization: Bearer $ADMIN" "$BASE/api/v1/iam/users")"
 check "iam roles" 4 "$(curl -s -H "Authorization: Bearer $ADMIN" "$BASE/api/v1/iam/roles" | json 'len(d["resources"])')"
+check "iam audit bad top" 400 "$(status -H "Authorization: Bearer $ADMIN" "$BASE/api/v1/iam/audit?\$top=x")"
 check "iam audit" 200 "$(status -H "Authorization: Bearer $ADMIN" "$BASE/api/v1/iam/audit")"
 check "metrics" 200 "$(status -H "Authorization: Bearer $ADMIN" "$BASE/api/v1/metrics")"
 check "refresh" 200 "$(status -X POST -H "Authorization: Bearer $VIEWER" "$BASE/api/v1/auth/refresh")"
 check "old token revoked after refresh" 401 "$(status -H "Authorization: Bearer $VIEWER" "$API/incidents")"
 check "logout" 204 "$(status -X POST -H "Authorization: Bearer $ANALYST" "$BASE/api/v1/auth/logout")"
 check "revoked token" 401 "$(status -H "Authorization: Bearer $ANALYST" "$API/incidents")"
+
+# initial password: only the change is allowed, which returns a new token
+NAME="smoke$RANDOM"
+check "create user" 201 "$(status -X POST -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application/json' --data "{\"username\":\"$NAME\",\"password\":\"Initial12345\",\"roles\":[\"Viewer\"]}" "$BASE/api/v1/iam/users")"
+FIRST=$(token "$NAME" Initial12345)
+check "blocked until changed" 403 "$(status -H "Authorization: Bearer $FIRST" "$API/incidents")"
+CHANGED=$(curl -s -X POST -H "Authorization: Bearer $FIRST" -H 'Content-Type: application/json' --data '{"currentPassword":"Initial12345","newPassword":"Replaced98765"}' "$BASE/api/v1/auth/password" | json 'd["access_token"]')
+check "new token works" 200 "$(status -H "Authorization: Bearer $CHANGED" "$API/incidents")"
+check "old token ended" 401 "$(status -H "Authorization: Bearer $FIRST" "$API/incidents")"
+
+# rate limit (last: it blocks further sign-ins from this address for a minute)
+for _ in $(seq 25); do LAST=$(status -X POST "$BASE/api/v1/auth/login" -H 'Content-Type: application/json' --data '{"username":"nobody","password":"x"}'); done
+check "sign-in rate limit" 429 "$LAST"
 
 exit $fail

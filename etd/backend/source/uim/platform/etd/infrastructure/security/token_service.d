@@ -70,6 +70,7 @@ class JwtTokenService : ITokenService {
         claims["nbf"] = now;
         claims["exp"] = t.expiresAt;
         claims["jti"] = t.tokenId;
+        claims["ver"] = p.tokenVersion;
         claims["user_name"] = p.username;
         claims["name"] = p.displayName;
         claims["zid"] = p.tenantId;
@@ -98,6 +99,8 @@ class JwtTokenService : ITokenService {
         if (p.tokenId.length && p.tokenId in revoked)
             throw new AuthenticationException("error.tokenRevoked");
         p.expiresAt = c["exp"].get!long;
+        if (auto ver = "ver" in c)
+            if (ver.type == Json.Type.int_) p.tokenVersion = ver.get!long;
         p.userId = s(c, "sub").length ? s(c, "sub") : s(c, "user_id");
         p.username = s(c, "user_name");
         p.displayName = s(c, "name");

@@ -10,6 +10,7 @@ import std.string : strip;
 import vibe.data.json : Json;
 import vibe.inet.webform : FormFields;
 import uim.platform.ewm.presentation.web.models;
+import uim.platform.ewm.presentation.web.texts;
 
 @safe:
 
@@ -29,14 +30,14 @@ private bool flag(Json j, string key) @trusted {
 
 /// Input fields of an object page. `item` holds current values (or defaults for a new object);
 /// `refOptions` the value helps per referenced entity set.
-FieldView[] buildFields(Json meta, Json item, Option[][string] refOptions, bool system) @trusted {
+FieldView[] buildFields(Json meta, Json item, Option[][string] refOptions, bool system, Texts texts = Texts.init) @trusted {
     FieldView[] result;
     foreach (f; meta["fields"].byValue) {
         if (flag(f, "system") != system)
             continue;
         FieldView v;
         v.name = str(f, "name");
-        v.label = humanize(v.name);
+        v.label = texts.field(str(meta, "entitySet"), v.name);
         v.type = str(f, "type");
         v.required = flag(f, "required");
         v.readonly = system;
@@ -47,7 +48,7 @@ FieldView[] buildFields(Json meta, Json item, Option[][string] refOptions, bool 
         v.value = current !is null ? jsonText(*current) : str(f, "default");
         if (v.type == "enum")
             foreach (e; f["values"].byValue)
-                v.values ~= e.get!string;
+                v.options ~= Option(e.get!string, texts.enumValue(str(f, "enum"), e.get!string));
         auto refSet = str(f, "ref");
         if (refSet.length) {
             v.type = "ref";

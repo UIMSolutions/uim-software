@@ -1,0 +1,9 @@
+{
+  "welcomeFile": "/index.html",
+  "authenticationMethod": "route",
+  "logout": { "logoutEndpoint": "/do/logout", "logoutPage": "/index.html" },
+  "routes": [
+    { "source": "^/api/(.*)$", "target": "/api/$1", "destination": "cve-backend", "authenticationType": "xsuaa", "csrfProtection": true },
+    { "source": "^/(.*)$", "target": "$1", "localDir": "resources", "authenticationType": "xsuaa", "cacheControl": "no-cache" }
+  ]
+}

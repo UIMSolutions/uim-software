@@ -11,9 +11,8 @@
             <Input id="profileEmail" type="Email" value="{profile>/email}" editable="{profile>/editable}" maxLength="120"
                 valueState="{profile>/emailState}" valueStateText="{i18n>profile.invalidEmail}"/>
             <Label text="{i18n>profile.language}" labelFor="profileLanguage"/>
-            <Select id="profileLanguage" selectedKey="{profile>/language}" enabled="{profile>/editable}">
-                <core:Item key="en" text="{i18n>language.en}"/>
-                <core:Item key="de" text="{i18n>language.de}"/>
+            <Select id="profileLanguage" selectedKey="{profile>/language}" enabled="{profile>/editable}" items="{languages>/items}">
+                <core:Item key="{languages>key}" text="{languages>name}"/>
             </Select>
         </form:SimpleForm>
         <form:SimpleForm editable="false" layout="ResponsiveGridLayout" labelSpanM="4" labelSpanL="4" title="{i18n>profile.account}">

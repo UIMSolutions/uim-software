@@ -21,6 +21,9 @@ struct Principal {
     Scope[] scopes;
     string tokenId;
     long expiresAt;
+    long signedInAt;            /// unix time of the password sign-in; refreshed tokens keep it
+    long tokenVersion;
+    bool mustChangePassword;
 
     bool authenticated() const {
         return userId.length > 0;

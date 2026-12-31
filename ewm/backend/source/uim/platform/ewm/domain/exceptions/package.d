@@ -15,6 +15,7 @@ enum ErrorKind {
     unauthenticated,
     forbidden,
     locked,
+    rateLimited,
     unavailable
 }
 
@@ -75,6 +76,17 @@ class AccessDeniedException : EwmException {
 class AccountLockedException : EwmException {
     this(string file = __FILE__, size_t line = __LINE__) pure nothrow {
         super(ErrorKind.locked, "error.accountLocked", null, null, file, line);
+    }
+}
+
+/// Too many requests or failed sign-ins; retry after `retryAfter` seconds.
+class RateLimitException : EwmException {
+    long retryAfter;
+
+    this(long retryAfter, string file = __FILE__, size_t line = __LINE__) pure nothrow {
+        import std.conv : to;
+        super(ErrorKind.rateLimited, "error.rateLimited", [retryAfter.to!string], null, file, line);
+        this.retryAfter = retryAfter;
     }
 }
 

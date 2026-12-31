@@ -27,6 +27,8 @@ struct User {
     string lockedUntil;
     string lastLoginAt;
     string passwordChangedAt;
+    bool mustChangePassword;     /// the user has to choose a new password before anything else
+    long tokenVersion;           /// raised to end all sessions; tokens of an older version are rejected
     UserId createdBy;
     UserId modifiedBy;
     string createdAt;

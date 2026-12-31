@@ -8,12 +8,15 @@ module uim.platform.ewm.presentation.http.pipeline;
 import std.algorithm.searching : canFind, startsWith;
 import std.conv : to;
 import std.datetime.stopwatch : AutoStart, StopWatch;
+import std.array : split;
 import std.string : strip;
 import vibe.core.log : logError;
 import vibe.data.json : Json, JSONException;
-import vibe.http.server : HTTPServerRequest, HTTPServerRequestDelegate, HTTPServerResponse, HTTPStatus;
+import vibe.http.status : HTTPStatus;
+import vibe.http.server : HTTPServerRequest, HTTPServerRequestDelegate, HTTPServerResponse;
 import uim.platform.ewm.domain;
 import uim.platform.ewm.infrastructure.container : Container;
+import uim.platform.ewm.ports.services : AuditEvent;
 
 @safe:
 
@@ -50,18 +53,26 @@ struct ApiContext {
 
 alias ApiHandler = void delegate(ref ApiContext ctx) @safe;
 
-/// Verifies a JWT and returns its principal (shared by the REST API and the web UI).
-/// Throws AuthenticationException when the token is invalid, expired or revoked.
-Principal authenticateToken(Container c, string token) {
-    auto p = c.tokens.verify(token);
-    // Local IAM: deactivated or locked users lose access immediately, not only at token expiry.
-    if (c.tokens.mode == "local") {
-        User u;
-        if (!c.users.tryFindById(p.userId, u) || !u.active
-                || (u.lockedUntil.length && u.lockedUntil > c.clock.nowIso()))
-            throw new AuthenticationException("error.tokenInvalid");
+/// Address of the client. X-Forwarded-For counts only when a proxy is configured as trusted, and then only
+/// the last entry: the one that proxy added itself. Everything before it can be forged by the client.
+string clientAddress(Container c, HTTPServerRequest req) {
+    if (c.config.server.trustProxy) {
+        auto hops = req.headers.get("X-Forwarded-For", "").split(",");
+        if (hops.length && hops[$ - 1].strip.length)
+            return hops[$ - 1].strip;
     }
-    return p;
+    return req.peer;
+}
+
+/// Headers every response carries, whichever adapter sends it.
+void applySecurityHeaders(Container c, HTTPServerResponse res) {
+    res.headers["X-Content-Type-Options"] = "nosniff";
+    res.headers["X-Frame-Options"] = "SAMEORIGIN";
+    res.headers["Referrer-Policy"] = "same-origin";
+    res.headers["Cross-Origin-Opener-Policy"] = "same-origin";
+    res.headers["Permissions-Policy"] = "camera=(), geolocation=(), microphone=()";
+    if (c.config.server.https)
+        res.headers["Strict-Transport-Security"] = "max-age=31536000";
 }
 
 /// The API pipeline: security headers, CORS, language negotiation, JWT authentication,
@@ -75,13 +86,20 @@ class ApiPipeline {
 
     /// Public endpoint (no token required, principal filled if a valid token is present).
     HTTPServerRequestDelegate open(ApiHandler handler) {
-        return wrap(handler, false);
+        return wrap(handler, Access.anyone);
     }
 
     /// Endpoint that requires a valid bearer token.
     HTTPServerRequestDelegate secured(ApiHandler handler) {
-        return wrap(handler, true);
+        return wrap(handler, Access.user);
     }
+
+    /// Like secured, but also open to users who still have to change their password.
+    HTTPServerRequestDelegate account(ApiHandler handler) {
+        return wrap(handler, Access.pendingUser);
+    }
+
+    private enum Access { anyone, pendingUser, user }
 
     /// CORS preflight for all API routes.
     void preflight(HTTPServerRequest req, HTTPServerResponse res) {
@@ -90,22 +108,31 @@ class ApiPipeline {
         res.writeVoidBody();
     }
 
-    private HTTPServerRequestDelegate wrap(ApiHandler handler, bool requireAuth) {
+    private HTTPServerRequestDelegate wrap(ApiHandler handler, Access access) {
         return (HTTPServerRequest req, HTTPServerResponse res) @safe {
             auto sw = StopWatch(AutoStart.yes);
             ApiContext ctx;
             ctx.req = req;
             ctx.res = res;
-            ctx.language = negotiateLanguage(req);
+            ctx.language = requestLanguage(req);
             applyHeaders(req, res);
             try {
                 auto token = bearerToken(req);
-                if (token.length)
-                    ctx.principal = authenticate(token);
-                else if (requireAuth)
-                    throw new AuthenticationException();
+                if (token.length) {
+                    ctx.principal = authenticate(req, token);
+                    throttle("user:" ~ ctx.principal.userId);
+                } else {
+                    throttle("address:" ~ clientAddress(c, req));
+                    if (access != Access.anyone)
+                        throw new AuthenticationException();
+                }
+                if (access == Access.user && ctx.principal.mustChangePassword)
+                    throw new EwmException(ErrorKind.forbidden, "error.passwordChangeRequired");
                 handler(ctx);
             } catch (EwmException e) {
+                if (e.kind == ErrorKind.forbidden)
+                    c.audit.record(AuditEvent(c.clock.nowIso(), ctx.principal.tenantId, ctx.principal.username,
+                        "api.denied", req.method.to!string ~ " " ~ req.requestPath.toString, false, e.messageKey));
                 writeProblem(ctx, e);
             } catch (JSONException e) {
                 writeProblem(ctx, new EwmException(ErrorKind.validation, "error.badRequest", [e.msg]));
@@ -117,19 +144,27 @@ class ApiPipeline {
         };
     }
 
-    private Principal authenticate(string token) {
-        return authenticateToken(c, token);
+    private Principal authenticate(HTTPServerRequest req, string token) {
+        try return c.authentication.authenticate(token);
+        catch (AuthenticationException e) {
+            throttle("address:" ~ clientAddress(c, req));
+            throw e;
+        }
     }
 
-    private string negotiateLanguage(HTTPServerRequest req) {
+    private void throttle(string key) {
+        immutable wait = c.apiLimiter.retryAfter(key);
+        if (wait > 0) throw new RateLimitException(wait);
+        c.apiLimiter.hit(key);
+    }
+
+    private static string requestLanguage(HTTPServerRequest req) {
         auto explicit = req.query.get("sap-language", req.query.get("lang", req.headers.get("X-Language", "")));
-        return c.messages.negotiate(explicit.length ? explicit : req.headers.get("Accept-Language", "en"));
+        return negotiateLanguage(explicit.length ? explicit : req.headers.get("Accept-Language", "en"));
     }
 
     private void applyHeaders(HTTPServerRequest req, HTTPServerResponse res) {
-        res.headers["X-Content-Type-Options"] = "nosniff";
-        res.headers["X-Frame-Options"] = "SAMEORIGIN";
-        res.headers["Referrer-Policy"] = "same-origin";
+        applySecurityHeaders(c, res);
         res.headers["Cache-Control"] = "no-store";
         res.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'self'";
         auto origin = req.headers.get("Origin", "");
@@ -159,10 +194,14 @@ class ApiPipeline {
         case ErrorKind.notFound: status = 404; break;
         case ErrorKind.conflict: status = 409; break;
         case ErrorKind.locked: status = 423; break;
+        case ErrorKind.rateLimited: status = 429; break;
         case ErrorKind.unavailable: status = 503; break;
         }
         if (status == 401)
             ctx.res.headers["WWW-Authenticate"] = `Bearer realm="ewm"`;
+
+        if (auto limited = cast(RateLimitException) e)
+            ctx.res.headers["Retry-After"] = limited.retryAfter.to!string;
 
         auto err = Json.emptyObject;
         err["code"] = e.kind.to!string;

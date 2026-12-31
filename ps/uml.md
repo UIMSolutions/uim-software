@@ -11,9 +11,12 @@ flowchart LR
   FI[Fiori app<br/>OpenUI5] --> AR[Approuter<br/>XSUAA]
   FI -. local .-> HTTP
   AR --> HTTP
+  BR[Browser<br/>tabler.io · htmx] --> WEB
+  AR --> WEB
   EXT[Finance · billing] --> HTTP
   subgraph Backend[PS service]
     HTTP[presentation.http · odata<br/>controllers · OpenAPI · $metadata] --> APP[application<br/>use cases]
+    WEB[presentation.web<br/>pages under /ui · sessions] --> APP
     CLI[presentation.cli] --> INF
     APP --> DOM[domain<br/>entities · StatusPolicy · PsEngine]
     APP --> PORTS[ports]

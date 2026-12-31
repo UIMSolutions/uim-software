@@ -4,10 +4,11 @@
 
 PS plans, runs and monitors projects: the work breakdown structure, the network of activities, milestones, costs and budgets. Costs, progress and budget consumption roll up to the project, and budget control rejects postings that exceed the released budget. Decisions such as releasing a project or approving a budget are reserved for the project manager. The feature set is modelled on [SAP S/4HANA Project System](https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/4dd8cb7b1c484b4b93af84d00f60fdb8/1ad4b65334e6b54ce10000000a174cb4.html?locale=en-US).
 
-The project has three parts:
+The project has four parts:
 
 - a D / vibe.d 0.10.7 backend in hexagonal (clean) architecture
 - an SAP Fiori 3 / OpenUI5 frontend in English and German
+- a server-rendered web interface (tabler.io, htmx) under `/ui`, in English and German
 - an SAP approuter for SAP BTP / Cloud Foundry
 
 All data is isolated per tenant.
@@ -16,6 +17,7 @@ All data is isolated per tenant.
 | ------------------------------------------------------ | ------------------------------------------------- |
 | [User guide](backend/docs/user-guide.md)               | Project teams, planners, project managers         |
 | [Administration guide](backend/docs/administration.md) | Operators and tenant administrators               |
+| [Architecture specification](backend/docs/architecture.md) | Developers: web interface, files, data model (phases 1 and 2 of 6 are implemented) |
 | [NAF v4](naf.md)                                       | Architecture viewpoints                           |
 | [UML](uml.md)                                          | Packages, domain model, sequences, state machines |
 
@@ -27,7 +29,7 @@ dub build
 PS_ADMIN_PASSWORD='Admin-Pass-2026' PS_DEMO_PASSWORD='Demo-Pass-2026' ./build/uim-ps-platform-service
 ```
 
-Open [http://localhost:8121/](http://localhost:8121/).
+Open [http://localhost:8121/](http://localhost:8121/) for the Fiori app or [http://localhost:8121/ui/](http://localhost:8121/ui/) for the web interface. Both use the same data, users and rules; they have separate sign-ins.
 
 | Tenant                        | Users                                                                               |
 | ----------------------------- | ----------------------------------------------------------------------------------- |
@@ -36,7 +38,7 @@ Open [http://localhost:8121/](http://localhost:8121/).
 
 The demo data has seven projects in every status, from a new production hall in Hamburg to an ERP migration in Switzerland. The `acme` tenant (ACME Engineering) has its own small project.
 
-The browser loads OpenUI5 1.120 from `sdk.openui5.org`. To run the frontend without a backend, open `index.html?mock=true`.
+The browser loads OpenUI5 1.120 from `sdk.openui5.org`, and tabler.io and htmx from `cdn.jsdelivr.net`. To run the frontend without a backend, open `index.html?mock=true`.
 
 ## What it does
 
@@ -58,6 +60,7 @@ The browser loads OpenUI5 1.120 from `sdk.openui5.org`. To run the frontend with
 - **Launchpad**: what needs attention, key figures, costs and budgets per currency, pending decisions, projects at risk and next milestones.
 - **Header**: central search, notifications, help for the current page, and a user menu with language (English / German), profile, settings, password change and sign-out.
 - **Identity**: sign-in with lockout and password policy, six built-in roles, custom roles per tenant and an audit log.
+- **Web interface** (`/ui`): launchpad, lists, object pages, project structure, cost report, search, notifications, profile, settings and help as HTML pages. Users, roles and tenants are maintained in the Fiori app.
 - **Multi-tenancy**: platform operators onboard, suspend and offboard tenants, with user limits and a retention period for notifications.
 
 ## Roles
@@ -144,6 +147,7 @@ Settings are read in this order, and later sources win:
 | `PS_PROVIDER_TENANT`                                  | `default`                                      | key of the provider tenant                                                                                                  |
 | `PS_HOUSEKEEPING_MINUTES`                             | `5`                                            | interval of the overdue check and housekeeping                                                                              |
 | `PS_FRONTEND_PATH`, `PS_CORS_ORIGINS`, `PS_LOG_LEVEL` | `../frontend`, `http://localhost:8080`, `info` | static files, CORS, logging                                                                                                 |
+| `PS_SECURE_COOKIES`                                   | `false`                                        | session cookie of the web interface only over HTTPS; switch on behind TLS                                                   |
 
 ## Structure
 
@@ -153,20 +157,21 @@ approuter/                 routes, XSUAA scopes and roles
 k8s/                       ConfigMap, Deployment, Service
 backend/
   config/                  default settings
-  data/i18n, data/seed     messages (English, German), demo data
-  docs/                    user and administration guide
-  tests/                   use-case tests, smoke.sh
+  data/i18n, data/seed     messages and texts of the web interface (English, German), demo data
+  views/, public/          Diet templates, stylesheet and script of the web interface (compiled into the binary)
+  docs/                    user and administration guide, architecture specification
+  tests/                   use-case tests, smoke.sh, web_smoke.py
   source/uim/platform/ps/
     domain/                entities, lifecycle rules (StatusPolicy), validation, PsEngine (progress, schedule, budgets)
     application/           use cases (generic entity interactor, project operations, overview, search, IAM, tenants), DTOs, metadata
     ports/                 interfaces: repositories, storages, messaging, gateways, services
     infrastructure/        configuration, security, logging, monitoring, workers, wiring
     persistence/           repositories; memory, file, PostgreSQL and MongoDB stores
-    presentation/          http (REST, OpenAPI), odata ($metadata), command line
+    presentation/          http (REST, OpenAPI), odata ($metadata), web (pages under /ui), command line
 frontend/                  views, controllers, models, controls, i18n, mock data, QUnit tests
 ```
 
-Forms, lists, validation, `$metadata` and the OpenAPI document are generated from the annotated entity structs. To add a field, add it to the entity and its label to the frontend i18n files.
+Forms, lists, validation, `$metadata` and the OpenAPI document are generated from the annotated entity structs. To add a field, add it to the entity and its label to the frontend i18n files. The web interface reads the same labels from there.
 
 ## Tests
 
@@ -174,6 +179,7 @@ Forms, lists, validation, `$metadata` and the OpenAPI document are generated fro
 cd backend
 dub test                                                             # unit and use-case tests
 BASE=http://localhost:8121 ADMIN_PW='…' DEMO_PW='…' tests/smoke.sh   # HTTP checks, once per fresh start with demo data
+BASE=http://localhost:8121 ADMIN_PW='…' DEMO_PW='…' tests/web_smoke.py   # the same for /ui, on its own fresh start
 ```
 
 The frontend tests run in the browser at `/test/unit/unitTests.qunit.html`. The mock data in `frontend/localService/` is a snapshot of the demo tenant.

@@ -15,7 +15,9 @@ enum ErrorKind {
     unauthenticated,
     forbidden,
     locked,
-    unavailable
+    unavailable,
+    tooManyRequests,
+    unsupportedMediaType
 }
 
 /// A single field-level violation. `messageKey` is an i18n key, `args` its placeholders.
@@ -75,6 +77,22 @@ class AccessDeniedException : EtdException {
 class AccountLockedException : EtdException {
     this(string file = __FILE__, size_t line = __LINE__) pure nothrow {
         super(ErrorKind.locked, "error.accountLocked", null, null, file, line);
+    }
+}
+
+class PasswordChangeRequiredException : EtdException {
+    this(string file = __FILE__, size_t line = __LINE__) pure nothrow {
+        super(ErrorKind.forbidden, "error.passwordChangeRequired", null, null, file, line);
+    }
+}
+
+class TooManyRequestsException : EtdException {
+    long retryAfterSeconds;
+
+    this(long retryAfterSeconds, string file = __FILE__, size_t line = __LINE__) pure {
+        import std.conv : to;
+        super(ErrorKind.tooManyRequests, "error.tooManyRequests", [retryAfterSeconds.to!string], null, file, line);
+        this.retryAfterSeconds = retryAfterSeconds;
     }
 }
 

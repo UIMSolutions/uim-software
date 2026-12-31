@@ -21,6 +21,8 @@ struct Principal {
     Scope[] scopes;
     string tokenId;
     long expiresAt;
+    long sessionEpoch;         /// User.sessionEpoch at the time the token was issued
+    bool mustChangePassword;   /// only the own password may be changed until this is done
 
     bool authenticated() const {
         return userId.length > 0;

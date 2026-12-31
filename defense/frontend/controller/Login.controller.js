@@ -2,8 +2,8 @@ sap.ui.define([
     "uim/defense/controller/BaseController",
     "sap/ui/core/routing/HashChanger",
     "sap/ui/model/json/JSONModel",
-    "sap/base/i18n/Localization"
-], function (BaseController, HashChanger, JSONModel, Localization) {
+    "uim/defense/model/languages"
+], function (BaseController, HashChanger, JSONModel, languages) {
     "use strict";
 
     return BaseController.extend("uim.defense.controller.Login", {
@@ -12,12 +12,16 @@ sap.ui.define([
         onInit: function () {
             this.setModel(new JSONModel({
                 username: "", password: "", busy: false, state: "None", message: "", messageType: "Information",
-                language: Localization.getLanguage().slice(0, 2)
+                language: languages.current()
             }), "login");
             this.getRouter().getRoute("login").attachPatternMatched(this._onMatched, this);
         },
 
         _onMatched: function () {
+            if (this.session.mustChangePassword()) {
+                this._requirePasswordChange();
+                return;
+            }
             if (this.session.isAuthenticated()) {
                 this.getRouter().navTo("launchpad", {}, true);
                 return;
@@ -43,6 +47,10 @@ sap.ui.define([
             try {
                 await this.session.login(d.username.trim(), d.password);
                 login.setData(Object.assign(login.getData(), { password: "", state: "None", message: "" }));
+                if (this.session.mustChangePassword()) {
+                    this._requirePasswordChange();
+                    return;
+                }
                 const target = this.getOwnerComponent().takeReturnHash();
                 if (target) {
                     HashChanger.getInstance().replaceHash(target);
@@ -57,6 +65,11 @@ sap.ui.define([
             } finally {
                 login.setProperty("/busy", false);
             }
+        },
+
+        /** The dialog belongs to the shell (App controller); it navigates to the home page when done. */
+        _requirePasswordChange: function () {
+            this.getOwnerComponent().getEventBus().publish("session", "passwordRequired");
         },
 
         onLanguageChange: function (event) {

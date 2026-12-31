@@ -1,10 +1,14 @@
 sap.ui.define([
     "uim/defense/controller/BaseController",
-    "sap/ui/model/json/JSONModel"
-], function (BaseController, JSONModel) {
+    "sap/ui/model/json/JSONModel",
+    "uim/defense/model/languages"
+], function (BaseController, JSONModel, languages) {
     "use strict";
 
-    // Topic → icon. Texts live in i18n (help.<topic>.title / help.<topic>.body), so help is bilingual.
+    // Languages with translated help articles.
+    const TRANSLATED = ["en", "de"];
+
+    // Topic → icon. Texts live in i18n (help.<topic>.title / help.<topic>.body), articles without a translation are shown in English.
     const TOPICS = [
         ["gettingStarted", "sap-icon://home"],
         ["signIn", "sap-icon://log"],
@@ -40,7 +44,7 @@ sap.ui.define([
         },
 
         _topic: function (key) {
-            return { key: key, title: this.text("help." + key + ".title"), body: this.text("help." + key + ".body") };
+            return { key: key, englishOnly: TRANSLATED.indexOf(languages.current()) < 0, title: this.text("help." + key + ".title"), body: this.text("help." + key + ".body") };
         },
 
         onTopicSelect: function (event) {

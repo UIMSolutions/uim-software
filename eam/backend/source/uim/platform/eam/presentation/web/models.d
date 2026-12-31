@@ -318,6 +318,64 @@ struct SettingsView {
     string theme;
 }
 
+/// Row of the user administration.
+struct UserRowView {
+    string href;
+    string username;
+    string displayName;
+    string email;
+    string[] roles;
+    string status;         /// active, inactive, locked
+    string statusColor;
+    string lastLoginAt;
+}
+
+/// Role offered in the user form.
+struct RoleChoice {
+    string name;
+    string label;
+    string scopes;
+    bool checked;
+    bool disabled;         /// PlatformAdministrator, unless the administrator is one
+}
+
+/// Create / change form of a user.
+struct UserFormView {
+    string id;
+    string action;
+    bool isNew;
+    bool self;             /// the signed-in user (cannot deactivate or delete themselves)
+    bool readOnly;         /// a platform administrator's account, seen by someone who is not one
+    string username;
+    string displayName;
+    string email;
+    string language;
+    bool active = true;
+    bool locked;
+    string lockedUntil;
+    string lastLoginAt;
+    string createdAt;
+    string createdBy;
+    RoleChoice[] roles;
+    string[] errors;
+    string[string] fieldErrors;
+}
+
+struct AuditRowView {
+    string timestamp;
+    string actor;
+    string action;
+    string target;
+    bool success;
+    string detail;
+}
+
+/// Security audit log.
+struct AuditView {
+    string search;
+    AuditRowView[] rows;
+}
+
 /// Help topics (ids of help.<id>.*) that explain a page of the web UI ("" = overview).
 immutable string[][string] contextHelp;
 
@@ -336,6 +394,7 @@ shared static this() {
         "notifications": ["notifications"],
         "profile": ["roles"],
         "settings": ["gettingStarted"],
+        "admin": ["roles", "tenants"],
     ];
 }
 
@@ -471,13 +530,24 @@ string singularOf(string label) pure {
     return label;
 }
 
-/// Initials of a display name for the avatar.
+/// Initials of a display name for the avatar ("Émile Zola" → "ÉZ", "山田 太郎" → "山太").
 string initialsOf(string displayName) pure {
+    import std.range.primitives : front;
+    import std.uni : toUpper;
     string r;
+    size_t n;
     foreach (part; displayName.split(" "))
-        if (part.length && r.length < 2)
-            r ~= toUpper(part[0]);
-    return r.length ? r : "?";
+        if (part.length && n < 2) {
+            r ~= toUpper(part.front);
+            n++;
+        }
+    return n ? r : "?";
+}
+
+/// "2026-12-08T09:30:00Z" → "2026-12-08 09:30"; "" → "—".
+string displayTime(string iso) pure {
+    if (!iso.length) return "—";
+    return iso.length >= 16 ? iso[0 .. 10] ~ " " ~ iso[11 .. 16] : iso;
 }
 
 /// Display text of a JSON field value.
@@ -524,7 +594,8 @@ unittest {
     assert(humanize("work-centers") == "Work Centers");
     assert(humanize("equipmentId") == "Equipment");
     assert(statusColor("released") == "green" && statusColor("veryHigh") == "red");
-    assert(initialsOf("Maintenance Supervisor") == "MS");
+    assert(initialsOf("Maintenance Supervisor") == "MS" && initialsOf("émile zola") == "ÉZ" && initialsOf("山田 太郎") == "山太");
+    assert(displayTime("2026-12-08T09:30:00Z") == "2026-12-08 09:30" && displayTime("") == "—");
     assert(singularOf("Maintenance Orders") == "Maintenance Order" && singularOf("Functional Locations") == "Functional Location");
     assert(singularOf("Batches") == "Batch");
     WebPage page;

@@ -33,6 +33,15 @@ interface ITokenService {
 interface IPasswordHasher {
     string hash(string password);
     bool verify(string password, string encoded);
+    /// True if the hash was made with weaker settings than the current ones.
+    bool needsRehash(string encoded);
+}
+
+/// Driven port: request rate limiting.
+interface IRateLimiter {
+    /// Counts one request of a key; false (with the waiting time) when `limit` per minute is used up. 0 = unlimited.
+    bool tryAcquire(string key, size_t limit, out long retryAfterSeconds);
+    void purge();
 }
 
 /// Security relevant event (login, logout, user change, access denied).

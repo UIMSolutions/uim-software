@@ -5,7 +5,7 @@ extends layout
 block actions
   span.text-secondary.small
     i.ti.ti-clock.me-1
-    | as of #{v.generatedAt.length >= 16 ? v.generatedAt[0 .. 10] ~ " " ~ v.generatedAt[11 .. 16] : v.generatedAt}
+    | #{v.generatedAt.length >= 16 ? v.generatedAt[0 .. 10] ~ " " ~ v.generatedAt[11 .. 16] : v.generatedAt}
 
 block content
   .row.row-deck.row-cards
@@ -18,33 +18,32 @@ block content
                 span(class="avatar text-white bg-" ~ a.color)
                   i(class="ti ti-" ~ a.icon)
               .col
-                .h2.mb-0 #{a.count}
-                .text-secondary #{a.label}
+                div(class=a.count > 0 ? "fw-medium" : "text-secondary") #{a.label}
 
     .col-lg-4
       .card
         .card-header
           h3.card-title
             i.ti.ti-chart-pie.me-2
-            | Utilization
+            | #{page.t("launchpad.stock")}
         .card-body
           .d-flex.mb-2
-            div Bin occupancy
+            div #{page.t("launchpad.occupancy")}
             .ms-auto.fw-bold #{v.occupancy}%
           .progress.progress-sm.mb-3
-            .progress-bar.bg-primary(style="width: #{v.occupancy}%", role="progressbar", aria-valuenow=v.occupancy, aria-valuemin="0", aria-valuemax="100", aria-label="Bin occupancy")
+            .progress-bar.bg-primary(style="width: #{v.occupancy}%", role="progressbar", aria-valuenow=v.occupancy, aria-valuemin="0", aria-valuemax="100", aria-label=page.t("launchpad.occupancy"))
           .datagrid
             .datagrid-item
-              .datagrid-title Storage bins
-              .datagrid-content #{v.occupiedBins} / #{v.storageBins} occupied
+              .datagrid-title #{page.t("entity.storage-bins.title")}
+              .datagrid-content #{v.occupiedBins} / #{v.storageBins}
             .datagrid-item
-              .datagrid-title Quants
+              .datagrid-title #{page.t("entity.stock-items.singular")}
               .datagrid-content #{v.quants}
             .datagrid-item
-              .datagrid-title Stock quantity
+              .datagrid-title #{page.t("field.quantity")}
               .datagrid-content #{v.stockQuantity}
             .datagrid-item
-              .datagrid-title Tasks confirmed today
+              .datagrid-title #{page.t("launchpad.throughput")}
               .datagrid-content #{v.tasksConfirmedToday}
 
     .col-lg-8
@@ -52,22 +51,22 @@ block content
         .card-header
           h3.card-title
             i.ti.ti-truck-delivery.me-2
-            | Due for goods issue
+            | #{page.t("launchpad.deliveries")}
           .card-actions
-            a.btn.btn-sm(href="/ui/outbound-deliveries") All deliveries
+            a.btn.btn-sm(href="/ui/outbound-deliveries") #{page.t("common.show")}
         - if (v.deliveries.length == 0)
-          .card-body.text-secondary No open outbound deliveries.
+          .card-body.text-secondary #{page.t("launchpad.deliveries.none")}
         - else
           .table-responsive
             table.table.table-vcenter.card-table
               thead
                 tr
-                  th Delivery
-                  th Customer
-                  th Planned GI
-                  th Status
-                  th Picked
-                  th Ready
+                  th #{page.t("field.deliveryNumber")}
+                  th #{page.t("field.customer")}
+                  th #{page.t("field.plannedGoodsIssueDate")}
+                  th #{page.t("field.status")}
+                  th #{page.t("field.pickedQuantity")}
+                  th #{page.t("detail.section.gate")}
               tbody
                 - foreach (d; v.deliveries)
                   tr
@@ -80,17 +79,17 @@ block content
                     td(style="min-width: 8rem")
                       .d-flex.align-items-center
                         .progress.progress-sm.flex-grow-1.me-2
-                          .progress-bar(style="width: #{d.pickedPercent}%", role="progressbar", aria-label="Picked")
+                          .progress-bar(style="width: #{d.pickedPercent}%", role="progressbar", aria-label=page.t("field.pickedQuantity"))
                         span.small #{d.pickedPercent}%
                     td
                       - if (d.ready)
                         span.badge.bg-green-lt
                           i.ti.ti-check.me-1
-                          | Ready
+                          | #{page.t("gate.ready")}
                       - else
                         span.badge.bg-orange-lt(title=d.blockers)
                           i.ti.ti-hourglass.me-1
-                          | Blocked
+                          | #{page.t("gate.blocked")}
 
     .col-12
       .row.row-cards

@@ -7,5 +7,6 @@ module uim.platform.ps.presentation;
 
 public {
     import uim.platform.ps.presentation.http;
+    import uim.platform.ps.presentation.web;
     import uim.platform.ps.presentation.cli;
 }

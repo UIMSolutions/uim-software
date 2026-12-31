@@ -1,0 +1,215 @@
+{
+  "_version": "1.58.0",
+  "sap.app": {
+    "id": "uim.cve",
+    "type": "application",
+    "i18n": {
+      "bundleUrl": "i18n/i18n.properties",
+      "supportedLocales": [
+        "en",
+        "bg",
+        "cnr",
+        "cs",
+        "da",
+        "de",
+        "el",
+        "es",
+        "et",
+        "fi",
+        "fr",
+        "hr",
+        "hu",
+        "is",
+        "it",
+        "ja",
+        "lb",
+        "lt",
+        "lv",
+        "mk",
+        "nl",
+        "no",
+        "pl",
+        "pt",
+        "ro",
+        "sk",
+        "sl",
+        "sq",
+        "sv",
+        "tr"
+      ],
+      "fallbackLocale": "en"
+    },
+    "applicationVersion": {
+      "version": "1.0.0"
+    },
+    "title": "{{appTitle}}",
+    "dataSources": {
+      "api": {
+        "uri": "/api/v1/",
+        "type": "JSON"
+      }
+    }
+  },
+  "sap.ui": {
+    "technology": "UI5",
+    "deviceTypes": {
+      "desktop": true,
+      "tablet": true,
+      "phone": true
+    }
+  },
+  "sap.ui5": {
+    "dependencies": {
+      "minUI5Version": "1.120.0",
+      "libs": {
+        "sap.m": {},
+        "sap.tnt": {},
+        "sap.ui.core": {},
+        "sap.ui.layout": {}
+      }
+    },
+    "contentDensities": {
+      "compact": true,
+      "cozy": true
+    },
+    "models": {
+      "i18n": {
+        "type": "sap.ui.model.resource.ResourceModel",
+        "preload": true,
+        "settings": {
+          "async": true,
+          "bundleName": "uim.cve.i18n.i18n",
+          "supportedLocales": [
+            "en",
+            "bg",
+            "cnr",
+            "cs",
+            "da",
+            "de",
+            "el",
+            "es",
+            "et",
+            "fi",
+            "fr",
+            "hr",
+            "hu",
+            "is",
+            "it",
+            "ja",
+            "lb",
+            "lt",
+            "lv",
+            "mk",
+            "nl",
+            "no",
+            "pl",
+            "pt",
+            "ro",
+            "sk",
+            "sl",
+            "sq",
+            "sv",
+            "tr"
+          ],
+          "fallbackLocale": "en"
+        }
+      }
+    },
+    "rootView": {
+      "viewName": "uim.cve.view.App",
+      "type": "XML",
+      "id": "app"
+    },
+    "routing": {
+      "config": {
+        "routerClass": "sap.m.routing.Router",
+        "type": "View",
+        "viewType": "XML",
+        "path": "uim.cve.view",
+        "controlId": "pages",
+        "controlAggregation": "pages",
+        "transition": "show",
+        "async": true,
+        "bypassed": {
+          "target": "overview"
+        }
+      },
+      "routes": [
+        {
+          "name": "login",
+          "pattern": "login",
+          "target": "login"
+        },
+        {
+          "name": "overview",
+          "pattern": "",
+          "target": "overview"
+        },
+        {
+          "name": "vulnerabilities",
+          "pattern": "vulnerabilities:?query:",
+          "target": "vulnerabilities"
+        },
+        {
+          "name": "vulnerability",
+          "pattern": "vulnerabilities/{id}",
+          "target": "vulnerability"
+        },
+        {
+          "name": "findings",
+          "pattern": "findings:?query:",
+          "target": "findings"
+        },
+        {
+          "name": "assets",
+          "pattern": "assets",
+          "target": "assets"
+        },
+        {
+          "name": "users",
+          "pattern": "users",
+          "target": "users"
+        },
+        {
+          "name": "audit",
+          "pattern": "audit",
+          "target": "audit"
+        }
+      ],
+      "targets": {
+        "login": {
+          "id": "login",
+          "name": "Login"
+        },
+        "overview": {
+          "id": "overview",
+          "name": "Overview"
+        },
+        "vulnerabilities": {
+          "id": "vulnerabilities",
+          "name": "Vulnerabilities"
+        },
+        "vulnerability": {
+          "id": "vulnerability",
+          "name": "Vulnerability"
+        },
+        "findings": {
+          "id": "findings",
+          "name": "Findings"
+        },
+        "assets": {
+          "id": "assets",
+          "name": "Assets"
+        },
+        "users": {
+          "id": "users",
+          "name": "Users"
+        },
+        "audit": {
+          "id": "audit",
+          "name": "Audit"
+        }
+      }
+    }
+  }
+}

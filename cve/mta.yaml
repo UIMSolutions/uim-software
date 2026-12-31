@@ -1,0 +1,67 @@
+_schema-version: "3.2"
+ID: uim-cve
+version: 1.0.0
+description: CVE Manager - vibe.d backend, OpenUI5 frontend, approuter with XSUAA
+
+build-parameters:
+  before-all:
+    - builder: custom
+      commands:
+        - dub build --root backend --config=defaultRun --build=release --compiler=ldc2
+
+modules:
+  # Build on a cflinuxfs4-compatible system (Ubuntu 22.04, OpenSSL 3).
+  - name: cve-backend
+    type: custom
+    path: backend
+    build-parameters:
+      builder: custom
+      commands: []
+      ignore: ["source/", "tests/", ".dub/", "data/store/"]
+    parameters:
+      buildpack: binary_buildpack
+      command: ./build/uim-cve-platform-service
+      memory: 256M
+      instances: 1
+      health-check-type: http
+      health-check-http-endpoint: /api/v1/health
+    properties:
+      CVE_SERVER_HOST: 0.0.0.0
+      CVE_SERVER_TRUSTPROXY: "true"
+      # The container disk is lost on restart: bind a volume service and set CVE_STORAGE_PATH before productive use.
+      CVE_STORAGE_PATH: data/store
+    requires:
+      - name: cve-xsuaa
+    provides:
+      - name: cve-backend-api
+        properties:
+          url: ${default-url}
+
+  - name: cve-approuter
+    type: approuter.nodejs
+    path: approuter
+    build-parameters:
+      builder: custom
+      commands:
+        - rm -rf resources
+        - cp -r ../frontend resources
+        - rm -rf resources/node_modules
+        - npm install --omit=dev
+    parameters:
+      memory: 256M
+    requires:
+      - name: cve-xsuaa
+      - name: cve-backend-api
+        group: destinations
+        properties:
+          name: cve-backend
+          url: ~{url}
+          forwardAuthToken: true
+
+resources:
+  - name: cve-xsuaa
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: xsuaa
+      service-plan: application
+      path: approuter/xs-security.json

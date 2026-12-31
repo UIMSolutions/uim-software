@@ -1,0 +1,28 @@
+{
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8180,
+    "frontendPath": "../frontend",
+    "trustProxy": false,
+    "secureCookies": false,
+    "tlsCert": "",
+    "tlsKey": ""
+  },
+  "log": { "level": "info" },
+  "storage": { "type": "file", "path": "data/store" },
+  "auth": {
+    "mode": "local",
+    "issuer": "uim-cve",
+    "audience": "uim-cve",
+    "accessTokenMinutes": 10,
+    "sessionHours": 12,
+    "maxFailedLogins": 5,
+    "lockMinutes": 15,
+    "minPasswordLength": 12,
+    "passwordIterations": 600000,
+    "adminUsername": "admin",
+    "xsappname": "cve"
+  },
+  "limits": { "requestsPerMinute": 600, "loginsPerMinute": 10 },
+  "seed": { "demoData": false }
+}

@@ -19,6 +19,9 @@ struct ServerConfig {
     ushort port = 8120;
     string frontendPath = "../frontend";
     string[] corsOrigins;
+    bool https;                          /// reached through HTTPS (TLS ends at a proxy): HSTS and Secure cookies
+    bool trustProxy;                     /// take the client address from X-Forwarded-For (only behind a proxy that sets it)
+    long requestsPerMinute = 600;        /// API requests per user and minute; 0: no limit
 }
 
 struct StorageConfig {
@@ -38,8 +41,9 @@ struct AuthConfig {
     long tokenTtlMinutes = 60;
     long maxFailedLogins = 5;
     long lockMinutes = 15;
+    long loginAttemptsPerAddress = 30;   /// failed sign-ins per client address within lockMinutes; 0: no limit
     size_t minPasswordLength = 10;
-    uint passwordIterations = 100_000;
+    uint passwordIterations = 600_000;
     string adminUsername = "admin";
     string adminPassword;                /// bootstrap admin; generated and logged once when empty
     string demoPassword;                 /// password of the demo users (clerk, buyer, manager, viewer); no demo users when empty
@@ -100,6 +104,9 @@ private void applyFile(ref AppConfig c, Json j) {
         c.server.port = cast(ushort) num(*s, "port", c.server.port);
         c.server.frontendPath = str(*s, "frontendPath", c.server.frontendPath);
         if (auto o = "corsOrigins" in *s) foreach (v; (*o).byValue) c.server.corsOrigins ~= v.get!string;
+        c.server.https = flag(*s, "https", c.server.https);
+        c.server.trustProxy = flag(*s, "trustProxy", c.server.trustProxy);
+        c.server.requestsPerMinute = num(*s, "requestsPerMinute", c.server.requestsPerMinute);
     }
     if (auto l = "log" in j) c.logLevel = str(*l, "level", c.logLevel);
     if (auto s = "storage" in j) {
@@ -118,6 +125,7 @@ private void applyFile(ref AppConfig c, Json j) {
         c.auth.tokenTtlMinutes = num(*a, "tokenTtlMinutes", c.auth.tokenTtlMinutes);
         c.auth.maxFailedLogins = num(*a, "maxFailedLogins", c.auth.maxFailedLogins);
         c.auth.lockMinutes = num(*a, "lockMinutes", c.auth.lockMinutes);
+        c.auth.loginAttemptsPerAddress = num(*a, "loginAttemptsPerAddress", c.auth.loginAttemptsPerAddress);
         c.auth.minPasswordLength = cast(size_t) num(*a, "minPasswordLength", c.auth.minPasswordLength);
         c.auth.passwordIterations = cast(uint) num(*a, "passwordIterations", c.auth.passwordIterations);
         c.auth.adminUsername = str(*a, "adminUsername", c.auth.adminUsername);
@@ -149,6 +157,10 @@ private void applyEnv(ref AppConfig c, string[string] env) {
     if (auto v = get("EAM_PORT", "PORT")) c.server.port = v.to!ushort;
     if (auto v = get("EAM_FRONTEND_PATH")) c.server.frontendPath = v;
     if (auto v = get("EAM_CORS_ORIGINS")) c.server.corsOrigins = list(v);
+    if (auto v = get("EAM_HTTPS")) c.server.https = truthy(v);
+    if (auto v = get("EAM_TRUST_PROXY")) c.server.trustProxy = truthy(v);
+    if (auto v = get("EAM_REQUESTS_PER_MINUTE")) c.server.requestsPerMinute = v.to!long;
+    if (auto v = get("EAM_LOGIN_ATTEMPTS_PER_ADDRESS")) c.auth.loginAttemptsPerAddress = v.to!long;
     if (auto v = get("EAM_LOG_LEVEL")) c.logLevel = v;
     if (auto v = get("EAM_STORAGE")) c.storage.type = v.toLower;
     if (auto v = get("EAM_STORAGE_PATH")) c.storage.path = v;

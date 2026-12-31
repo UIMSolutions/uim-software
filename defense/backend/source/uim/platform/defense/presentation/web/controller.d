@@ -19,22 +19,24 @@ import uim.platform.defense.application;
 import uim.platform.defense.domain;
 import uim.platform.defense.infrastructure.container : Container;
 import uim.platform.defense.ports;
+import uim.platform.defense.presentation.http.pipeline : applyTransportSecurity, limitLogin;
 import uim.platform.defense.presentation.web.forms;
 import uim.platform.defense.presentation.web.models;
 import uim.platform.defense.presentation.web.session;
 
 @safe:
 
-/// Server-side rendered web UI in English and German (tabler.io + htmx, Diet templates from views/),
+/// Server-side rendered web UI (tabler.io + htmx, Diet templates from views/),
 /// mounted under /ui. A driving adapter like the REST API: it calls the same use cases with the
 /// principal of the signed-in user, whose JWT is kept in the server-side session.
 ///
 ///   GET  /ui/                     overview (alerts, KPI cards per business area)
 ///   GET  /ui/login, POST /ui/login, POST /ui/logout
-///   GET  /ui/lang/<en|de>?next=   switch the language (session + cookie)
+///   GET  /ui/lang/<code>?next=    switch the language (session + cookie)
 ///   GET  /ui/password             change password;  POST → change
 ///   GET  /ui/help[/<topic>]       help
 ///   GET  /ui/panel/alerts         alerts of the right side panel (htmx fragment)
+///   GET  /ui/users                user administration (scope Admin); /new, /<id>, /<id>/unlock|sessions|delete
 ///   GET  /ui/<set>                list report (htmx: rows only)
 ///   GET  /ui/<set>/new            create form;  POST → create
 ///   GET  /ui/<set>/<id>           object page;  POST → change
@@ -62,6 +64,7 @@ class WebController {
         ["entity_maintenance-tasks", "help.group.areas"],
         ["entity_budget-triggers", "help.group.areas"],
         ["entity_offline-sync-records", "help.group.areas"],
+        ["iam", "help.group.reference"],
         ["roles", "help.group.reference"],
         ["api", "help.group.reference"],
     ];
@@ -100,6 +103,20 @@ class WebController {
         router.get(basePath ~ "/help", secured((ref WebRequest w) @safe { help(w, "gettingStarted"); }));
         router.get(basePath ~ "/help/:topic", secured((ref WebRequest w) @safe { help(w, w.req.params["topic"]); }));
         router.get(basePath ~ "/panel/alerts", secured(&panelAlerts));
+        router.get(basePath ~ "/users", secured(&users));
+        router.get(basePath ~ "/users/new", secured((ref WebRequest w) @safe { userForm(w, ""); }));
+        router.post(basePath ~ "/users/new", secured((ref WebRequest w) @safe { userSave(w, ""); }));
+        router.get(basePath ~ "/users/:id", secured((ref WebRequest w) @safe { userForm(w, w.req.params["id"]); }));
+        router.post(basePath ~ "/users/:id", secured((ref WebRequest w) @safe { userSave(w, w.req.params["id"]); }));
+        router.post(basePath ~ "/users/:id/unlock", secured((ref WebRequest w) @safe {
+            userAction(w, "iam.unlocked", (id) { c.iam.update(w.principal, id, Json(["unlock": Json(true)])); });
+        }));
+        router.post(basePath ~ "/users/:id/sessions", secured((ref WebRequest w) @safe {
+            userAction(w, "iam.sessionsEnded", (id) { c.iam.update(w.principal, id, Json(["endSessions": Json(true)])); });
+        }));
+        router.post(basePath ~ "/users/:id/delete", secured((ref WebRequest w) @safe {
+            userAction(w, "iam.deleted", (id) { c.iam.remove(w.principal, id); });
+        }));
         static foreach (T; BusinessEntities)
             registerEntity!T(router);
         // Anything else below /ui: localized 404 page inside the shell.
@@ -142,6 +159,11 @@ class WebController {
                 w.page = pageFor(w, req);
                 if (req.method == HTTPMethod.POST && !sessions.checkCsrf(req))
                     throw new DefenseException(ErrorKind.forbidden, "error.csrf");
+                if (w.principal.mustChangePassword && !allowedWithInitialPassword(req.requestPath.toString)) {
+                    if (isHtmx(req)) res.headers["HX-Redirect"] = basePath ~ "/password", res.writeVoidBody();
+                    else res.redirect(basePath ~ "/password");
+                    return;
+                }
                 handler(w);
             } catch (AuthenticationException e) {
                 sessions.end(req, res);
@@ -155,13 +177,17 @@ class WebController {
         };
     }
 
+    private static bool allowedWithInitialPassword(string path) {
+        return path == basePath ~ "/password" || path == basePath ~ "/logout";
+    }
+
     /// Page data that does not need a signed-in user (login and error pages).
     private WebPage basePage(HTTPServerRequest req, string lang) {
         WebPage p;
         p.t = Translator(c.messages, lang);
         p.lang = lang;
-        foreach (code; c.messages.languages)
-            p.languages ~= Option(code, p.t("lang." ~ code));
+        foreach (ref l; supportedLanguages)
+            p.languages ~= Option(l.code, l.name);
         p.currentPath = req.method == HTTPMethod.GET ? req.requestURI : req.requestPath.toString;
         p.localLogin = c.tokens.canIssue;
         p.leftCollapsed = req.cookies.get("ui.left", "") == "1";
@@ -181,6 +207,7 @@ class WebController {
         p.canEdit = w.principal.has(Scope.Edit);
         p.canApprove = w.principal.has(Scope.Approve);
         p.canAdmin = w.principal.has(Scope.Admin);
+        p.mustChangePassword = w.principal.mustChangePassword;
         p.csrf = sessions.csrf(req);
         sessions.takeFlash(req, p.flashType, p.flashText);
         immutable path = req.requestPath.toString;
@@ -193,7 +220,8 @@ class WebController {
         return p;
     }
 
-    private static void applyHeaders(HTTPServerResponse res) {
+    private void applyHeaders(HTTPServerResponse res) {
+        applyTransportSecurity(c, res);
         res.headers["X-Content-Type-Options"] = "nosniff";
         res.headers["X-Frame-Options"] = "SAMEORIGIN";
         res.headers["Referrer-Policy"] = "same-origin";
@@ -245,10 +273,11 @@ class WebController {
         case ErrorKind.notFound: status = 404; break;
         case ErrorKind.conflict: status = 409; break;
         case ErrorKind.locked: status = 423; break;
+        case ErrorKind.rateLimited: status = 429; break;
         case ErrorKind.unavailable: status = 500; break;
         }
         auto page = w.page;
-        auto title = page.t("error.page." ~ e.kind.to!string);
+        auto title = page.t(e.kind == ErrorKind.rateLimited ? "error.page.unavailable" : "error.page." ~ e.kind.to!string);
         page.title = title;
         auto text = e.kind == ErrorKind.notFound && e.messageKey == "error.notFound" && e.args.length && e.args[0] == "ui"
             ? page.t("notFound.text") : message(w.lang, e);
@@ -288,11 +317,12 @@ class WebController {
             return;
         }
         try {
+            limitLogin(c, req);
             auto result = c.authentication.login(username, req.form.get("password", ""));
             sessions.begin(req, res, result.token.token, result.user.language);
             res.redirect(safeNext(next));
         } catch (DefenseException e) {
-            res.statusCode = e.kind == ErrorKind.locked ? 423 : 401;
+            res.statusCode = e.kind == ErrorKind.locked ? 423 : e.kind == ErrorKind.rateLimited ? 429 : 401;
             renderLogin(req, res, username, next, message(sessions.language(req), e));
         }
     }
@@ -351,7 +381,9 @@ class WebController {
             v.errors["repeatPassword"] = c.messages.text(w.lang, "password.mismatch");
         if (!v.errors.length) {
             try {
-                c.authentication.changePassword(w.principal, current, fresh);
+                limitLogin(c, w.req);
+                auto result = c.authentication.changePassword(w.principal, current, fresh);
+                sessions.renew(w.req, result.token.token);
                 sessions.flash(w.req, "success", c.messages.text(w.lang, "password.changed"));
                 w.res.redirect(basePath ~ "/");
                 return;
@@ -384,6 +416,138 @@ class WebController {
     }
 
     // ------------------------------------------------------------------------------------------------------------
+    // User administration (the use case checks the Admin scope)
+    // ------------------------------------------------------------------------------------------------------------
+
+    private UserView userView(const ref User u, const ref Translator t) {
+        UserView v;
+        v.id = u.id;
+        v.href = basePath ~ "/users/" ~ urlEncode(u.id);
+        v.username = u.username;
+        v.displayName = u.displayName.length ? u.displayName : u.username;
+        v.initials = initialsOf(v.displayName);
+        v.email = u.email;
+        v.language = u.language;
+        v.roles = u.roles.dup;
+        v.active = u.active;
+        v.locked = u.lockedUntil.length && u.lockedUntil > c.clock.nowIso();
+        v.mustChangePassword = u.mustChangePassword;
+        v.state = t(v.locked ? "iam.locked" : v.active ? "iam.active" : "iam.inactive");
+        v.stateColor = v.locked ? "red" : v.active ? "green" : "orange";
+        v.lastLogin = formatDateTime(u.lastLoginAt);
+        return v;
+    }
+
+    /// With XSUAA the identities live in the SAP identity provider.
+    private void requireLocalUsers(ref WebRequest w) {
+        requireScope(w.principal, Scope.Admin);
+        if (!c.tokens.canIssue)
+            throw new DefenseException(ErrorKind.forbidden, "iam.xsuaaInfo");
+    }
+
+    private void users(ref WebRequest w) @trusted {
+        requireLocalUsers(w);
+        auto page = w.page;
+        UsersView v;
+        foreach (ref u; c.iam.list(w.principal))
+            v.users ~= userView(u, page.t);
+        page.title = page.t("iam.title");
+        page.pretitle = page.t("launchpad.group.admin");
+        page.helpTopic = "iam";
+        w.res.render!("users.dt", page, v);
+    }
+
+    private void userForm(ref WebRequest w, string id) {
+        requireLocalUsers(w);
+        UserFormView v;
+        if (id.length) {
+            auto u = c.iam.get(w.principal, id);
+            v.user = userView(u, w.page.t);
+        } else {
+            v.user.language = w.lang;
+            v.user.roles = ["Viewer"];
+        }
+        renderUser(w, id, v);
+    }
+
+    private void userSave(ref WebRequest w, string id) {
+        requireLocalUsers(w);
+        immutable isNew = id.length == 0;
+        auto form = w.req.form;
+        auto roles = Json.emptyArray;
+        foreach (r; form.getAll("roles")) roles ~= Json(r);
+        auto payload = Json.emptyObject;
+        foreach (name; ["displayName", "email", "language"])
+            payload[name] = form.get(name, "").strip;
+        payload["roles"] = roles;
+        payload["active"] = form.get("active", "") == "true";
+        payload["password"] = form.get("password", "");
+        // A password reset without the check mark keeps the secure default of the use case (change required).
+        immutable mustChange = form.get("mustChangePassword", "") == "true";
+        if (isNew || mustChange || !form.get("password", "").length)
+            payload["mustChangePassword"] = mustChange;
+        if (isNew) payload["username"] = form.get("username", "").strip;
+        try {
+            auto saved = isNew ? c.iam.create(w.principal, payload) : c.iam.update(w.principal, id, payload);
+            sessions.flash(w.req, "success", w.page.t(isNew ? "iam.created" : "iam.saved", saved.username));
+            w.res.redirect(basePath ~ "/users");
+        } catch (DefenseException e) {
+            if (e.kind != ErrorKind.validation && e.kind != ErrorKind.conflict) throw e;
+            // Re-show the form with the submitted values (never the password).
+            UserFormView v;
+            if (!isNew) {
+                auto u = c.iam.get(w.principal, id);
+                v.user = userView(u, w.page.t);
+            } else {
+                v.user.username = payload["username"].get!string;
+            }
+            v.user.displayName = payload["displayName"].get!string;
+            v.user.email = payload["email"].get!string;
+            v.user.language = payload["language"].get!string;
+            v.user.roles = form.getAll("roles").dup;
+            v.user.active = payload["active"].get!bool;
+            v.user.mustChangePassword = mustChange;
+            v.errors = [message(w.lang, e)];
+            foreach (f; e.fieldErrors) {
+                auto text = c.messages.text(w.lang, f.messageKey, f.args);
+                auto existing = f.field in v.fieldErrors;
+                v.fieldErrors[f.field] = existing ? *existing ~ " " ~ text : text;
+            }
+            w.res.statusCode = e.kind == ErrorKind.validation ? 400 : 409;
+            renderUser(w, id, v);
+        }
+    }
+
+    private void renderUser(ref WebRequest w, string id, UserFormView v) @trusted {
+        import std.traits : EnumMembers;
+        auto page = w.page;
+        v.isNew = id.length == 0;
+        v.isSelf = id == w.principal.userId;
+        v.action = basePath ~ "/users/" ~ (v.isNew ? "new" : urlEncode(id));
+        v.rules = page.t("password.rules", c.config.auth.minPasswordLength.to!string);
+        static foreach (r; EnumMembers!Role)
+            v.roles ~= Option(r.to!string, page.t("role." ~ r.to!string));
+        page.title = v.isNew ? page.t("iam.createUser") : v.user.displayName;
+        page.pretitle = page.t("iam.title");
+        page.helpTopic = "iam";
+        w.res.render!("user_form.dt", page, v);
+    }
+
+    /// Runs an action on a user and returns to the list with a message.
+    private void userAction(ref WebRequest w, string messageKey, scope void delegate(string id) @safe action) {
+        requireLocalUsers(w);
+        auto id = w.req.params["id"];
+        immutable username = c.iam.get(w.principal, id).username;
+        try {
+            action(id);
+            sessions.flash(w.req, "success", w.page.t(messageKey, username));
+        } catch (ConflictException e) {
+            sessions.flash(w.req, "danger", message(w.lang, e));
+        }
+        w.res.redirect(basePath ~ "/users");
+    }
+
+    // ------------------------------------------------------------------------------------------------------------
     // Help
     // ------------------------------------------------------------------------------------------------------------
 
@@ -406,6 +570,7 @@ class WebController {
         v.id = id;
         v.title = v.topics[index].title;
         v.body = page.t("help." ~ id ~ ".body");
+        v.englishOnly = !page.t.translated("help." ~ id ~ ".body");
         if (index > 0) v.previous = v.topics[index - 1];
         if (index + 1 < v.topics.length) v.next = v.topics[index + 1];
 

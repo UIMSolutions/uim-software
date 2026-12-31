@@ -1,0 +1,42 @@
+//- Sign-in page. Expects page (WebPage), tenant, username, next, error, localLogin.
+doctype html
+html(lang=page.lang)
+  head
+    include head
+    title #{page.t("login.signIn")} · #{page.t("appTitle")}
+  body.d-flex.flex-column
+    main.page.page-center
+      .container.container-tight.py-4
+        .text-center.mb-4
+          h1.mb-1
+            i.ti.ti-briefcase.me-2.text-primary(aria-hidden="true")
+            | #{page.t("appTitle")}
+          .text-secondary #{page.t("login.subtitle")}
+        .card.card-md
+          .card-body
+            - if (error.length)
+              .alert.alert-danger(role="alert") #{error}
+            - if (!localLogin)
+              .alert.alert-info.mb-0 #{page.t("error.localLoginDisabled")}
+            - else
+              form(method="post", action="/ui/login")
+                input(type="hidden", name="_csrf", value=page.csrf)
+                input(type="hidden", name="next", value=next)
+                .mb-3
+                  label.form-label(for="tenant") #{page.t("login.tenant")}
+                  input#tenant.form-control(type="text", name="tenant", value=tenant, placeholder="default", autocomplete="organization", autocapitalize="none")
+                .mb-3
+                  label.form-label(for="username") #{page.t("login.username")}
+                  input#username.form-control(type="text", name="username", value=username, autocomplete="username", autocapitalize="none", required, autofocus)
+                .mb-3
+                  label.form-label(for="password") #{page.t("login.password")}
+                  input#password.form-control(type="password", name="password", autocomplete="current-password", required)
+                button.btn.btn-primary.w-100(type="submit") #{page.t("login.signIn")}
+        .text-center.text-secondary.mt-3.small #{page.t("login.notice")}
+        - import vibe.textfilter.urlencode : urlEncode;
+        .text-center.mt-2.small
+          - foreach (l; ["en", "de"])
+            - if (page.lang == l)
+              span.fw-bold.mx-2 #{page.t("language." ~ l)}
+            - else
+              a.mx-2(href="/ui/login?lang=" ~ l ~ "&next=" ~ urlEncode(next), lang=l, hreflang=l) #{page.t("language." ~ l)}

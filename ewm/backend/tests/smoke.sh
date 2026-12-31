@@ -77,9 +77,41 @@ check "iam users" 200 "$(status -H "Authorization: Bearer $ADMIN" "$BASE/api/v1/
 check "iam roles" 4 "$(curl -s -H "Authorization: Bearer $ADMIN" "$BASE/api/v1/iam/roles" | json 'len(d["resources"])')"
 check "iam audit" 200 "$(status -H "Authorization: Bearer $ADMIN" "$BASE/api/v1/iam/audit")"
 check "metrics" 200 "$(status -H "Authorization: Bearer $ADMIN" "$BASE/api/v1/metrics")"
+lang() { curl -s -H "Accept-Language: $1" "$API/warehouses" | json 'd["error"]["message"]'; }
+check "japanese message" "サインインしてください。" "$(lang ja-JP)"
+check "norwegian message (nb)" "Logg på." "$(lang nb-NO)"
+check "turkish message (q-values)" "Lütfen oturum açın." "$(lang 'zh;q=1, tr;q=0.8, de;q=0.5')"
+check "30 languages" 30 "$(curl -s "$BASE/api/v1/auth/config" | json 'len(d["languages"])')"
+account() { # token method path body → status
+  status -X "$2" -H "Authorization: Bearer $1" -H 'Content-Type: application/json' --data "$4" "$BASE/api/v1/$3"
+}
+check "own profile" 200 "$(account "$VIEWER" PUT auth/profile '{"displayName":"Smoke Viewer","language":"fi"}')"
+check "unknown language" 400 "$(account "$VIEWER" PUT auth/profile '{"language":"xx"}')"
+SMOKE_USER="smoke$$"
+check "create user" 201 "$(account "$ADMIN" POST iam/users "{\"username\":\"$SMOKE_USER\",\"password\":\"Initial12345\",\"roles\":[\"Viewer\"],\"mustChangePassword\":true}")"
+NEW=$(token "$SMOKE_USER" Initial12345)
+check "initial password opens nothing" 403 "$(status -H "Authorization: Bearer $NEW" "$API/warehouses")"
+CHANGED=$(curl -s -X POST -H "Authorization: Bearer $NEW" -H 'Content-Type: application/json' --data '{"currentPassword":"Initial12345","newPassword":"MyOwnSecret1"}' "$BASE/api/v1/auth/password" | json 'd["access_token"]')
+check "new password opens the app" 200 "$(status -H "Authorization: Bearer $CHANGED" "$API/warehouses")"
+check "old token ended by password change" 401 "$(status -H "Authorization: Bearer $NEW" "$API/warehouses")"
+SMOKE_ID=$(curl -s -H "Authorization: Bearer $ADMIN" "$BASE/api/v1/iam/users" | json "[u['id'] for u in d['resources'] if u['username']=='$SMOKE_USER'][0]")
+check "end sessions" 200 "$(account "$ADMIN" PUT "iam/users/$SMOKE_ID" '{"endSessions":true}')"
+check "session ended" 401 "$(status -H "Authorization: Bearer $CHANGED" "$API/warehouses")"
+check "delete user" 204 "$(status -X DELETE -H "Authorization: Bearer $ADMIN" "$BASE/api/v1/iam/users/$SMOKE_ID")"
+HEADERS=$(curl -s -D - -o /dev/null "$BASE/index.html" | tr -d '\r')
+check "csp without inline scripts" 0 "$(grep -i '^content-security-policy:' <<<"$HEADERS" | grep -o 'script-src[^;]*' | grep -c unsafe-inline || true)"
+check "nosniff" 1 "$(grep -ic '^x-content-type-options: nosniff' <<<"$HEADERS")"
+check "web sign-in page" 200 "$(status "$BASE/ui/login?lang=ja")"
 check "refresh" 200 "$(status -X POST -H "Authorization: Bearer $VIEWER" "$BASE/api/v1/auth/refresh")"
 check "old token revoked after refresh" 401 "$(status -H "Authorization: Bearer $VIEWER" "$API/warehouses")"
 check "logout" 204 "$(status -X POST -H "Authorization: Bearer $CLERK" "$BASE/api/v1/auth/logout")"
 check "revoked token" 401 "$(status -H "Authorization: Bearer $CLERK" "$API/warehouses")"
+
+# Last, because it blocks further sign-ins from this address for a minute (default: 20 failures per minute).
+for _ in $(seq 25); do
+  LIMIT=$(status -X POST "$BASE/api/v1/auth/login" -H 'Content-Type: application/json' --data '{"username":"nobody","password":"nope"}')
+  [[ "$LIMIT" == 429 ]] && break
+done
+check "sign-in rate limit" 429 "$LIMIT"
 
 exit $fail

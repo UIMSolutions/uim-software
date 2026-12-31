@@ -16,6 +16,10 @@ data:
   EWM_SEED_DEMO: "false"
   EWM_OVERDELIVERY_TOLERANCE: "10"
   EWM_PARTIAL_GOODS_ISSUE: "false"
+  # Behind an ingress that terminates TLS: send cookies over https only and take the client address
+  # from the last X-Forwarded-For entry (only if the pod is reachable through that ingress alone).
+  # EWM_SECURE_COOKIES: "true"
+  # EWM_TRUST_PROXY: "true"
 ---
 # Secrets: create with
 #   kubectl -n uim-platform create secret generic ewm-secrets \

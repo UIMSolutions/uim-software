@@ -46,6 +46,12 @@ html(lang=page.lang)
                   span.nav-link-icon.d-md-none.d-lg-inline-block
                     i.ti.ti-help
                   span.nav-link-title #{page.t("shell.help")}
+              - if (page.localLogin && page.canAdmin)
+                li(class=page.helpTopic == "iam" ? "nav-item active" : "nav-item")
+                  a.nav-link(href="/ui/users", title=page.t("iam.title"))
+                    span.nav-link-icon.d-md-none.d-lg-inline-block
+                      i.ti.ti-users
+                    span.nav-link-title #{page.t("iam.title")}
               - if (page.localLogin)
                 li(class=page.helpTopic == "password" ? "nav-item active" : "nav-item")
                   a.nav-link(href="/ui/password", title=page.t("shell.changePassword"))
@@ -101,9 +107,9 @@ html(lang=page.lang)
               .datagrid-item
                 .datagrid-title #{page.t("settings.language")}
                 .datagrid-content
-                  .btn-group.btn-group-sm(role="group", aria-label=page.t("settings.language"))
-                    - foreach (l; page.languages)
-                      a(class=l.value == page.lang ? "btn btn-primary" : "btn", href=page.languageHref(l.value), hreflang=l.value, aria-current=l.value == page.lang ? "true" : "false") #{l.label}
+                  - foreach (l; page.languages)
+                    - if (l.value == page.lang)
+                      | #{l.label}
               - if (page.sessionExpires.length)
                 .datagrid-item
                   .datagrid-title #{page.t("panel.expires")}
@@ -121,14 +127,7 @@ html(lang=page.lang)
             .navbar-nav.flex-row.ms-auto.align-items-center.gap-1
               a.btn.btn-ghost-secondary.btn-icon(href="/ui/help/" ~ page.helpTopic, title=page.t("shell.help"), aria-label=page.t("shell.help"))
                 i.ti.ti-help
-              .nav-item.dropdown
-                a.btn.btn-ghost-secondary(href="#", data-bs-toggle="dropdown", title=page.t("settings.language"), aria-label=page.t("settings.language"))
-                  i.ti.ti-language.me-1
-                  span.text-uppercase #{page.lang}
-                .dropdown-menu.dropdown-menu-end
-                  - foreach (l; page.languages)
-                    a(class=l.value == page.lang ? "dropdown-item active" : "dropdown-item", href=page.languageHref(l.value), hreflang=l.value)
-                      | #{l.label}
+              include languages
               button.btn.btn-ghost-secondary.btn-icon(type="button", data-ui-toggle="right", aria-controls="app-panel", aria-expanded=page.rightCollapsed ? "false" : "true", title=page.t("nav.toggleRight"), aria-label=page.t("nav.toggleRight"))
                 i.ti.ti-layout-sidebar-right
               .nav-item.dropdown.ms-2

@@ -1,7 +1,6 @@
 sap.ui.define([
-    "sap/base/i18n/Localization",
     "uim/etd/model/mockServer"
-], function (Localization, mockServer) {
+], function (mockServer) {
     "use strict";
 
     const BASE = "/api/v1/";
@@ -9,6 +8,7 @@ sap.ui.define([
     let token = null;
     let csrfToken = null;
     let unauthorizedHandler = null;
+    let passwordChangeHandler = null;
     const SAFE_METHODS = ["GET", "HEAD", "OPTIONS"];
 
     /**
@@ -43,7 +43,7 @@ sap.ui.define([
         }
         const headers = {
             "Accept": "application/json",
-            "Accept-Language": Localization.getLanguage()
+            "Accept-Language": window.etdLanguages.current
         };
         if (token) {
             headers.Authorization = "Bearer " + token;
@@ -86,6 +86,9 @@ sap.ui.define([
             if (response.status === 401 && token && unauthorizedHandler && path.indexOf("auth/login") < 0) {
                 unauthorizedHandler(error);
             }
+            if (error.messageKey === "error.passwordChangeRequired" && passwordChangeHandler) {
+                passwordChangeHandler(error);
+            }
             throw error;
         }
         return data;
@@ -107,9 +110,11 @@ sap.ui.define([
         isMock: () => useMock,
         setToken: (value) => { token = value; },
         onUnauthorized: (handler) => { unauthorizedHandler = handler; },
+        onPasswordChangeRequired: (handler) => { passwordChangeHandler = handler; },
         get: (path, params) => request("GET", path + query(params)),
         post: (path, body) => request("POST", path, body === undefined ? {} : body),
         put: (path, body) => request("PUT", path, body),
+        patch: (path, body) => request("PATCH", path, body),
         del: (path) => request("DELETE", path)
     };
 });

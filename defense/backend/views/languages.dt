@@ -1,0 +1,8 @@
+//- Language menu (native names, current one highlighted). Expects page (WebPage).
+.nav-item.dropdown
+  a.btn.btn-ghost-secondary(href="#", data-bs-toggle="dropdown", role="button", aria-expanded="false", title=page.t("settings.language"), aria-label=page.t("settings.language"))
+    i.ti.ti-language.me-1
+    span.text-uppercase #{page.lang}
+  .dropdown-menu.dropdown-menu-end.app-languages
+    - foreach (l; page.languages)
+      a(class=l.value == page.lang ? "dropdown-item active" : "dropdown-item", href=page.languageHref(l.value), hreflang=l.value, lang=l.value) #{l.label}

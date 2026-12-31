@@ -19,6 +19,7 @@ struct ServerConfig {
     ushort port = 8121;
     string frontendPath = "../frontend";
     string[] corsOrigins;
+    bool secureCookies;                  /// session cookie of the web interface only over HTTPS (behind a TLS proxy)
 }
 
 struct StorageConfig {
@@ -97,6 +98,7 @@ private void applyFile(ref AppConfig c, Json j) {
         c.server.host = str(*s, "host", c.server.host);
         c.server.port = cast(ushort) num(*s, "port", c.server.port);
         c.server.frontendPath = str(*s, "frontendPath", c.server.frontendPath);
+        c.server.secureCookies = flag(*s, "secureCookies", c.server.secureCookies);
         if (auto o = "corsOrigins" in *s) foreach (v; (*o).byValue) c.server.corsOrigins ~= v.get!string;
     }
     if (auto l = "log" in j) c.logLevel = str(*l, "level", c.logLevel);
@@ -144,6 +146,7 @@ private void applyEnv(ref AppConfig c, string[string] env) {
     if (auto v = get("PS_PORT", "PORT")) c.server.port = v.to!ushort;
     if (auto v = get("PS_FRONTEND_PATH")) c.server.frontendPath = v;
     if (auto v = get("PS_CORS_ORIGINS")) c.server.corsOrigins = list(v);
+    if (auto v = get("PS_SECURE_COOKIES")) c.server.secureCookies = truthy(v);
     if (auto v = get("PS_LOG_LEVEL")) c.logLevel = v;
     if (auto v = get("PS_STORAGE")) c.storage.type = v.toLower;
     if (auto v = get("PS_STORAGE_PATH")) c.storage.path = v;
@@ -225,11 +228,11 @@ private string[] list(string v) {
 
 unittest {
     auto c = loadConfig(["PS_CONFIG": "does-not-exist.json", "PORT": "9000", "PS_STORAGE": "FILE", "PS_HOUSEKEEPING_MINUTES": "7",
-        "PS_PROVIDER_TENANT": "Ops",
+        "PS_PROVIDER_TENANT": "Ops", "PS_SECURE_COOKIES": "true",
         "VCAP_SERVICES": `{"xsuaa":[{"credentials":{"xsappname":"ps!t1","verificationkey":"KEY","clientid":"sb-ps"}}],
                            "postgresql-db":[{"credentials":{"uri":"postgres://u:p@h:5432/d"}}]}`]);
     assert(c.server.port == 9000);
-    assert(c.lifecycle.housekeepingMinutes == 7);
+    assert(c.lifecycle.housekeepingMinutes == 7 && c.server.secureCookies);
     assert(c.tenancy.providerTenant == "ops" && c.tenancy.demoTenant);
     assert(c.auth.mode == "xsuaa" && c.auth.xsappname == "ps!t1");
     assert(c.storage.type == "postgres");   // VCAP wins over env

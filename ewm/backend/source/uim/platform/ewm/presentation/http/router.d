@@ -19,6 +19,15 @@ import uim.platform.ewm.presentation.web.controller : WebController;
 
 @safe:
 
+/// Content security policy of the Fiori app: OpenUI5 comes from its CDN and sets inline styles.
+private enum string frontendPolicy = "default-src 'self'; "
+    ~ "script-src 'self' https://sdk.openui5.org; "
+    ~ "style-src 'self' 'unsafe-inline' https://sdk.openui5.org; "
+    ~ "font-src 'self' data: https://sdk.openui5.org; "
+    ~ "img-src 'self' data: https://sdk.openui5.org; "
+    ~ "connect-src 'self' https://sdk.openui5.org; "
+    ~ "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
+
 /// Builds the HTTP router: API resources first, then the tabler.io web UI (/ui), then the Fiori frontend as static files.
 URLRouter buildRouter(Container c) {
     auto router = new URLRouter;
@@ -28,7 +37,7 @@ URLRouter buildRouter(Container c) {
 
     new SystemController(c).registerRoutes(router, api);
     new AuthController(c).registerRoutes(router, api);
-    new IamController(c.iam).registerRoutes(router, api);
+    new IamController(c.iam, c.clock).registerRoutes(router, api);
     static foreach (T; BusinessEntities)
         new EntityController!T(c.useCase!T).registerRoutes(router, api);
 
@@ -45,9 +54,8 @@ URLRouter buildRouter(Container c) {
         auto settings = new HTTPFileServerSettings;
         settings.maxAge = 0.seconds;
         settings.preWriteCallback = (scope HTTPServerRequest req, scope HTTPServerResponse res, ref string path) @safe {
-            res.headers["X-Content-Type-Options"] = "nosniff";
-            res.headers["X-Frame-Options"] = "SAMEORIGIN";
-            res.headers["Referrer-Policy"] = "same-origin";
+            applySecurityHeaders(c, res);
+            res.headers["Content-Security-Policy"] = frontendPolicy;
         };
         router.get("/", (HTTPServerRequest req, HTTPServerResponse res) @safe { res.redirect("/index.html"); });
         router.get("*", serveStaticFiles(frontend, settings));
