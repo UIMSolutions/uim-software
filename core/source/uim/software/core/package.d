@@ -6,7 +6,18 @@
 module uim.software.core;
 
 public {
-  import uim.framework;
+  // The framework umbrella also re-exports uim.service, which defines
+  // names owned by this package's compatibility API.
+  import std.functional;
+  import std.conv;
+  import std.datetime;
+  import std.exception;
+  import uim.core;
+  import uim.oop;
+  import uim.errors;
+  import uim.jsons;
+  import uim.ui5;
+  import uim.web;
 
   import uim.software.core.classes;
   import uim.software.core.exceptions;
