@@ -1,0 +1,54 @@
+{
+ "attention": [
+  {
+   "key": "budgetExceeded",
+   "count": 1,
+   "severity": "Error",
+   "entitySet": "projects",
+   "filter": "budgetHealth=exceeded",
+   "icon": "sap-icon://money-bills",
+   "status": ""
+  },
+  {
+   "key": "overdueProjects",
+   "count": 1,
+   "severity": "Error",
+   "entitySet": "projects",
+   "filter": "overdue=true",
+   "icon": "sap-icon://project-definition-triangle-2",
+   "status": ""
+  },
+  {
+   "key": "overdueMilestones",
+   "count": 2,
+   "severity": "Warning",
+   "entitySet": "milestones",
+   "filter": "overdue=true",
+   "icon": "sap-icon://flag",
+   "status": ""
+  },
+  {
+   "key": "overdueActivities",
+   "count": 2,
+   "severity": "Warning",
+   "entitySet": "network-activities",
+   "filter": "overdue=true",
+   "icon": "sap-icon://lateness",
+   "status": ""
+  },
+  {
+   "key": "budgetCritical",
+   "count": 2,
+   "severity": "Warning",
+   "entitySet": "projects",
+   "filter": "budgetHealth=warning",
+   "icon": "sap-icon://wallet",
+   "status": ""
+  }
+ ],
+ "attentionTotal": 8,
+ "unread": 0,
+ "total": 0,
+ "items": [],
+ "generatedAt": "2026-12-24T06:04:25Z"
+}

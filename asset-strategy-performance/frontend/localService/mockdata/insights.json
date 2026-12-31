@@ -1,0 +1,906 @@
+{
+ "locations/FL-1500/equipment": {
+  "count": 1,
+  "locationId": "FL-1500",
+  "entries": [
+   {
+    "id": "EQ-1009",
+    "locationName": "Flue gas desulphurisation (new)",
+    "locationId": "FL-1500",
+    "entitySet": "equipment",
+    "name": "Limestone slurry pump",
+    "conditionStatus": "unknown",
+    "depth": 0,
+    "equipmentNumber": "P-701",
+    "criticality": "unassessed",
+    "status": "planned"
+   }
+  ]
+ },
+ "locations/FL-1400/equipment": {
+  "count": 2,
+  "locationId": "FL-1400",
+  "entries": [
+   {
+    "id": "EQ-1007",
+    "locationName": "Switchgear building",
+    "locationId": "FL-1400",
+    "entitySet": "equipment",
+    "name": "Instrument air compressor",
+    "conditionStatus": "normal",
+    "depth": 0,
+    "equipmentNumber": "C-501",
+    "criticality": "medium",
+    "status": "active"
+   },
+   {
+    "id": "EQ-1006",
+    "locationName": "Switchgear building",
+    "locationId": "FL-1400",
+    "entitySet": "equipment",
+    "name": "Main transformer",
+    "conditionStatus": "critical",
+    "depth": 0,
+    "equipmentNumber": "T-401",
+    "criticality": "high",
+    "status": "active"
+   }
+  ]
+ },
+ "locations/FL-1300/equipment": {
+  "count": 1,
+  "locationId": "FL-1300",
+  "entries": [
+   {
+    "id": "EQ-1005",
+    "locationName": "Cooling water intake",
+    "locationId": "FL-1300",
+    "entitySet": "equipment",
+    "name": "Cooling water pump",
+    "conditionStatus": "unknown",
+    "depth": 0,
+    "equipmentNumber": "P-301",
+    "criticality": "unassessed",
+    "status": "inMaintenance"
+   }
+  ]
+ },
+ "locations/FL-1210/equipment": {
+  "count": 2,
+  "locationId": "FL-1210",
+  "entries": [
+   {
+    "id": "EQ-1008",
+    "locationName": "Lube oil system",
+    "locationId": "FL-1210",
+    "entitySet": "equipment",
+    "name": "Lube oil cooler",
+    "conditionStatus": "unknown",
+    "depth": 0,
+    "equipmentNumber": "HX-601",
+    "criticality": "unassessed",
+    "status": "active"
+   },
+   {
+    "id": "EQ-1004",
+    "locationName": "Lube oil system",
+    "locationId": "FL-1210",
+    "entitySet": "equipment",
+    "name": "Lube oil pump",
+    "conditionStatus": "warning",
+    "depth": 0,
+    "equipmentNumber": "P-201",
+    "criticality": "medium",
+    "status": "active"
+   }
+  ]
+ },
+ "locations/FL-1200/equipment": {
+  "count": 2,
+  "locationId": "FL-1200",
+  "entries": [
+   {
+    "id": "EQ-1008",
+    "locationName": "Lube oil system",
+    "locationId": "FL-1210",
+    "entitySet": "equipment",
+    "name": "Lube oil cooler",
+    "conditionStatus": "unknown",
+    "depth": 1,
+    "equipmentNumber": "HX-601",
+    "criticality": "unassessed",
+    "status": "active"
+   },
+   {
+    "id": "EQ-1004",
+    "locationName": "Lube oil system",
+    "locationId": "FL-1210",
+    "entitySet": "equipment",
+    "name": "Lube oil pump",
+    "conditionStatus": "warning",
+    "depth": 1,
+    "equipmentNumber": "P-201",
+    "criticality": "medium",
+    "status": "active"
+   }
+  ]
+ },
+ "locations/FL-1110/equipment": {
+  "count": 3,
+  "locationId": "FL-1110",
+  "entries": [
+   {
+    "id": "EQ-1003",
+    "locationName": "Feed water system",
+    "locationId": "FL-1110",
+    "entitySet": "equipment",
+    "name": "Feed pump motor A",
+    "conditionStatus": "normal",
+    "depth": 0,
+    "equipmentNumber": "M-101A",
+    "criticality": "unassessed",
+    "status": "active"
+   },
+   {
+    "id": "EQ-1001",
+    "locationName": "Feed water system",
+    "locationId": "FL-1110",
+    "entitySet": "equipment",
+    "name": "Boiler feed pump A",
+    "conditionStatus": "warning",
+    "depth": 0,
+    "equipmentNumber": "P-101A",
+    "criticality": "high",
+    "status": "active"
+   },
+   {
+    "id": "EQ-1002",
+    "locationName": "Feed water system",
+    "locationId": "FL-1110",
+    "entitySet": "equipment",
+    "name": "Boiler feed pump B (standby)",
+    "conditionStatus": "unknown",
+    "depth": 0,
+    "equipmentNumber": "P-101B",
+    "criticality": "unassessed",
+    "status": "standby"
+   }
+  ]
+ },
+ "locations/FL-1100/equipment": {
+  "count": 3,
+  "locationId": "FL-1100",
+  "entries": [
+   {
+    "id": "EQ-1003",
+    "locationName": "Feed water system",
+    "locationId": "FL-1110",
+    "entitySet": "equipment",
+    "name": "Feed pump motor A",
+    "conditionStatus": "normal",
+    "depth": 1,
+    "equipmentNumber": "M-101A",
+    "criticality": "unassessed",
+    "status": "active"
+   },
+   {
+    "id": "EQ-1001",
+    "locationName": "Feed water system",
+    "locationId": "FL-1110",
+    "entitySet": "equipment",
+    "name": "Boiler feed pump A",
+    "conditionStatus": "warning",
+    "depth": 1,
+    "equipmentNumber": "P-101A",
+    "criticality": "high",
+    "status": "active"
+   },
+   {
+    "id": "EQ-1002",
+    "locationName": "Feed water system",
+    "locationId": "FL-1110",
+    "entitySet": "equipment",
+    "name": "Boiler feed pump B (standby)",
+    "conditionStatus": "unknown",
+    "depth": 1,
+    "equipmentNumber": "P-101B",
+    "criticality": "unassessed",
+    "status": "standby"
+   }
+  ]
+ },
+ "locations/FL-1000/equipment": {
+  "count": 9,
+  "locationId": "FL-1000",
+  "entries": [
+   {
+    "id": "EQ-1003",
+    "locationName": "Feed water system",
+    "locationId": "FL-1110",
+    "entitySet": "equipment",
+    "name": "Feed pump motor A",
+    "conditionStatus": "normal",
+    "depth": 2,
+    "equipmentNumber": "M-101A",
+    "criticality": "unassessed",
+    "status": "active"
+   },
+   {
+    "id": "EQ-1001",
+    "locationName": "Feed water system",
+    "locationId": "FL-1110",
+    "entitySet": "equipment",
+    "name": "Boiler feed pump A",
+    "conditionStatus": "warning",
+    "depth": 2,
+    "equipmentNumber": "P-101A",
+    "criticality": "high",
+    "status": "active"
+   },
+   {
+    "id": "EQ-1002",
+    "locationName": "Feed water system",
+    "locationId": "FL-1110",
+    "entitySet": "equipment",
+    "name": "Boiler feed pump B (standby)",
+    "conditionStatus": "unknown",
+    "depth": 2,
+    "equipmentNumber": "P-101B",
+    "criticality": "unassessed",
+    "status": "standby"
+   },
+   {
+    "id": "EQ-1005",
+    "locationName": "Cooling water intake",
+    "locationId": "FL-1300",
+    "entitySet": "equipment",
+    "name": "Cooling water pump",
+    "conditionStatus": "unknown",
+    "depth": 1,
+    "equipmentNumber": "P-301",
+    "criticality": "unassessed",
+    "status": "inMaintenance"
+   },
+   {
+    "id": "EQ-1007",
+    "locationName": "Switchgear building",
+    "locationId": "FL-1400",
+    "entitySet": "equipment",
+    "name": "Instrument air compressor",
+    "conditionStatus": "normal",
+    "depth": 1,
+    "equipmentNumber": "C-501",
+    "criticality": "medium",
+    "status": "active"
+   },
+   {
+    "id": "EQ-1006",
+    "locationName": "Switchgear building",
+    "locationId": "FL-1400",
+    "entitySet": "equipment",
+    "name": "Main transformer",
+    "conditionStatus": "critical",
+    "depth": 1,
+    "equipmentNumber": "T-401",
+    "criticality": "high",
+    "status": "active"
+   },
+   {
+    "id": "EQ-1009",
+    "locationName": "Flue gas desulphurisation (new)",
+    "locationId": "FL-1500",
+    "entitySet": "equipment",
+    "name": "Limestone slurry pump",
+    "conditionStatus": "unknown",
+    "depth": 1,
+    "equipmentNumber": "P-701",
+    "criticality": "unassessed",
+    "status": "planned"
+   },
+   {
+    "id": "EQ-1008",
+    "locationName": "Lube oil system",
+    "locationId": "FL-1210",
+    "entitySet": "equipment",
+    "name": "Lube oil cooler",
+    "conditionStatus": "unknown",
+    "depth": 2,
+    "equipmentNumber": "HX-601",
+    "criticality": "unassessed",
+    "status": "active"
+   },
+   {
+    "id": "EQ-1004",
+    "locationName": "Lube oil system",
+    "locationId": "FL-1210",
+    "entitySet": "equipment",
+    "name": "Lube oil pump",
+    "conditionStatus": "warning",
+    "depth": 2,
+    "equipmentNumber": "P-201",
+    "criticality": "medium",
+    "status": "active"
+   }
+  ]
+ },
+ "equipment/EQ-1009/risk-profile": {
+  "criticality": "unassessed",
+  "instructions": [
+   {
+    "number": "MI-CP80-01",
+    "id": "INS-1002",
+    "entitySet": "instructions",
+    "intervalDays": 90,
+    "name": "CP 80 bearing regreasing",
+    "instructionType": "lubrication",
+    "revision": "A",
+    "status": "released"
+   }
+  ],
+  "assessments": [],
+  "equipmentId": "EQ-1009",
+  "functions": 0,
+  "openFailureModes": 0,
+  "name": "Limestone slurry pump",
+  "highestRpn": 0,
+  "failureModes": [],
+  "indicators": [],
+  "conditionStatus": "unknown",
+  "riskScore": 0,
+  "equipmentNumber": "P-701"
+ },
+ "equipment/EQ-1008/risk-profile": {
+  "criticality": "unassessed",
+  "instructions": [],
+  "assessments": [],
+  "equipmentId": "EQ-1008",
+  "functions": 0,
+  "openFailureModes": 0,
+  "name": "Lube oil cooler",
+  "highestRpn": 0,
+  "failureModes": [],
+  "indicators": [],
+  "conditionStatus": "unknown",
+  "riskScore": 0,
+  "equipmentNumber": "HX-601"
+ },
+ "equipment/EQ-1007/risk-profile": {
+  "criticality": "medium",
+  "instructions": [
+   {
+    "number": "MI-C501-01",
+    "id": "INS-1005",
+    "entitySet": "instructions",
+    "intervalDays": 60,
+    "name": "Compressor service 2000 h",
+    "instructionType": "maintenance",
+    "revision": "A",
+    "status": "draft"
+   }
+  ],
+  "assessments": [
+   {
+    "assessmentDate": "2026-10-23",
+    "id": "ASM-1004",
+    "score": 6,
+    "riskLevel": "medium",
+    "entitySet": "assessments",
+    "name": "Criticality assessment C-501",
+    "assessmentType": "riskCriticality",
+    "likelihood": 3,
+    "consequence": 2,
+    "criticality": "medium",
+    "status": "approved"
+   }
+  ],
+  "equipmentId": "EQ-1007",
+  "functions": 1,
+  "openFailureModes": 0,
+  "name": "Instrument air compressor",
+  "highestRpn": 0,
+  "failureModes": [
+   {
+    "id": "FM-1009",
+    "severity": 5,
+    "riskLevel": "medium",
+    "riskPriorityNumber": 100,
+    "entitySet": "failure-modes",
+    "name": "Air dryer blockage",
+    "open": false,
+    "status": "closed",
+    "overdue": false
+   }
+  ],
+  "indicators": [
+   {
+    "id": "IND-1008",
+    "measuredAt": "2026-12-22T11:57:25Z",
+    "thresholdWarning": 100,
+    "entitySet": "indicators",
+    "name": "C-501 discharge temperature",
+    "currentValue": 88,
+    "indicatorType": "temperature",
+    "thresholdCritical": 110,
+    "previousValue": 86,
+    "unit": "°C",
+    "status": "normal"
+   }
+  ],
+  "conditionStatus": "normal",
+  "riskScore": 6,
+  "equipmentNumber": "C-501"
+ },
+ "equipment/EQ-1006/risk-profile": {
+  "criticality": "high",
+  "instructions": [
+   {
+    "number": "MI-T401-01",
+    "id": "INS-1004",
+    "entitySet": "instructions",
+    "intervalDays": 180,
+    "name": "Transformer oil sampling (DGA)",
+    "instructionType": "inspection",
+    "revision": "C",
+    "status": "released"
+   }
+  ],
+  "assessments": [
+   {
+    "assessmentDate": "2026-09-23",
+    "id": "ASM-1003",
+    "score": 10,
+    "riskLevel": "high",
+    "entitySet": "assessments",
+    "name": "Criticality assessment T-401",
+    "assessmentType": "riskCriticality",
+    "likelihood": 2,
+    "consequence": 5,
+    "criticality": "high",
+    "status": "approved"
+   }
+  ],
+  "equipmentId": "EQ-1006",
+  "functions": 1,
+  "openFailureModes": 0,
+  "name": "Main transformer",
+  "highestRpn": 0,
+  "failureModes": [
+   {
+    "id": "FM-1007",
+    "severity": 9,
+    "riskLevel": "critical",
+    "riskPriorityNumber": 81,
+    "entitySet": "failure-modes",
+    "name": "Transformer oil degradation",
+    "open": false,
+    "status": "accepted",
+    "overdue": false
+   }
+  ],
+  "indicators": [
+   {
+    "id": "IND-1007",
+    "measuredAt": "2026-11-12T14:57:25Z",
+    "thresholdWarning": 100,
+    "entitySet": "indicators",
+    "name": "Main transformer hydrogen (DGA)",
+    "currentValue": 62,
+    "indicatorType": "oilAnalysis",
+    "thresholdCritical": 700,
+    "previousValue": 48,
+    "unit": "ppm",
+    "status": "normal"
+   },
+   {
+    "id": "IND-1006",
+    "measuredAt": "2026-12-22T14:47:25Z",
+    "thresholdWarning": 85,
+    "entitySet": "indicators",
+    "name": "Main transformer top oil temperature",
+    "currentValue": 96,
+    "indicatorType": "temperature",
+    "thresholdCritical": 95,
+    "previousValue": 88,
+    "unit": "°C",
+    "status": "critical"
+   }
+  ],
+  "conditionStatus": "critical",
+  "riskScore": 10,
+  "equipmentNumber": "T-401"
+ },
+ "equipment/EQ-1005/risk-profile": {
+  "criticality": "unassessed",
+  "instructions": [
+   {
+    "number": "MI-P301-01",
+    "id": "INS-1006",
+    "entitySet": "instructions",
+    "intervalDays": 0,
+    "name": "Cooling water pump overhaul",
+    "instructionType": "repair",
+    "revision": "A",
+    "status": "released"
+   },
+   {
+    "number": "MI-CP80-01",
+    "id": "INS-1002",
+    "entitySet": "instructions",
+    "intervalDays": 90,
+    "name": "CP 80 bearing regreasing",
+    "instructionType": "lubrication",
+    "revision": "A",
+    "status": "released"
+   }
+  ],
+  "assessments": [
+   {
+    "assessmentDate": "2026-12-20",
+    "id": "ASM-1006",
+    "score": 16,
+    "riskLevel": "critical",
+    "entitySet": "assessments",
+    "name": "Criticality assessment P-301",
+    "assessmentType": "riskCriticality",
+    "likelihood": 4,
+    "consequence": 4,
+    "criticality": "high",
+    "status": "inProgress"
+   }
+  ],
+  "equipmentId": "EQ-1005",
+  "functions": 1,
+  "openFailureModes": 1,
+  "name": "Cooling water pump",
+  "highestRpn": 252,
+  "failureModes": [
+   {
+    "id": "FM-1008",
+    "severity": 6,
+    "riskLevel": "high",
+    "riskPriorityNumber": 252,
+    "entitySet": "failure-modes",
+    "name": "Impeller erosion by debris",
+    "open": true,
+    "status": "identified",
+    "overdue": false
+   }
+  ],
+  "indicators": [
+   {
+    "id": "IND-1009",
+    "measuredAt": "",
+    "thresholdWarning": 2200,
+    "entitySet": "indicators",
+    "name": "P-301 flow",
+    "currentValue": 0,
+    "indicatorType": "flowRate",
+    "thresholdCritical": 2000,
+    "previousValue": 0,
+    "unit": "m³/h",
+    "status": "unknown"
+   }
+  ],
+  "conditionStatus": "unknown",
+  "riskScore": 0,
+  "equipmentNumber": "P-301"
+ },
+ "equipment/EQ-1004/risk-profile": {
+  "criticality": "medium",
+  "instructions": [
+   {
+    "number": "MI-P201-01",
+    "id": "INS-1003",
+    "entitySet": "instructions",
+    "intervalDays": 30,
+    "name": "Lube oil pump auto-start test",
+    "instructionType": "testing",
+    "revision": "A",
+    "status": "inReview"
+   },
+   {
+    "number": "MI-CP80-01",
+    "id": "INS-1002",
+    "entitySet": "instructions",
+    "intervalDays": 90,
+    "name": "CP 80 bearing regreasing",
+    "instructionType": "lubrication",
+    "revision": "A",
+    "status": "released"
+   }
+  ],
+  "assessments": [
+   {
+    "assessmentDate": "2026-06-05",
+    "id": "ASM-1002",
+    "score": 10,
+    "riskLevel": "high",
+    "entitySet": "assessments",
+    "name": "Criticality assessment P-201",
+    "assessmentType": "riskCriticality",
+    "likelihood": 2,
+    "consequence": 5,
+    "criticality": "medium",
+    "status": "approved"
+   }
+  ],
+  "equipmentId": "EQ-1004",
+  "functions": 1,
+  "openFailureModes": 1,
+  "name": "Lube oil pump",
+  "highestRpn": 60,
+  "failureModes": [
+   {
+    "id": "FM-1006",
+    "severity": 10,
+    "riskLevel": "critical",
+    "riskPriorityNumber": 60,
+    "entitySet": "failure-modes",
+    "name": "Lube oil pump fails to start",
+    "open": true,
+    "status": "mitigationPlanned",
+    "overdue": true
+   }
+  ],
+  "indicators": [
+   {
+    "id": "IND-1005",
+    "measuredAt": "2026-12-22T14:27:25Z",
+    "thresholdWarning": 2.5,
+    "entitySet": "indicators",
+    "name": "Lube oil header pressure",
+    "currentValue": 2.4,
+    "indicatorType": "pressure",
+    "thresholdCritical": 2,
+    "previousValue": 2.9,
+    "unit": "bar",
+    "status": "warning"
+   }
+  ],
+  "conditionStatus": "warning",
+  "riskScore": 10,
+  "equipmentNumber": "P-201"
+ },
+ "equipment/EQ-1003/risk-profile": {
+  "criticality": "unassessed",
+  "instructions": [],
+  "assessments": [
+   {
+    "assessmentDate": "2026-12-15",
+    "id": "ASM-1005",
+    "score": 8,
+    "riskLevel": "medium",
+    "entitySet": "assessments",
+    "name": "Criticality assessment M-101A",
+    "assessmentType": "riskCriticality",
+    "likelihood": 2,
+    "consequence": 4,
+    "criticality": "medium",
+    "status": "completed"
+   }
+  ],
+  "equipmentId": "EQ-1003",
+  "functions": 0,
+  "openFailureModes": 1,
+  "name": "Feed pump motor A",
+  "highestRpn": 90,
+  "failureModes": [
+   {
+    "id": "FM-1005",
+    "severity": 9,
+    "riskLevel": "critical",
+    "riskPriorityNumber": 90,
+    "entitySet": "failure-modes",
+    "name": "Stator winding insulation breakdown",
+    "open": true,
+    "status": "identified",
+    "overdue": false
+   },
+   {
+    "id": "FM-1004",
+    "severity": 5,
+    "riskLevel": "medium",
+    "riskPriorityNumber": 80,
+    "entitySet": "failure-modes",
+    "name": "Coupling misalignment",
+    "open": false,
+    "status": "mitigated",
+    "overdue": false
+   }
+  ],
+  "indicators": [
+   {
+    "id": "IND-1004",
+    "measuredAt": "2026-12-22T13:57:25Z",
+    "thresholdWarning": 120,
+    "entitySet": "indicators",
+    "name": "M-101A winding temperature",
+    "currentValue": 98,
+    "indicatorType": "temperature",
+    "thresholdCritical": 140,
+    "previousValue": 96,
+    "unit": "°C",
+    "status": "normal"
+   }
+  ],
+  "conditionStatus": "normal",
+  "riskScore": 0,
+  "equipmentNumber": "M-101A"
+ },
+ "equipment/EQ-1002/risk-profile": {
+  "criticality": "unassessed",
+  "instructions": [
+   {
+    "number": "MI-CP80-01",
+    "id": "INS-1002",
+    "entitySet": "instructions",
+    "intervalDays": 90,
+    "name": "CP 80 bearing regreasing",
+    "instructionType": "lubrication",
+    "revision": "A",
+    "status": "released"
+   }
+  ],
+  "assessments": [],
+  "equipmentId": "EQ-1002",
+  "functions": 0,
+  "openFailureModes": 0,
+  "name": "Boiler feed pump B (standby)",
+  "highestRpn": 0,
+  "failureModes": [],
+  "indicators": [],
+  "conditionStatus": "unknown",
+  "riskScore": 0,
+  "equipmentNumber": "P-101B"
+ },
+ "equipment/EQ-1001/risk-profile": {
+  "criticality": "high",
+  "instructions": [
+   {
+    "number": "MI-P101-01",
+    "id": "INS-1001",
+    "entitySet": "instructions",
+    "intervalDays": 7,
+    "name": "Feed pump seal inspection",
+    "instructionType": "inspection",
+    "revision": "B",
+    "status": "released"
+   },
+   {
+    "number": "MI-CP80-01",
+    "id": "INS-1002",
+    "entitySet": "instructions",
+    "intervalDays": 90,
+    "name": "CP 80 bearing regreasing",
+    "instructionType": "lubrication",
+    "revision": "A",
+    "status": "released"
+   }
+  ],
+  "assessments": [
+   {
+    "assessmentDate": "2026-11-22",
+    "id": "ASM-1007",
+    "score": 12,
+    "riskLevel": "high",
+    "entitySet": "assessments",
+    "name": "FMEA review boiler feed water",
+    "assessmentType": "fmea",
+    "likelihood": 3,
+    "consequence": 4,
+    "criticality": "high",
+    "status": "approved"
+   },
+   {
+    "assessmentDate": "2026-08-24",
+    "id": "ASM-1001",
+    "score": 15,
+    "riskLevel": "critical",
+    "entitySet": "assessments",
+    "name": "Criticality assessment P-101A",
+    "assessmentType": "riskCriticality",
+    "likelihood": 3,
+    "consequence": 5,
+    "criticality": "high",
+    "status": "approved"
+   },
+   {
+    "assessmentDate": "2025-08-09",
+    "id": "ASM-1008",
+    "score": 20,
+    "riskLevel": "critical",
+    "entitySet": "assessments",
+    "name": "Criticality assessment P-101A (2024)",
+    "assessmentType": "riskCriticality",
+    "likelihood": 4,
+    "consequence": 5,
+    "criticality": "high",
+    "status": "archived"
+   }
+  ],
+  "equipmentId": "EQ-1001",
+  "functions": 2,
+  "openFailureModes": 3,
+  "name": "Boiler feed pump A",
+  "highestRpn": 168,
+  "failureModes": [
+   {
+    "id": "FM-1001",
+    "severity": 7,
+    "riskLevel": "high",
+    "riskPriorityNumber": 168,
+    "entitySet": "failure-modes",
+    "name": "Mechanical seal leakage",
+    "open": true,
+    "status": "mitigationPlanned",
+    "overdue": false
+   },
+   {
+    "id": "FM-1002",
+    "severity": 8,
+    "riskLevel": "high",
+    "riskPriorityNumber": 96,
+    "entitySet": "failure-modes",
+    "name": "Bearing wear (drive end)",
+    "open": true,
+    "status": "analyzed",
+    "overdue": false
+   },
+   {
+    "id": "FM-1003",
+    "severity": 6,
+    "riskLevel": "medium",
+    "riskPriorityNumber": 90,
+    "entitySet": "failure-modes",
+    "name": "Cavitation at low suction pressure",
+    "open": true,
+    "status": "identified",
+    "overdue": false
+   }
+  ],
+  "indicators": [
+   {
+    "id": "IND-1003",
+    "measuredAt": "2026-12-22T14:42:25Z",
+    "thresholdWarning": 155,
+    "entitySet": "indicators",
+    "name": "P-101A discharge pressure",
+    "currentValue": 161,
+    "indicatorType": "pressure",
+    "thresholdCritical": 150,
+    "previousValue": 162,
+    "unit": "bar",
+    "status": "normal"
+   },
+   {
+    "id": "IND-1001",
+    "measuredAt": "2026-12-22T12:57:25Z",
+    "thresholdWarning": 4.5,
+    "entitySet": "indicators",
+    "name": "P-101A bearing vibration DE",
+    "currentValue": 6.8,
+    "indicatorType": "vibration",
+    "thresholdCritical": 7.1,
+    "previousValue": 5.9,
+    "unit": "mm/s",
+    "status": "warning"
+   },
+   {
+    "id": "IND-1002",
+    "measuredAt": "2026-12-22T12:57:25Z",
+    "thresholdWarning": 80,
+    "entitySet": "indicators",
+    "name": "P-101A bearing temperature DE",
+    "currentValue": 71,
+    "indicatorType": "temperature",
+    "thresholdCritical": 95,
+    "previousValue": 69,
+    "unit": "°C",
+    "status": "normal"
+   }
+  ],
+  "conditionStatus": "warning",
+  "riskScore": 12,
+  "equipmentNumber": "P-101A"
+ }
+}

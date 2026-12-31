@@ -5,7 +5,10 @@
     "frontendPath": "../frontend",
     "corsOrigins": [
       "http://localhost:8080"
-    ]
+    ],
+    "https": false,
+    "trustProxy": false,
+    "requestsPerMinute": 600
   },
   "log": {
     "level": "info"
@@ -25,8 +28,9 @@
     "tokenTtlMinutes": 60,
     "maxFailedLogins": 5,
     "lockMinutes": 15,
+    "loginAttemptsPerAddress": 30,
     "minPasswordLength": 10,
-    "passwordIterations": 100000,
+    "passwordIterations": 600000,
     "adminUsername": "admin",
     "xsappname": "eam"
   },

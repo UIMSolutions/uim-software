@@ -10,16 +10,15 @@ import vibe.http.session : MemorySessionStore;
 import uim.platform.ewm.domain;
 import uim.platform.ewm.infrastructure.container : Container;
 import uim.platform.ewm.infrastructure.security : randomHex;
-import uim.platform.ewm.presentation.http.pipeline : authenticateToken;
 
 @safe:
 
 /// Enables server-side sessions for the web UI. The session cookie is HttpOnly and SameSite=Strict
 /// (vibe.d default); the JWT itself never reaches the browser.
-void configureWebSessions(HTTPServerSettings settings) {
+void configureWebSessions(HTTPServerSettings settings, bool https) {
     settings.sessionStore = new MemorySessionStore;
     settings.sessionIdCookie = "ewm.session";
-    settings.sessionOptions = SessionOption.httpOnly;
+    settings.sessionOptions = https ? SessionOption.httpOnly | SessionOption.secure : SessionOption.httpOnly;
 }
 
 /// Session access of the web UI: JWT, CSRF token, preferred language and a one-shot flash message.
@@ -41,7 +40,7 @@ struct WebSessions {
         auto token = req.session.get!string("token", "");
         if (!token.length)
             return Principal.init;
-        auto p = authenticateToken(c, token);
+        auto p = c.authentication.authenticate(token);
         if (c.tokens.canIssue && p.expiresAt - c.clock.nowUnix() < refreshWindowSeconds) {
             auto renewed = c.authentication.refresh(p);
             req.session.set("token", renewed.token.token);
@@ -57,8 +56,8 @@ struct WebSessions {
         req.session = res.startSession();
         req.session.set("token", token);
         req.session.set("csrf", randomHex(32));
-        if (language.length)
-            req.session.set("lang", c.messages.negotiate(language));
+        if (isSupportedLanguage(language))
+            req.session.set("lang", language);
     }
 
     void end(HTTPServerRequest req, HTTPServerResponse res) {
@@ -101,7 +100,15 @@ struct WebSessions {
             auto lang = req.session.get!string("lang", "");
             if (lang.length) return lang;
         }
-        return c.messages.negotiate(req.headers.get("Accept-Language", "en"));
+        return negotiateLanguage(req.headers.get("Accept-Language", "en"));
+    }
+
+    /// Remembers the language of this session; unsupported codes are ignored.
+    void chooseLanguage(HTTPServerRequest req, HTTPServerResponse res, string language) {
+        if (!isSupportedLanguage(language)) return;
+        if (!req.session)
+            req.session = res.startSession();
+        req.session.set("lang", language);
     }
 
     /// Message shown once on the next page (post/redirect/get).

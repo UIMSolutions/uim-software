@@ -1,0 +1,30 @@
+{
+ "resources": [
+  {
+   "instructions": "Pre-mix resin and pigment, extrude at 110 °C, grind to 35 µm.",
+   "createdAt": "2026-10-23T04:39:31Z",
+   "id": "RCP-1300",
+   "shelfLifeDays": 365,
+   "batchUnit": "KG",
+   "recipeNumber": "RCP-1300",
+   "yieldValue": 80,
+   "storageConditions": "Dry, 5–25 °C",
+   "productId": "PRD-1300",
+   "modifiedBy": "engineer",
+   "releasedBy": "manager",
+   "yieldUnit": "KG",
+   "name": "Powder coating RAL 9005 – master recipe",
+   "createdBy": "engineer",
+   "modifiedAt": "2026-10-23T04:39:31Z",
+   "recipeType": "master",
+   "batchSize": 80,
+   "ingredients": "PRD-1301:72 KG,PRD-1302:8 KG",
+   "ingredientCount": 2,
+   "description": "",
+   "revision": "A",
+   "tenantId": "default",
+   "releasedAt": "2026-11-12T04:39:31Z",
+   "status": "released"
+  }
+ ]
+}

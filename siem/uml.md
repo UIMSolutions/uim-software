@@ -185,7 +185,8 @@ flowchart TB
     C3[TenantsController]
     C4[EntitiesController]
     C5[SystemController<br/>ingest · escalate · notifications · search]
-    W[WebController]
+    W[WebController<br/>FilePages · AdminPages]
+    C6[FileController]
   end
   subgraph Core[Application + domain]
     U1[AuthenticationUseCase]
@@ -194,9 +195,11 @@ flowchart TB
     U4[ManageEntitiesUseCase!T]
     U5[SecurityOperationsUseCase<br/>DetectionEngine]
     U6[NotificationsUseCase · OverviewUseCase · GlobalSearchUseCase]
+    U7[ManageFilesUseCase]
   end
   subgraph Driven[Driven adapters]
     R[Document*Repository] --> S[IDocumentStore impls]
+    B[IBlobStore<br/>MemoryBlobStore · FileSystemBlobStore]
     T[JwtTokenService · PBKDF2 hasher]
     E[InProcessEventBus]
     G[LoggingIntegrationGateway]
@@ -209,6 +212,12 @@ flowchart TB
   C5 --> U6
   W --> U4
   W --> U6
+  W --> U2
+  W --> U7
+  C6 --> U7
+  U7 --> R
+  U7 --> B
+  U3 -. offboarding purge .-> U7
   U1 --> T
   Core --> R
   U4 --> E

@@ -1,0 +1,51 @@
+extends layout
+//- User administration: users of the tenant with roles, status and last sign-in. Expects page (WebPage), v (UserRowView[]).
+
+block actions
+  .btn-list
+    a.btn(href="/ui/admin/roles")
+      i.ti.ti-shield-lock.me-2
+      | #{page.t("admin.roles")}
+    a.btn.btn-primary(href="/ui/admin/users/new")
+      i.ti.ti-user-plus.me-2
+      | #{page.t("admin.newUser")}
+
+block content
+  - import uim.platform.bw.presentation.web.models : initialsOf;
+  .card
+    - if (v.length == 0)
+      .empty
+        .empty-icon
+          i.ti.ti-users
+        p.empty-title #{page.t("admin.noUsers")}
+    - else
+      .table-responsive
+        table.table.table-vcenter.table-hover.card-table
+          thead
+            tr
+              th #{page.t("admin.user")}
+              th #{page.t("admin.assignedRoles")}
+              th #{page.field("status")}
+              th #{page.t("admin.lastLogin")}
+              th.w-1
+          tbody
+            - foreach (u; v)
+              tr
+                td
+                  .d-flex.align-items-center
+                    span.avatar.avatar-sm.me-2.bg-primary-lt #{initialsOf(u.displayName.length ? u.displayName : u.username)}
+                    div
+                      a.fw-medium(href=u.href) #{u.displayName.length ? u.displayName : u.username}
+                      .small.text-secondary
+                        | #{u.username}
+                        - if (u.email.length)
+                          |  · #{u.email}
+                td
+                  - foreach (r; u.roles)
+                    span.badge.bg-blue-lt.me-1.mb-1 #{r}
+                td
+                  span(class="badge bg-" ~ u.statusColor ~ "-lt") #{page.t("admin.status." ~ u.status)}
+                td.text-nowrap.text-secondary #{u.lastLoginAt}
+                td
+                  a.btn.btn-sm.btn-ghost-secondary(href=u.href, aria-label=page.t("ui.open"))
+                    i.ti.ti-chevron-right

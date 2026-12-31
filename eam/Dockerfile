@@ -9,6 +9,7 @@ COPY backend/public/ public/
 # String imports: i18n catalogs and Diet templates are compiled into the binary.
 COPY backend/data/i18n/ data/i18n/
 COPY backend/views/ views/
+COPY backend/public/ public/
 RUN dub build --compiler=ldc2 --config=defaultRun --build=release
 
 FROM alpine:3.20

@@ -7,6 +7,8 @@ COPY backend/source/ source/
 COPY backend/views/ views/
 COPY backend/public/ public/
 COPY backend/data/i18n/ data/i18n/
+COPY backend/views/ views/
+COPY frontend/i18n/ /build/frontend/i18n/
 RUN dub build --compiler=ldc2 --config=defaultRun --build=release
 
 FROM alpine:3.20

@@ -19,6 +19,15 @@ struct ServerConfig {
     ushort port = 8130;
     string frontendPath = "../frontend";
     string[] corsOrigins;
+    string tlsCertificate;               /// PEM certificate chain; together with tlsKey the server speaks HTTPS itself
+    string tlsKey;                       /// PEM private key
+    bool https;                          /// clients connect with HTTPS (own TLS or a proxy): secure cookies and HSTS
+    bool trustProxy;                     /// take the client address from X-Forwarded-For (only behind a proxy)
+    long requestsPerMinute = 600;        /// per user, or per address without a token; 0 = unlimited
+    long loginsPerMinute = 20;           /// sign-in and password attempts per address; 0 = unlimited
+
+    bool ownTls() const { return tlsCertificate.length && tlsKey.length; }
+    bool secure() const { return https || ownTls; }
 }
 
 struct StorageConfig {
@@ -83,6 +92,12 @@ private void applyFile(ref AppConfig c, Json j) {
         c.server.host = str(*s, "host", c.server.host);
         c.server.port = cast(ushort) num(*s, "port", c.server.port);
         c.server.frontendPath = str(*s, "frontendPath", c.server.frontendPath);
+        c.server.tlsCertificate = str(*s, "tlsCertificate", c.server.tlsCertificate);
+        c.server.tlsKey = str(*s, "tlsKey", c.server.tlsKey);
+        c.server.https = flag(*s, "https", c.server.https);
+        c.server.trustProxy = flag(*s, "trustProxy", c.server.trustProxy);
+        c.server.requestsPerMinute = num(*s, "requestsPerMinute", c.server.requestsPerMinute);
+        c.server.loginsPerMinute = num(*s, "loginsPerMinute", c.server.loginsPerMinute);
         if (auto o = "corsOrigins" in *s) foreach (v; (*o).byValue) c.server.corsOrigins ~= v.get!string;
     }
     if (auto l = "log" in j) c.logLevel = str(*l, "level", c.logLevel);
@@ -122,6 +137,12 @@ private void applyEnv(ref AppConfig c, string[string] env) {
     if (auto v = get("DEFENSE_PORT", "defense_PORT", "PORT")) c.server.port = v.to!ushort;
     if (auto v = get("DEFENSE_FRONTEND_PATH")) c.server.frontendPath = v;
     if (auto v = get("DEFENSE_CORS_ORIGINS")) c.server.corsOrigins = list(v);
+    if (auto v = get("DEFENSE_TLS_CERT")) c.server.tlsCertificate = v;
+    if (auto v = get("DEFENSE_TLS_KEY")) c.server.tlsKey = v;
+    if (auto v = get("DEFENSE_HTTPS")) c.server.https = truthy(v);
+    if (auto v = get("DEFENSE_TRUST_PROXY")) c.server.trustProxy = truthy(v);
+    if (auto v = get("DEFENSE_RATE_LIMIT")) c.server.requestsPerMinute = v.to!long;
+    if (auto v = get("DEFENSE_LOGIN_RATE_LIMIT")) c.server.loginsPerMinute = v.to!long;
     if (auto v = get("DEFENSE_LOG_LEVEL")) c.logLevel = v;
     if (auto v = get("DEFENSE_STORAGE")) c.storage.type = v.toLower;
     if (auto v = get("DEFENSE_STORAGE_PATH")) c.storage.path = v;
@@ -206,4 +227,7 @@ unittest {
     assert(c.auth.mode == "xsuaa" && c.auth.xsappname == "defense!t1");
     assert(c.storage.type == "postgres");   // VCAP wins over env
     assert(c.storage.postgresUrl == "postgres://u:p@h:5432/d");
+    assert(!c.server.secure);
+    assert(loadConfig(["DEFENSE_CONFIG": "-", "DEFENSE_TLS_CERT": "c.pem", "DEFENSE_TLS_KEY": "k.pem"]).server.secure);
+    assert(loadConfig(["DEFENSE_CONFIG": "-", "DEFENSE_LOGIN_RATE_LIMIT": "3"]).server.loginsPerMinute == 3);
 }

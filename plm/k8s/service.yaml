@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: plm
+  namespace: uim-platform
+  labels:
+    app: plm
+    part-of: uim-platform
+spec:
+  type: ClusterIP
+  selector:
+    app: plm
+  ports:
+  - name: http
+    port: 8131
+    targetPort: 8131
+    protocol: TCP

@@ -1,0 +1,7 @@
+//- Shared <head> assets (tabler.io core, tabler icons, htmx) for pages without the app shell.
+meta(charset="utf-8")
+link(rel="icon", href="data:,")
+meta(name="viewport", content="width=device-width, initial-scale=1, viewport-fit=cover")
+link(rel="stylesheet", href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0/dist/css/tabler.min.css")
+link(rel="stylesheet", href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css")
+script(src="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0/dist/js/tabler.min.js", defer)

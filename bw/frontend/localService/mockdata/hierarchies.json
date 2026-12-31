@@ -1,0 +1,25 @@
+{
+ "resources": [
+  {
+   "createdAt": "2026-11-22T13:30:30Z",
+   "validFrom": "2026-01-01",
+   "id": "HIE-REGION",
+   "activatedBy": "architect",
+   "modifiedBy": "architect",
+   "modifiedAt": "2026-11-22T13:30:30Z",
+   "timeDependent": false,
+   "versionDependent": false,
+   "name": "Sales regions",
+   "nodeCount": 42,
+   "activatedAt": "2026-11-22T13:30:30Z",
+   "infoObjectId": "IO-CTRY",
+   "description": "",
+   "validTo": "9999-12-31",
+   "createdBy": "architect",
+   "tenantId": "default",
+   "status": "active",
+   "technicalName": "ZHIER_REGION"
+  }
+ ],
+ "total": 1
+}

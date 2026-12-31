@@ -1,139 +1,175 @@
-# Global Track and Trace Service (GTT)
+# Global Track and Trace (GTT)
 
-A microservice implementing features similar to SAP Business Network Global Track and Trace (GTT) - a cloud-based solution for capturing, processing, and storing tracking information about business processes, providing real-time end-to-end visibility into shipment, delivery, and order fulfillment execution.
+<!-- markdownlint-disable MD013 MD060 -->
 
-Built with D (dlang) and vibe.d using a combination of clean and hexagonal architecture patterns.
+GTT shows where goods are and whether they arrive in time. Carriers, partners and devices report tracking events; the service matches them with shipments, deliveries, purchase orders and sales orders, moves their status and measures the progress of end-to-end processes. The feature set is modelled on [SAP Business Network Global Track and Trace](https://help.sap.com/docs/business-network-global-track-and-trace?locale=en-US).
 
-Based on the feature description from [SAP Business Network Global Track and Trace](https://help.sap.com/docs/business-network-global-track-and-trace?locale=en-US).
+It consists of a D / vibe.d 0.10.7 backend in hexagonal (clean) architecture, a server-side rendered [tabler.io](https://tabler.io) web UI, an SAP Fiori 3 / OpenUI5 frontend and an SAP approuter for SAP BTP / Cloud Foundry. All data is isolated per tenant.
 
-## Features
+| Document | For |
+|----------|-----|
+| [User guide](backend/docs/user-guide.md) | People who track shipments and orders |
+| [Administration guide](backend/docs/administration.md) | Operators and tenant administrators |
+| [NAFv4](nafv4.md) | Architecture viewpoints |
+| [UML](uml.md) | Packages, domain model, sequences, state machines |
 
-- **Shipment Tracking** - End-to-end shipment visibility for transportation planners; track freight orders, carrier assignments, departure/arrival events, estimated/actual times, transport mode (road, rail, ocean, air), and route waypoints
-- **Delivery Monitoring** - Inbound ASN (Advanced Shipping Notice) monitoring for receiving specialists and outbound delivery tracking for shipping specialists; track delivery items, quantities, packaging, carrier references, and proof of delivery
-- **Purchase Order Fulfillment** - PO fulfillment tracking for purchasers; monitor order confirmation, goods issue, in-transit status, goods receipt, and invoice verification across the procurement lifecycle
-- **Sales Order Fulfillment** - SO fulfillment tracking for internal sales representatives; monitor order acceptance, picking, packing, shipment, delivery, and customer confirmation events
-- **Tracking Events** - Capture and process real-time tracking events (location updates, status changes, milestone completions, exceptions, sensor readings) from carriers, logistics providers, and IoT devices via tracking APIs
-- **Tracked Processes** - Define and monitor end-to-end tracked business processes spanning multiple documents and partners; correlate shipments, deliveries, and orders into unified process views with completion tracking
-- **Location Management** - Manage locations (plants, warehouses, distribution centers, ports, terminals, customer sites) with geolocation, address, timezone, and location type; support location replication from source systems
-- **Tracking Models** - Define GTT tracking models that specify tracked object types, expected event sequences, milestone definitions, and correlation rules; deploy models for process monitoring and exception detection
+## Quick start
 
-## Architecture
-
-```
-source/
-  uim/platform/gtt/
-    domain/           # Entities, repository interfaces, domain services
-    application/      # DTOs, use cases
-    infrastructure/   # Config, container (DI), in-memory persistence
-    presentation/     # HTTP controllers, JSON serialization
+```bash
+cd backend
+dub build
+GTT_ADMIN_PASSWORD='Admin-Pass-2026' GTT_DEMO_PASSWORD='Demo-Pass-2026' \
+  ./build/uim-gtt-platform-service
 ```
 
-### Layers
+Open <http://localhost:8115/ui/> for the web UI or <http://localhost:8115/> for the Fiori app.
 
-| Layer | Responsibility |
-|-------|---------------|
-| **Domain** | Shipment, Delivery, PurchaseOrder, SalesOrder, TrackingEvent, TrackedProcess, Location, TrackingModel entities; repository interfaces; TrackingValidator |
-| **Application** | ShipmentDTO/DeliveryDTO/etc.; ManageShipments/ManageDeliveries/etc. use cases |
-| **Infrastructure** | AppConfig (port 8115); Container (DI wiring); Memory repositories |
-| **Presentation** | REST controllers; JSON serialization helpers |
+| Tenant | Users |
+|--------|-------|
+| empty or `default` (provider) | `admin` (admin password); `carrier`, `specialist`, `designer`, `manager`, `viewer` (demo password) |
+| `acme` | `admin`, `specialist` (demo password) |
 
-## API Endpoints
+The browser loads OpenUI5 1.120 from `sdk.openui5.org`, and tabler.io and htmx from `cdn.jsdelivr.net`. To run the frontend without a backend, open `index.html?mock=true`.
 
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/api/v1/gtt/shipments` | List shipments |
-| POST | `/api/v1/gtt/shipments` | Create shipment |
-| GET | `/api/v1/gtt/shipments/:id` | Get shipment by ID |
-| PUT | `/api/v1/gtt/shipments/:id` | Update shipment |
-| DELETE | `/api/v1/gtt/shipments/:id` | Delete shipment |
-| GET | `/api/v1/gtt/deliveries` | List deliveries |
-| POST | `/api/v1/gtt/deliveries` | Create delivery |
-| GET | `/api/v1/gtt/deliveries/:id` | Get delivery by ID |
-| PUT | `/api/v1/gtt/deliveries/:id` | Update delivery |
-| DELETE | `/api/v1/gtt/deliveries/:id` | Delete delivery |
-| GET | `/api/v1/gtt/purchase-orders` | List purchase orders |
-| POST | `/api/v1/gtt/purchase-orders` | Create purchase order |
-| GET | `/api/v1/gtt/purchase-orders/:id` | Get purchase order by ID |
-| PUT | `/api/v1/gtt/purchase-orders/:id` | Update purchase order |
-| DELETE | `/api/v1/gtt/purchase-orders/:id` | Delete purchase order |
-| GET | `/api/v1/gtt/sales-orders` | List sales orders |
-| POST | `/api/v1/gtt/sales-orders` | Create sales order |
-| GET | `/api/v1/gtt/sales-orders/:id` | Get sales order by ID |
-| PUT | `/api/v1/gtt/sales-orders/:id` | Update sales order |
-| DELETE | `/api/v1/gtt/sales-orders/:id` | Delete sales order |
-| GET | `/api/v1/gtt/tracking-events` | List tracking events |
-| POST | `/api/v1/gtt/tracking-events` | Create tracking event |
-| GET | `/api/v1/gtt/tracking-events/:id` | Get tracking event by ID |
-| PUT | `/api/v1/gtt/tracking-events/:id` | Update tracking event |
-| DELETE | `/api/v1/gtt/tracking-events/:id` | Delete tracking event |
-| GET | `/api/v1/gtt/tracked-processes` | List tracked processes |
-| POST | `/api/v1/gtt/tracked-processes` | Create tracked process |
-| GET | `/api/v1/gtt/tracked-processes/:id` | Get tracked process by ID |
-| PUT | `/api/v1/gtt/tracked-processes/:id` | Update tracked process |
-| DELETE | `/api/v1/gtt/tracked-processes/:id` | Delete tracked process |
-| GET | `/api/v1/gtt/locations` | List locations |
-| POST | `/api/v1/gtt/locations` | Create location |
-| GET | `/api/v1/gtt/locations/:id` | Get location by ID |
-| PUT | `/api/v1/gtt/locations/:id` | Update location |
-| DELETE | `/api/v1/gtt/locations/:id` | Delete location |
-| GET | `/api/v1/gtt/tracking-models` | List tracking models |
-| POST | `/api/v1/gtt/tracking-models` | Create tracking model |
-| GET | `/api/v1/gtt/tracking-models/:id` | Get tracking model by ID |
-| PUT | `/api/v1/gtt/tracking-models/:id` | Update tracking model |
-| DELETE | `/api/v1/gtt/tracking-models/:id` | Delete tracking model |
-| GET | `/health` | Health check |
+## What it does
 
-All POST/PUT requests require `X-Tenant-Id` header for tenant isolation.
+- **Documents**: shipments, deliveries, purchase orders and sales orders, each with a lifecycle that the backend enforces. Finished and cancelled documents are sealed.
+- **Tracking events**: posted one by one or in batches. An event names its object by key or document number.
+  - Late or out-of-order events fill in missing facts, but only the latest one moves status and location.
+  - An event for an unknown object is kept and matched as soon as the object exists.
+  - Events are evidence: only name, description and sensor data can be corrected.
+- **Follow-ups**: a departing shipment takes its deliveries along; an order counts as shipped with its first delivery and as fulfilled when all have arrived.
+- **Tracked processes**: progress follows the milestones of the tracking model or, without milestones, the documents that have arrived.
+- **Monitoring**: overdue documents are flagged, shipments in transit become *delayed*, and the tracking specialists are notified.
+- **Application shell**: central search, notifications, context help, and a user menu with language (English / German), profile, settings and password change.
+- **Web UI** (`/ui/`): Diet templates with tabler.io and htmx, in English and German.
+  - The left navigation collapses to icons and the right help panel can be hidden; the browser remembers both.
+  - Overview, lists, object pages with timeline and attachments, profile, settings (language, light / dark theme) and help.
+  - Users, roles with an authorization matrix, and the audit log for administrators. Tenants are managed in the Fiori app.
+- **File storage**: proofs of delivery, freight documents and reports, on their own or attached to any object. Each file has a SHA-256 digest; size limit and tenant quota apply; every access is audited. Downloads are always attachments.
+- **Identity**: sign-in with lockout and password policy, users, seven built-in roles, custom roles per tenant and an audit log.
+- **Multi-tenancy**: platform operators onboard, suspend and offboard tenants with user limits and event retention.
+
+## Roles
+
+| Role | Scopes |
+|------|--------|
+| Viewer | Display |
+| EventReporter | Display, Report |
+| TrackingSpecialist | Display, Report, Edit |
+| ModelDesigner | Display, Report, Edit, Model |
+| ControlTowerManager | Display, Report, Edit, Model, Approve |
+| Administrator | all of the above and Admin |
+| PlatformOperator | Display, TenantAdmin (provider tenant only) |
+
+| Scope | Allows |
+|-------|--------|
+| `Display` | read all tracking data |
+| `Report` | post tracking events, upload files and delete own files |
+| `Edit` | maintain documents, processes and locations; files as with `Report` |
+| `Model` | maintain tracking models |
+| `Approve` | activate tracking models, cancel documents and processes, delete files of others |
+| `Admin` | users, roles, audit log and metrics of the own tenant |
+| `TenantAdmin` | tenant lifecycle; cannot be granted in custom roles |
+
+## API
+
+Paths are relative to `/api/v1/`. Everything except `health`, `openapi.json`, `gtt/$metadata`, `auth/config` and `auth/login` needs `Authorization: Bearer <token>`. The tenant comes from the token. `Accept-Language: de` returns German messages.
+
+| Area | Endpoints |
+|------|-----------|
+| Session | `GET auth/config`, `POST auth/login`, `POST auth/refresh`, `POST auth/logout`, `GET auth/me`, `GET auth/tenant`, `POST auth/password`, `GET/PUT/PATCH auth/profile` |
+| Entities | `GET/POST gtt/{set}` and `GET/PUT/PATCH/DELETE gtt/{set}/{id}` for `shipments`, `deliveries`, `purchase-orders`, `sales-orders`, `tracking-events`, `tracked-processes`, `locations`, `tracking-models` |
+| Tracking | `POST gtt/ingest`, `POST gtt/tracking-events/{id}/reprocess`, `GET gtt/{set}/{id}/timeline` (documents and processes) |
+| Shell | `GET gtt/overview`, `GET gtt/search?q=`, `GET/DELETE gtt/notifications`, `POST gtt/notifications/read-all`, `POST gtt/notifications/{id}/read`, `DELETE gtt/notifications/{id}` |
+| Files | `GET/POST files` (multipart field `file`, optional `description`, `entitySet`, `entityId`), `GET files/usage`, `GET/PUT/PATCH/DELETE files/{id}`, `GET files/{id}/content` |
+| Users and roles | `GET/POST iam/users`, `GET/PUT/PATCH/DELETE iam/users/{id}`, the same for `iam/roles`, `GET iam/scopes`, `GET iam/directory`, `GET iam/audit` |
+| Tenants | `GET/POST platform/tenants`, `GET/PUT/PATCH/DELETE platform/tenants/{id}` |
+| System | `GET health`, `GET metrics`, `GET openapi.json`, `GET gtt/$metadata` |
+
+Lists accept `search`, `status`, any field as a filter (`overdue=true`), `orderby`, `$top` and `$skip`.
+
+```bash
+TOKEN=$(curl -s localhost:8115/api/v1/auth/login -H 'Content-Type: application/json' \
+  -d '{"username":"carrier","password":"Demo-Pass-2026"}' | jq -r .access_token)
+curl -s localhost:8115/api/v1/gtt/ingest -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"eventType":"arrival","trackedObjectType":"shipment","trackedObjectId":"FR-2026-1001","locationId":"LOC-PAR"}'
+```
+
+## Changes for clients of the previous version
+
+The paths of the entity sets and the field names are unchanged. These points are not compatible:
+
+- Every call needs a token. The header `X-Tenant-Id` is no longer read; the tenant comes from the token.
+- Lists return only the objects of the own tenant, as `{count, total, resources}`.
+- `totalAmount` and `completionPercent` are numbers. Numbers sent as text are still accepted.
+- Status changes must follow the lifecycle, referenced objects must exist, and objects that are still referenced cannot be deleted (`409`).
+- `completionPercent`, `currentMilestone` and the status of an event are calculated and ignored in requests.
+- Errors have the form `{"error": {code, messageKey, message, details}}`.
 
 ## Configuration
 
-| Environment Variable | Default | Description |
-|---------------------|---------|-------------|
-| `GTT_HOST` | `0.0.0.0` | HTTP listen address |
-| `GTT_PORT` | `8115` | HTTP listen port |
+Order of precedence, lowest first: `backend/config/default.json` (or the file in `GTT_CONFIG`), environment variables, `VCAP_SERVICES`. `./build/uim-gtt-platform-service --check-config` prints the result with masked secrets.
 
-## Build and Run
+| Variable | Default | Meaning |
+|----------|---------|---------|
+| `GTT_HOST`, `GTT_PORT` (`PORT`) | `0.0.0.0`, `8115` | listener |
+| `GTT_STORAGE` | `memory` | `memory` (lost at restart), `file`, `postgres` or `mongodb`; a database bound through `VCAP_SERVICES` is used automatically |
+| `GTT_STORAGE_PATH`, `GTT_STORAGE_CACHE` | `data/store`, `true` | folder of the file store; read cache (turn off for several instances) |
+| `GTT_POSTGRES_URL` (`DATABASE_URL`) | | PostgreSQL connection |
+| `GTT_MONGO_URL` (`MONGODB_URI`), `GTT_MONGO_DB` | | MongoDB connection |
+| `GTT_FILES_STORAGE`, `GTT_FILES_PATH` | `auto`, `data/files` | uploaded files: `memory`, `filesystem`, or `auto` (memory with the memory store, otherwise filesystem) |
+| `GTT_FILES_MAX_MB`, `GTT_FILES_QUOTA_MB` | `25`, `1024` | largest file; all files of a tenant (0 = unlimited) |
+| `GTT_AUTH_MODE` | `local` | `local` (signed JWT) or `xsuaa` |
+| `GTT_JWT_SECRET`, `GTT_JWT_ISSUER`, `GTT_TOKEN_TTL_MINUTES` | random, `uim-gtt`, `60` | tokens; set the secret in production |
+| `GTT_PASSWORD_ITERATIONS` | `100000` | PBKDF2 rounds of the password hash |
+| `GTT_ADMIN_USER`, `GTT_ADMIN_PASSWORD` | `admin`, generated | first administrator |
+| `GTT_DEMO_PASSWORD`, `GTT_SEED_DEMO`, `GTT_DEMO_TENANT` | unset, `true`, `true` | demo users, demo data, demo tenant `acme` (created only with a demo password) |
+| `GTT_PROVIDER_TENANT` | `default` | key of the provider tenant |
+| `GTT_MAX_BATCH`, `GTT_HOUSEKEEPING_MINUTES` | `1000`, `5` | events per call; interval of the overdue check |
+| `GTT_FRONTEND_PATH`, `GTT_CORS_ORIGINS`, `GTT_LOG_LEVEL` | `../frontend`, `http://localhost:8080`, `info` | static files, CORS, logging |
 
-```bash
-# Build
-dub build
+## Structure
 
-# Run
-dub run
-
-# Test
-dub test
+```text
+mta.yaml                   deployment descriptor for SAP BTP
+approuter/                 routes, XSUAA scopes and roles
+k8s/                       ConfigMap, Deployment, Service
+backend/
+  config/                  default settings
+  data/i18n, data/seed     messages and web UI texts (English, German), demo data
+  views/, public/          Diet templates, stylesheet and script of the web UI (compiled in)
+  docs/                    user and administration guide
+  tests/                   use-case tests, smoke.sh
+  source/uim/platform/gtt/
+    domain/                entities, lifecycle rules, validation, tracking engine
+    application/           use cases, services, DTOs and entity metadata
+    ports/                 interfaces: repositories, storages, messaging, gateways, services
+    infrastructure/        configuration, security, logging, monitoring, wiring
+    persistence/           repositories; memory, file, PostgreSQL and MongoDB stores; blob stores
+    presentation/          http (REST, OpenAPI), web (tabler.io pages), command line
+frontend/                  views, controllers, models, i18n, mock data, QUnit tests
 ```
 
-## Docker
+Forms, lists, validation and the OpenAPI document are generated from the annotated entity structs. To add a field, add it to the entity and to the i18n files of the frontend and the backend.
+
+## Tests
 
 ```bash
-# Build image
-docker build -t uim-platform/gtt:latest .
-
-# Run container
-docker run -p 8115:8115 uim-platform/gtt:latest
+cd backend
+dub test -c defaultTest                                        # unit and use-case tests
+BASE=http://localhost:8115 ADMIN_PW='…' DEMO_PW='…' tests/smoke.sh   # HTTP checks, once per fresh start with demo data
 ```
 
-## Kubernetes
+The frontend tests run in the browser at `/test/unit/unitTests.qunit.html`.
 
-```bash
-kubectl apply -f k8s/configmap.yaml
-kubectl apply -f k8s/deployment.yaml
-kubectl apply -f k8s/service.yaml
-```
+## Deployment
 
-## Technology Foundation
+- **Container**: `docker build -t uim-platform/gtt .`, with a volume at `/app/backend/data/store` for the file store and the uploaded files.
+- **Kubernetes**: create the secret `gtt-secrets`, then `kubectl apply -f k8s/`.
+- **SAP BTP**: `mbt build && cf deploy mta_archives/uim-gtt_1.0.0.mtar`.
 
-Inspired by SAP Business Network Global Track and Trace which captures, processes, and stores tracking information about tracked business processes, enabling real-time transparency of execution from end to end. This implementation provides a self-contained track-and-trace management layer covering the core GTT service domains:
-
-- **Shipment Tracking** - Carrier-level freight visibility with departure/arrival events
-- **Delivery Monitoring** - Inbound ASN and outbound delivery lifecycle tracking
-- **Order Fulfillment** - Purchase order and sales order end-to-end fulfillment tracking
-- **Event Processing** - Real-time event capture from carriers, logistics providers, and IoT sources
-- **Process Correlation** - Cross-document tracked process views with milestone monitoring
-- **Location Network** - Plant, warehouse, port, and customer site management with geolocation
-- **Model Administration** - Configurable tracking models with expected event sequences and exception rules
+The [administration guide](backend/docs/administration.md) covers each of them, including what is still needed for subscriptions from other BTP subaccounts.
 
 ## License
 

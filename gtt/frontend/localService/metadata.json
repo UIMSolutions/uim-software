@@ -1,0 +1,1418 @@
+{
+ "service": "gtt",
+ "version": "v1",
+ "entitySets": [
+  {
+   "key": "id",
+   "entity": "Shipment",
+   "entitySet": "shipments",
+   "statusEnum": "ShipmentStatus",
+   "icon": "sap-icon://shipping-status",
+   "path": "/api/v1/gtt/shipments",
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "shipmentNumber"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "name"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "carrierName"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "carrierTrackingId"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "road",
+     "values": [
+      "road",
+      "rail",
+      "ocean",
+      "air",
+      "multimodal"
+     ],
+     "name": "transportMode",
+     "enum": "TransportMode",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "ref": "locations",
+     "name": "originLocationId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "ref": "locations",
+     "name": "destinationLocationId"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "plannedDeparture"
+    },
+    {
+     "type": "datetime",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "plannedArrival"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "actualDeparture"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "actualArrival"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "waypoints"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "ref": "tracking-models",
+     "name": "trackingModelId"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "created",
+     "values": [
+      "created",
+      "inTransit",
+      "delivered",
+      "completed",
+      "cancelled",
+      "delayed",
+      "exception"
+     ],
+     "name": "status",
+     "enum": "ShipmentStatus",
+     "type": "enum"
+    },
+    {
+     "type": "boolean",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "overdue"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "lastEventAt"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "lastLocationId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  },
+  {
+   "key": "id",
+   "entity": "Delivery",
+   "entitySet": "deliveries",
+   "statusEnum": "DeliveryStatus",
+   "icon": "sap-icon://supplier",
+   "path": "/api/v1/gtt/deliveries",
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "deliveryNumber"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "name"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "outbound",
+     "values": [
+      "inbound",
+      "outbound"
+     ],
+     "name": "deliveryType",
+     "enum": "DeliveryType",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "ref": "shipments",
+     "name": "shipmentId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "ref": "purchase-orders",
+     "name": "purchaseOrderId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "ref": "sales-orders",
+     "name": "salesOrderId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "ref": "locations",
+     "name": "originLocationId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "ref": "locations",
+     "name": "destinationLocationId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "carrierReference"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "items"
+    },
+    {
+     "type": "date",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "plannedDate"
+    },
+    {
+     "type": "date",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "actualDate"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "proofOfDelivery"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "created",
+     "values": [
+      "created",
+      "dispatched",
+      "inTransit",
+      "received",
+      "confirmed",
+      "cancelled",
+      "exception"
+     ],
+     "name": "status",
+     "enum": "DeliveryStatus",
+     "type": "enum"
+    },
+    {
+     "type": "boolean",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "overdue"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "lastEventAt"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "lastLocationId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  },
+  {
+   "key": "id",
+   "entity": "PurchaseOrder",
+   "entitySet": "purchase-orders",
+   "statusEnum": "PurchaseOrderStatus",
+   "icon": "sap-icon://cart",
+   "path": "/api/v1/gtt/purchase-orders",
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "orderNumber"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "name"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "supplierId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "ref": "locations",
+     "name": "buyerLocationId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "ref": "locations",
+     "name": "supplierLocationId"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "items"
+    },
+    {
+     "type": "date",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "orderDate"
+    },
+    {
+     "type": "date",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "expectedDeliveryDate"
+    },
+    {
+     "type": "date",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "actualDeliveryDate"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "min": 0,
+     "max": 1000000000000,
+     "name": "totalAmount",
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "length": 3,
+     "system": false,
+     "required": false,
+     "name": "currency"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "created",
+     "values": [
+      "created",
+      "confirmed",
+      "shipped",
+      "received",
+      "invoiced",
+      "cancelled",
+      "exception"
+     ],
+     "name": "status",
+     "enum": "PurchaseOrderStatus",
+     "type": "enum"
+    },
+    {
+     "type": "boolean",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "overdue"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "lastEventAt"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "lastLocationId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  },
+  {
+   "key": "id",
+   "entity": "SalesOrder",
+   "entitySet": "sales-orders",
+   "statusEnum": "SalesOrderStatus",
+   "icon": "sap-icon://sales-order",
+   "path": "/api/v1/gtt/sales-orders",
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "orderNumber"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "name"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "customerId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "ref": "locations",
+     "name": "sellerLocationId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "ref": "locations",
+     "name": "customerLocationId"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "items"
+    },
+    {
+     "type": "date",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "orderDate"
+    },
+    {
+     "type": "date",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "requestedDeliveryDate"
+    },
+    {
+     "type": "date",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "actualDeliveryDate"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "min": 0,
+     "max": 1000000000000,
+     "name": "totalAmount",
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "length": 3,
+     "system": false,
+     "required": false,
+     "name": "currency"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "accepted",
+     "values": [
+      "accepted",
+      "picking",
+      "packing",
+      "shipped",
+      "delivered",
+      "cancelled",
+      "exception"
+     ],
+     "name": "status",
+     "enum": "SalesOrderStatus",
+     "type": "enum"
+    },
+    {
+     "type": "boolean",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "overdue"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "lastEventAt"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "lastLocationId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  },
+  {
+   "key": "id",
+   "entity": "TrackedProcess",
+   "entitySet": "tracked-processes",
+   "statusEnum": "ProcessStatus",
+   "icon": "sap-icon://process",
+   "path": "/api/v1/gtt/tracked-processes",
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "name"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "endToEnd",
+     "values": [
+      "shipmentTracking",
+      "deliveryMonitoring",
+      "poFulfillment",
+      "soFulfillment",
+      "endToEnd"
+     ],
+     "name": "processType",
+     "enum": "ProcessType",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "ref": "tracking-models",
+     "name": "trackingModelId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "shipmentIds"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "deliveryIds"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "purchaseOrderIds"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "salesOrderIds"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": true,
+     "required": false,
+     "name": "currentMilestone"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "reachedMilestones"
+    },
+    {
+     "type": "integer",
+     "column": true,
+     "system": true,
+     "required": false,
+     "name": "completionPercent"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "startDate"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "endDate"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "initiated",
+     "values": [
+      "initiated",
+      "inProgress",
+      "completed",
+      "exception",
+      "cancelled"
+     ],
+     "name": "status",
+     "enum": "ProcessStatus",
+     "type": "enum"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "lastEventAt"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  },
+  {
+   "key": "id",
+   "entity": "TrackingEvent",
+   "entitySet": "tracking-events",
+   "statusEnum": "EventStatus",
+   "icon": "sap-icon://activity-items",
+   "path": "/api/v1/gtt/tracking-events",
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "name"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "statusChange",
+     "values": [
+      "locationUpdate",
+      "statusChange",
+      "milestoneCompletion",
+      "exception",
+      "sensorReading",
+      "departure",
+      "arrival",
+      "goodsIssue",
+      "goodsReceipt",
+      "proofOfDelivery"
+     ],
+     "name": "eventType",
+     "enum": "EventType",
+     "type": "enum"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "shipment",
+     "values": [
+      "shipment",
+      "delivery",
+      "purchaseOrder",
+      "salesOrder",
+      "trackedProcess"
+     ],
+     "name": "trackedObjectType",
+     "enum": "TrackedObjectType",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": true,
+     "name": "trackedObjectId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": true,
+     "required": false,
+     "name": "objectNumber"
+    },
+    {
+     "type": "datetime",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "eventTimestamp"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "ref": "locations",
+     "name": "locationId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "latitude"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "longitude"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "milestone"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "reportedBy"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "sensorData"
+    },
+    {
+     "column": true,
+     "system": true,
+     "required": false,
+     "default": "created",
+     "values": [
+      "created",
+      "processed",
+      "correlated",
+      "error"
+     ],
+     "name": "status",
+     "enum": "EventStatus",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "processingNote"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  },
+  {
+   "icon": "sap-icon://map",
+   "entity": "Location",
+   "key": "id",
+   "path": "/api/v1/gtt/locations",
+   "entitySet": "locations",
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "name"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "warehouse",
+     "values": [
+      "plant",
+      "warehouse",
+      "distributionCenter",
+      "port",
+      "terminal",
+      "customerSite",
+      "supplierSite",
+      "crossDock"
+     ],
+     "name": "locationType",
+     "enum": "LocationType",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "address"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "postalCode"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "city"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "country"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "latitude"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "longitude"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "timezone"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "sourceSystem"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  },
+  {
+   "key": "id",
+   "entity": "TrackingModel",
+   "entitySet": "tracking-models",
+   "statusEnum": "ModelStatus",
+   "icon": "sap-icon://org-chart",
+   "path": "/api/v1/gtt/tracking-models",
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "name"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "shipment",
+     "values": [
+      "shipment",
+      "delivery",
+      "purchaseOrder",
+      "salesOrder",
+      "trackedProcess"
+     ],
+     "name": "trackedObjectType",
+     "enum": "TrackedObjectType",
+     "type": "enum"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "expectedEvents"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "milestones"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "correlationRules"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "exceptionRules"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "default": "1.0",
+     "system": false,
+     "required": false,
+     "name": "version"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "activatedBy"
+    },
+    {
+     "type": "datetime",
+     "column": true,
+     "system": true,
+     "required": false,
+     "name": "activatedAt"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "draft",
+     "values": [
+      "draft",
+      "active",
+      "deprecated"
+     ],
+     "name": "status",
+     "enum": "ModelStatus",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  }
+ ]
+}

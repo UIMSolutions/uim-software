@@ -5,6 +5,7 @@
 *****************************************************************************************************************/
 module app;
 
+import std.algorithm.comparison : max;
 import vibe.core.core : runApplication;
 import vibe.core.log : logError, logInfo;
 import vibe.http.server : HTTPServerSettings, listenHTTP;
@@ -34,7 +35,8 @@ int main(string[] args) {
     auto settings = new HTTPServerSettings;
     settings.bindAddresses = [config.server.host];
     settings.port = config.server.port;
-    settings.maxRequestSize = 1024 * 1024;
+    // Uploads of the file storage need the largest file plus the multipart overhead; everything else stays small.
+    settings.maxRequestSize = max(1024UL * 1024, cast(ulong) (config.files.maxFileMb + 1) << 20);
     settings.serverString = "uim-siem";
     configureWebSessions(settings);
 
@@ -44,6 +46,7 @@ int main(string[] args) {
     logInfo("  listening : http://%s:%s", config.server.host, config.server.port);
     logInfo("  config    : %s", config.configSource);
     logInfo("  storage   : %s", container.store.kind);
+    logInfo("  files     : %s (max %s MB per file)", container.blobs.kind, config.files.maxFileMb);
     logInfo("  auth      : %s (JWT)", container.tokens.mode);
     logInfo("  tenants   : %s registered, provider '%s'", container.tenantDirectory.ids().length,
         container.tenantDirectory.providerTenant);

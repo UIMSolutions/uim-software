@@ -26,9 +26,8 @@
                     <Input id="password" type="Password" value="{login>/password}"
                         submit=".onLogin" valueState="{login>/state}" class="sapUiSmallMarginBottom"/>
                     <Label text="{i18n>settings.language}" labelFor="loginLanguage"/>
-                    <Select id="loginLanguage" selectedKey="{login>/language}" change=".onLanguageChange" width="100%" class="sapUiSmallMarginBottom">
-                        <core:Item key="en" text="English"/>
-                        <core:Item key="de" text="Deutsch"/>
+                    <Select id="loginLanguage" items="{path: 'languages>/', templateShareable: false}" selectedKey="{login>/language}" change=".onLanguageChange" width="100%" class="sapUiSmallMarginBottom">
+                        <core:Item key="{languages>key}" text="{languages>name}"/>
                     </Select>
                     <Button text="{i18n>login.signIn}" type="Emphasized" width="100%" press=".onLogin" busy="{login>/busy}"/>
                 </VBox>

@@ -52,6 +52,13 @@ interface IAuditLog {
     AuditEvent[] recent(string tenantId, size_t max = 200);
 }
 
+/// Driven port: limits how often a client may call.
+interface IRateLimiter {
+    /// Counts one request. Returns 0 if it is allowed, otherwise the seconds to wait.
+    long hit(string key);
+    void purge();
+}
+
 /// Driven port: clock (testable time).
 interface IClock {
     /// ISO-8601 UTC timestamp.

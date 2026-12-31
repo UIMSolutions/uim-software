@@ -1,5 +1,5 @@
 /* SIEM web UI shell: collapsible left navigation, collapsible right help panel, top bar.
-   Embedded into the binary (dub stringImportPaths "public") and served at /ui/assets/siem.css.
+   Embedded into the binary (dub stringImportPaths "public") and served at /ui/static/siem.css.
    State classes live on <html> and are set by siem.js before the first paint:
      .siem-left-collapsed   left navigation shows icons only (desktop)
      .siem-right-open       right help panel is visible                                                     */

@@ -1,0 +1,154 @@
+{
+  "xsappname": "gtt",
+  "tenant-mode": "shared",
+  "description": "Global Track and Trace - authorization model",
+  "scopes": [
+    {
+      "name": "$XSAPPNAME.Display",
+      "description": "Read all tracking data"
+    },
+    {
+      "name": "$XSAPPNAME.Report",
+      "description": "Post tracking events"
+    },
+    {
+      "name": "$XSAPPNAME.Edit",
+      "description": "Maintain shipments, deliveries, orders, processes and locations"
+    },
+    {
+      "name": "$XSAPPNAME.Model",
+      "description": "Maintain tracking models"
+    },
+    {
+      "name": "$XSAPPNAME.Approve",
+      "description": "Activate tracking models, cancel documents and processes"
+    },
+    {
+      "name": "$XSAPPNAME.Admin",
+      "description": "Tenant administration: users, roles, metrics"
+    },
+    {
+      "name": "$XSAPPNAME.TenantAdmin",
+      "description": "Platform operation: onboard, suspend and offboard tenants"
+    }
+  ],
+  "role-templates": [
+    {
+      "name": "Viewer",
+      "description": "Reads all tracking data",
+      "scope-references": [
+        "$XSAPPNAME.Display"
+      ]
+    },
+    {
+      "name": "EventReporter",
+      "description": "Carrier or device account that posts tracking events",
+      "scope-references": [
+        "$XSAPPNAME.Display",
+        "$XSAPPNAME.Report"
+      ]
+    },
+    {
+      "name": "TrackingSpecialist",
+      "description": "Maintains documents, processes and locations",
+      "scope-references": [
+        "$XSAPPNAME.Display",
+        "$XSAPPNAME.Report",
+        "$XSAPPNAME.Edit"
+      ]
+    },
+    {
+      "name": "ModelDesigner",
+      "description": "Specialist who also designs tracking models",
+      "scope-references": [
+        "$XSAPPNAME.Display",
+        "$XSAPPNAME.Report",
+        "$XSAPPNAME.Edit",
+        "$XSAPPNAME.Model"
+      ]
+    },
+    {
+      "name": "ControlTowerManager",
+      "description": "All tracking work plus approvals",
+      "scope-references": [
+        "$XSAPPNAME.Display",
+        "$XSAPPNAME.Report",
+        "$XSAPPNAME.Edit",
+        "$XSAPPNAME.Model",
+        "$XSAPPNAME.Approve"
+      ]
+    },
+    {
+      "name": "Administrator",
+      "description": "Full access within the tenant",
+      "scope-references": [
+        "$XSAPPNAME.Display",
+        "$XSAPPNAME.Report",
+        "$XSAPPNAME.Edit",
+        "$XSAPPNAME.Model",
+        "$XSAPPNAME.Approve",
+        "$XSAPPNAME.Admin"
+      ]
+    },
+    {
+      "name": "PlatformOperator",
+      "description": "Tenant lifecycle (provider tenant)",
+      "scope-references": [
+        "$XSAPPNAME.Display",
+        "$XSAPPNAME.TenantAdmin"
+      ]
+    }
+  ],
+  "role-collections": [
+    {
+      "name": "GTT_Viewer",
+      "role-template-references": [
+        "$XSAPPNAME.Viewer"
+      ]
+    },
+    {
+      "name": "GTT_EventReporter",
+      "role-template-references": [
+        "$XSAPPNAME.EventReporter"
+      ]
+    },
+    {
+      "name": "GTT_TrackingSpecialist",
+      "role-template-references": [
+        "$XSAPPNAME.TrackingSpecialist"
+      ]
+    },
+    {
+      "name": "GTT_ModelDesigner",
+      "role-template-references": [
+        "$XSAPPNAME.ModelDesigner"
+      ]
+    },
+    {
+      "name": "GTT_ControlTowerManager",
+      "role-template-references": [
+        "$XSAPPNAME.ControlTowerManager"
+      ]
+    },
+    {
+      "name": "GTT_Administrator",
+      "role-template-references": [
+        "$XSAPPNAME.Administrator"
+      ]
+    },
+    {
+      "name": "GTT_PlatformOperator",
+      "role-template-references": [
+        "$XSAPPNAME.PlatformOperator"
+      ]
+    }
+  ],
+  "oauth2-configuration": {
+    "token-validity": 3600,
+    "redirect-uris": [
+      "https://*.hana.ondemand.com/**",
+      "https://*.cfapps.*.hana.ondemand.com/**",
+      "http://localhost:5000/**"
+    ]
+  }
+}

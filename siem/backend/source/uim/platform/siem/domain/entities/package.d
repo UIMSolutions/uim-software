@@ -19,6 +19,7 @@ public {
     import uim.platform.siem.domain.entities.role;
     import uim.platform.siem.domain.entities.tenant;
     import uim.platform.siem.domain.entities.notification;
+    import uim.platform.siem.domain.entities.stored_file;
 }
 
 /// All business entities, in launchpad order (response → detection → evidence → context).

@@ -4,7 +4,8 @@ sap.ui.define([
 ], function (BaseController, JSONModel) {
     "use strict";
 
-    // Topic → icon. Texts live in i18n (help.<topic>.title / help.<topic>.body), so help is bilingual.
+    // Topic → icon. Texts live in i18n (help.<topic>.title / help.<topic>.body), the articles exist in English and German;
+    // other languages show the English article with a note.
     const TOPICS = [
         ["gettingStarted", "sap-icon://home"],
         ["signIn", "sap-icon://log"],
@@ -29,7 +30,7 @@ sap.ui.define([
 
     return BaseController.extend("uim.etd.controller.Help", {
         onInit: function () {
-            this.setModel(new JSONModel({ topics: [], current: {} }), "help");
+            this.setModel(new JSONModel({ topics: [], current: {}, englishOnly: false }), "help");
             this.getRouter().getRoute("help").attachPatternMatched(this._onMatched, this);
         },
 
@@ -37,7 +38,11 @@ sap.ui.define([
             const wanted = event.getParameter("arguments").topic || "gettingStarted";
             const key = TOPICS.some((t) => t[0] === wanted) ? wanted : "gettingStarted";
             const topics = TOPICS.map(([k, icon]) => ({ key: k, icon: icon, title: this.text("help." + k + ".title"), selected: k === key }));
-            this.getModel("help").setData({ topics: topics, current: this._topic(key) });
+            this.getModel("help").setData({
+                topics: topics,
+                current: this._topic(key),
+                englishOnly: !["en", "de"].includes(window.etdLanguages.current)
+            });
         },
 
         _topic: function (key) {

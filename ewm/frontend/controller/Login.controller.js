@@ -2,8 +2,8 @@ sap.ui.define([
     "uim/ewm/controller/BaseController",
     "sap/ui/core/routing/HashChanger",
     "sap/ui/model/json/JSONModel",
-    "sap/base/i18n/Localization"
-], function (BaseController, HashChanger, JSONModel, Localization) {
+    "uim/ewm/model/languages"
+], function (BaseController, HashChanger, JSONModel, languages) {
     "use strict";
 
     return BaseController.extend("uim.ewm.controller.Login", {
@@ -11,8 +11,8 @@ sap.ui.define([
 
         onInit: function () {
             this.setModel(new JSONModel({
-                username: "", password: "", busy: false, state: "None", message: "", messageType: "Information",
-                language: Localization.getLanguage().slice(0, 2)
+                username: "", password: "", next: "", repeat: "", askCurrent: true, busy: false, state: "None", message: "", messageType: "Information",
+                language: languages.current()
             }), "login");
             this.getRouter().getRoute("login").attachPatternMatched(this._onMatched, this);
         },
@@ -24,6 +24,11 @@ sap.ui.define([
             }
             const login = this.getModel("login");
             login.setProperty("/password", "");
+            login.setProperty("/state", "None");
+            if (this.getModel("session").getProperty("/passwordChangeRequired")) {
+                this._askNewPassword(true);
+                return;
+            }
             const notice = this.getModel("session").getProperty("/notice");
             login.setProperty("/message", notice ? this.text("login." + notice) : "");
             login.setProperty("/messageType", "Warning");
@@ -41,14 +46,13 @@ sap.ui.define([
             }
             login.setProperty("/busy", true);
             try {
-                await this.session.login(d.username.trim(), d.password);
-                login.setData(Object.assign(login.getData(), { password: "", state: "None", message: "" }));
-                const target = this.getOwnerComponent().takeReturnHash();
-                if (target) {
-                    HashChanger.getInstance().replaceHash(target);
-                } else {
-                    this.getRouter().navTo("launchpad", {}, true);
+                const response = await this.session.login(d.username.trim(), d.password);
+                this._accountLanguage = languages.resolve(response.language);
+                if (response.user.mustChangePassword) {
+                    this._askNewPassword(false);
+                    return;
                 }
+                this._enter();
             } catch (e) {
                 login.setProperty("/state", "Error");
                 login.setProperty("/message", e.message);
@@ -59,8 +63,63 @@ sap.ui.define([
             }
         },
 
+        /** Initial or reset password: the user chooses a new one before anything else opens. */
+        _askNewPassword: function (askCurrent) {
+            const login = this.getModel("login");
+            login.setData(Object.assign(login.getData(), {
+                next: "", repeat: "", askCurrent: askCurrent, state: "None",
+                message: this.text("password.mustChange"), messageType: "Information"
+            }));
+        },
+
+        onSaveNewPassword: async function () {
+            const login = this.getModel("login");
+            const d = login.getData();
+            if (d.next !== d.repeat) {
+                login.setProperty("/message", this.text("password.mismatch"));
+                login.setProperty("/messageType", "Error");
+                return;
+            }
+            login.setProperty("/busy", true);
+            try {
+                await this.session.changePassword(d.password, d.next);
+                this.toast("password.changed");
+                this._enter();
+            } catch (e) {
+                login.setProperty("/message", this.errorText(e));
+                login.setProperty("/messageType", "Error");
+            } finally {
+                login.setProperty("/busy", false);
+            }
+        },
+
+        onCancelNewPassword: async function () {
+            await this.session.logout();
+            const login = this.getModel("login");
+            login.setData(Object.assign(login.getData(), { password: "", next: "", repeat: "", message: "" }));
+        },
+
+        /** Opens the requested page, in the language of the account unless this browser has a choice of its own. */
+        _enter: function () {
+            const login = this.getModel("login");
+            login.setData(Object.assign(login.getData(), { password: "", next: "", repeat: "", state: "None", message: "" }));
+            const target = this.getOwnerComponent().takeReturnHash();
+            if (target) {
+                HashChanger.getInstance().replaceHash(target);
+            } else {
+                this.getRouter().navTo("launchpad", {}, true);
+            }
+            const language = this._accountLanguage;
+            if (language && !languages.chosen()) {
+                languages.choose(language);
+                if (language !== languages.current()) {
+                    window.location.reload();
+                }
+            }
+        },
+
         onLanguageChange: function (event) {
-            localStorage.setItem("ewm.language", event.getParameter("selectedItem").getKey());
+            languages.choose(event.getParameter("selectedItem").getKey());
             window.location.reload();
         },
 

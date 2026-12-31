@@ -19,6 +19,7 @@ import uim.platform.eam.ports.services;
 /// JWT token service.
 /// local: issues and verifies HS256 tokens of the built-in IAM.
 /// xsuaa: verifies RS256 tokens issued by SAP XSUAA (forwarded by the approuter); scopes "<xsappname>.<Scope>".
+///        Tokens issued for another application (audience) are rejected.
 class JwtTokenService : ITokenService {
     private string _mode;
     private string secret;
@@ -27,6 +28,7 @@ class JwtTokenService : ITokenService {
     private long ttlSeconds;
     private string xsappname;
     private string verificationKey;
+    private string clientId;
     private IClock clock;
     private long[string] revoked;   // jti → exp
 
@@ -41,11 +43,12 @@ class JwtTokenService : ITokenService {
         return s;
     }
 
-    static JwtTokenService xsuaa(string xsappname, string verificationKey, IClock clock) {
+    static JwtTokenService xsuaa(string xsappname, string verificationKey, IClock clock, string clientId = "") {
         auto s = new JwtTokenService;
         s._mode = "xsuaa";
         s.xsappname = xsappname;
         s.verificationKey = verificationKey;
+        s.clientId = clientId;
         s.clock = clock;
         return s;
     }
@@ -73,6 +76,7 @@ class JwtTokenService : ITokenService {
         claims["user_name"] = p.username;
         claims["name"] = p.displayName;
         claims["zid"] = p.tenantId;
+        claims["ver"] = p.sessionVersion;
         auto roles = Json.emptyArray;
         foreach (r; p.roles) roles ~= Json(r);
         claims["roles"] = roles;
@@ -88,6 +92,8 @@ class JwtTokenService : ITokenService {
         try {
             d = _mode == "local" ? verifyHS256(token, secret) : verifyRS256(token, verificationKey);
             checkClaims(d.claims, clock.nowUnix(), _mode == "local" ? issuer : null, _mode == "local" ? audience : null);
+            if (_mode == "xsuaa" && !isForApplication(d.claims, xsappname, clientId))
+                throw new JwtException("wrong audience");
         } catch (JwtException e) {
             throw new AuthenticationException(e.msg == "token expired" ? "error.tokenExpired" : "error.tokenInvalid");
         }
@@ -98,6 +104,8 @@ class JwtTokenService : ITokenService {
         if (p.tokenId.length && p.tokenId in revoked)
             throw new AuthenticationException("error.tokenRevoked");
         p.expiresAt = c["exp"].get!long;
+        if (auto ver = "ver" in c)
+            if (ver.type == Json.Type.int_) p.sessionVersion = ver.get!long;
         p.userId = s(c, "sub").length ? s(c, "sub") : s(c, "user_id");
         // client-credentials tokens (e.g. the SaaS registry calling the subscription callbacks) carry no user name
         p.username = s(c, "user_name").length ? s(c, "user_name") : s(c, "client_id");
@@ -146,6 +154,34 @@ class JwtTokenService : ITokenService {
         foreach (id; expired) revoked.remove(id);
     }
 
+    /// XSUAA audience check: the token was issued to this application's client, or names the application in "aud"
+    /// (plain or as "<xsappname>.<part>"); without "aud" the audience follows from the scopes.
+    static bool isForApplication(Json claims, string xsappname, string clientId) {
+        if (clientId.length && (s(claims, "cid") == clientId || s(claims, "client_id") == clientId
+                || s(claims, "azp") == clientId))
+            return true;
+        bool matches(string value) {
+            return (clientId.length && value == clientId)
+                || (xsappname.length && (value == xsappname || value.startsWith(xsappname ~ ".")));
+        }
+        bool any(string claim, out bool present) {
+            auto v = claim in claims;
+            if (v is null) return false;
+            if (v.type == Json.Type.string) {
+                present = v.get!string.length > 0;
+                return matches(v.get!string);
+            }
+            if (v.type != Json.Type.array) return false;
+            present = v.length > 0;
+            foreach (x; (*v).byValue)
+                if (x.type == Json.Type.string && matches(x.get!string)) return true;
+            return false;
+        }
+        bool present;
+        if (any("aud", present)) return true;
+        return !present && any("scope", present);
+    }
+
     private static string s(Json c, string key) {
         auto p = key in c;
         return p !is null && p.type == Json.Type.string ? p.get!string : "";
@@ -169,4 +205,15 @@ unittest {
     bool rejected;
     try svc.verify(t.token); catch (AuthenticationException) rejected = true;
     assert(rejected);
+}
+
+unittest {
+    import vibe.data.json : parseJsonString;
+
+    bool ok(string claims) {
+        return JwtTokenService.isForApplication(parseJsonString(claims), "eam!t1", "sb-eam!t1");
+    }
+    assert(ok(`{"cid":"sb-eam!t1"}`) && ok(`{"aud":["openid","eam!t1"]}`) && ok(`{"aud":"eam!t1.sub"}`));
+    assert(ok(`{"scope":["eam!t1.Display"]}`) && ok(`{"aud":[],"scope":["eam!t1.Display"]}`));
+    assert(!ok(`{}`) && !ok(`{"aud":["other!t1"],"scope":["eam!t1.Display"]}`) && !ok(`{"aud":["eam!t10"]}`));
 }

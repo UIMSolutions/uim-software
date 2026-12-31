@@ -3,6 +3,10 @@
     "host": "0.0.0.0",
     "port": 8132,
     "frontendPath": "../frontend",
+    "tlsCertificate": "",
+    "tlsKey": "",
+    "secureCookies": false,
+    "trustProxy": false,
     "corsOrigins": [
       "http://localhost:8080"
     ]
@@ -25,8 +29,11 @@
     "tokenTtlMinutes": 60,
     "maxFailedLogins": 5,
     "lockMinutes": 15,
+    "maxSessionHours": 12,
+    "loginAttemptsPerMinute": 20,
+    "requestsPerMinute": 1200,
     "minPasswordLength": 10,
-    "passwordIterations": 100000,
+    "passwordIterations": 600000,
     "adminUsername": "admin",
     "xsappname": "ewm"
   },

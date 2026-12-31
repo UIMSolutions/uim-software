@@ -177,6 +177,8 @@ classDiagram
         +bool active
         +long failedLogins
         +string lockedUntil
+        +bool mustChangePassword
+        +long sessionEpoch
     }
     class Principal {
         <<value object>>
@@ -234,6 +236,8 @@ classDiagram
     DefenseException <|-- AccessDeniedException
     DefenseException <|-- AccountLockedException
     DefenseException <|-- StorageUnavailableException
+    DefenseException <|-- PasswordChangeRequiredException
+    DefenseException <|-- RateLimitException
 ```
 
 ## 3. Ports and adapters (component diagram)
@@ -284,6 +288,11 @@ classDiagram
         +record()
         +recent()
     }
+    class IRateLimiter {
+        <<driven port>>
+        +hit(key) long
+        +purge()
+    }
     class IEventPublisher {
         <<driven port>>
         +publish(DomainEvent)
@@ -313,6 +322,7 @@ classDiagram
     JwtTokenService ..|> ITokenService
     Pbkdf2PasswordHasher ..|> IPasswordHasher
     MemoryAuditLog ..|> IAuditLog
+    MemoryRateLimiter ..|> IRateLimiter
     InProcessEventBus ..|> IEventPublisher
     LoggingDownstreamGateway ..|> IDownstreamGateway
 
@@ -339,6 +349,7 @@ sequenceDiagram
 
     U->>UI: user name + password
     UI->>P: POST /api/v1/auth/login
+    Note over P: over the sign-in limit: 429 + Retry-After
     P->>A: login(username, password)
     A->>R: tryFindByUsername
     alt unknown user
@@ -356,10 +367,36 @@ sequenceDiagram
     else success
         A->>R: save(lastLoginAt, failedLogins = 0)
         A->>T: issue(principal)
-        T-->>A: HS256 JWT (sub, zid, roles, scope, jti, exp)
+        T-->>A: HS256 JWT (sub, zid, roles, scope, ver, jti, exp)
         A->>L: auth.login ok
         P-->>UI: 200 access_token, user
         UI->>UI: sessionStorage, refresh at exp - 120 s
+    end
+```
+
+### 4.1a Authenticated request and session invalidation
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant P as ApiPipeline
+    participant A as AuthenticationUseCase
+    participant T as JwtTokenService
+    participant R as IUserRepository
+
+    C->>P: request with Bearer token
+    P->>A: authenticate(token)
+    A->>T: verify(signature, exp, iss, aud, revoked jti)
+    A->>R: load user
+    alt over the request limit (also counted for rejected tokens)
+        P-->>C: 429 + Retry-After
+    else inactive, locked or token ver differs from sessionEpoch
+        P-->>C: 401 / 423
+    else mustChangePassword and not an auth route
+        P-->>C: 403 error.passwordChangeRequired
+    else allowed
+        A-->>P: Principal with the stored roles and scopes
+        P-->>C: response
     end
 ```
 
@@ -487,9 +524,10 @@ flowchart LR
         api["api.js (fetch, JWT, CSRF, mock)"]
         session["session.js (token, scopes, refresh)"]
         formatter["formatter.js"]
+        languages["languages.js (language list, matching)"]
         mock["mockServer.js + localService/"]
     end
-    i18n["i18n en / de"]
+    i18n["i18n (30 languages)"]
     Component --> App
     Component --> session
     App --> Launchpad & List & Detail & Users & Help & Login

@@ -109,6 +109,8 @@ check "metrics" 200 "$(status -H "$(auth "$ADMIN")" "$BASE/api/v1/metrics")"
 # Multi-tenancy: isolation and tenant lifecycle
 check "acme sees only its assets" True "$(curl -s -H "$(auth "$ACME")" "$API/assets" | json 'all(a["tenantId"] == "acme" for a in d["resources"]) and d["total"] >= 1')"
 check "acme cannot read provider asset" 404 "$(status -H "$(auth "$ACME")" "$API/assets/AST-WEB01")"
+check "same key, own object" 201 "$(status -X POST -H "$(auth "$ACME")" "${JSON[@]}" --data '{"id":"AST-WEB01","assetTag":"ACME-WEB01","name":"ACME web server"}' "$API/assets")"
+check "provider asset unchanged" True "$(curl -s -H "$(auth "$ADMIN")" "$API/assets/AST-WEB01" | json 'd["name"] != "ACME web server"')"
 check "acme admin sees own users" True "$(curl -s -H "$(auth "$ACME_ADMIN")" "$BASE/api/v1/iam/users" | json 'all(u["username"] != "manager" for u in d["resources"])')"
 check "tenants need operator" 403 "$(status -H "$(auth "$ACME_ADMIN")" "$BASE/api/v1/platform/tenants")"
 check "onboard tenant" 201 "$(status -X POST -H "$(auth "$ADMIN")" "${JSON[@]}" --data '{"id":"smoke","name":"Smoke SOC","adminPassword":"Smoke-Pass-2026"}' "$BASE/api/v1/platform/tenants")"

@@ -1,0 +1,49 @@
+//- Table of stored files. Included by files.dt and form.dt (attachments card).
+//- Expects page (WebPage), rows (FileRowView[]), showAttachment (bool), next (string: page to return to).
+- if (rows.length == 0)
+  .empty
+    .empty-icon
+      i.ti.ti-files
+    p.empty-title #{page.t("files.empty")}
+    p.empty-subtitle.text-secondary #{page.t("files.emptyHint")}
+- else
+  .table-responsive
+    table.table.table-vcenter.card-table
+      thead
+        tr
+          th #{page.t("files.name")}
+          - if (showAttachment)
+            th #{page.t("files.attachedTo")}
+          th #{page.t("files.size")}
+          th #{page.t("files.uploaded")}
+          th.w-1
+      tbody
+        - foreach (r; rows)
+          tr
+            td
+              .d-flex.align-items-center
+                i(class="ti ti-" ~ r.icon ~ " me-2 text-secondary fs-2")
+                div
+                  a.fw-medium.text-break(href=r.downloadHref, title=page.t("files.download")) #{r.name}
+                  - if (r.description.length)
+                    .small.text-secondary.text-break #{r.description}
+                  .small.text-secondary.font-monospace.text-truncate(style="max-width: 18rem", title="SHA-256 " ~ r.sha256) #{r.sha256[0 .. r.sha256.length > 16 ? 16 : $]}…
+            - if (showAttachment)
+              td
+                - if (r.attachedHref.length)
+                  a.text-reset(href=r.attachedHref) #{r.attachedLabel}
+                - else
+                  span.text-secondary —
+            td.text-nowrap #{r.size}
+            td.text-nowrap
+              div #{r.createdAt}
+              .small.text-secondary #{r.createdBy}
+            td.text-nowrap
+              a.btn.btn-sm.btn-ghost-primary(href=r.downloadHref, aria-label=page.t("files.download"), title=page.t("files.download"))
+                i.ti.ti-download
+              - if (r.canChange)
+                form.d-inline(method="post", action=r.deleteAction, data-plm-confirm=page.t("ui.deleteQuestion", r.name))
+                  input(type="hidden", name="_csrf", value=page.csrf)
+                  input(type="hidden", name="next", value=next)
+                  button.btn.btn-sm.btn-ghost-danger(type="submit", aria-label=page.t("ui.delete"), title=page.t("ui.delete"))
+                    i.ti.ti-trash

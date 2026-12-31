@@ -1,0 +1,37 @@
+extends layout
+//- Security audit log of the tenant (sign-ins, user / role changes, file access), newest first.
+//- Expects page (WebPage), v (AuditView).
+
+block content
+  .card
+    .card-header
+      form.d-flex.gap-2.w-100(method="get", action="/ui/admin/audit", role="search")
+        .input-icon.flex-grow-1(style="max-width: 24rem")
+          span.input-icon-addon
+            i.ti.ti-search
+          input.form-control(type="search", name="search", value=v.search, placeholder=page.t("admin.auditSearch"), aria-label=page.t("ui.search"))
+        button.btn(type="submit") #{page.t("ui.filter")}
+    - if (v.rows.length == 0)
+      .empty
+        .empty-icon
+          i.ti.ti-history
+        p.empty-title #{page.t("admin.noAudit")}
+    - else
+      .table-responsive
+        table.table.table-vcenter.table-sm.card-table
+          thead
+            tr
+              th #{page.t("admin.time")}
+              th #{page.t("admin.user")}
+              th #{page.t("admin.action")}
+              th #{page.t("admin.target")}
+              th #{page.t("admin.detail")}
+          tbody
+            - foreach (e; v.rows)
+              tr
+                td.text-nowrap.text-secondary #{e.timestamp}
+                td #{e.actor}
+                td
+                  span(class="badge " ~ (e.success ? "bg-blue-lt" : "bg-red-lt")) #{e.action}
+                td.text-break #{e.target}
+                td.small.text-secondary.text-break #{e.detail}

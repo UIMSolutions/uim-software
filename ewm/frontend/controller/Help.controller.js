@@ -1,10 +1,12 @@
 sap.ui.define([
     "uim/ewm/controller/BaseController",
-    "sap/ui/model/json/JSONModel"
-], function (BaseController, JSONModel) {
+    "sap/ui/model/json/JSONModel",
+    "uim/ewm/model/languages"
+], function (BaseController, JSONModel, languages) {
     "use strict";
 
-    // Topic → icon. Texts live in i18n (help.<topic>.title / help.<topic>.body), so help is bilingual.
+    // Topic → icon. Texts live in i18n (help.<topic>.title / help.<topic>.body), so help follows the language.
+    // The bodies exist in English and German; other languages show the English text with a notice.
     const TOPICS = [
         ["gettingStarted", "sap-icon://home"],
         ["signIn", "sap-icon://log"],
@@ -30,6 +32,8 @@ sap.ui.define([
         ["api", "sap-icon://source-code"]
     ];
 
+    const TRANSLATED_BODIES = ["en", "de"];
+
     return BaseController.extend("uim.ewm.controller.Help", {
         onInit: function () {
             this.setModel(new JSONModel({ topics: [], current: {} }), "help");
@@ -40,7 +44,8 @@ sap.ui.define([
             const wanted = event.getParameter("arguments").topic || "gettingStarted";
             const key = TOPICS.some((t) => t[0] === wanted) ? wanted : "gettingStarted";
             const topics = TOPICS.map(([k, icon]) => ({ key: k, icon: icon, title: this.text("help." + k + ".title"), selected: k === key }));
-            this.getModel("help").setData({ topics: topics, current: this._topic(key) });
+            this.getModel("help").setData({ topics: topics, current: this._topic(key),
+                englishOnly: TRANSLATED_BODIES.indexOf(languages.current()) < 0 });
         },
 
         _topic: function (key) {

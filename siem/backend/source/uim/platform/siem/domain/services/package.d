@@ -10,4 +10,5 @@ public {
     import uim.platform.siem.domain.services.status_policy;
     import uim.platform.siem.domain.services.detection_engine;
     import uim.platform.siem.domain.services.lifecycle_stamps;
+    import uim.platform.siem.domain.services.file_policy;
 }

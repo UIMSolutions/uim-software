@@ -1,0 +1,191 @@
+extends layout
+//- Object page: create / change form generated from the entity metadata, plus the audit trail.
+//- Expects page (WebPage), v (FormView).
+
+block actions
+  .btn-list
+    a.btn(href=v.basePath)
+      i.ti.ti-arrow-left.me-2
+      | #{page.t("ui.back")}
+    - if (v.reportHref.length)
+      a.btn.btn-primary(href=v.reportHref)
+        i.ti.ti-activity.me-2
+        | #{page.t("event.report")}
+    - if (v.reprocessAction.length)
+      form.d-inline(method="post", action=v.reprocessAction)
+        input(type="hidden", name="_csrf", value=page.csrf)
+        button.btn.btn-primary(type="submit")
+          i.ti.ti-link.me-2
+          | #{page.t("event.reprocess")}
+    - if (v.canDelete)
+      button.btn.btn-outline-danger(type="button", data-bs-toggle="modal", data-bs-target="#delete-modal")
+        i.ti.ti-trash.me-2
+        | #{page.t("ui.delete")}
+
+block content
+  - import std.conv : to;
+  - if (v.errors.length)
+    .alert.alert-danger(role="alert")
+      .d-flex
+        div
+          i.ti.ti-alert-circle.me-2
+        div
+          - foreach (e; v.errors)
+            div #{e}
+  .row.row-cards
+    .col-lg-8
+      form.card(method="post", action=v.action)
+        input(type="hidden", name="_csrf", value=page.csrf)
+        .card-header
+          h3.card-title
+            i(class="ti ti-" ~ v.icon ~ " me-2")
+            | #{v.heading}
+          - if (v.status.length)
+            .card-actions
+              span(class="badge bg-" ~ v.statusColor ~ "-lt") #{v.status}
+        .card-body
+          .row
+            - foreach (f; v.fields)
+              - auto wide = f.type == "text" || f.type == "json";
+              div(class=wide ? "col-12 mb-3" : "col-md-6 mb-3")
+                - if (f.type == "boolean")
+                  label.form-check.form-switch.mt-md-4
+                    input.form-check-input(type="checkbox", name=f.name, value="true", checked=f.value == "true", disabled=f.readonly)
+                    span.form-check-label #{f.label}
+                - else
+                  label(class=f.required ? "form-label required" : "form-label", for="f-" ~ f.name) #{f.label}
+                  - auto cls = "form-control" ~ (f.error.length ? " is-invalid" : "");
+                  - auto selectCls = "form-select" ~ (f.error.length ? " is-invalid" : "");
+                  - if (f.type == "enum")
+                    select(id="f-" ~ f.name, name=f.name, class=selectCls, disabled=f.readonly)
+                      - foreach (opt; f.values)
+                        option(value=opt, selected=f.value == opt) #{page.value(opt)}
+                  - else if (f.type == "ref")
+                    select(id="f-" ~ f.name, name=f.name, class=selectCls, required=f.required, disabled=f.readonly)
+                      option(value="", selected=f.value == "") —
+                      - foreach (opt; f.options)
+                        option(value=opt.value, selected=f.value == opt.value) #{opt.label}
+                  - else if (f.type == "text" || f.type == "json")
+                    textarea(id="f-" ~ f.name, name=f.name, class=cls, rows="3", required=f.required, readonly=f.readonly) #{f.value}
+                  - else if (f.type == "integer" || f.type == "number")
+                    input(id="f-" ~ f.name, name=f.name, class=cls, type="number", step=f.type == "integer" ? "1" : "any", value=f.value, min=f.min, max=f.max, required=f.required, readonly=f.readonly)
+                  - else if (f.type == "date")
+                    input(id="f-" ~ f.name, name=f.name, class=cls, type="date", value=f.value, required=f.required, readonly=f.readonly)
+                  - else if (f.type == "datetime")
+                    - auto local = f.value.length >= 16 ? f.value[0 .. 16] : f.value;
+                    input(id="f-" ~ f.name, name=f.name, class=cls, type="datetime-local", value=local, required=f.required, readonly=f.readonly)
+                  - else
+                    input(id="f-" ~ f.name, name=f.name, class=cls, type="text", value=f.value, maxlength=f.maxLength, required=f.required, readonly=f.readonly)
+                  - if (f.error.length)
+                    .invalid-feedback #{f.error}
+                  - else if (f.hint.length && !f.readonly)
+                    .form-hint #{f.hint}
+                  - else if (f.type == "datetime" && !f.readonly)
+                    .form-hint #{page.t("ui.utcHint")}
+        - if (v.editable)
+          .card-footer.text-end
+            a.btn.btn-link(href=v.isNew ? v.basePath : v.action) #{page.t("ui.cancel")}
+            button.btn.btn-primary(type="submit")
+              i.ti.ti-device-floppy.me-2
+              | #{page.t(v.isNew ? "ui.create" : "ui.save")}
+    - if (!v.isNew)
+      .col-lg-4
+        //- Timeline of documents and processes: reported events, latest first, and the events still expected.
+        - if (v.tracked)
+          .card.mb-3#timeline
+            .card-header
+              h3.card-title
+                i.ti.ti-timeline-event.me-2
+                | #{page.t("timeline.title")}
+              .card-actions
+                span.badge.bg-secondary-lt #{v.timeline.length.to!string}
+            - if (v.expected.length)
+              .card-body
+                .subheader.mb-2 #{page.t("timeline.expected")}
+                - foreach (x; v.expected)
+                  .d-flex.align-items-center.mb-1
+                    i(class=x.reached ? "ti ti-circle-check-filled text-green me-2" : "ti ti-circle-dashed text-secondary me-2", role="img", aria-label=page.t(x.reached ? "timeline.reached" : "timeline.open"))
+                    span(class=x.reached ? "" : "text-secondary") #{x.label}
+                    span.ms-auto.small.text-secondary.text-nowrap #{x.time}
+            .card-body.gtt-timeline
+              - if (v.timeline.length == 0)
+                .text-secondary #{page.t("timeline.none")}
+              - else
+                ul.timeline.timeline-simple.mb-0
+                  - foreach (e; v.timeline)
+                    li.timeline-event
+                      .timeline-event-icon(class="bg-" ~ e.color ~ "-lt")
+                        i(class="ti ti-" ~ e.icon)
+                      .card.timeline-event-card
+                        .card-body.p-2
+                          .d-flex.gap-2
+                            a.fw-medium.text-reset(href=e.href) #{e.eventType}
+                            span.ms-auto.small.text-secondary.text-nowrap #{e.time}
+                          - if (e.title.length)
+                            div #{e.title}
+                          .small.text-secondary
+                            - if (e.object.length)
+                              span.me-2
+                                i.ti.ti-file.me-1
+                                | #{e.object}
+                            - if (e.location.length)
+                              span.me-2
+                                i.ti.ti-map-pin.me-1
+                                | #{e.location}
+                            span
+                              i.ti.ti-user.me-1
+                              | #{e.actor}
+        .card
+          .card-header
+            h3.card-title
+              i.ti.ti-history.me-2
+              | #{page.t("ui.administrativeData")}
+          .card-body
+            .datagrid
+              - foreach (f; v.systemFields)
+                .datagrid-item
+                  .datagrid-title #{f.label}
+                  .datagrid-content.text-break #{f.value.length ? f.value : "—"}
+        //- Attachments (proof of delivery, freight documents) from the file storage.
+        .card.mt-3#attachments
+          .card-header
+            h3.card-title
+              i.ti.ti-paperclip.me-2
+              | #{page.t("files.attachments")}
+            .card-actions
+              span.badge.bg-secondary-lt #{v.attachments.length.to!string}
+          - auto rows = v.attachments;
+          - auto showAttachment = false;
+          - auto next = v.action ~ "#attachments";
+          include file_rows
+          - if (v.canUpload)
+            form.card-footer(method="post", action="/ui/files", enctype="multipart/form-data")
+              input(type="hidden", name="_csrf", value=page.csrf)
+              input(type="hidden", name="entitySet", value=v.entitySet)
+              input(type="hidden", name="entityId", value=v.id)
+              input(type="hidden", name="next", value=v.action ~ "#attachments")
+              .input-group
+                input.form-control(type="file", name="file", required, aria-label=page.t("files.file"), data-gtt-max-bytes=v.maxFileBytes.to!string, data-gtt-too-big=page.t("files.maxSize", v.maxFile))
+                button.btn.btn-primary(type="submit", title=page.t("files.upload"))
+                  i.ti.ti-upload
+              .form-hint #{page.t("files.maxSize", v.maxFile)}
+
+  - if (v.canDelete)
+    #delete-modal.modal.modal-blur.fade(tabindex="-1", role="dialog", aria-hidden="true")
+      .modal-dialog.modal-sm.modal-dialog-centered(role="document")
+        .modal-content
+          button.btn-close(type="button", data-bs-dismiss="modal", aria-label=page.t("ui.close"))
+          .modal-status.bg-danger
+          .modal-body.text-center.py-4
+            i.ti.ti-alert-triangle.text-danger.mb-2(style="font-size: 2.5rem")
+            h3 #{page.t("ui.deleteQuestion", v.heading)}
+            .text-secondary #{page.t("ui.cannotUndo")}
+          .modal-footer
+            .w-100
+              .row
+                .col
+                  button.btn.w-100(type="button", data-bs-dismiss="modal") #{page.t("ui.cancel")}
+                .col
+                  form(method="post", action=v.action ~ "/delete")
+                    input(type="hidden", name="_csrf", value=page.csrf)
+                    button.btn.btn-danger.w-100(type="submit") #{page.t("ui.delete")}

@@ -6,20 +6,29 @@
 module uim.platform.defense.application.services.password_policy;
 
 import std.algorithm.searching : any, canFind;
-import std.ascii : isDigit, isLower, isUpper, isAlphaNum;
+import std.ascii : isDigit;
+import std.range : walkLength;
 import std.string : toLower;
+import std.uni : isLower, isUpper;
+import std.utf : byDchar;
 import uim.platform.defense.domain;
 
 @safe:
 
-/// Minimum password policy of the local IAM.
+/// Upper bound: keeps the hashing effort of a request small.
+enum size_t maxPasswordLength = 128;
+
+/// Minimum password policy of the local IAM. Letters of all scripts count (e.g. Greek or Cyrillic).
 FieldError[] checkPassword(string password, string username, size_t minLength = 10) {
     import std.conv : to;
 
     FieldError[] errors;
-    if (password.length < minLength)
+    immutable length = password.byDchar.walkLength;
+    if (length > maxPasswordLength)
+        return [FieldError("password", "validation.passwordMax", [maxPasswordLength.to!string])];
+    if (length < minLength)
         errors ~= FieldError("password", "validation.passwordLength", [minLength.to!string]);
-    if (!password.any!isUpper || !password.any!isLower || !password.any!isDigit)
+    if (!password.byDchar.any!isUpper || !password.byDchar.any!isLower || !password.byDchar.any!isDigit)
         errors ~= FieldError("password", "validation.passwordComplexity");
     if (username.length && password.toLower.canFind(username.toLower))
         errors ~= FieldError("password", "validation.passwordUsername");
@@ -30,4 +39,9 @@ unittest {
     assert(checkPassword("Secret12345", "admin").length == 0);
     assert(checkPassword("short", "admin").length == 2);
     assert(checkPassword("Admin123456", "admin").length == 1);
+    assert(checkPassword("Κωδικός12345", "admin").length == 0);
+    assert(checkPassword("ÄÖ1ää", "admin").length == 1);   // characters, not bytes, are counted
+
+    import std.array : replicate;
+    assert(checkPassword("Aa1" ~ "x".replicate(200), "admin")[0].messageKey == "validation.passwordMax");
 }

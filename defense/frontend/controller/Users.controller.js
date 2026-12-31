@@ -1,8 +1,9 @@
 sap.ui.define([
     "uim/defense/controller/BaseController",
     "sap/ui/model/json/JSONModel",
-    "sap/ui/core/Fragment"
-], function (BaseController, JSONModel, Fragment) {
+    "sap/ui/core/Fragment",
+    "uim/defense/model/languages"
+], function (BaseController, JSONModel, Fragment, languages) {
     "use strict";
 
     return BaseController.extend("uim.defense.controller.Users", {
@@ -58,7 +59,7 @@ sap.ui.define([
         },
 
         onCreate: function () {
-            this._openDialog({ isNew: true, username: "", displayName: "", email: "", language: "en", roles: ["Viewer"], active: true, password: "", error: "" });
+            this._openDialog({ isNew: true, username: "", displayName: "", email: "", language: languages.current(), roles: ["Viewer"], active: true, mustChangePassword: true, password: "", error: "" });
         },
 
         onEdit: function (event) {
@@ -77,7 +78,7 @@ sap.ui.define([
 
         onSaveUser: async function () {
             const u = this.getModel("user").getData();
-            const payload = { displayName: u.displayName, email: u.email, language: u.language, roles: u.roles, active: u.active };
+            const payload = { displayName: u.displayName, email: u.email, language: u.language, roles: u.roles, active: u.active, mustChangePassword: u.mustChangePassword };
             if (u.password) payload.password = u.password;
             try {
                 if (u.isNew) {
@@ -95,6 +96,14 @@ sap.ui.define([
             }
         },
 
+        /** A password chosen by an administrator should be replaced by the user; can be switched off again. */
+        onPasswordEntered: function (event) {
+            const user = this.getModel("user");
+            if (!user.getProperty("/isNew") && event.getParameter("value").length === 1) {
+                user.setProperty("/mustChangePassword", true);
+            }
+        },
+
         onCloseUser: function () {
             this._dialog.close();
         },
@@ -104,6 +113,17 @@ sap.ui.define([
             try {
                 await this.api.put("iam/users/" + encodeURIComponent(u.id), { unlock: true });
                 this.toast("iam.unlocked", [u.username]);
+                this._load();
+            } catch (e) {
+                this.showError(e);
+            }
+        },
+
+        onEndSessions: async function (event) {
+            const u = event.getSource().getBindingContext("iam").getObject();
+            try {
+                await this.api.put("iam/users/" + encodeURIComponent(u.id), { endSessions: true });
+                this.toast("iam.sessionsEnded", [u.username]);
                 this._load();
             } catch (e) {
                 this.showError(e);

@@ -49,6 +49,11 @@ sap.ui.define([
             MessageToast.show(this.text(key, args));
         },
 
+        /** Backend error with its field messages in one line, for message strips. */
+        errorText: function (error) {
+            return [error.message].concat((error.details || []).map((d) => d.message)).join(" ");
+        },
+
         /** Shows a backend error (localized by the server) with its field details. */
         showError: function (error) {
             if (!error || error.status === 401) {

@@ -5,7 +5,7 @@
 *****************************************************************************************************************/
 module uim.platform.eam.presentation.http.controllers.iam;
 
-import std.conv : to;
+import std.conv : ConvException, to;
 import vibe.data.json : Json;
 import vibe.http.router : URLRouter;
 import uim.platform.eam.application;
@@ -69,7 +69,10 @@ class IamController {
     private void auditTrail(ref ApiContext ctx) {
         size_t max = 200;
         auto top = ctx.query("$top", ctx.query("top"));
-        if (top.length) max = top.to!size_t;
+        if (top.length) {
+            try max = top.to!size_t;
+            catch (ConvException) throw new ValidationException([FieldError("$top", "validation.type")]);
+        }
         auto arr = Json.emptyArray;
         foreach (e; iam.auditTrail(ctx.principal, max)) {
             auto j = Json.emptyObject;

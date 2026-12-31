@@ -9,3 +9,28 @@ metadata:
 data:
   GTT_HOST: "0.0.0.0"
   GTT_PORT: "8115"
+  GTT_LOG_LEVEL: "info"
+  # memory | file | postgres | mongodb
+  GTT_STORAGE: "file"
+  GTT_STORAGE_PATH: "data/store"
+  GTT_STORAGE_CACHE: "true"
+  # uploaded files: on the same volume as the file store; limits per file and tenant in MB (quota 0 = unlimited)
+  GTT_FILES_STORAGE: "filesystem"
+  GTT_FILES_PATH: "data/store/files"
+  GTT_FILES_MAX_MB: "25"
+  GTT_FILES_QUOTA_MB: "1024"
+  GTT_AUTH_MODE: "local"
+  GTT_TOKEN_TTL_MINUTES: "60"
+  GTT_SEED_DEMO: "false"
+  # tracking: events per ingestion call, interval of the overdue check
+  GTT_MAX_BATCH: "1000"
+  GTT_HOUSEKEEPING_MINUTES: "5"
+  # multi-tenancy: provider tenant key, demo tenant "acme" (with GTT_SEED_DEMO)
+  GTT_PROVIDER_TENANT: "default"
+  GTT_DEMO_TENANT: "false"
+---
+# Create the secret out of band, e.g.
+#   kubectl -n uim-platform create secret generic gtt-secrets \
+#     --from-literal=GTT_JWT_SECRET=$(openssl rand -hex 32) \
+#     --from-literal=GTT_ADMIN_PASSWORD='<initial admin password>'
+# Optional keys: GTT_POSTGRES_URL, GTT_MONGO_URL

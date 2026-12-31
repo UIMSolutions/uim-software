@@ -7,6 +7,7 @@ module uim.platform.ewm.domain.types;
 
 public {
     import uim.platform.ewm.domain.types.identifiers;
+    import uim.platform.ewm.domain.types.languages;
     import uim.platform.ewm.domain.types.principal;
     import uim.platform.ewm.domain.types.annotations;
 }

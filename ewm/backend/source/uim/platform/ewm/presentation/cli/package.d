@@ -45,6 +45,9 @@ bool runCli(string[] args) @trusted {
         writefln("auth mode     : %s", c.auth.mode);
         writefln("jwt secret    : %s", c.auth.jwtSecret.length ? "configured" : "generated at start");
         writefln("token ttl     : %s min", c.auth.tokenTtlMinutes);
+        writefln("session max   : %s h", c.auth.maxSessionHours);
+        writefln("https         : %s", c.server.tls ? "TLS" : c.server.secureCookies ? "TLS at the proxy" : "off");
+        writefln("rate limits   : %s failed sign-ins/min, %s requests/min", c.auth.loginAttemptsPerMinute, c.auth.requestsPerMinute);
         writefln("xsappname     : %s", c.auth.xsappname);
         writefln("overdelivery  : %s %%", c.operations.overdeliveryTolerance);
         writefln("partial GI    : %s", c.operations.allowPartialGoodsIssue);

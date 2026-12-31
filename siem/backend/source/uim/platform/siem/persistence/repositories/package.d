@@ -21,6 +21,31 @@ class DocumentRepository(T) : IRepository!T if (isEntity!T) {
         this.store = store;
     }
 
+    /// Keys are scoped by tenant: an id chosen by one tenant never touches the object of another one.
+    private static string keyOf(TenantId tenantId, string id) {
+        return tenantId ~ ":" ~ id;
+    }
+
+    /// Moves documents stored by earlier versions under their plain id to the tenant key (once, at startup).
+    size_t migrateKeys() {
+        size_t moved;
+        store.batch({
+            foreach (doc; store.list(T.collection)) {
+                if ("_key" in doc) continue;
+                auto item = toDomain!T(doc);
+                if (!item.tenantId.length || !item.id.length) continue;
+                if (!exists(item.tenantId, item.id)) {
+                    immutable key = keyOf(item.tenantId, item.id);
+                    doc["_key"] = key;
+                    store.upsert(T.collection, key, doc);
+                }
+                store.remove(T.collection, item.id);
+                moved++;
+            }
+        });
+        return moved;
+    }
+
     T[] findAll(TenantId tenantId) {
         T[] items;
         foreach (doc; store.list(T.collection, tenantId))
@@ -29,7 +54,7 @@ class DocumentRepository(T) : IRepository!T if (isEntity!T) {
     }
 
     bool tryFind(TenantId tenantId, string id, out T item) {
-        auto doc = store.find(T.collection, id);
+        auto doc = store.find(T.collection, keyOf(tenantId, id));
         if (doc.type != Json.Type.object) return false;
         auto candidate = toDomain!T(doc);
         if (candidate.tenantId != tenantId) return false;
@@ -43,12 +68,15 @@ class DocumentRepository(T) : IRepository!T if (isEntity!T) {
     }
 
     void save(T item) {
-        store.upsert(T.collection, item.id, toRecord(item));
+        auto record = toRecord(item);
+        immutable key = keyOf(item.tenantId, item.id);
+        record["_key"] = key;
+        store.upsert(T.collection, key, record);
     }
 
     bool remove(TenantId tenantId, string id) {
         if (!exists(tenantId, id)) return false;
-        return store.remove(T.collection, id);
+        return store.remove(T.collection, keyOf(tenantId, id));
     }
 
     size_t countAll() {
@@ -211,6 +239,44 @@ class DocumentNotificationRepository : INotificationRepository {
     }
 }
 
+/// Metadata of stored files on top of a document store (the content lives in an IBlobStore).
+class DocumentFileRepository : IFileRepository {
+    private IDocumentStore store;
+
+    this(IDocumentStore store) {
+        this.store = store;
+    }
+
+    StoredFile[] findAll(TenantId tenantId) {
+        StoredFile[] items;
+        foreach (doc; store.list(StoredFile.collection, tenantId))
+            items ~= toDomain!StoredFile(doc);
+        return items;
+    }
+
+    bool tryFind(TenantId tenantId, FileId id, out StoredFile file) {
+        auto doc = store.find(StoredFile.collection, id);
+        if (doc.type != Json.Type.object) return false;
+        auto candidate = toDomain!StoredFile(doc);
+        if (candidate.tenantId != tenantId) return false;
+        file = candidate;
+        return true;
+    }
+
+    void save(StoredFile file) {
+        store.upsert(StoredFile.collection, file.id, toRecord(file));
+    }
+
+    bool remove(TenantId tenantId, FileId id) {
+        StoredFile ignored;
+        return tryFind(tenantId, id, ignored) && store.remove(StoredFile.collection, id);
+    }
+
+    size_t countAll() {
+        return store.count(StoredFile.collection);
+    }
+}
+
 unittest {
     import uim.platform.siem.persistence.storages.memory : MemoryDocumentStore;
 
@@ -225,7 +291,22 @@ unittest {
     assert(repo.tryFind("t1", "S1", found) && found.name == "Domain controller");
     assert(!repo.tryFind("t2", "S1", found));    // tenant isolation
     assert(!repo.remove("t2", "S1"));
-    assert(repo.remove("t1", "S1"));
+
+    // Two tenants may use the same id without overwriting each other.
+    asset.tenantId = "t2";
+    asset.name = "File server";
+    repo.save(asset);
+    assert(repo.tryFind("t1", "S1", found) && found.name == "Domain controller");
+    assert(repo.tryFind("t2", "S1", found) && found.name == "File server");
+    assert(repo.remove("t1", "S1") && repo.exists("t2", "S1"));
+
+    // Documents of earlier versions are moved to the tenant key once.
+    asset.id = "OLD";
+    asset.name = "Legacy";
+    store.upsert(Asset.collection, "OLD", toRecord(asset));
+    assert(!repo.exists("t2", "OLD"));
+    assert(repo.migrateKeys() == 1 && repo.migrateKeys() == 0);
+    assert(repo.tryFind("t2", "OLD", found) && found.name == "Legacy" && repo.countAll() == 2);
 
     // The same username may exist in two tenants.
     auto users = new DocumentUserRepository(store);

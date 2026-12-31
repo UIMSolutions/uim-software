@@ -12,7 +12,7 @@ import uim.platform.etd.domain;
 @safe:
 
 /// Public view of a user (never exposes the password hash).
-Json userView(const ref User user) {
+Json userView(const ref User user, string nowIso) {
     auto j = Json.emptyObject;
     j["id"] = user.id;
     j["tenantId"] = user.tenantId;
@@ -24,8 +24,9 @@ Json userView(const ref User user) {
     foreach (r; user.roles) roles ~= Json(r);
     j["roles"] = roles;
     j["active"] = user.active;
-    j["locked"] = user.lockedUntil.length > 0;
+    j["locked"] = user.isLocked(nowIso);
     j["lockedUntil"] = user.lockedUntil;
+    j["mustChangePassword"] = user.mustChangePassword;
     j["failedLogins"] = user.failedLogins;
     j["lastLoginAt"] = user.lastLoginAt;
     j["createdAt"] = user.createdAt;
@@ -46,6 +47,7 @@ Json principalView(const ref Principal p) {
     auto scopes = Json.emptyArray;
     foreach (s; p.scopes) scopes ~= Json(s.to!string);
     j["scopes"] = scopes;
+    j["mustChangePassword"] = p.mustChangePassword;
     j["expiresAt"] = p.expiresAt;
     return j;
 }

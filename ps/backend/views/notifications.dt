@@ -1,0 +1,52 @@
+extends layout
+//- Inbox and situations that need attention. Expects page (WebPage), v (NotificationsView).
+
+block actions
+  - if (v.items.length)
+    .btn-list
+      - if (v.unread > 0)
+        form(method="post", action="/ui/notifications/read-all")
+          input(type="hidden", name="_csrf", value=page.csrf)
+          button.btn(type="submit") #{page.t("notifications.readAll")}
+      form(method="post", action="/ui/notifications/dismiss-all")
+        input(type="hidden", name="_csrf", value=page.csrf)
+        button.btn(type="submit") #{page.t("notifications.dismissAll")}
+
+block content
+  - import vibe.textfilter.urlencode : urlEncode;
+  .row.row-cards
+    .col-lg-7
+      .card
+        .card-header
+          h2.card-title #{page.t("notifications.inbox")}
+        - if (v.items.length == 0)
+          .card-body.text-secondary #{page.t("notifications.none")}
+        - else
+          .list-group.list-group-flush
+            - foreach (n; v.items)
+              .list-group-item.d-flex.align-items-center
+                i(aria-hidden="true", class="ti fs-2 me-3 ti-" ~ n.icon ~ " text-" ~ n.color)
+                .flex-fill
+                  div(class=n.read ? "" : "fw-bold") #{n.title}
+                  .small.text-secondary #{n.time} UTC · #{page.t("notifications.by", n.actor)}
+                .btn-list.flex-nowrap.ms-2
+                  - if (n.opens)
+                    form(method="post", action="/ui/notifications/" ~ urlEncode(n.id) ~ "/open")
+                      input(type="hidden", name="_csrf", value=page.csrf)
+                      button.btn.btn-sm(type="submit") #{page.t("common.show")}
+                  form(method="post", action="/ui/notifications/" ~ urlEncode(n.id) ~ "/dismiss")
+                    input(type="hidden", name="_csrf", value=page.csrf)
+                    button.btn.btn-sm.btn-icon(type="submit", aria-label=page.t("ui.dismiss"), title=page.t("ui.dismiss"))
+                      i.ti.ti-x(aria-hidden="true")
+    .col-lg-5
+      .card
+        .card-header
+          h2.card-title #{page.t("alerts.title")}
+        - if (v.attention.length == 0)
+          .card-body.text-secondary #{page.t("alerts.none")}
+        - else
+          .list-group.list-group-flush
+            - foreach (a; v.attention)
+              a.list-group-item.list-group-item-action(href=a.href)
+                i(aria-hidden="true", class="ti me-2 ti-" ~ a.icon ~ " text-" ~ a.color)
+                | #{a.text}

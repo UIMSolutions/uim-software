@@ -10,7 +10,7 @@ import core.time : minutes;
 import vibe.core.core : setTimer, Timer;
 import vibe.core.log : logError;
 import uim.platform.etd.ports.messaging;
-import uim.platform.etd.ports.services : ITokenService;
+import uim.platform.etd.ports.services : IRateLimiter, ITokenService;
 
 @safe:
 
@@ -37,10 +37,12 @@ class InProcessEventBus : IEventPublisher {
     }
 }
 
-/// Periodic housekeeping (purges expired entries of the token revocation list).
-Timer startHousekeeping(ITokenService tokens) @trusted {
+/// Periodic housekeeping (purges expired entries of the token revocation list and the rate limiter).
+Timer startHousekeeping(ITokenService tokens, IRateLimiter limiter) @trusted {
     return setTimer(10.minutes, () @safe nothrow {
-        try tokens.purgeRevoked();
-        catch (Exception) {}
+        try {
+            tokens.purgeRevoked();
+            limiter.purge();
+        } catch (Exception e) logError("housekeeping failed: %s", e.msg);
     }, true);
 }

@@ -43,9 +43,10 @@ Technical detail is in [README.md](README.md); UML models are in [uml.md](uml.md
 | JSON | RFC 8259 | Payload and storage document format |
 | JSON Web Token / JWS | RFC 7519 / 7515 | Access tokens (HS256 local, RS256 XSUAA) |
 | OAuth 2.0 | RFC 6749 | XSUAA sign-in through the SAP approuter |
+| TLS / HSTS | RFC 8446 / 6797 | Transport security, built in or at a proxy |
 | PBKDF2 | RFC 8018 | Password hashing (HMAC-SHA256, 100,000 iterations by default) |
 | OpenAPI | 3.0.3 | Published API contract (`/api/v1/openapi.json`) |
-| BCP 47 / Accept-Language | RFC 5646 / 9110 | Language negotiation (en, de) |
+| BCP 47 / Accept-Language | RFC 5646 / 9110 | Language negotiation (30 languages) |
 | ISO 8601 / ISO 4217 | – | Dates and timestamps / currency codes |
 | SAP Fiori design (Quartz, Fiori 3) | OpenUI5 1.120 LTS | User interface |
 | SAP BTP MTA | 3.2 | Deployment descriptor |
@@ -72,7 +73,9 @@ Technical detail is in [README.md](README.md); UML models are in [uml.md](uml.md
 | Identity & Access Management | Authentication | Local sign-in (JWT HS256) or SAP XSUAA (JWT RS256) |
 | Identity & Access Management | Authorization | Roles → scopes (Display, Edit, Approve, Admin), tenant isolation |
 | Identity & Access Management | Accountability | Security audit log, audit trail on every business object |
-| User Assistance | Help | Bilingual context-sensitive help and API reference |
+| Identity & Access Management | Session control | Session epoch: password change, reset, deactivation or an administrator ends all sessions |
+| User Assistance | Multinational use | National languages of all NATO members, and Japanese |
+| User Assistance | Help | Context-sensitive help (articles in English and German) and API reference |
 
 ### C2 Enterprise vision
 
@@ -85,7 +88,7 @@ The service is a mission-aware operational platform for defense, security and ai
 | Process automation | Domain events trigger purchasing, maintenance, transport and budgeting adapters |
 | Disconnected resilience | Offline sync records; client-generated keys; conflicts surfaced for decision |
 | Trust and accountability | Separation of duties (Planner ≠ Approver), lockout, revocable tokens, audit log |
-| Usability for multinational staff | Fiori 3 UI, English and German, high-contrast themes |
+| Usability for multinational staff | Fiori 3 UI in 30 languages, high-contrast themes |
 | Integration readiness | REST + OpenAPI, XSUAA, VCAP_SERVICES, pluggable storage and gateways |
 
 ### C3 Capability dependencies
@@ -112,7 +115,7 @@ Offline Continuity ──► Deferred Synchronisation ──► Mission Planning
 | Release budget | Planner creates trigger (requested) → Approver approves → Approver executes → budgeting triggered | Planner, Approver |
 | Assess readiness | Record readiness percentages → level derived (high / medium / low / critical) → critical raises an alert | Planner, Viewer |
 | Disconnected operation | Mission becomes disconnected → offline changes captured → synchronizing → conflicts resolved | Planner |
-| Onboard a user | Administrator creates user with roles → user signs in → audit event | Administrator |
+| Onboard a user | Administrator creates user with roles and an initial password → user signs in and sets a new password → audit event | Administrator |
 
 ### C7 Performance parameters
 
@@ -120,6 +123,7 @@ Offline Continuity ──► Deferred Synchronisation ──► Mission Planning
 |-----------|----------------|
 | Access token lifetime | 60 min (configurable), silent refresh 2 min before expiry |
 | Account lockout | 5 failed sign-ins → 15 min (configurable) |
+| Request limits | 600 API requests per minute and user, 20 sign-in attempts per minute and address (configurable) |
 | List page size | Up to 1,000 rows per request; UI table grows by 25 |
 | Request body limit | 1 MiB |
 | API latency (memory, file, cached database store) | Single-digit milliseconds for reads on a single node |
@@ -185,9 +189,11 @@ See the mission lifecycle and approval lifecycle state machines in [uml.md §5](
 | Data validity | Annotated rules (required, range, ISO date, currency code) plus entity rules (end ≥ start, origin ≠ destination) |
 | Referential integrity | References (`@Ref`) must exist in the same tenant |
 | Lifecycle | Terminal states are final; missions follow the defined transitions |
-| Passwords | At least 10 characters, upper and lower case, digits, must not contain the user name |
+| Passwords | At least 10 characters, upper and lower case, digits, must not contain the user name; at most 128 characters; a password set by an administrator must be changed at first sign-in |
 | Account protection | Lockout after repeated failures; administrators unlock; there is always at least one active administrator |
-| Localization | Messages in the negotiated language (en, de), with English as fallback |
+| Session validity | Roles are read from the stored user on every request; tokens issued before the last session reset are rejected |
+| Request limits | 429 with `Retry-After` above the configured limits |
+| Localization | Messages in the negotiated language (30 languages), with English as fallback |
 
 ---
 
@@ -247,7 +253,7 @@ See the sign-in, create/validate and approuter sequences in [uml.md §4](uml.md#
 | MaintenanceTask | equipmentId, taskType, priority, dueAt, status | → Contingent |
 | BudgetTrigger | amount, currency, reason, status, approvedBy | → MissionPlan |
 | OfflineSyncRecord | recordType, recordId, action, payload, status | references any record |
-| User | username, roles, active, lockout data, language | owns Principal |
+| User | username, roles, active, lockout data, language, mustChangePassword, sessionEpoch | owns Principal |
 
 Every business object carries `id`, `tenantId`, `createdBy`, `createdAt`, `modifiedBy` and `modifiedAt`.
 
@@ -276,7 +282,7 @@ defense/
 ├── backend/      vibe.d service (source/uim/platform/defense/{domain,ports,application,persistence,infrastructure,presentation})
 │   ├── config/   default.json
 │   ├── data/     i18n/ (embedded), seed/demo.json, store/ (file storage)
-│   └── tests/    use-case tests, smoke.sh
+│   └── tests/    use-case tests, smoke.sh, i18n_check.py
 ├── frontend/     Fiori 3 app (view, controller, model, i18n, localService, test)
 ├── approuter/    xs-app.json, xs-security.json, package.json
 └── mta.yaml
@@ -302,7 +308,7 @@ Stand-alone: Browser ──HTTP(S)──► uim-defense-platform-service :8130 �
 
 | Resource | Function |
 |----------|----------|
-| ApiPipeline | Security headers, CORS, language negotiation, JWT verification, error mapping, metrics |
+| ApiPipeline | Security headers, CORS, language negotiation, JWT verification, rate limiting, HSTS, error mapping, metrics |
 | JwtTokenService | Issue and verify HS256; verify RS256 (XSUAA); revocation list |
 | Pbkdf2PasswordHasher | Salted PBKDF2-HMAC-SHA256 |
 | Document stores | Memory, file (atomic rewrite), PostgreSQL (JSONB upsert), MongoDB (replaceOne upsert), write-through cache |

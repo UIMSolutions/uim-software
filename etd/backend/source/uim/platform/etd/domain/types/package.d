@@ -7,6 +7,7 @@ module uim.platform.etd.domain.types;
 
 public {
     import uim.platform.etd.domain.types.identifiers;
+    import uim.platform.etd.domain.types.languages;
     import uim.platform.etd.domain.types.principal;
     import uim.platform.etd.domain.types.annotations;
 }

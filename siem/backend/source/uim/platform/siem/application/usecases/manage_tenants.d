@@ -26,6 +26,7 @@ class ManageTenantsUseCase {
     private IUserRepository users;
     private IDocumentStore store;
     private string[] collections;
+    private size_t delegate(TenantId) @safe[] purgeHooks;
     private TenantDirectory directory;
     private IPasswordHasher hasher;
     private IAuditLog audit;
@@ -187,6 +188,12 @@ class ManageTenantsUseCase {
         return withStatistics(t);
     }
 
+    /// Registers a cleanup of data outside the document store (e.g. file contents) that runs on offboarding
+    /// and returns the number of removed items.
+    void onPurge(size_t delegate(TenantId) @safe hook) {
+        purgeHooks ~= hook;
+    }
+
     /// Offboarding: only suspended tenants; purges every document of the tenant. Returns the number of
     /// removed documents.
     size_t remove(const ref Principal actor, TenantId id) {
@@ -199,12 +206,13 @@ class ManageTenantsUseCase {
         size_t removed;
         foreach (collection; collections)
             foreach (doc; store.list(collection, t.id)) {
-                auto key = "id" in doc;
-                if (key !is null && key.type == Json.Type.string && store.remove(collection, key.get!string))
+                if (store.remove(collection, storageKey(doc)))
                     removed++;
             }
+        size_t blobs;
+        foreach (hook; purgeHooks) blobs += hook(t.id);
         tenants.remove(t.id);
-        record(actor, "delete", t.id, "documents=" ~ removed.to!string);
+        record(actor, "delete", t.id, "documents=" ~ removed.to!string ~ " files=" ~ blobs.to!string);
         return removed;
     }
 

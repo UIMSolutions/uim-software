@@ -8,6 +8,7 @@ module uim.platform.ewm.presentation.web;
 /// Server-side rendered web UI: tabler.io + htmx, vibe.d Diet templates from views/.
 public {
     import uim.platform.ewm.presentation.web.models;
+    import uim.platform.ewm.presentation.web.texts;
     import uim.platform.ewm.presentation.web.forms;
     import uim.platform.ewm.presentation.web.session;
     import uim.platform.ewm.presentation.web.controller;

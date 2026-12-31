@@ -26,10 +26,11 @@ sap.ui.define([
     "sap/m/ObjectIdentifier",
     "sap/m/DateTimePicker",
     "sap/m/Dialog",
-    "sap/m/MessageStrip"
+    "sap/m/MessageStrip",
+    "sap/ui/model/type/DateTime"
 ], function (BaseController, JSONModel, SimpleForm, Title, Item, ListItem, Label, Text, Input, TextArea, StepInput,
     Switch, DatePicker, Select, ComboBox, ObjectStatus, Link, MessagePopover, MessageItem, Button, Panel, Table,
-    Column, ColumnListItem, ObjectIdentifier, DateTimePicker, Dialog, MessageStrip) {
+    Column, ColumnListItem, ObjectIdentifier, DateTimePicker, Dialog, MessageStrip, DateTime) {
     "use strict";
 
     const TITLE_FIELDS = ["incidentNumber", "alertNumber", "ruleCode", "assetTag", "value", "name", "title", "id"];
@@ -578,8 +579,11 @@ sap.ui.define([
                 case "date":
                     return new DatePicker({ value: "{" + path + "}", valueFormat: "yyyy-MM-dd", displayFormat: "medium", width: "100%" });
                 case "datetime":
-                    return new DateTimePicker({ value: "{" + path + "}", valueFormat: "yyyy-MM-dd'T'HH:mm:ss'Z'", displayFormat: "medium",
-                        width: "100%", showCurrentDateButton: true, timezone: "UTC" });
+                    // stored in UTC, edited in the time zone of the browser (like every displayed time)
+                    return new DateTimePicker({
+                        value: { path: path, type: new DateTime({ style: "medium", source: { pattern: "yyyy-MM-dd'T'HH:mm:ssX" } }) },
+                        width: "100%", showCurrentDateButton: true
+                    });
                 case "text":
                 case "json":
                     return new TextArea({ value: "{" + path + "}", rows: 4, width: "100%", growing: true, growingMaxLines: 12 });

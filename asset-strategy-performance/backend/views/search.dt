@@ -1,0 +1,38 @@
+extends layout
+//- Global search results over all entity sets. Expects page (WebPage), v (SearchView).
+
+block content
+  - import std.conv : to;
+  - if (!v.query.length)
+    .empty
+      .empty-icon
+        i.ti.ti-search
+      p.empty-title #{page.t("ui.globalSearch")}
+      p.empty-subtitle.text-secondary #{page.t("ui.globalSearchHint")}
+  - else if (v.groups.length == 0)
+    .empty
+      .empty-icon
+        i.ti.ti-mood-empty
+      p.empty-title #{page.t("ui.noSearchResults", v.query)}
+      p.empty-subtitle.text-secondary #{page.t("ui.globalSearchHint")}
+  - else
+    p.text-secondary #{page.t("ui.searchResultsFor", v.total.to!string, v.query)}
+    .row.row-cards
+      - foreach (g; v.groups)
+        .col-md-6.col-xl-4
+          .card
+            .card-header
+              h3.card-title
+                i(class="ti ti-" ~ g.icon ~ " me-2 text-primary")
+                | #{g.label}
+              .card-actions
+                span.badge.bg-secondary-lt #{g.total}
+            .list-group.list-group-flush
+              - foreach (h; g.hits)
+                a.list-group-item.list-group-item-action.d-flex.align-items-center(href=h.href)
+                  span.text-truncate.me-2 #{h.label}
+                  - if (h.status.length)
+                    span(class="badge ms-auto bg-" ~ h.statusColor ~ "-lt") #{h.status}
+            - if (g.total > g.hits.length)
+              .card-footer
+                a(href=g.moreHref) #{page.t("ui.showAll", g.total.to!string)}

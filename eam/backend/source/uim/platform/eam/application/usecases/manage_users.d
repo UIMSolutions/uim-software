@@ -64,7 +64,8 @@ class ManageUsersUseCase {
         if ("active" in payload && payload["active"].type == Json.Type.bool_)
             user.active = payload["active"].get!bool;
 
-        if (user.username.length < 3)
+        checkContact(user, errors);
+        if (!isValidUsername(user.username))
             errors ~= FieldError("username", "validation.username");
         User existing;
         if (user.username.length && users.tryFindByUsername(actor.tenantId, user.username, existing))
@@ -105,13 +106,16 @@ class ManageUsersUseCase {
             user.lockedUntil = "";
             user.failedLogins = 0;
         }
+        checkContact(user, errors);
         auto password = str(payload, "password");
-        if (password.length) {
+        if (password.length)
             errors ~= checkPassword(password, user.username, policy.minPasswordLength);
+        if (errors.length) throw new ValidationException(errors);
+        if (password.length) {   // hashed only for valid input; signs the user out everywhere
             user.passwordHash = hasher.hash(password);
             user.passwordChangedAt = clock.nowIso();
+            user.sessionVersion++;
         }
-        if (errors.length) throw new ValidationException(errors);
 
         if (user.id == actor.userId && (!user.active || !isAdmin(user)))
             throw new ConflictException("error.selfLockout");
@@ -139,7 +143,8 @@ class ManageUsersUseCase {
 
     AuditEvent[] auditTrail(const ref Principal actor, size_t max) {
         requireScope(actor, Scope.Admin);
-        return audit is null ? null : audit.recent(actor.tenantId, max);
+        return audit is null ? null : audit.recent(actor.tenantId, max, actor.tenantId == tenancy.providerTenant
+            && actor.has(Scope.Platform));
     }
 
     /// Role catalog with the scopes each role grants; provider-only roles are listed in the provider tenant only.
@@ -162,6 +167,13 @@ class ManageUsersUseCase {
             }
         }}
         return arr;
+    }
+
+    private static void checkContact(const ref User user, ref FieldError[] errors) {
+        if (user.email.length && !isPlausibleEmail(user.email))
+            errors ~= FieldError("email", "validation.email");
+        if (user.language.length && !isSupportedLanguage(user.language))
+            errors ~= FieldError("language", "validation.type");
     }
 
     private User load(const ref Principal actor, UserId id) {

@@ -2,8 +2,8 @@ sap.ui.define([
     "uim/eam/controller/BaseController",
     "sap/ui/core/routing/HashChanger",
     "sap/ui/model/json/JSONModel",
-    "sap/base/i18n/Localization"
-], function (BaseController, HashChanger, JSONModel, Localization) {
+    "uim/eam/model/languages"
+], function (BaseController, HashChanger, JSONModel, languages) {
     "use strict";
 
     return BaseController.extend("uim.eam.controller.Login", {
@@ -12,7 +12,7 @@ sap.ui.define([
         onInit: function () {
             this.setModel(new JSONModel({
                 username: "", password: "", tenant: localStorage.getItem("eam.tenant") || "", busy: false, state: "None", message: "", messageType: "Information",
-                language: Localization.getLanguage().slice(0, 2)
+                language: languages.current()
             }), "login");
             this.getRouter().getRoute("login").attachPatternMatched(this._onMatched, this);
         },

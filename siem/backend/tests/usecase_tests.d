@@ -317,3 +317,77 @@ unittest {
     assert(c.tenants.remove(operator, "globex") > 0);
     assert(c.useCase!Asset.list(analyst, ListQuery.init).total == 1);
 }
+
+// File storage: authorizations per scope, validation, attachments, quota, integrity, audit, tenant isolation.
+unittest {
+    auto c = testContainer();
+    auto analyst = login(c, "analyst");
+    auto viewer = login(c, "viewer");
+    auto manager = login(c, "manager");
+    auto responder = login(c, "responder");
+    auto files = c.files;
+
+    FileUpload up(string name, string content, string set = "", string id = "") {
+        return FileUpload(name, "text/plain", cast(const(ubyte)[]) content, "", set, id);
+    }
+
+    // Edit uploads, Display only reads
+    assert(throws!AccessDeniedException(() { files.upload(viewer, up("x.txt", "x")); }));
+    auto f = files.upload(analyst, up("C:\\evidence\\auth.log", "Failed password for root"));
+    assert(f.name == "auth.log" && f.size == 24 && f.createdBy == "analyst");
+    assert(f.sha256 == "18de72db3efce304dea40af461b70ec0363a99d0fae71aa17a08f99f91f62489");
+    StoredFile meta;
+    assert(cast(string) files.download(viewer, f.id, meta) == "Failed password for root" && meta.id == f.id);
+    assert(files.list(viewer).length == 1 && files.list(viewer, "", "", "AUTH").length == 1);
+    assert(files.list(viewer, "", "", "nothing").length == 0);
+
+    // validation: empty, nameless, attachment to a missing object or an unknown entity set
+    assert(throws!ValidationException(() { files.upload(analyst, up("e.txt", "")); }));
+    assert(throws!ValidationException(() { files.upload(analyst, up("..", "x")); }));
+    assert(throws!ValidationException(() { files.upload(analyst, up("a.txt", "x", "assets", "missing")); }));
+    assert(throws!ValidationException(() { files.upload(analyst, up("a.txt", "x", "users", "U1")); }));
+
+    // attachments to a business object
+    auto host = c.useCase!Asset.create(analyst, j(`{"assetTag":"FS-01","name":"File server"}`));
+    auto att = files.upload(analyst, up("scan.txt", "clean", "assets", host.id));
+    assert(files.list(viewer, "assets", host.id).length == 1 && files.list(viewer, "assets", "other").length == 0);
+
+    // own files: Edit may change and delete them; files of others need Approve
+    assert(throws!AccessDeniedException(() { files.remove(responder, att.id); }));
+    assert(files.describe(analyst, att.id, "AV scan result").description == "AV scan result");
+    assert(ManageFilesUseCase.mayChange(manager, att) && !ManageFilesUseCase.mayChange(responder, att));
+    files.remove(manager, att.id);
+    assert(throws!NotFoundException(() { files.get(viewer, att.id); }));
+
+    // audit: upload, download and deletion are recorded
+    auto admin = login(c, "admin", "Bootstrap12345");
+    auto trail = c.iam.auditTrail(admin, 100);
+    assert(trail.canFind!(e => e.action == "file.upload") && trail.canFind!(e => e.action == "file.download")
+        && trail.canFind!(e => e.action == "file.delete"));
+
+    // tenant isolation
+    auto acme = login(c, "analyst", demoPassword, "acme");
+    assert(files.list(acme).length == 0);
+    assert(throws!NotFoundException(() { files.get(acme, f.id); }));
+    assert(files.usage(analyst).files == 1 && files.usage(analyst).bytes == 24);
+}
+
+// File storage limits: largest file and tenant quota.
+unittest {
+    AppConfig config;
+    config.auth.passwordIterations = 1000;
+    config.auth.adminPassword = "Bootstrap12345";
+    config.auth.demoPassword = demoPassword;
+    config.auth.jwtSecret = "0123456789abcdef0123456789abcdef";
+    config.seedDemoData = false;
+    config.files.maxFileMb = 1;
+    config.files.tenantQuotaMb = 2;
+    auto c = buildContainer(config, new MemoryDocumentStore);
+    bootstrapIdentities(c);
+    auto analyst = login(c, "analyst");
+    auto mb = new ubyte[1 << 20];
+    assert(throws!ValidationException(() { c.files.upload(analyst, FileUpload("big.bin", "", new ubyte[(1 << 20) + 1])); }));
+    c.files.upload(analyst, FileUpload("a.bin", "", mb));
+    c.files.upload(analyst, FileUpload("b.bin", "", mb));
+    assert(throws!ConflictException(() { c.files.upload(analyst, FileUpload("c.bin", "", [1])); }));
+}

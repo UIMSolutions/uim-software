@@ -1,5 +1,5 @@
 <core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
-    <!-- Fiori 3 user menu: identity and tenant, language switch (EN / DE), profile, settings, password, users, tenants, help, sign out -->
+    <!-- Fiori 3 user menu: identity and tenant, language switch , profile, settings, password, users, tenants, help, sign out -->
     <ResponsivePopover showHeader="false" placement="Bottom" contentWidth="20rem" class="eamUserMenu">
         <VBox class="sapUiSmallMargin" alignItems="Center">
             <Avatar initials="{session>/user/initials}" displaySize="M" class="sapUiTinyMarginBottom"/>
@@ -10,10 +10,9 @@
         </VBox>
         <HBox alignItems="Center" justifyContent="SpaceBetween" class="sapUiSmallMarginBeginEnd sapUiSmallMarginBottom">
             <Label text="{i18n>shell.language}" labelFor="languageSwitch"/>
-            <SegmentedButton id="languageSwitch" selectedKey="{app>/language}" selectionChange=".onLanguageSelect">
+            <SegmentedButton id="languageSwitch" selectedKey="{app>/language}" selectionChange=".onLanguageSelect" items="{languages>/items}">
                 <items>
-                    <SegmentedButtonItem key="en" text="EN" tooltip="{i18n>language.en}"/>
-                    <SegmentedButtonItem key="de" text="DE" tooltip="{i18n>language.de}"/>
+                    <SegmentedButtonItem key="{languages>key}" text="{languages>code}" width="2.75rem" tooltip="{languages>name}"/>
                 </items>
             </SegmentedButton>
         </HBox>

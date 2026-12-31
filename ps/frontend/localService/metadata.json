@@ -1,0 +1,1314 @@
+{
+ "service": "ps",
+ "version": "v1",
+ "entitySets": [
+  {
+   "key": "id",
+   "entity": "Project",
+   "entitySet": "projects",
+   "editScope": "Edit",
+   "statusEnum": "ProjectStatus",
+   "icon": "sap-icon://project-definition-triangle-2",
+   "createScope": "Edit",
+   "path": "/api/v1/ps/projects",
+   "deleteScope": "Edit",
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "projectDefinition"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "name"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "overheadCostProject",
+     "values": [
+      "customerProject",
+      "overheadCostProject",
+      "capitalInvestmentProject",
+      "maintenanceProject"
+     ],
+     "name": "projectType",
+     "enum": "ProjectType",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "companyCode"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "controllingArea"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "profitCenter"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "responsiblePerson"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "projectManager"
+    },
+    {
+     "type": "date",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "plannedStartDate"
+    },
+    {
+     "type": "date",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "plannedFinishDate"
+    },
+    {
+     "type": "date",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "actualStartDate"
+    },
+    {
+     "type": "date",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "actualFinishDate"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "default": "timeAndMaterial",
+     "values": [
+      "fixedPrice",
+      "timeAndMaterial",
+      "milestone",
+      "progressBilling"
+     ],
+     "name": "billingType",
+     "enum": "BillingType",
+     "type": "enum"
+    },
+    {
+     "column": false,
+     "length": 3,
+     "system": false,
+     "required": false,
+     "default": "EUR",
+     "name": "currency",
+     "type": "string"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "projectProfile"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "network"
+    },
+    {
+     "type": "boolean",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "budgetControlActive"
+    },
+    {
+     "type": "number",
+     "column": true,
+     "system": true,
+     "required": false,
+     "name": "progress"
+    },
+    {
+     "type": "number",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "totalPlannedCost"
+    },
+    {
+     "type": "number",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "totalActualCost"
+    },
+    {
+     "type": "number",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "totalCommittedCost"
+    },
+    {
+     "type": "number",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "totalBudget"
+    },
+    {
+     "type": "number",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "budgetUsage"
+    },
+    {
+     "column": true,
+     "system": true,
+     "required": false,
+     "default": "none",
+     "values": [
+      "none",
+      "ok",
+      "warning",
+      "exceeded"
+     ],
+     "name": "budgetHealth",
+     "enum": "BudgetHealth",
+     "type": "enum"
+    },
+    {
+     "type": "boolean",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "overdue"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "releasedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "releasedAt"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "created",
+     "values": [
+      "created",
+      "released",
+      "technically_completed",
+      "closed",
+      "locked"
+     ],
+     "name": "status",
+     "enum": "ProjectStatus",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  },
+  {
+   "key": "id",
+   "entity": "WBSElement",
+   "entitySet": "wbs-elements",
+   "editScope": "Edit",
+   "statusEnum": "WBSElementStatus",
+   "icon": "sap-icon://org-chart",
+   "createScope": "Edit",
+   "path": "/api/v1/ps/wbs-elements",
+   "deleteScope": "Edit",
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "wbsCode"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "name"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "ref": "projects",
+     "name": "projectId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "ref": "wbs-elements",
+     "name": "parentId"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "planningElement",
+     "values": [
+      "accountAssignment",
+      "planningElement",
+      "billingElement",
+      "summaryElement"
+     ],
+     "name": "elementType",
+     "enum": "WBSElementType",
+     "type": "enum"
+    },
+    {
+     "type": "boolean",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "isAccountAssignment"
+    },
+    {
+     "type": "boolean",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "isPlanningElement"
+    },
+    {
+     "type": "boolean",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "isBillingElement"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "responsiblePerson"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "workCenter"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "profitCenter"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "costCenter"
+    },
+    {
+     "type": "date",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "plannedStartDate"
+    },
+    {
+     "type": "date",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "plannedFinishDate"
+    },
+    {
+     "type": "date",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "actualStartDate"
+    },
+    {
+     "type": "date",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "actualFinishDate"
+    },
+    {
+     "type": "integer",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "level"
+    },
+    {
+     "type": "number",
+     "column": true,
+     "system": true,
+     "required": false,
+     "name": "progress"
+    },
+    {
+     "type": "number",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "plannedCost"
+    },
+    {
+     "type": "number",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "actualCost"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "currency"
+    },
+    {
+     "type": "boolean",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "overdue"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "created",
+     "values": [
+      "created",
+      "released",
+      "technically_completed",
+      "closed"
+     ],
+     "name": "status",
+     "enum": "WBSElementStatus",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  },
+  {
+   "key": "id",
+   "entity": "NetworkActivity",
+   "entitySet": "network-activities",
+   "editScope": "Collaborate",
+   "statusEnum": "ActivityStatus",
+   "icon": "sap-icon://activity-2",
+   "createScope": "Edit",
+   "path": "/api/v1/ps/network-activities",
+   "deleteScope": "Edit",
+   "teamFields": [
+    "status",
+    "actualWork",
+    "actualStartDate",
+    "actualFinishDate",
+    "description"
+   ],
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "activityNumber"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "name"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "ref": "projects",
+     "name": "projectId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "ref": "wbs-elements",
+     "name": "wbsElementId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "predecessors"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "internalProcessing",
+     "values": [
+      "internalProcessing",
+      "externalProcessing",
+      "generalCosts",
+      "serviceActivity"
+     ],
+     "name": "activityType",
+     "enum": "ActivityType",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "workCenter"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "controlKey"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "min": 0,
+     "max": 1000000,
+     "name": "plannedWork",
+     "type": "number"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "min": 0,
+     "max": 1000000,
+     "name": "actualWork",
+     "type": "number"
+    },
+    {
+     "type": "number",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "remainingWork"
+    },
+    {
+     "type": "date",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "plannedStartDate"
+    },
+    {
+     "type": "date",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "plannedFinishDate"
+    },
+    {
+     "type": "date",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "actualStartDate"
+    },
+    {
+     "type": "date",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "actualFinishDate"
+    },
+    {
+     "type": "number",
+     "column": true,
+     "system": true,
+     "required": false,
+     "name": "progress"
+    },
+    {
+     "type": "number",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "plannedCost"
+    },
+    {
+     "type": "number",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "actualCost"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "currency"
+    },
+    {
+     "type": "boolean",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "overdue"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "created",
+     "values": [
+      "created",
+      "released",
+      "confirmed",
+      "technically_completed",
+      "closed"
+     ],
+     "name": "status",
+     "enum": "ActivityStatus",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  },
+  {
+   "key": "id",
+   "entity": "Milestone",
+   "entitySet": "milestones",
+   "editScope": "Collaborate",
+   "icon": "sap-icon://flag",
+   "createScope": "Edit",
+   "path": "/api/v1/ps/milestones",
+   "deleteScope": "Edit",
+   "teamFields": [
+    "isReached",
+    "actualDate",
+    "description"
+   ],
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "milestoneNumber"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "name": "name"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "ref": "projects",
+     "name": "projectId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "ref": "wbs-elements",
+     "name": "wbsElementId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "ref": "network-activities",
+     "name": "activityId"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "project",
+     "values": [
+      "project",
+      "billingMilestone",
+      "paymentMilestone"
+     ],
+     "name": "category",
+     "enum": "MilestoneCategory",
+     "type": "enum"
+    },
+    {
+     "type": "date",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "plannedDate"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "min": 0,
+     "max": 1000000000000,
+     "name": "billingAmount",
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "length": 3,
+     "system": false,
+     "required": false,
+     "name": "currency"
+    },
+    {
+     "type": "boolean",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "isReached"
+    },
+    {
+     "type": "date",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "actualDate"
+    },
+    {
+     "type": "boolean",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "overdue"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  },
+  {
+   "key": "id",
+   "entity": "ProjectCost",
+   "entitySet": "costs",
+   "editScope": "Edit",
+   "icon": "sap-icon://money-bills",
+   "createScope": "Edit",
+   "path": "/api/v1/ps/costs",
+   "deleteScope": "Edit",
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "documentNumber"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "ref": "projects",
+     "name": "projectId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "ref": "wbs-elements",
+     "name": "wbsElementId"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "ref": "network-activities",
+     "name": "activityId"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "labor",
+     "values": [
+      "labor",
+      "material",
+      "external",
+      "overhead",
+      "travel",
+      "other"
+     ],
+     "name": "costCategory",
+     "enum": "CostCategory",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "costElement"
+    },
+    {
+     "type": "date",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "postingDate"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "min": 0,
+     "max": 1000000000000,
+     "name": "plannedCost",
+     "type": "number"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "min": -1000000000000,
+     "max": 1000000000000,
+     "name": "actualCost",
+     "type": "number"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "min": 0,
+     "max": 1000000000000,
+     "name": "committedCost",
+     "type": "number"
+    },
+    {
+     "type": "number",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "remainingCost"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "length": 3,
+     "system": false,
+     "required": false,
+     "name": "currency"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "fiscalYear"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "period"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  },
+  {
+   "key": "id",
+   "entity": "ProjectBudget",
+   "entitySet": "budgets",
+   "editScope": "Edit",
+   "statusEnum": "BudgetStatus",
+   "icon": "sap-icon://wallet",
+   "createScope": "Edit",
+   "path": "/api/v1/ps/budgets",
+   "deleteScope": "Edit",
+   "fields": [
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "id"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "tenantId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": true,
+     "ref": "projects",
+     "name": "projectId"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "ref": "wbs-elements",
+     "name": "wbsElementId"
+    },
+    {
+     "type": "text",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "description"
+    },
+    {
+     "type": "string",
+     "column": true,
+     "system": false,
+     "required": false,
+     "name": "fiscalYear"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "min": 0,
+     "max": 1000000000000,
+     "name": "originalBudget",
+     "type": "number"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "min": 0,
+     "max": 1000000000000,
+     "name": "supplementBudget",
+     "type": "number"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "min": 0,
+     "max": 1000000000000,
+     "name": "returnBudget",
+     "type": "number"
+    },
+    {
+     "column": false,
+     "system": false,
+     "required": false,
+     "min": -1000000000000,
+     "max": 1000000000000,
+     "name": "transferBudget",
+     "type": "number"
+    },
+    {
+     "type": "number",
+     "column": true,
+     "system": true,
+     "required": false,
+     "name": "currentBudget"
+    },
+    {
+     "type": "number",
+     "column": true,
+     "system": true,
+     "required": false,
+     "name": "assignedBudget"
+    },
+    {
+     "type": "number",
+     "column": true,
+     "system": true,
+     "required": false,
+     "name": "availableBudget"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "length": 3,
+     "system": false,
+     "required": false,
+     "name": "currency"
+    },
+    {
+     "type": "date",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "validFrom"
+    },
+    {
+     "type": "date",
+     "column": false,
+     "system": false,
+     "required": false,
+     "name": "validTo"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "releasedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "releasedAt"
+    },
+    {
+     "column": true,
+     "system": false,
+     "required": false,
+     "default": "planned",
+     "values": [
+      "planned",
+      "approved",
+      "released",
+      "locked"
+     ],
+     "name": "status",
+     "enum": "BudgetStatus",
+     "type": "enum"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdBy"
+    },
+    {
+     "type": "string",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedBy"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "createdAt"
+    },
+    {
+     "type": "datetime",
+     "column": false,
+     "system": true,
+     "required": false,
+     "name": "modifiedAt"
+    }
+   ]
+  }
+ ]
+}

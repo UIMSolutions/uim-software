@@ -1,0 +1,396 @@
+{
+ "topQueries": [
+  {
+   "count": 1,
+   "query": "ZQ_SALES_MONTH"
+  },
+  {
+   "count": 1,
+   "query": "ZQ_TOP_CUSTOMERS"
+  },
+  {
+   "count": 1,
+   "query": "ZWB_SALES_BOARD"
+  }
+ ],
+ "nextRuns": [
+  {
+   "name": "Finance hourly load",
+   "schedule": "hourly",
+   "lastRunStatus": "failed",
+   "nextRunAt": "2026-12-22T14:15:00Z",
+   "id": "PC-FIN",
+   "technicalName": "ZPC_FIN_HOURLY"
+  },
+  {
+   "name": "Sales nightly load",
+   "schedule": "daily",
+   "lastRunStatus": "succeeded",
+   "nextRunAt": "2026-12-23T02:00:00Z",
+   "id": "PC-SALES",
+   "technicalName": "ZPC_SALES_NIGHTLY"
+  }
+ ],
+ "metrics": {
+  "apisPublished": 2,
+  "chainsScheduled": 2,
+  "chainRunsLast24h": 2,
+  "activeObjects": 49,
+  "avgChainSeconds": 0.4575,
+  "failedRunsLast24h": 2,
+  "objects": 54,
+  "successRate": 50,
+  "queriesLast24h": 3,
+  "sourceSystems": 3,
+  "recordsLast24h": 4674,
+  "activeShare": 90.74074074074075
+ },
+ "recentRuns": [
+  {
+   "id": "RUN-000003",
+   "message": "2 step(s), 4674 record(s) loaded",
+   "records": 4674,
+   "runNumber": "RUN-000003",
+   "objectId": "PC-SALES",
+   "startedAt": "2026-12-22T13:30:30Z",
+   "durationMs": 815,
+   "objectName": "ZPC_SALES_NIGHTLY",
+   "status": "succeeded"
+  },
+  {
+   "id": "RUN-000001",
+   "message": "Failed: Data source 0FI_ACDOCA_10 has no endpoint (connection to S4HCLNT200) maintained",
+   "records": 0,
+   "runNumber": "RUN-000001",
+   "objectId": "PC-FIN",
+   "startedAt": "2026-12-22T13:30:30Z",
+   "durationMs": 100,
+   "objectName": "ZPC_FIN_HOURLY",
+   "status": "failed"
+  }
+ ],
+ "versions": [
+  {
+   "count": 5,
+   "status": "draft"
+  },
+  {
+   "count": 48,
+   "status": "active"
+  },
+  {
+   "count": 1,
+   "status": "revised"
+  },
+  {
+   "count": 0,
+   "status": "obsolete"
+  }
+ ],
+ "tiles": [
+  {
+   "icon": "sap-icon://folder-blank",
+   "entitySet": "info-areas",
+   "total": 4,
+   "byStatus": {
+    "active": 4
+   }
+  },
+  {
+   "icon": "sap-icon://dimension",
+   "entitySet": "info-objects",
+   "total": 12,
+   "byStatus": {
+    "active": 10,
+    "draft": 2
+   }
+  },
+  {
+   "icon": "sap-icon://tree",
+   "entitySet": "hierarchies",
+   "total": 1,
+   "byStatus": {
+    "active": 1
+   }
+  },
+  {
+   "icon": "sap-icon://table-view",
+   "entitySet": "adsos",
+   "total": 4,
+   "byStatus": {
+    "active": 4
+   }
+  },
+  {
+   "icon": "sap-icon://combine",
+   "entitySet": "composite-providers",
+   "total": 3,
+   "byStatus": {
+    "active": 2,
+    "revised": 1
+   }
+  },
+  {
+   "icon": "sap-icon://database",
+   "entitySet": "data-sources",
+   "total": 4,
+   "byStatus": {
+    "active": 3,
+    "draft": 1
+   }
+  },
+  {
+   "icon": "sap-icon://process",
+   "entitySet": "transformations",
+   "total": 3,
+   "byStatus": {
+    "active": 3
+   }
+  },
+  {
+   "icon": "sap-icon://journey-arrive",
+   "entitySet": "data-transfer-processes",
+   "total": 3,
+   "byStatus": {
+    "active": 3
+   }
+  },
+  {
+   "icon": "sap-icon://chain-link",
+   "entitySet": "process-chains",
+   "total": 3,
+   "byStatus": {
+    "active": 2,
+    "draft": 1
+   }
+  },
+  {
+   "icon": "sap-icon://org-chart",
+   "entitySet": "data-flows",
+   "total": 3,
+   "byStatus": {
+    "active": 3
+   }
+  },
+  {
+   "icon": "sap-icon://activity-items",
+   "entitySet": "run-logs",
+   "total": 8,
+   "byStatus": {
+    "failed": 2,
+    "succeeded": 6
+   }
+  },
+  {
+   "icon": "sap-icon://filter-analytics",
+   "entitySet": "queries",
+   "total": 5,
+   "byStatus": {
+    "active": 4,
+    "draft": 1
+   }
+  },
+  {
+   "icon": "sap-icon://simulate",
+   "entitySet": "planning-objects",
+   "total": 4,
+   "byStatus": {
+    "active": 4
+   }
+  },
+  {
+   "icon": "sap-icon://outbox",
+   "entitySet": "open-hub-destinations",
+   "total": 1,
+   "byStatus": {
+    "active": 1
+   }
+  },
+  {
+   "icon": "sap-icon://connected",
+   "entitySet": "api-definitions",
+   "total": 2,
+   "byStatus": {
+    "active": 2
+   }
+  },
+  {
+   "icon": "sap-icon://locked",
+   "entitySet": "analysis-authorizations",
+   "total": 2,
+   "byStatus": {
+    "active": 2
+   }
+  }
+ ],
+ "generatedAt": "2026-12-22T13:30:40Z",
+ "trend": [
+  {
+   "loads": 0,
+   "failures": 0,
+   "queries": 0,
+   "hour": "2026-12-21T14:00:00Z"
+  },
+  {
+   "loads": 0,
+   "failures": 0,
+   "queries": 0,
+   "hour": "2026-12-21T15:00:00Z"
+  },
+  {
+   "loads": 0,
+   "failures": 0,
+   "queries": 0,
+   "hour": "2026-12-21T16:00:00Z"
+  },
+  {
+   "loads": 0,
+   "failures": 0,
+   "queries": 0,
+   "hour": "2026-12-21T17:00:00Z"
+  },
+  {
+   "loads": 0,
+   "failures": 0,
+   "queries": 0,
+   "hour": "2026-12-21T18:00:00Z"
+  },
+  {
+   "loads": 0,
+   "failures": 0,
+   "queries": 0,
+   "hour": "2026-12-21T19:00:00Z"
+  },
+  {
+   "loads": 0,
+   "failures": 0,
+   "queries": 0,
+   "hour": "2026-12-21T20:00:00Z"
+  },
+  {
+   "loads": 0,
+   "failures": 0,
+   "queries": 0,
+   "hour": "2026-12-21T21:00:00Z"
+  },
+  {
+   "loads": 0,
+   "failures": 0,
+   "queries": 0,
+   "hour": "2026-12-21T22:00:00Z"
+  },
+  {
+   "loads": 0,
+   "failures": 0,
+   "queries": 0,
+   "hour": "2026-12-21T23:00:00Z"
+  },
+  {
+   "loads": 0,
+   "failures": 0,
+   "queries": 0,
+   "hour": "2026-12-22T00:00:00Z"
+  },
+  {
+   "loads": 0,
+   "failures": 0,
+   "queries": 0,
+   "hour": "2026-12-22T01:00:00Z"
+  },
+  {
+   "loads": 0,
+   "failures": 0,
+   "queries": 0,
+   "hour": "2026-12-22T02:00:00Z"
+  },
+  {
+   "loads": 0,
+   "failures": 0,
+   "queries": 0,
+   "hour": "2026-12-22T03:00:00Z"
+  },
+  {
+   "loads": 0,
+   "failures": 0,
+   "queries": 0,
+   "hour": "2026-12-22T04:00:00Z"
+  },
+  {
+   "loads": 0,
+   "failures": 0,
+   "queries": 0,
+   "hour": "2026-12-22T05:00:00Z"
+  },
+  {
+   "loads": 0,
+   "failures": 0,
+   "queries": 0,
+   "hour": "2026-12-22T06:00:00Z"
+  },
+  {
+   "loads": 0,
+   "failures": 0,
+   "queries": 0,
+   "hour": "2026-12-22T07:00:00Z"
+  },
+  {
+   "loads": 0,
+   "failures": 0,
+   "queries": 0,
+   "hour": "2026-12-22T08:00:00Z"
+  },
+  {
+   "loads": 0,
+   "failures": 0,
+   "queries": 0,
+   "hour": "2026-12-22T09:00:00Z"
+  },
+  {
+   "loads": 0,
+   "failures": 0,
+   "queries": 0,
+   "hour": "2026-12-22T10:00:00Z"
+  },
+  {
+   "loads": 0,
+   "failures": 0,
+   "queries": 0,
+   "hour": "2026-12-22T11:00:00Z"
+  },
+  {
+   "loads": 0,
+   "failures": 0,
+   "queries": 0,
+   "hour": "2026-12-22T12:00:00Z"
+  },
+  {
+   "loads": 2,
+   "failures": 2,
+   "queries": 3,
+   "hour": "2026-12-22T13:00:00Z"
+  }
+ ],
+ "sourceSystems": [
+  {
+   "sourceSystem": "S4HCLNT100",
+   "count": 2
+  },
+  {
+   "sourceSystem": "FILES",
+   "count": 1
+  },
+  {
+   "sourceSystem": "S4HCLNT200",
+   "count": 1
+  }
+ ],
+ "attention": {
+  "failedLoads": 0,
+  "chainsNeverRun": 0,
+  "revisedProviders": 1,
+  "draftInfoObjects": 2,
+  "expiringAuthorizations": 1,
+  "failedChains": 1,
+  "lockedDataSlices": 1
+ }
+}

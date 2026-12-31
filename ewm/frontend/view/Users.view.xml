@@ -27,12 +27,18 @@
                     <IconTabFilter key="users" icon="sap-icon://group" text="{i18n>iam.tab.users}" count="{= ${iam>/users}.length }">
                         <MessageStrip text="{i18n>iam.xsuaaInfo}" visible="{= !${session>/localLogin} }" showIcon="true" class="sapUiSmallMarginBottom"/>
                         <Table id="usersTable" items="{iam>/users}" growing="true" growingThreshold="50" sticky="ColumnHeaders" popinLayout="GridSmall">
+                            <headerToolbar>
+                                <OverflowToolbar>
+                                    <ToolbarSpacer/>
+                                    <SearchField width="18rem" liveChange=".onSearch" placeholder="{i18n>list.search}"/>
+                                </OverflowToolbar>
+                            </headerToolbar>
                             <columns>
                                 <Column><Text text="{i18n>iam.user}"/></Column>
                                 <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>iam.roles}"/></Column>
                                 <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>iam.state}"/></Column>
                                 <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>iam.lastLogin}"/></Column>
-                                <Column hAlign="End" width="8rem"><Text text=""/></Column>
+                                <Column hAlign="End" width="10rem"><Text text=""/></Column>
                             </columns>
                             <items>
                                 <ColumnListItem type="Active" press=".onEdit">
@@ -49,6 +55,8 @@
                                         <Text text="{path: 'iam>lastLoginAt', formatter: '.formatter.dateTime'}"/>
                                         <HBox justifyContent="End">
                                             <Button icon="sap-icon://unlocked" tooltip="{i18n>iam.unlock}" type="Transparent" visible="{iam>locked}" press=".onUnlock"/>
+                                            <Button icon="sap-icon://disconnected" tooltip="{i18n>iam.endSessions}" type="Transparent"
+                                                visible="{session>/localLogin}" press=".onEndSessions"/>
                                             <Button icon="sap-icon://delete" tooltip="{i18n>common.delete}" type="Transparent" press=".onDelete"/>
                                         </HBox>
                                     </cells>

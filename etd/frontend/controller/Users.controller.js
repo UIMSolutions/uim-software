@@ -1,8 +1,10 @@
 sap.ui.define([
     "uim/etd/controller/BaseController",
     "sap/ui/model/json/JSONModel",
-    "sap/ui/core/Fragment"
-], function (BaseController, JSONModel, Fragment) {
+    "sap/ui/core/Fragment",
+    "sap/ui/model/Filter",
+    "sap/ui/model/FilterOperator"
+], function (BaseController, JSONModel, Fragment, Filter, FilterOperator) {
     "use strict";
 
     return BaseController.extend("uim.etd.controller.Users", {
@@ -58,12 +60,13 @@ sap.ui.define([
         },
 
         onCreate: function () {
-            this._openDialog({ isNew: true, username: "", displayName: "", email: "", language: "en", roles: ["Viewer"], active: true, password: "", error: "" });
+            this._openDialog({ isNew: true, username: "", displayName: "", email: "", language: window.etdLanguages.current, roles: ["Viewer"],
+                active: true, mustChangePassword: true, password: "", error: "" });
         },
 
         onEdit: function (event) {
             const u = event.getSource().getBindingContext("iam").getObject();
-            this._openDialog(Object.assign({}, u, { isNew: false, password: "", error: "", roles: u.roles.slice() }));
+            this._openDialog(Object.assign({}, u, { isNew: false, language: u.language || window.etdLanguages.current, password: "", error: "", roles: u.roles.slice() }));
         },
 
         _openDialog: async function (data) {
@@ -77,7 +80,8 @@ sap.ui.define([
 
         onSaveUser: async function () {
             const u = this.getModel("user").getData();
-            const payload = { displayName: u.displayName, email: u.email, language: u.language, roles: u.roles, active: u.active };
+            const payload = { displayName: u.displayName, email: u.email, language: u.language, roles: u.roles, active: u.active,
+                mustChangePassword: !!u.mustChangePassword };
             if (u.password) payload.password = u.password;
             try {
                 if (u.isNew) {
@@ -92,6 +96,33 @@ sap.ui.define([
                 this._load();
             } catch (e) {
                 this.getModel("user").setProperty("/error", [e.message].concat((e.details || []).map((d) => d.message)).join(" "));
+            }
+        },
+
+        /** The user should replace a password that the administrator knows; not needed for the own one. */
+        onPasswordTyped: function (event) {
+            const u = this.getModel("user").getData();
+            if (!u.isNew && u.id !== this.getModel("session").getProperty("/user/id")) {
+                this.getModel("user").setProperty("/mustChangePassword", !!event.getParameter("value"));
+            }
+        },
+
+        onSearch: function (event) {
+            const text = event.getParameter("newValue");
+            const filters = text ? [new Filter({
+                and: false,
+                filters: ["username", "displayName", "email"].map((path) => new Filter(path, FilterOperator.Contains, text))
+            })] : [];
+            this.byId("usersTable").getBinding("items").filter(filters);
+        },
+
+        onEndSessions: async function (event) {
+            const u = event.getSource().getBindingContext("iam").getObject();
+            try {
+                await this.api.post("iam/users/" + encodeURIComponent(u.id) + "/revoke-sessions");
+                this.toast("iam.signedOutAll", [u.username]);
+            } catch (e) {
+                this.showError(e);
             }
         },
 

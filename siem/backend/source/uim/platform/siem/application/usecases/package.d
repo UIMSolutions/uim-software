@@ -15,4 +15,5 @@ public {
     import uim.platform.siem.application.usecases.manage_tenants;
     import uim.platform.siem.application.usecases.search;
     import uim.platform.siem.application.usecases.overview;
+    import uim.platform.siem.application.usecases.manage_files;
 }

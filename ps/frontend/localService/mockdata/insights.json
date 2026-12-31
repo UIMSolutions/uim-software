@@ -1,0 +1,910 @@
+{
+ "projects/PRJ-1001/structure": {
+  "projectId": "PRJ-1001",
+  "currency": "EUR",
+  "number": "P-1000",
+  "count": 17,
+  "entries": [
+   {
+    "plannedStartDate": "2026-07-27",
+    "number": "P-1000.0",
+    "id": "WBS-1001",
+    "plannedFinishDate": "2027-06-02",
+    "entitySet": "wbs-elements",
+    "name": "Production hall",
+    "actualCost": 784350,
+    "progress": 47,
+    "type": "summaryElement",
+    "plannedCost": 2105000,
+    "depth": 0,
+    "status": "released",
+    "overdue": false
+   },
+   {
+    "plannedStartDate": "2026-07-27",
+    "number": "P-1000.1",
+    "id": "WBS-1002",
+    "plannedFinishDate": "2026-10-25",
+    "entitySet": "wbs-elements",
+    "name": "Planning and permits",
+    "actualCost": 209550,
+    "progress": 100,
+    "type": "planningElement",
+    "plannedCost": 205000,
+    "depth": 1,
+    "status": "technically_completed",
+    "overdue": false
+   },
+   {
+    "plannedStartDate": "2026-07-27",
+    "number": "0010",
+    "id": "ACT-1001",
+    "plannedFinishDate": "2026-09-25",
+    "entitySet": "network-activities",
+    "name": "Architecture and structural design",
+    "actualCost": 186400,
+    "progress": 100,
+    "type": "externalProcessing",
+    "plannedCost": 180000,
+    "depth": 2,
+    "status": "technically_completed",
+    "overdue": false
+   },
+   {
+    "plannedStartDate": "2026-09-25",
+    "number": "0020",
+    "id": "ACT-1002",
+    "plannedFinishDate": "2026-10-25",
+    "entitySet": "network-activities",
+    "name": "Building permit",
+    "actualCost": 23150,
+    "progress": 100,
+    "type": "generalCosts",
+    "plannedCost": 25000,
+    "depth": 2,
+    "status": "technically_completed",
+    "overdue": false
+   },
+   {
+    "plannedStartDate": "",
+    "number": "M1001",
+    "id": "MS-1001",
+    "plannedFinishDate": "2026-10-25",
+    "entitySet": "milestones",
+    "name": "Building permit granted",
+    "actualCost": 0,
+    "progress": 100,
+    "type": "project",
+    "plannedCost": 0,
+    "depth": 2,
+    "status": "reached",
+    "overdue": false
+   },
+   {
+    "plannedStartDate": "2026-10-25",
+    "number": "P-1000.2",
+    "id": "WBS-1003",
+    "plannedFinishDate": "2027-04-13",
+    "entitySet": "wbs-elements",
+    "name": "Construction",
+    "actualCost": 574800,
+    "progress": 42,
+    "type": "accountAssignment",
+    "plannedCost": 1900000,
+    "depth": 1,
+    "status": "released",
+    "overdue": false
+   },
+   {
+    "plannedStartDate": "2026-10-25",
+    "number": "P-1000.2.1",
+    "id": "WBS-1004",
+    "plannedFinishDate": "2026-12-14",
+    "entitySet": "wbs-elements",
+    "name": "Foundations",
+    "actualCost": 479800,
+    "progress": 92,
+    "type": "accountAssignment",
+    "plannedCost": 550000,
+    "depth": 2,
+    "status": "released",
+    "overdue": true
+   },
+   {
+    "plannedStartDate": "2026-10-25",
+    "number": "0030",
+    "id": "ACT-1003",
+    "plannedFinishDate": "2026-11-19",
+    "entitySet": "network-activities",
+    "name": "Excavation",
+    "actualCost": 214800,
+    "progress": 100,
+    "type": "externalProcessing",
+    "plannedCost": 210000,
+    "depth": 3,
+    "status": "confirmed",
+    "overdue": false
+   },
+   {
+    "plannedStartDate": "2026-11-19",
+    "number": "0040",
+    "id": "ACT-1004",
+    "plannedFinishDate": "2026-12-14",
+    "entitySet": "network-activities",
+    "name": "Concrete foundations",
+    "actualCost": 265000,
+    "progress": 87,
+    "type": "externalProcessing",
+    "plannedCost": 340000,
+    "depth": 3,
+    "status": "released",
+    "overdue": true
+   },
+   {
+    "plannedStartDate": "",
+    "number": "M1002",
+    "id": "MS-1002",
+    "plannedFinishDate": "2026-12-14",
+    "entitySet": "milestones",
+    "name": "Foundations accepted",
+    "actualCost": 0,
+    "progress": 0,
+    "type": "project",
+    "plannedCost": 0,
+    "depth": 3,
+    "status": "",
+    "overdue": true
+   },
+   {
+    "plannedStartDate": "2026-12-14",
+    "number": "P-1000.2.2",
+    "id": "WBS-1005",
+    "plannedFinishDate": "2027-03-14",
+    "entitySet": "wbs-elements",
+    "name": "Steel structure and roof",
+    "actualCost": 95000,
+    "progress": 8,
+    "type": "accountAssignment",
+    "plannedCost": 1350000,
+    "depth": 2,
+    "status": "released",
+    "overdue": false
+   },
+   {
+    "plannedStartDate": "2026-12-14",
+    "number": "0050",
+    "id": "ACT-1005",
+    "plannedFinishDate": "2027-02-07",
+    "entitySet": "network-activities",
+    "name": "Steel frame",
+    "actualCost": 95000,
+    "progress": 15,
+    "type": "externalProcessing",
+    "plannedCost": 890000,
+    "depth": 3,
+    "status": "released",
+    "overdue": false
+   },
+   {
+    "plannedStartDate": "2027-02-07",
+    "number": "0060",
+    "id": "ACT-1006",
+    "plannedFinishDate": "2027-03-14",
+    "entitySet": "network-activities",
+    "name": "Roof and facade",
+    "actualCost": 0,
+    "progress": 0,
+    "type": "externalProcessing",
+    "plannedCost": 460000,
+    "depth": 3,
+    "status": "created",
+    "overdue": false
+   },
+   {
+    "plannedStartDate": "",
+    "number": "M1003",
+    "id": "MS-1003",
+    "plannedFinishDate": "2027-03-14",
+    "entitySet": "milestones",
+    "name": "Topping out",
+    "actualCost": 0,
+    "progress": 0,
+    "type": "project",
+    "plannedCost": 0,
+    "depth": 3,
+    "status": "",
+    "overdue": false
+   },
+   {
+    "plannedStartDate": "2027-04-13",
+    "number": "P-1000.3",
+    "id": "WBS-1006",
+    "plannedFinishDate": "2027-06-02",
+    "entitySet": "wbs-elements",
+    "name": "Commissioning",
+    "actualCost": 0,
+    "progress": 0,
+    "type": "planningElement",
+    "plannedCost": 0,
+    "depth": 1,
+    "status": "created",
+    "overdue": false
+   },
+   {
+    "plannedStartDate": "2027-04-13",
+    "number": "0070",
+    "id": "ACT-1007",
+    "plannedFinishDate": "2027-06-02",
+    "entitySet": "network-activities",
+    "name": "Acceptance and handover",
+    "actualCost": 0,
+    "progress": 0,
+    "type": "internalProcessing",
+    "plannedCost": 0,
+    "depth": 2,
+    "status": "created",
+    "overdue": false
+   },
+   {
+    "plannedStartDate": "",
+    "number": "M1004",
+    "id": "MS-1004",
+    "plannedFinishDate": "2027-06-02",
+    "entitySet": "milestones",
+    "name": "Handover to production",
+    "actualCost": 0,
+    "progress": 0,
+    "type": "project",
+    "plannedCost": 0,
+    "depth": 2,
+    "status": "",
+    "overdue": false
+   }
+  ],
+  "name": "New production hall Hamburg"
+ },
+ "projects/PRJ-1001/cost-report": {
+  "budget": 2350000,
+  "actual": 784350,
+  "budgets": [
+   {
+    "id": "BDG-1003",
+    "wbsCode": "P-1000.3",
+    "assigned": 0,
+    "entitySet": "budgets",
+    "current": 120000,
+    "fiscalYear": "",
+    "available": 120000,
+    "status": "approved"
+   },
+   {
+    "id": "BDG-1001",
+    "wbsCode": "",
+    "assigned": 1364350,
+    "entitySet": "budgets",
+    "current": 2350000,
+    "fiscalYear": "",
+    "available": 985650,
+    "status": "released"
+   },
+   {
+    "id": "BDG-1002",
+    "wbsCode": "P-1000.2.1",
+    "assigned": 539800,
+    "entitySet": "budgets",
+    "current": 560000,
+    "fiscalYear": "",
+    "available": 20200,
+    "status": "released"
+   }
+  ],
+  "currency": "EUR",
+  "usage": 58.1,
+  "planned": 2105000,
+  "health": "ok",
+  "categories": [
+   {
+    "committed": 60000,
+    "actual": 265000,
+    "costCategory": "material",
+    "remaining": 15000,
+    "planned": 340000
+   },
+   {
+    "committed": 520000,
+    "actual": 496200,
+    "costCategory": "external",
+    "remaining": 735000,
+    "planned": 1740000
+   },
+   {
+    "committed": 0,
+    "actual": 23150,
+    "costCategory": "other",
+    "remaining": 1850,
+    "planned": 25000
+   }
+  ],
+  "projectId": "PRJ-1001",
+  "committed": 580000,
+  "available": 985650
+ },
+ "projects/PRJ-1002/structure": {
+  "projectId": "PRJ-1002",
+  "currency": "EUR",
+  "number": "P-2000",
+  "count": 8,
+  "entries": [
+   {
+    "plannedStartDate": "2026-08-26",
+    "number": "P-2000.1",
+    "id": "WBS-2001",
+    "plannedFinishDate": "2026-09-30",
+    "entitySet": "wbs-elements",
+    "name": "Concept",
+    "actualCost": 13000,
+    "progress": 100,
+    "type": "planningElement",
+    "plannedCost": 12000,
+    "depth": 0,
+    "status": "technically_completed",
+    "overdue": false
+   },
+   {
+    "plannedStartDate": "2026-08-26",
+    "number": "0010",
+    "id": "ACT-2001",
+    "plannedFinishDate": "2026-09-30",
+    "entitySet": "network-activities",
+    "name": "Requirements workshops",
+    "actualCost": 13000,
+    "progress": 100,
+    "type": "internalProcessing",
+    "plannedCost": 12000,
+    "depth": 1,
+    "status": "technically_completed",
+    "overdue": false
+   },
+   {
+    "plannedStartDate": "2026-09-30",
+    "number": "P-2000.2",
+    "id": "WBS-2002",
+    "plannedFinishDate": "2026-12-04",
+    "entitySet": "wbs-elements",
+    "name": "Implementation",
+    "actualCost": 77600,
+    "progress": 97,
+    "type": "accountAssignment",
+    "plannedCost": 73000,
+    "depth": 0,
+    "status": "released",
+    "overdue": true
+   },
+   {
+    "plannedStartDate": "2026-09-30",
+    "number": "0020",
+    "id": "ACT-2002",
+    "plannedFinishDate": "2026-11-14",
+    "entitySet": "network-activities",
+    "name": "Portal frontend",
+    "actualCost": 45500,
+    "progress": 100,
+    "type": "internalProcessing",
+    "plannedCost": 40000,
+    "depth": 1,
+    "status": "confirmed",
+    "overdue": false
+   },
+   {
+    "plannedStartDate": "2026-10-25",
+    "number": "0030",
+    "id": "ACT-2003",
+    "plannedFinishDate": "2026-12-04",
+    "entitySet": "network-activities",
+    "name": "Order tracking interface",
+    "actualCost": 28000,
+    "progress": 93,
+    "type": "internalProcessing",
+    "plannedCost": 30000,
+    "depth": 1,
+    "status": "released",
+    "overdue": true
+   },
+   {
+    "plannedStartDate": "2026-08-26",
+    "number": "P-2000.3",
+    "id": "WBS-2003",
+    "plannedFinishDate": "2026-12-18",
+    "entitySet": "wbs-elements",
+    "name": "Billing",
+    "actualCost": 0,
+    "progress": 0,
+    "type": "billingElement",
+    "plannedCost": 0,
+    "depth": 0,
+    "status": "released",
+    "overdue": true
+   },
+   {
+    "plannedStartDate": "",
+    "number": "M2001",
+    "id": "MS-2001",
+    "plannedFinishDate": "2026-09-30",
+    "entitySet": "milestones",
+    "name": "Concept approved",
+    "actualCost": 0,
+    "progress": 100,
+    "type": "billingMilestone",
+    "plannedCost": 0,
+    "depth": 1,
+    "status": "reached",
+    "overdue": false
+   },
+   {
+    "plannedStartDate": "",
+    "number": "M2002",
+    "id": "MS-2002",
+    "plannedFinishDate": "2026-12-18",
+    "entitySet": "milestones",
+    "name": "Go-live",
+    "actualCost": 0,
+    "progress": 0,
+    "type": "billingMilestone",
+    "plannedCost": 0,
+    "depth": 1,
+    "status": "",
+    "overdue": true
+   }
+  ],
+  "name": "Customer portal Nordwind"
+ },
+ "projects/PRJ-1002/cost-report": {
+  "budget": 90000,
+  "actual": 90600,
+  "budgets": [
+   {
+    "id": "BDG-2001",
+    "wbsCode": "",
+    "assigned": 94600,
+    "entitySet": "budgets",
+    "current": 90000,
+    "fiscalYear": "",
+    "available": -4600,
+    "status": "released"
+   }
+  ],
+  "currency": "EUR",
+  "usage": 105.1,
+  "planned": 85000,
+  "health": "exceeded",
+  "categories": [
+   {
+    "committed": 4000,
+    "actual": 86500,
+    "costCategory": "labor",
+    "remaining": 0,
+    "planned": 82000
+   },
+   {
+    "committed": 0,
+    "actual": 4100,
+    "costCategory": "travel",
+    "remaining": 0,
+    "planned": 3000
+   }
+  ],
+  "projectId": "PRJ-1002",
+  "committed": 4000,
+  "available": -4600
+ },
+ "projects/PRJ-1003/structure": {
+  "projectId": "PRJ-1003",
+  "currency": "EUR",
+  "number": "P-3000",
+  "count": 6,
+  "entries": [
+   {
+    "plannedStartDate": "2026-11-24",
+    "number": "P-3000.1",
+    "id": "WBS-3001",
+    "plannedFinishDate": "2026-12-10",
+    "entitySet": "wbs-elements",
+    "name": "Dismantling",
+    "actualCost": 11800,
+    "progress": 100,
+    "type": "accountAssignment",
+    "plannedCost": 11000,
+    "depth": 0,
+    "status": "technically_completed",
+    "overdue": false
+   },
+   {
+    "plannedStartDate": "2026-11-24",
+    "number": "0010",
+    "id": "ACT-3001",
+    "plannedFinishDate": "2026-12-10",
+    "entitySet": "network-activities",
+    "name": "Dismantle insulation and burner",
+    "actualCost": 11800,
+    "progress": 100,
+    "type": "internalProcessing",
+    "plannedCost": 11000,
+    "depth": 1,
+    "status": "technically_completed",
+    "overdue": false
+   },
+   {
+    "plannedStartDate": "2026-12-10",
+    "number": "P-3000.2",
+    "id": "WBS-3002",
+    "plannedFinishDate": "2027-01-18",
+    "entitySet": "wbs-elements",
+    "name": "Repair and pressure test",
+    "actualCost": 55200,
+    "progress": 63,
+    "type": "accountAssignment",
+    "plannedCost": 70000,
+    "depth": 0,
+    "status": "released",
+    "overdue": false
+   },
+   {
+    "plannedStartDate": "2026-12-10",
+    "number": "0020",
+    "id": "ACT-3002",
+    "plannedFinishDate": "2027-01-05",
+    "entitySet": "network-activities",
+    "name": "Replace boiler tubes",
+    "actualCost": 55200,
+    "progress": 73,
+    "type": "serviceActivity",
+    "plannedCost": 70000,
+    "depth": 1,
+    "status": "released",
+    "overdue": false
+   },
+   {
+    "plannedStartDate": "2027-01-05",
+    "number": "0030",
+    "id": "ACT-3003",
+    "plannedFinishDate": "2027-01-18",
+    "entitySet": "network-activities",
+    "name": "Pressure test",
+    "actualCost": 0,
+    "progress": 0,
+    "type": "serviceActivity",
+    "plannedCost": 0,
+    "depth": 1,
+    "status": "created",
+    "overdue": false
+   },
+   {
+    "plannedStartDate": "",
+    "number": "M3001",
+    "id": "MS-3001",
+    "plannedFinishDate": "2027-01-18",
+    "entitySet": "milestones",
+    "name": "Boiler back in operation",
+    "actualCost": 0,
+    "progress": 0,
+    "type": "project",
+    "plannedCost": 0,
+    "depth": 1,
+    "status": "",
+    "overdue": false
+   }
+  ],
+  "name": "Boiler overhaul 2026"
+ },
+ "projects/PRJ-1003/cost-report": {
+  "budget": 80000,
+  "actual": 67000,
+  "budgets": [
+   {
+    "id": "BDG-3001",
+    "wbsCode": "",
+    "assigned": 74500,
+    "entitySet": "budgets",
+    "current": 80000,
+    "fiscalYear": "",
+    "available": 5500,
+    "status": "released"
+   }
+  ],
+  "currency": "EUR",
+  "usage": 93.1,
+  "planned": 81000,
+  "health": "warning",
+  "categories": [
+   {
+    "committed": 0,
+    "actual": 11800,
+    "costCategory": "labor",
+    "remaining": 0,
+    "planned": 11000
+   },
+   {
+    "committed": 0,
+    "actual": 46200,
+    "costCategory": "material",
+    "remaining": 1800,
+    "planned": 48000
+   },
+   {
+    "committed": 7500,
+    "actual": 9000,
+    "costCategory": "external",
+    "remaining": 5500,
+    "planned": 22000
+   }
+  ],
+  "projectId": "PRJ-1003",
+  "committed": 7500,
+  "available": 5500
+ },
+ "projects/PRJ-1004/structure": {
+  "projectId": "PRJ-1004",
+  "currency": "EUR",
+  "number": "P-4000",
+  "count": 2,
+  "entries": [
+   {
+    "plannedStartDate": "2027-01-13",
+    "number": "P-4000.1",
+    "id": "WBS-4001",
+    "plannedFinishDate": "2027-04-23",
+    "entitySet": "wbs-elements",
+    "name": "LED lighting",
+    "actualCost": 0,
+    "progress": 0,
+    "type": "planningElement",
+    "plannedCost": 6400,
+    "depth": 0,
+    "status": "created",
+    "overdue": false
+   },
+   {
+    "plannedStartDate": "2027-01-13",
+    "number": "0010",
+    "id": "ACT-4001",
+    "plannedFinishDate": "2027-02-07",
+    "entitySet": "network-activities",
+    "name": "Lighting survey",
+    "actualCost": 0,
+    "progress": 0,
+    "type": "internalProcessing",
+    "plannedCost": 6400,
+    "depth": 1,
+    "status": "created",
+    "overdue": false
+   }
+  ],
+  "name": "Energy efficiency programme"
+ },
+ "projects/PRJ-1004/cost-report": {
+  "budget": 0,
+  "actual": 0,
+  "budgets": [
+   {
+    "id": "BDG-4001",
+    "wbsCode": "",
+    "assigned": 0,
+    "entitySet": "budgets",
+    "current": 240000,
+    "fiscalYear": "",
+    "available": 240000,
+    "status": "planned"
+   }
+  ],
+  "currency": "EUR",
+  "usage": 0,
+  "planned": 6400,
+  "health": "none",
+  "categories": [
+   {
+    "committed": 0,
+    "actual": 0,
+    "costCategory": "labor",
+    "remaining": 6400,
+    "planned": 6400
+   }
+  ],
+  "projectId": "PRJ-1004",
+  "committed": 0,
+  "available": 0
+ },
+ "projects/PRJ-1005/structure": {
+  "projectId": "PRJ-1005",
+  "currency": "CHF",
+  "number": "P-5000",
+  "count": 3,
+  "entries": [
+   {
+    "plannedStartDate": "2026-02-27",
+    "number": "P-5000.1",
+    "id": "WBS-5001",
+    "plannedFinishDate": "2026-12-04",
+    "entitySet": "wbs-elements",
+    "name": "Migration",
+    "actualCost": 143500,
+    "progress": 100,
+    "type": "accountAssignment",
+    "plannedCost": 150000,
+    "depth": 0,
+    "status": "technically_completed",
+    "overdue": false
+   },
+   {
+    "plannedStartDate": "2026-02-27",
+    "number": "0010",
+    "id": "ACT-5001",
+    "plannedFinishDate": "2026-12-04",
+    "entitySet": "network-activities",
+    "name": "Data migration",
+    "actualCost": 143500,
+    "progress": 100,
+    "type": "internalProcessing",
+    "plannedCost": 150000,
+    "depth": 1,
+    "status": "technically_completed",
+    "overdue": false
+   },
+   {
+    "plannedStartDate": "",
+    "number": "M5001",
+    "id": "MS-5001",
+    "plannedFinishDate": "2026-12-04",
+    "entitySet": "milestones",
+    "name": "Final acceptance",
+    "actualCost": 0,
+    "progress": 100,
+    "type": "paymentMilestone",
+    "plannedCost": 0,
+    "depth": 1,
+    "status": "reached",
+    "overdue": false
+   }
+  ],
+  "name": "ERP migration Switzerland"
+ },
+ "projects/PRJ-1005/cost-report": {
+  "budget": 160000,
+  "actual": 143500,
+  "budgets": [
+   {
+    "id": "BDG-5001",
+    "wbsCode": "",
+    "assigned": 143500,
+    "entitySet": "budgets",
+    "current": 160000,
+    "fiscalYear": "",
+    "available": 16500,
+    "status": "locked"
+   }
+  ],
+  "currency": "CHF",
+  "usage": 89.7,
+  "planned": 150000,
+  "health": "ok",
+  "categories": [
+   {
+    "committed": 0,
+    "actual": 143500,
+    "costCategory": "labor",
+    "remaining": 6500,
+    "planned": 150000
+   }
+  ],
+  "projectId": "PRJ-1005",
+  "committed": 0,
+  "available": 16500
+ },
+ "projects/PRJ-1006/structure": {
+  "projectId": "PRJ-1006",
+  "currency": "EUR",
+  "number": "P-0900",
+  "count": 2,
+  "entries": [
+   {
+    "plannedStartDate": "2025-08-11",
+    "number": "P-0900.1",
+    "id": "WBS-9001",
+    "plannedFinishDate": "2026-06-07",
+    "entitySet": "wbs-elements",
+    "name": "Construction",
+    "actualCost": 604300,
+    "progress": 100,
+    "type": "accountAssignment",
+    "plannedCost": 620000,
+    "depth": 0,
+    "status": "closed",
+    "overdue": false
+   },
+   {
+    "plannedStartDate": "2025-11-19",
+    "number": "0010",
+    "id": "ACT-9001",
+    "plannedFinishDate": "2026-06-07",
+    "entitySet": "network-activities",
+    "name": "Interior works",
+    "actualCost": 604300,
+    "progress": 100,
+    "type": "externalProcessing",
+    "plannedCost": 620000,
+    "depth": 1,
+    "status": "closed",
+    "overdue": false
+   }
+  ],
+  "name": "Office extension Lübeck"
+ },
+ "projects/PRJ-1006/cost-report": {
+  "budget": 650000,
+  "actual": 604300,
+  "budgets": [
+   {
+    "id": "BDG-9001",
+    "wbsCode": "",
+    "assigned": 604300,
+    "entitySet": "budgets",
+    "current": 650000,
+    "fiscalYear": "",
+    "available": 45700,
+    "status": "released"
+   }
+  ],
+  "currency": "EUR",
+  "usage": 93,
+  "planned": 620000,
+  "health": "warning",
+  "categories": [
+   {
+    "committed": 0,
+    "actual": 604300,
+    "costCategory": "external",
+    "remaining": 15700,
+    "planned": 620000
+   }
+  ],
+  "projectId": "PRJ-1006",
+  "committed": 0,
+  "available": 45700
+ },
+ "projects/PRJ-1007/structure": {
+  "projectId": "PRJ-1007",
+  "currency": "EUR",
+  "number": "P-6000",
+  "count": 1,
+  "entries": [
+   {
+    "plannedStartDate": "2026-10-25",
+    "number": "P-6000.1",
+    "id": "WBS-6001",
+    "plannedFinishDate": "2027-03-24",
+    "entitySet": "wbs-elements",
+    "name": "Study",
+    "actualCost": 0,
+    "progress": 0,
+    "type": "planningElement",
+    "plannedCost": 0,
+    "depth": 0,
+    "status": "released",
+    "overdue": false
+   }
+  ],
+  "name": "Warehouse automation study"
+ },
+ "projects/PRJ-1007/cost-report": {
+  "budget": 0,
+  "actual": 0,
+  "budgets": [],
+  "currency": "EUR",
+  "usage": 0,
+  "planned": 0,
+  "health": "none",
+  "categories": [],
+  "projectId": "PRJ-1007",
+  "committed": 0,
+  "available": 0
+ }
+}

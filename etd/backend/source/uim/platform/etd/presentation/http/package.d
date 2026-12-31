@@ -6,6 +6,7 @@
 module uim.platform.etd.presentation.http;
 
 public {
+    import uim.platform.etd.presentation.http.security;
     import uim.platform.etd.presentation.http.pipeline;
     import uim.platform.etd.presentation.http.openapi;
     import uim.platform.etd.presentation.http.controllers;

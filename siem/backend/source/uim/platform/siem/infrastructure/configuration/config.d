@@ -30,6 +30,14 @@ struct StorageConfig {
     bool cache = true;                   /// write-through cache for postgres / mongodb
 }
 
+/// File storage (evidence, reports, documents): metadata in the document store, content in a blob store.
+struct FileStorageConfig {
+    string type = "auto";                /// auto (memory with the memory store, else filesystem) | memory | filesystem
+    string path = "data/files";          /// filesystem blob directory
+    long maxFileMb = 25;                 /// largest single upload
+    long tenantQuotaMb = 1024;           /// all files of a tenant; 0 = unlimited
+}
+
 struct AuthConfig {
     string mode = "local";               /// local (HS256, built-in IAM) | xsuaa (RS256, SAP BTP)
     string jwtSecret;                    /// HS256 secret; generated per process when empty
@@ -66,6 +74,7 @@ struct TenancyConfig {
 struct AppConfig {
     ServerConfig server;
     StorageConfig storage;
+    FileStorageConfig files;
     AuthConfig auth;
     DetectionConfig detection;
     TenancyConfig tenancy;
@@ -110,6 +119,12 @@ private void applyFile(ref AppConfig c, Json j) {
         c.storage.mongoUrl = str(*s, "mongoUrl", c.storage.mongoUrl);
         c.storage.mongoDatabase = str(*s, "mongoDatabase", c.storage.mongoDatabase);
         c.storage.cache = flag(*s, "cache", c.storage.cache);
+    }
+    if (auto f = "files" in j) {
+        c.files.type = str(*f, "type", c.files.type);
+        c.files.path = str(*f, "path", c.files.path);
+        c.files.maxFileMb = num(*f, "maxFileMb", c.files.maxFileMb);
+        c.files.tenantQuotaMb = num(*f, "tenantQuotaMb", c.files.tenantQuotaMb);
     }
     if (auto a = "auth" in j) {
         c.auth.mode = str(*a, "mode", c.auth.mode);
@@ -157,6 +172,10 @@ private void applyEnv(ref AppConfig c, string[string] env) {
     if (auto v = get("SIEM_MONGO_URL", "MONGODB_URI")) c.storage.mongoUrl = v;
     if (auto v = get("SIEM_MONGO_DB")) c.storage.mongoDatabase = v;
     if (auto v = get("SIEM_STORAGE_CACHE")) c.storage.cache = truthy(v);
+    if (auto v = get("SIEM_FILES_STORAGE")) c.files.type = v.toLower;
+    if (auto v = get("SIEM_FILES_PATH")) c.files.path = v;
+    if (auto v = get("SIEM_FILES_MAX_MB")) c.files.maxFileMb = v.to!long;
+    if (auto v = get("SIEM_FILES_QUOTA_MB")) c.files.tenantQuotaMb = v.to!long;
     if (auto v = get("SIEM_AUTH_MODE")) c.auth.mode = v.toLower;
     if (auto v = get("SIEM_JWT_SECRET")) c.auth.jwtSecret = v;
     if (auto v = get("SIEM_JWT_ISSUER")) c.auth.issuer = v;
@@ -242,10 +261,11 @@ private string[] list(string v) {
 
 unittest {
     auto c = loadConfig(["SIEM_CONFIG": "does-not-exist.json", "PORT": "9000", "SIEM_STORAGE": "FILE", "SIEM_ALERT_DEDUP_MINUTES": "15",
-        "SIEM_PROVIDER_TENANT": "Ops",
+        "SIEM_PROVIDER_TENANT": "Ops", "SIEM_FILES_MAX_MB": "5", "SIEM_FILES_STORAGE": "Memory",
         "VCAP_SERVICES": `{"xsuaa":[{"credentials":{"xsappname":"siem!t1","verificationkey":"KEY","clientid":"sb-siem"}}],
                            "postgresql-db":[{"credentials":{"uri":"postgres://u:p@h:5432/d"}}]}`]);
     assert(c.server.port == 9000);
+    assert(c.files.maxFileMb == 5 && c.files.type == "memory" && c.files.tenantQuotaMb == 1024);
     assert(c.detection.alertDedupMinutes == 15 && c.detection.notifySeverity == "high");
     assert(c.tenancy.providerTenant == "ops" && c.tenancy.demoTenant);
     assert(c.auth.mode == "xsuaa" && c.auth.xsappname == "siem!t1");

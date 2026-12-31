@@ -19,6 +19,13 @@ struct ServerConfig {
     ushort port = 8168;
     string frontendPath = "../frontend";
     string[] corsOrigins;
+    string tlsCertificate;               /// PEM certificate chain; HTTPS is served when both files are set
+    string tlsKey;                       /// PEM private key
+    bool trustProxy;                     /// believe X-Forwarded-For / X-Forwarded-Proto (approuter, load balancer)
+    size_t requestsPerMinute = 600;      /// API requests per user (or address without sign-in); 0 = unlimited
+    size_t loginsPerMinute = 20;         /// sign-in and password requests per address; 0 = unlimited
+
+    bool tls() const { return tlsCertificate.length > 0 && tlsKey.length > 0; }
 }
 
 struct StorageConfig {
@@ -39,7 +46,7 @@ struct AuthConfig {
     long maxFailedLogins = 5;
     long lockMinutes = 15;
     size_t minPasswordLength = 10;
-    uint passwordIterations = 100_000;
+    uint passwordIterations = 600_000;
     string adminUsername = "admin";
     string adminPassword;                /// bootstrap admin; generated and logged once when empty
     string demoPassword;                 /// password of the demo users (analyst, lead, viewer); no demo users when empty
@@ -83,6 +90,11 @@ private void applyFile(ref AppConfig c, Json j) {
         c.server.host = str(*s, "host", c.server.host);
         c.server.port = cast(ushort) num(*s, "port", c.server.port);
         c.server.frontendPath = str(*s, "frontendPath", c.server.frontendPath);
+        c.server.tlsCertificate = str(*s, "tlsCertificate", c.server.tlsCertificate);
+        c.server.tlsKey = str(*s, "tlsKey", c.server.tlsKey);
+        c.server.trustProxy = flag(*s, "trustProxy", c.server.trustProxy);
+        c.server.requestsPerMinute = cast(size_t) num(*s, "requestsPerMinute", c.server.requestsPerMinute);
+        c.server.loginsPerMinute = cast(size_t) num(*s, "loginsPerMinute", c.server.loginsPerMinute);
         if (auto o = "corsOrigins" in *s) foreach (v; (*o).byValue) c.server.corsOrigins ~= v.get!string;
     }
     if (auto l = "log" in j) c.logLevel = str(*l, "level", c.logLevel);
@@ -122,6 +134,11 @@ private void applyEnv(ref AppConfig c, string[string] env) {
     if (auto v = get("ETD_PORT", "PORT")) c.server.port = v.to!ushort;
     if (auto v = get("ETD_FRONTEND_PATH")) c.server.frontendPath = v;
     if (auto v = get("ETD_CORS_ORIGINS")) c.server.corsOrigins = list(v);
+    if (auto v = get("ETD_TLS_CERT")) c.server.tlsCertificate = v;
+    if (auto v = get("ETD_TLS_KEY")) c.server.tlsKey = v;
+    if (auto v = get("ETD_TRUST_PROXY")) c.server.trustProxy = truthy(v);
+    if (auto v = get("ETD_REQUESTS_PER_MINUTE")) c.server.requestsPerMinute = v.to!size_t;
+    if (auto v = get("ETD_LOGINS_PER_MINUTE")) c.server.loginsPerMinute = v.to!size_t;
     if (auto v = get("ETD_LOG_LEVEL")) c.logLevel = v;
     if (auto v = get("ETD_STORAGE")) c.storage.type = v.toLower;
     if (auto v = get("ETD_STORAGE_PATH")) c.storage.path = v;
@@ -143,6 +160,7 @@ private void applyEnv(ref AppConfig c, string[string] env) {
 /// SAP BTP bindings: xsuaa → JWT RS256, postgresql-db / mongodb → storage.
 private void applyVcap(ref AppConfig c, Json vcap) {
     if (vcap.type != Json.Type.object) return;
+    c.server.trustProxy = true;          // Cloud Foundry apps are only reachable through its router
     foreach (kv; vcap.byKeyValue) {
         auto label = kv.key;
         auto instances = kv.value;
@@ -202,7 +220,7 @@ unittest {
     auto c = loadConfig(["ETD_CONFIG": "does-not-exist.json", "PORT": "9000", "ETD_STORAGE": "FILE",
         "VCAP_SERVICES": `{"xsuaa":[{"credentials":{"xsappname":"etd!t1","verificationkey":"KEY","clientid":"sb-etd"}}],
                            "postgresql-db":[{"credentials":{"uri":"postgres://u:p@h:5432/d"}}]}`]);
-    assert(c.server.port == 9000);
+    assert(c.server.port == 9000 && c.server.trustProxy && !c.server.tls);
     assert(c.auth.mode == "xsuaa" && c.auth.xsappname == "etd!t1");
     assert(c.storage.type == "postgres");   // VCAP wins over env
     assert(c.storage.postgresUrl == "postgres://u:p@h:5432/d");

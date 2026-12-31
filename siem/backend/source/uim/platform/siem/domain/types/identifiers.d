@@ -15,6 +15,7 @@ alias AlertId = string;
 alias IncidentId = string;
 alias NotificationId = string;
 alias RoleId = string;
+alias FileId = string;
 alias TenantId = string;
 alias UserId = string;
 

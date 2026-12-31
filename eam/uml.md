@@ -23,7 +23,7 @@ flowchart TB
     end
     subgraph infrastructure["infrastructure"]
         config["configuration<br/>AppConfig · MaintenanceConfig · TenancyConfig · MessageCatalogs · SystemClock · ids · seed"]
-        security["security<br/>JWT (HS256, RS256) · PBKDF2 · JwtTokenService · MemoryAuditLog"]
+        security["security<br/>JWT (HS256, RS256) · PBKDF2 · JwtTokenService · MemoryAuditLog · MemoryRateLimiter"]
         misc["logging · monitoring · clients (LoggingIntegrationGateway) · workers (InProcessEventBus, housekeeping)"]
         container["container (composition root: rules, derivations, event subscriptions)"]
     end
@@ -282,6 +282,7 @@ flowchart LR
         events["IEventBus → InProcessEventBus"]
         gateway["IIntegrationGateway → LoggingIntegrationGateway"]
         audit["IAuditLog → MemoryAuditLog"]
+        limiter["IRateLimiter → MemoryRateLimiter"]
     end
 
     fiori --> manage & maint & overview & search & auth & iam & tenants
@@ -316,6 +317,9 @@ sequenceDiagram
 
     U->>UI: user name, password, [tenant]
     UI->>A: POST /api/v1/auth/login
+    opt too many failed sign-ins from this address
+        A-->>UI: 429 with Retry-After
+    end
     alt tenant given
         A->>R: tryFindByUsername(tenant, username)
     else no tenant
@@ -335,7 +339,7 @@ sequenceDiagram
     end
 ```
 
-Every later request passes the pipeline, which verifies the token, checks that the user is still active and the tenant still active, and scopes all data access to `principal.tenantId`.
+Every later request passes the pipeline, which verifies the token, takes roles, activation and session version from the user record (a password change invalidates older tokens), checks that the tenant is still active, applies the request limit per user (429), and scopes all data access to `principal.tenantId`.
 
 ### 4.2 Notification → order → execution
 
@@ -558,7 +562,7 @@ flowchart TB
 
 ## 7. Server-side web UI (tabler.io, htmx)
 
-`presentation/web/` renders Diet templates (`layout.dt`, `dashboard.dt`, `list.dt`, `form.dt`, `login.dt` with tenant field, `search.dt`, `notifications.dt`, `profile.dt`, `settings.dt`, `help.dt`) from the same use cases and the entity metadata. The session keeps the JWT server-side; the layout shows the tenant in the user dropdown.
+`presentation/web/` renders Diet templates (`layout.dt`, `dashboard.dt`, `list.dt`, `form.dt`, `login.dt` with tenant field, `search.dt`, `notifications.dt`, `profile.dt`, `settings.dt`, `help.dt`; for administrators `admin_users.dt`, `admin_user_form.dt`, `admin_audit.dt`) from the same use cases and the entity metadata. The session keeps the JWT server-side; the layout shows the tenant in the user dropdown.
 
 ## 8. Deployment diagram
 

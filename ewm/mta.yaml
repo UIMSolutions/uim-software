@@ -31,6 +31,7 @@ modules:
     properties:
       EWM_SEED_DEMO: "false"
       EWM_LOG_LEVEL: info
+      EWM_SECURE_COOKIES: "true"
     requires:
       - name: ewm-xsuaa
       - name: ewm-db

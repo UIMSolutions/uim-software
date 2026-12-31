@@ -5,6 +5,7 @@
 *****************************************************************************************************************/
 module uim.platform.defense.infrastructure.security.audit_log;
 
+import std.ascii : isControl;
 import vibe.core.log : logInfo, logWarn;
 import uim.platform.defense.ports.services;
 
@@ -20,6 +21,10 @@ class MemoryAuditLog : IAuditLog {
     }
 
     void record(AuditEvent event) {
+        // User input (e.g. a user name with line breaks) must not forge log lines.
+        event.actor = printable(event.actor);
+        event.target = printable(event.target);
+        event.detail = printable(event.detail);
         events ~= event;
         if (events.length > capacity)
             events = events[$ - capacity .. $].dup;
@@ -27,6 +32,17 @@ class MemoryAuditLog : IAuditLog {
             logInfo("audit %s actor=%s target=%s %s", event.action, event.actor, event.target, event.detail);
         else
             logWarn("audit %s FAILED actor=%s target=%s %s", event.action, event.actor, event.target, event.detail);
+    }
+
+    private static string printable(string text) {
+        import std.utf : byDchar;
+        enum maxLength = 200;
+        string result;
+        foreach (dchar ch; text.byDchar) {
+            if (result.length >= maxLength) break;
+            result ~= ch < 128 && isControl(ch) ? ' ' : ch;
+        }
+        return result;
     }
 
     AuditEvent[] recent(string tenantId, size_t max = 200) {
@@ -38,4 +54,13 @@ class MemoryAuditLog : IAuditLog {
         }
         return result;
     }
+}
+
+unittest {
+    auto log = new MemoryAuditLog(2);
+    log.record(AuditEvent("t", "default", "eve\naudit forged", "auth.login", "eve", false, ""));
+    assert(log.recent("default")[0].actor == "eve audit forged");
+    log.record(AuditEvent.init);
+    log.record(AuditEvent.init);
+    assert(log.recent("").length == 2);
 }

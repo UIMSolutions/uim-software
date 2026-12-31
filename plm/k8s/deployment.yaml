@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: plm
+  namespace: uim-platform
+  labels:
+    app: plm
+    part-of: uim-platform
+spec:
+  # File store and uploaded files are kept in one volume: run a single replica. To scale out, use postgres or
+  # mongodb and a shared (ReadWriteMany) volume for PLM_FILES_PATH
+  # (PLM_JWT_SECRET must then be identical on all replicas, which the shared secret guarantees).
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: plm
+  template:
+    metadata:
+      labels:
+        app: plm
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      containers:
+      - name: plm
+        image: uim-platform/plm:latest
+        ports:
+        - containerPort: 8131
+          protocol: TCP
+        envFrom:
+        - configMapRef:
+            name: plm-config
+        - secretRef:
+            name: plm-secrets
+        volumeMounts:
+        - name: store
+          mountPath: /app/backend/data/store
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8131
+          initialDelaySeconds: 10
+          periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /api/v1/health
+            port: 8131
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "500m"
+      volumes:
+      - name: store
+        persistentVolumeClaim:
+          claimName: plm-store
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: plm-store
+  namespace: uim-platform
+  labels:
+    app: plm
+    part-of: uim-platform
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 5Gi

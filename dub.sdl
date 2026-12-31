@@ -11,8 +11,10 @@ targetType "library"
 targetName "uim-platform"
 
 // External dependencies
-dependency "uim-framework" version="~>26.7.1"
-dependency "vibe-d" version="~>0.10.3"
+dependency "uim-foundation" version="~>0.3.0"
+dependency "uim-foundation" version="~>0.3.0"  
+dependency "uim-framework" version="~>26.12.4"
+dependency "vibe-d" version="~>0.10.7"
 dependency "gtk-d" version="~>3.11.0"
 
 // Internal Dependencies

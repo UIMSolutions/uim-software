@@ -6,7 +6,8 @@ license "Apache-2.0"
 
 targetName "uim-team-platform-service"
 
-dependency "uim-framework" version="~>26.4.1"
+dependency "uim-foundation" version="~>0.3.0"  
+dependency "uim-framework" version="~>26.12.4"
 dependency "uim-platform:core" path=".."
 
 sourcePaths "source"

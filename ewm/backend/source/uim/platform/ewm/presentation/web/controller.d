@@ -8,7 +8,7 @@ module uim.platform.ewm.presentation.web.controller;
 import std.algorithm : map, max, min, sort;
 import std.array : array, join;
 import std.conv : ConvException, to;
-import std.string : strip;
+import std.string : startsWith, strip;
 import vibe.core.log : logError;
 import vibe.data.json : Json;
 import vibe.http.router : URLRouter;
@@ -18,10 +18,12 @@ import uim.platform.ewm.application;
 import uim.platform.ewm.domain;
 import uim.platform.ewm.infrastructure.container : Container;
 import uim.platform.ewm.ports;
-import uim.platform.ewm.presentation.http.pipeline : authenticateToken;
+import uim.platform.ewm.presentation.http.pipeline : applySecurityHeaders, clientAddress;
 import uim.platform.ewm.presentation.web.forms;
 import uim.platform.ewm.presentation.web.models;
 import uim.platform.ewm.presentation.web.session;
+import uim.platform.ewm.presentation.web.texts;
+import uim.platform.ewm.presentation.web.users : UserPages;
 
 @safe:
 
@@ -35,6 +37,7 @@ import uim.platform.ewm.presentation.web.session;
 ///   GET  /ui/<set>/new            create form;  POST → create
 ///   GET  /ui/<set>/<id>           object page;  POST → change
 ///   POST /ui/<set>/<id>/delete    delete
+///   /ui/profile, /ui/users        own profile, user administration (see UserPages)
 class WebController {
     enum basePath = "/ui";
     enum pageSize = 25;
@@ -47,12 +50,12 @@ class WebController {
         this.c = container;
         this.sessions = WebSessions(container);
         static foreach (T; BusinessEntities)
-            navItems ~= NavItem(basePath ~ "/" ~ T.entitySet, humanize(T.entitySet), tablerIcon(T.icon),
+            navItems ~= NavItem(basePath ~ "/" ~ T.entitySet, T.entitySet, tablerIcon(T.icon),
                 navGroup(T.entitySet));
         // Group the sidebar (stable: keeps the domain's order within a group).
         import std.algorithm.mutation : SwapStrategy;
         import std.algorithm.searching : countUntil;
-        static immutable groupOrder = ["Master Data", "Stock", "Processes"];
+        static immutable groupOrder = ["launchpad.group.structure", "launchpad.group.processes", "launchpad.group.execution"];
         navItems.sort!((a, b) => groupOrder.countUntil(a.group) < groupOrder.countUntil(b.group), SwapStrategy.stable);
     }
 
@@ -64,8 +67,9 @@ class WebController {
         });
         router.get(basePath ~ "/login", &loginPage);
         router.post(basePath ~ "/login", &loginSubmit);
-        router.post(basePath ~ "/logout", secured(&logout));
+        router.post(basePath ~ "/logout", secured(&logout, true));
         router.get(basePath ~ "/", secured(&dashboard));
+        new UserPages(c, this).registerRoutes(router);
         static foreach (T; BusinessEntities)
             registerEntity!T(router);
     }
@@ -87,13 +91,15 @@ class WebController {
     // ------------------------------------------------------------------------------------------------------------
 
     /// Wraps a handler: security headers, session authentication, CSRF check on POST, error pages.
-    private HTTPServerRequestDelegate secured(void delegate(ref WebRequest) @safe handler) {
+    /// Users who have to change their password first reach only handlers with `allowPending`.
+    package HTTPServerRequestDelegate secured(void delegate(ref WebRequest) @safe handler, bool allowPending = false) {
         return (HTTPServerRequest req, HTTPServerResponse res) @safe {
             applyHeaders(res);
             WebRequest w;
             w.req = req;
             w.res = res;
             w.lang = sessions.language(req);
+            w.page = anonymousPage(w.lang);
             try {
                 w.principal = sessions.principal(req, res);
                 if (!w.principal.authenticated) {
@@ -103,6 +109,10 @@ class WebController {
                 w.page = pageFor(w, req);
                 if (req.method == HTTPMethod.POST && !sessions.checkCsrf(req))
                     throw new EwmException(ErrorKind.forbidden, "error.forbidden", ["csrf"]);
+                if (w.principal.mustChangePassword && !allowPending) {
+                    res.redirect(basePath ~ "/profile");
+                    return;
+                }
                 handler(w);
             } catch (AuthenticationException e) {
                 sessions.end(req, res);
@@ -116,9 +126,16 @@ class WebController {
         };
     }
 
-    private WebPage pageFor(ref WebRequest w, HTTPServerRequest req) {
+    /// Page data without a signed-in user.
+    private WebPage anonymousPage(string lang) {
         WebPage p;
-        p.lang = w.lang;
+        p.lang = lang;
+        p.texts = Texts(c.messages, lang);
+        return p;
+    }
+
+    private WebPage pageFor(ref WebRequest w, HTTPServerRequest req) {
+        auto p = anonymousPage(w.lang);
         p.userName = w.principal.username;
         p.displayName = w.principal.displayName.length ? w.principal.displayName : w.principal.username;
         p.initials = initialsOf(p.displayName);
@@ -131,15 +148,19 @@ class WebController {
         immutable path = req.requestPath.toString;
         foreach (n; navItems) {
             n.active = path == n.href || (path.length > n.href.length && path[0 .. n.href.length + 1] == n.href ~ "/");
+            n.label = p.texts.entities(n.label);
+            n.group = p.t(n.group);
             p.nav ~= n;
         }
+        if (p.canAdmin && c.tokens.canIssue)
+            p.nav ~= NavItem(basePath ~ "/users", p.t("shell.users"), "users", p.t("launchpad.group.admin"),
+                path.startsWith(basePath ~ "/users"));
+        p.home = path == basePath ~ "/";
         return p;
     }
 
-    private static void applyHeaders(HTTPServerResponse res) {
-        res.headers["X-Content-Type-Options"] = "nosniff";
-        res.headers["X-Frame-Options"] = "SAMEORIGIN";
-        res.headers["Referrer-Policy"] = "same-origin";
+    private void applyHeaders(HTTPServerResponse res) {
+        applySecurityHeaders(c, res);
         res.headers["Cache-Control"] = "no-store";
         res.headers["Content-Security-Policy"] = "default-src 'self'; "
             ~ "script-src 'self'; "
@@ -165,24 +186,25 @@ class WebController {
         return req.headers.get("HX-Request", "") == "true" && req.headers.get("HX-History-Restore-Request", "") != "true";
     }
 
-    private string message(string lang, EwmException e) {
+    package string message(string lang, EwmException e) {
         return c.messages.text(lang, e.messageKey, e.args);
     }
 
-    private void renderError(ref WebRequest w, EwmException e) {
+    package void renderError(ref WebRequest w, EwmException e) {
         int status;
-        string title;
         final switch (e.kind) {
-        case ErrorKind.validation: status = 400; title = "Invalid request"; break;
-        case ErrorKind.unauthenticated: status = 401; title = "Not signed in"; break;
-        case ErrorKind.forbidden: status = 403; title = "Not authorized"; break;
-        case ErrorKind.notFound: status = 404; title = "Not found"; break;
-        case ErrorKind.conflict: status = 409; title = "Conflict"; break;
-        case ErrorKind.locked: status = 423; title = "Locked"; break;
-        case ErrorKind.unavailable: status = 500; title = "Something went wrong"; break;
+        case ErrorKind.validation: status = 400; break;
+        case ErrorKind.unauthenticated: status = 401; break;
+        case ErrorKind.forbidden: status = 403; break;
+        case ErrorKind.notFound: status = 404; break;
+        case ErrorKind.conflict: status = 409; break;
+        case ErrorKind.locked: status = 423; break;
+        case ErrorKind.rateLimited: status = 429; break;
+        case ErrorKind.unavailable: status = 500; break;
         }
         auto page = w.page;
-        if (!page.title.length) page.title = title;
+        auto title = page.t(status == 404 ? "notFound.title" : "msg.errorTitle");
+        page.title = title;
         auto text = message(w.lang, e);
         w.res.statusCode = status;
         (() @trusted { w.res.render!("error.dt", page, status, title, text); })();
@@ -194,10 +216,15 @@ class WebController {
 
     private void loginPage(HTTPServerRequest req, HTTPServerResponse res) {
         applyHeaders(res);
-        if (sessions.principal(req, res).authenticated) {
-            res.redirect(safeNext(req.query.get("next", "")));
-            return;
+        try {
+            if (sessions.principal(req, res).authenticated) {
+                res.redirect(safeNext(req.query.get("next", "")));
+                return;
+            }
+        } catch (EwmException) {
+            sessions.end(req, res);   // expired or revoked: show the form with a fresh session
         }
+        sessions.chooseLanguage(req, res, req.query.get("lang", ""));
         renderLogin(req, res, "", req.query.get("next", ""), "");
     }
 
@@ -206,26 +233,26 @@ class WebController {
         auto username = req.form.get("username", "").strip;
         auto next = req.form.get("next", "");
         if (!sessions.checkCsrf(req)) {
-            renderLogin(req, res, username, next, "Your sign-in form expired. Please try again.");
+            renderLogin(req, res, username, next, c.messages.label(sessions.language(req), "login.sessionExpired"));
             return;
         }
         try {
-            auto result = c.authentication.login(username, req.form.get("password", ""));
+            auto result = c.authentication.login(username, req.form.get("password", ""), clientAddress(c, req));
             sessions.begin(req, res, result.token.token, result.user.language);
             res.redirect(safeNext(next));
         } catch (EwmException e) {
-            res.statusCode = e.kind == ErrorKind.locked ? 423 : 401;
+            res.statusCode = e.kind == ErrorKind.locked ? 423 : e.kind == ErrorKind.rateLimited ? 429 : 401;
             renderLogin(req, res, username, next, message(sessions.language(req), e));
         }
     }
 
     private void renderLogin(HTTPServerRequest req, HTTPServerResponse res, string username, string next, string error) {
-        WebPage page;
-        page.title = "Sign in";
-        page.lang = sessions.language(req);
+        auto page = anonymousPage(sessions.language(req));
+        page.title = page.t("login.signIn");
         page.csrf = sessions.ensureCsrf(req, res);
         auto localLogin = c.tokens.canIssue;
-        (() @trusted { res.render!("login.dt", page, username, next, error, localLogin); })();
+        auto languages = supportedLanguages;
+        (() @trusted { res.render!("login.dt", page, username, next, error, localLogin, languages); })();
     }
 
     /// Only local paths below /ui are accepted as post-login targets (no open redirect).
@@ -249,33 +276,37 @@ class WebController {
     private void dashboard(ref WebRequest w) @trusted {
         auto o = c.overview.overview(w.principal);
         DashboardView v;
+        auto page = w.page;
+        auto texts = page.texts;
 
         foreach (t; o["tiles"].byValue) {
             TileView tile;
             auto set = t["entitySet"].get!string;
-            tile.label = humanize(set);
+            tile.label = texts.entities(set);
+            auto statusEnum = statusEnumOf(set);
             tile.icon = tablerIcon(t["icon"].get!string);
             tile.href = basePath ~ "/" ~ set;
             tile.total = t["total"].get!long;
             foreach (string status, n; t["byStatus"])
-                tile.byStatus ~= StatusCount(status, humanize(status), n.get!long, statusColor(status));
+                tile.byStatus ~= StatusCount(status, texts.enumValue(statusEnum, status), n.get!long, statusColor(status));
             tile.byStatus.sort!((a, b) => a.count > b.count);
             v.tiles ~= tile;
         }
 
         auto a = o["alerts"];
-        AlertView alert(string key, string label, string icon, string color, string href) {
-            return AlertView(label, icon, a[key].get!long, color, basePath ~ href);
+        AlertView alert(string key, string icon, string color, string href) {
+            auto n = a[key].get!long;
+            return AlertView(page.t("alerts." ~ key, n.to!string), icon, n, color, basePath ~ href);
         }
         v.alerts = [
-            alert("openTasks", "Open warehouse tasks", "list-check", "blue", "/warehouse-tasks?status=open"),
-            alert("overdueInbound", "Overdue inbound deliveries", "truck-loading", "orange", "/inbound-deliveries"),
-            alert("overdueOutbound", "Overdue outbound deliveries", "truck-delivery", "red", "/outbound-deliveries"),
-            alert("blockedBins", "Blocked or inactive bins", "layout-grid", "orange", "/storage-bins"),
-            alert("restrictedStock", "Restricted stock", "lock", "red", "/stock-items?status=blocked"),
-            alert("expiringStock", "Stock expiring within 30 days", "calendar-due", "yellow", "/stock-items"),
-            alert("countsToPost", "Counts to post", "clipboard-check", "purple", "/physical-inventories?status=counted"),
-            alert("resourcesUnavailable", "Resources unavailable", "forklift", "secondary", "/resources"),
+            alert("openTasks", "list-check", "blue", "/warehouse-tasks?status=open"),
+            alert("overdueInbound", "truck-loading", "orange", "/inbound-deliveries"),
+            alert("overdueOutbound", "truck-delivery", "red", "/outbound-deliveries"),
+            alert("blockedBins", "layout-grid", "orange", "/storage-bins"),
+            alert("restrictedStock", "lock", "red", "/stock-items?status=blocked"),
+            alert("expiringStock", "calendar-due", "yellow", "/stock-items"),
+            alert("countsToPost", "clipboard-check", "purple", "/physical-inventories?status=counted"),
+            alert("resourcesUnavailable", "forklift", "secondary", "/resources"),
         ];
 
         auto u = o["utilization"];
@@ -292,19 +323,21 @@ class WebController {
             dv.number = d["deliveryNumber"].get!string;
             dv.customer = d["customer"].get!string;
             dv.date = d["plannedGoodsIssueDate"].get!string;
-            dv.status = humanize(d["status"].get!string);
+            dv.status = texts.enumValue("OutboundStatus", d["status"].get!string);
             dv.statusColor = statusColor(d["status"].get!string);
             auto r = d["readiness"];
             dv.pickedPercent = cast(long) r["pickedPercent"].to!double;
             dv.ready = r["ready"].get!bool;
-            dv.blockers = r["blockers"].byValue.map!(b => c.messages.text(w.lang, b.get!string)).join("; ");
+            // Same placeholders as in the Fiori app: tasks, picked quantity, requested quantity, handling units.
+            string[] facts = [r["openTasks"].to!string, formatNumber(r["picked"].to!double),
+                formatNumber(r["requested"].to!double), r["unpackedHandlingUnits"].to!string];
+            dv.blockers = r["blockers"].byValue.map!(b => c.messages.text(w.lang, b.get!string, facts)).join(" ");
             v.deliveries ~= dv;
         }
         v.generatedAt = o["generatedAt"].get!string;
 
-        auto page = w.page;
-        page.title = "Overview";
-        page.pretitle = "Extended Warehouse Management";
+        page.title = page.t("appSubtitle");
+        page.pretitle = page.t("appTitle");
         w.res.render!("dashboard.dt", page, v);
     }
 
@@ -331,7 +364,9 @@ class WebController {
 
         ListView v;
         v.entitySet = T.entitySet;
-        v.label = humanize(T.entitySet);
+        auto page = w.page;
+        auto texts = page.texts;
+        v.label = texts.entities(T.entitySet);
         v.icon = tablerIcon(T.icon);
         v.basePath = path;
         v.search = q.search;
@@ -342,7 +377,7 @@ class WebController {
         static if (__traits(hasMember, T, "status")) {
             import std.traits : EnumMembers;
             static foreach (m; EnumMembers!(typeof(T.status)))
-                v.statuses ~= m.to!string;
+                v.statuses ~= Option(m.to!string, texts.enumValue(typeof(T.status).stringof, m.to!string));
         }
 
         string link(string sort, bool desc, size_t skip) {
@@ -358,8 +393,8 @@ class WebController {
         foreach (f; meta["fields"].byValue)
             if (f["column"].get!bool) {
                 auto r = "ref" in f;
-                columns ~= ColumnView(f["name"].get!string, humanize(f["name"].get!string), f["type"].get!string,
-                    r ? r.get!string : "");
+                columns ~= ColumnView(f["name"].get!string, texts.field(T.entitySet, f["name"].get!string),
+                    f["type"].get!string, r ? r.get!string : "", "enum" in f ? f["enum"].get!string : "");
             }
         foreach (col; columns) {
             immutable sorted = q.orderBy == col.name;
@@ -387,8 +422,10 @@ class WebController {
                     cell.text = refLabels[col.refSet].get(raw, raw);
                     if (raw.length) cell.href = basePath ~ "/" ~ col.refSet ~ "/" ~ urlEncode(raw);
                 } else if (col.type == "enum") {
-                    cell.text = humanize(raw);
+                    cell.text = texts.enumValue(col.enumName, raw);
                     if (col.name == "status" || col.name == "priority") cell.badge = statusColor(raw);
+                } else if (col.type == "boolean") {
+                    cell.text = page.t(raw == "true" ? "common.yes" : "common.no");
                 } else if (col.type == "datetime" && raw.length >= 16) {
                     cell.text = raw[0 .. 10] ~ " " ~ raw[11 .. 16];
                 } else {
@@ -411,9 +448,8 @@ class WebController {
             v.pages ~= PageLink("›", link(q.orderBy, q.descending, (current + 1) * pageSize), false, current + 1 >= pages);
         }
 
-        auto page = w.page;
         page.title = v.label;
-        page.pretitle = navGroup(T.entitySet);
+        page.pretitle = page.t(navGroup(T.entitySet));
         if (isHtmx(w.req))
             w.res.render!("list_rows.dt", page, v);
         else
@@ -440,8 +476,8 @@ class WebController {
         auto payload = formPayload(meta, w.req.form, isNew);
         try {
             T saved = isNew ? uc.create(w.principal, payload) : uc.update(w.principal, id, payload);
-            sessions.flash(w.req, "success", humanize(T.entitySet) ~ (isNew ? " created: " : " saved: ")
-                ~ objectLabel(meta, toJson(saved)));
+            sessions.flash(w.req, "success", w.page.t(isNew ? "msg.created" : "msg.saved",
+                objectLabel(meta, toJson(saved))));
             w.res.redirect(basePath ~ "/" ~ T.entitySet ~ "/" ~ urlEncode(saved.id));
         } catch (EwmException e) {
             if (e.kind != ErrorKind.validation && e.kind != ErrorKind.conflict && e.kind != ErrorKind.locked)
@@ -477,25 +513,26 @@ class WebController {
 
         FormView v;
         v.entitySet = T.entitySet;
-        v.label = humanize(T.entitySet);
+        auto texts = w.page.texts;
+        v.label = texts.entities(T.entitySet);
         v.icon = tablerIcon(T.icon);
         v.basePath = basePath ~ "/" ~ T.entitySet;
         v.id = id;
         v.isNew = id.length == 0;
         v.action = v.basePath ~ "/" ~ (v.isNew ? "new" : urlEncode(id));
         v.editable = w.page.canEdit || (!v.isNew && w.page.canApprove);
-        v.heading = v.isNew ? "New " ~ singular(v.label) : objectLabel(meta, values);
+        v.heading = v.isNew ? w.page.t("detail.newTitle", texts.entity(T.entitySet)) : objectLabel(meta, values);
         if (auto s = "status" in values) {
-            v.status = humanize(jsonText(*s));
+            v.status = texts.enumValue(typeof(T.status).stringof, jsonText(*s));
             v.statusColor = statusColor(jsonText(*s));
         }
-        v.fields = buildFields(meta, values, refOptions, false);
+        v.fields = buildFields(meta, values, refOptions, false, texts);
         foreach (ref f; v.fields) {
             f.error = fieldErrors.get(f.name, "");
             if (!v.editable) f.readonly = true;
         }
         if (!v.isNew)
-            v.systemFields = buildFields(meta, values, null, true);
+            v.systemFields = buildFields(meta, values, null, true, texts);
         v.errors = errors;
 
         auto page = w.page;
@@ -509,7 +546,7 @@ class WebController {
         auto item = uc.get(w.principal, id);
         try {
             uc.remove(w.principal, id);
-            sessions.flash(w.req, "success", humanize(T.entitySet) ~ " deleted: " ~ objectLabel(meta, toJson(item)));
+            sessions.flash(w.req, "success", w.page.t("msg.deleted", objectLabel(meta, toJson(item))));
             w.res.redirect(basePath ~ "/" ~ T.entitySet);
         } catch (EwmException e) {
             if (e.kind != ErrorKind.conflict && e.kind != ErrorKind.locked && e.kind != ErrorKind.validation)
@@ -540,10 +577,16 @@ class WebController {
         return null;
     }
 
-    private static string singular(string label) pure {
-        if (label.length > 3 && label[$ - 3 .. $] == "ies") return label[0 .. $ - 3] ~ "y";
-        if (label.length > 1 && label[$ - 1] == 's') return label[0 .. $ - 1];
-        return label;
+    /// Name of the status enumeration of an entity set ("" without a status).
+    private static string statusEnumOf(string entitySet) pure {
+        static foreach (T; BusinessEntities)
+            static if (__traits(hasMember, T, "status"))
+                if (entitySet == T.entitySet) return typeof(T.status).stringof;
+        return "";
+    }
+
+    package ref WebSessions session() return {
+        return sessions;
     }
 }
 

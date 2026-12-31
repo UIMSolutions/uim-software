@@ -25,7 +25,11 @@ block content
       article.card
         .card-body.app-help-body
           h2.mb-3 #{v.title}
-          div!= v.body
+          - if (v.englishOnly)
+            .alert.alert-info(role="status")
+              i.ti.ti-language.me-2
+              | #{page.t("help.englishOnly")}
+          div(lang=v.englishOnly ? "en" : page.lang)!= v.body
         .card-footer.d-flex
           - if (v.previous.id.length)
             a.btn.btn-ghost-primary(href=v.previous.href)

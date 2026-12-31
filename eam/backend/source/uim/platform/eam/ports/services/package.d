@@ -33,6 +33,8 @@ interface ITokenService {
 interface IPasswordHasher {
     string hash(string password);
     bool verify(string password, string encoded);
+    /// True if the hash was made with weaker parameters than the current ones (it is replaced at the next sign-in).
+    bool needsRehash(string encoded);
 }
 
 /// Security relevant event (login, logout, user change, access denied).
@@ -49,7 +51,19 @@ struct AuditEvent {
 /// Driven port: security audit log.
 interface IAuditLog {
     void record(AuditEvent event);
-    AuditEvent[] recent(string tenantId, size_t max = 200);
+    /// Latest events of a tenant. Events without a tenant (e.g. sign-in attempts of unknown users) can carry data
+    /// of any tenant and are included only on request.
+    AuditEvent[] recent(string tenantId, size_t max = 200, bool withUnassigned = false);
+}
+
+/// Driven port: limits how often something may happen per key (client address, user).
+interface IRateLimiter {
+    /// Counts one attempt. Returns 0 if it is allowed, otherwise the seconds to wait.
+    long acquire(string key);
+    /// Takes back one counted attempt (e.g. a successful sign-in).
+    void release(string key);
+    /// Forgets expired entries.
+    void purge();
 }
 
 /// Driven port: clock (testable time).

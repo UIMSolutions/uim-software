@@ -11,4 +11,5 @@ public {
     import uim.platform.siem.presentation.http.controllers.iam;
     import uim.platform.siem.presentation.http.controllers.tenants;
     import uim.platform.siem.presentation.http.controllers.system;
+    import uim.platform.siem.presentation.http.controllers.files;
 }

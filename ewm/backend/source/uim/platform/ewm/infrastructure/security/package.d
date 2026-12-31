@@ -7,6 +7,7 @@ module uim.platform.ewm.infrastructure.security;
 
 public {
     import uim.platform.ewm.infrastructure.security.random;
+    import uim.platform.ewm.infrastructure.security.rate_limiter;
     import uim.platform.ewm.infrastructure.security.jwt;
     import uim.platform.ewm.infrastructure.security.password;
     import uim.platform.ewm.infrastructure.security.token_service;

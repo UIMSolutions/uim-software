@@ -63,6 +63,8 @@ class PostgresDocumentStore : IDocumentStore {
         return lines.length ? lines[0].to!size_t : 0;
     }
 
+    void batch(scope void delegate() @safe work) { work(); }
+
     bool healthy() {
         try return runner.run("SELECT 1;").length == 1;
         catch (Exception) return false;

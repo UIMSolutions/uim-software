@@ -1,10 +1,14 @@
 <core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:form="sap.ui.layout.form">
-    <Dialog title="{i18n>settings.title}" contentWidth="24rem" class="sapUiContentPadding">
+    <Dialog title="{i18n>settings.title}" contentWidth="28rem" class="sapUiContentPadding">
+        <MessageStrip text="{settings>/error}" type="Error" showIcon="true" visible="{= !!${settings>/error} }" class="sapUiSmallMarginBottom"/>
         <form:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanM="4" labelSpanL="4">
+            <Label text="{i18n>iam.displayName}" labelFor="settingsDisplayName" visible="{session>/localLogin}"/>
+            <Input id="settingsDisplayName" value="{settings>/displayName}" visible="{session>/localLogin}"/>
+            <Label text="{i18n>iam.email}" labelFor="settingsEmail" visible="{session>/localLogin}"/>
+            <Input id="settingsEmail" type="Email" value="{settings>/email}" visible="{session>/localLogin}"/>
             <Label text="{i18n>settings.language}" labelFor="settingsLanguage"/>
-            <Select id="settingsLanguage" selectedKey="{settings>/language}">
-                <core:Item key="en" text="English"/>
-                <core:Item key="de" text="Deutsch"/>
+            <Select id="settingsLanguage" selectedKey="{settings>/language}" items="{languages>/}">
+                <core:Item key="{languages>key}" text="{languages>name}"/>
             </Select>
             <Label text="{i18n>settings.theme}" labelFor="settingsTheme"/>
             <Select id="settingsTheme" selectedKey="{settings>/theme}">

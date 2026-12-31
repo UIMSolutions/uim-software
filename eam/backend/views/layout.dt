@@ -106,14 +106,15 @@ html(lang=page.lang, data-bs-theme=page.themeAttribute)
                 span.dropdown-header
                   i.ti.ti-language.me-1
                   | #{page.t("ui.language")}
-                - foreach (l; [["en", "English"], ["de", "Deutsch"]])
+                - import uim.platform.eam.domain.types.languages : supportedLanguages;
+                - foreach (l; supportedLanguages)
                   form(method="post", action="/ui/settings")
                     input(type="hidden", name="_csrf", value=page.csrf)
-                    input(type="hidden", name="language", value=l[0])
+                    input(type="hidden", name="language", value=l.code)
                     input(type="hidden", name="next", value=page.currentUrl)
-                    button.dropdown-item(type="submit", class=page.lang == l[0] ? "active" : "", lang=l[0], aria-current=page.lang == l[0] ? "true" : null)
+                    button.dropdown-item(type="submit", class=page.lang == l.code ? "active" : "", lang=l.code, aria-current=page.lang == l.code ? "true" : null)
                       i.ti.ti-check.me-2.eam-check
-                      | #{l[1]}
+                      | #{l.nativeName}
                 .dropdown-divider
                 a.dropdown-item(href="/ui/help")
                   i.ti.ti-help-circle.me-2

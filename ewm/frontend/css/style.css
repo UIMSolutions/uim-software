@@ -1,4 +1,4 @@
-/* IBP - small additions on top of the SAP Fiori 3 (Quartz) theme. Uses theme parameters only. */
+/* EWM - small additions on top of the SAP Fiori 3 (Quartz) theme. Uses theme parameters only. */
 .ewmShell { background: var(--sapBackgroundColor); }
 
 .ewmLogin .sapMPageEnableScrolling { background: var(--sapShell_Background, var(--sapBackgroundColor)); }

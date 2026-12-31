@@ -50,4 +50,32 @@ check "metrics" 200 "$(status -H "Authorization: Bearer $ADMIN" "$BASE/api/v1/me
 check "logout" 204 "$(status -X POST -H "Authorization: Bearer $VIEWER" "$BASE/api/v1/auth/logout")"
 check "revoked token" 401 "$(status -H "Authorization: Bearer $VIEWER" "$BASE/api/v1/defense/missions")"
 
+
+# --- languages, user administration and session security ---------------------------------------------------------
+JSON='Content-Type: application/json'
+field() { python3 -c 'import sys,json; d=json.load(sys.stdin)
+for k in sys.argv[1].split("."): d=d[k]
+print(d)' "$1"; }
+check "30 languages" 30 "$(curl -s "$BASE/api/v1/auth/config" | python3 -c 'import sys,json; print(len(json.load(sys.stdin)["languages"]))')"
+check "japanese message" "サインインしてください。" "$(curl -s -H 'Accept-Language: zh, ja;q=0.8, en;q=0.5' "$BASE/api/v1/defense/missions" | field error.message)"
+check "bad top parameter" 400 "$(status -H "Authorization: Bearer $ADMIN" "$BASE/api/v1/iam/audit?\$top=abc")"
+
+NEW="smoke$RANDOM"
+ID=$(curl -s -X POST -H "Authorization: Bearer $ADMIN" -H "$JSON" --data "{\"username\":\"$NEW\",\"password\":\"Initial12345\",\"roles\":[\"Planner\"],\"language\":\"fr\"}" "$BASE/api/v1/iam/users" | field id)
+FIRST=$(token "$NEW" Initial12345)
+check "initial password blocks data" "error.passwordChangeRequired" "$(curl -s -H "Authorization: Bearer $FIRST" "$BASE/api/v1/defense/missions" | field error.messageKey)"
+SECOND=$(curl -s -X POST -H "Authorization: Bearer $FIRST" -H "$JSON" --data '{"currentPassword":"Initial12345","newPassword":"Changed12345"}' "$BASE/api/v1/auth/password" | field access_token)
+check "new token works" 200 "$(status -H "Authorization: Bearer $SECOND" "$BASE/api/v1/defense/missions")"
+check "old token is dead" 401 "$(status -H "Authorization: Bearer $FIRST" "$BASE/api/v1/defense/missions")"
+curl -s -o /dev/null -X PUT -H "Authorization: Bearer $ADMIN" -H "$JSON" --data '{"roles":["Viewer"]}' "$BASE/api/v1/iam/users/$ID"
+check "role change is immediate" 403 "$(status -X POST -H "Authorization: Bearer $SECOND" -H "$JSON" --data '{"reference":"X","name":"Y"}' "$BASE/api/v1/defense/missions")"
+curl -s -o /dev/null -X PUT -H "Authorization: Bearer $ADMIN" -H "$JSON" --data '{"endSessions":true}' "$BASE/api/v1/iam/users/$ID"
+check "sessions ended" 401 "$(status -H "Authorization: Bearer $SECOND" "$BASE/api/v1/auth/me")"
+check "delete user" 204 "$(status -X DELETE -H "Authorization: Bearer $ADMIN" "$BASE/api/v1/iam/users/$ID")"
+
+# Keep last: uses up the sign-in budget of this address (DEFENSE_LOGIN_RATE_LIMIT, default 20 per minute).
+LAST=0
+for _ in $(seq 1 25); do LAST=$(status -X POST "$BASE/api/v1/auth/login" -H "$JSON" --data '{"username":"nobody","password":"x"}'); done
+check "sign-in rate limit" 429 "$LAST"
+
 exit $fail

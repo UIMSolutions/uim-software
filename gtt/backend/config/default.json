@@ -1,0 +1,52 @@
+{
+  "server": {
+    "host": "0.0.0.0",
+    "port": 8115,
+    "frontendPath": "../frontend",
+    "corsOrigins": [
+      "http://localhost:8080"
+    ]
+  },
+  "log": {
+    "level": "info"
+  },
+  "storage": {
+    "type": "memory",
+    "path": "data/store",
+    "postgresUrl": "",
+    "mongoUrl": "mongodb://localhost:27017",
+    "mongoDatabase": "gtt",
+    "cache": true
+  },
+  "files": {
+    "type": "auto",
+    "path": "data/files",
+    "maxFileMb": 25,
+    "tenantQuotaMb": 1024
+  },
+  "auth": {
+    "mode": "local",
+    "issuer": "uim-gtt",
+    "audience": "uim-gtt",
+    "tokenTtlMinutes": 60,
+    "maxFailedLogins": 5,
+    "lockMinutes": 15,
+    "minPasswordLength": 10,
+    "passwordIterations": 100000,
+    "adminUsername": "admin",
+    "xsappname": "gtt"
+  },
+  "seed": {
+    "demoData": true
+  },
+  "tracking": {
+    "maxBatch": 1000,
+    "housekeepingMinutes": 5,
+    "notificationRetentionDays": 30
+  },
+  "tenancy": {
+    "providerTenant": "default",
+    "providerName": "Provider Control Tower",
+    "demoTenant": true
+  }
+}

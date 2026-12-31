@@ -18,7 +18,9 @@ import uim.platform.eam.application;
 import uim.platform.eam.domain;
 import uim.platform.eam.infrastructure.container : Container;
 import uim.platform.eam.ports;
-import uim.platform.eam.presentation.http.pipeline : authenticateToken;
+import uim.platform.eam.infrastructure.configuration.config : ServerConfig;
+import uim.platform.eam.presentation.http.security : applySecurityHeaders, clientAddress;
+import uim.platform.eam.presentation.web.admin_pages : AdminPages;
 import uim.platform.eam.presentation.web.forms;
 import uim.platform.eam.presentation.web.models;
 import uim.platform.eam.presentation.web.session;
@@ -37,6 +39,7 @@ import uim.platform.eam.presentation.web.session;
 ///   GET  /ui/settings             language and theme;  POST → save
 ///   GET  /ui/assets/<file>        stylesheet and script of the shell (embedded)
 ///   GET  /ui/login, POST /ui/login, POST /ui/logout
+///   /ui/admin/…                   users, security audit log (AdminPages)
 ///   GET  /ui/<set>                list report (htmx: rows only)
 ///   GET  /ui/<set>/new            create form;  POST → create
 ///   GET  /ui/<set>/<id>           object page;  POST → change
@@ -48,10 +51,12 @@ class WebController {
     private Container c;
     private WebSessions sessions;
     private NavItem[] navItems;
+    private AdminPages adminPages;
 
     this(Container container) {
         this.c = container;
         this.sessions = WebSessions(container);
+        this.adminPages = new AdminPages(container, sessions);
         static foreach (T; BusinessEntities)
             navItems ~= NavItem(basePath ~ "/" ~ T.entitySet, humanize(T.entitySet), tablerIcon(T.icon),
                 navGroup(T.entitySet));
@@ -81,6 +86,7 @@ class WebController {
         router.get(basePath ~ "/settings", secured(&settings));
         router.post(basePath ~ "/settings", secured(&saveSettings));
         router.get(basePath ~ "/assets/:file", &asset);
+        adminPages.registerRoutes(router, &secured);
         static foreach (T; BusinessEntities)
             registerEntity!T(router);
     }
@@ -104,7 +110,7 @@ class WebController {
     /// Wraps a handler: security headers, session authentication, CSRF check on POST, error pages.
     private HTTPServerRequestDelegate secured(void delegate(ref WebRequest) @safe handler) {
         return (HTTPServerRequest req, HTTPServerResponse res) @safe {
-            applyHeaders(res);
+            applyHeaders(res, c.config.server);
             WebRequest w;
             w.req = req;
             w.res = res;
@@ -139,7 +145,6 @@ class WebController {
         p.userName = w.principal.username;
         p.displayName = w.principal.displayName.length ? w.principal.displayName : w.principal.username;
         p.initials = initialsOf(p.displayName);
-        p.roles = w.principal.roles.join(", ");
         auto tenantName = c.tenants.nameOf(w.principal.tenantId);
         p.tenant = tenantName.length ? tenantName : w.principal.tenantId;
         p.canEdit = w.principal.has(Scope.Edit);
@@ -147,6 +152,7 @@ class WebController {
         p.canAdmin = w.principal.has(Scope.Admin);
         p.csrf = sessions.csrf(req);
         p.tr = translator(w.lang);
+        p.roles = w.principal.roles.map!(r => p.label("role." ~ r, humanize(r))).join(", ");
         sessions.takeFlash(req, p.flashType, p.flashText);
         p.theme = sessions.theme(req);
         p.currentUrl = withQueryParam(req.requestURI, "lang", "");
@@ -160,6 +166,15 @@ class WebController {
             n.group = p.label("group." ~ n.group, n.group);
             p.nav ~= n;
         }
+        // Identity & access management; with XSUAA the identities live in SAP BTP.
+        if (p.canAdmin && c.tokens.canIssue) {
+            void add(string href, string key, string icon) {
+                p.nav ~= NavItem(href, p.t(key), icon, p.t("group.administration"),
+                    path == href || (path.length > href.length && path[0 .. href.length + 1] == href ~ "/"));
+            }
+            add(AdminPages.base ~ "/users", "admin.users", "users");
+            add(AdminPages.base ~ "/audit", "admin.audit", "history");
+        }
         return p;
     }
 
@@ -169,10 +184,8 @@ class WebController {
         return (string key, string fallback, const(string)[] args) @safe => messages.textOr(lang, key, fallback, args);
     }
 
-    private static void applyHeaders(HTTPServerResponse res) {
-        res.headers["X-Content-Type-Options"] = "nosniff";
-        res.headers["X-Frame-Options"] = "SAMEORIGIN";
-        res.headers["Referrer-Policy"] = "same-origin";
+    private static void applyHeaders(HTTPServerResponse res, const ref ServerConfig cfg) {
+        applySecurityHeaders(res, cfg);
         res.headers["Cache-Control"] = "no-store";
         res.headers["Content-Security-Policy"] = "default-src 'self'; "
             ~ "script-src 'self'; "
@@ -211,8 +224,11 @@ class WebController {
         case ErrorKind.notFound: status = 404; break;
         case ErrorKind.conflict: status = 409; break;
         case ErrorKind.locked: status = 423; break;
+        case ErrorKind.rateLimited: status = 429; break;
         case ErrorKind.unavailable: status = 500; break;
         }
+        if (auto limited = cast(RateLimitException) e)
+            w.res.headers["Retry-After"] = limited.retryAfterSeconds.to!string;
         auto page = w.page;
         if (page.tr is null) page.tr = translator(w.lang);
         auto title = page.t("ui.error." ~ e.kind.to!string);
@@ -227,20 +243,26 @@ class WebController {
     // ------------------------------------------------------------------------------------------------------------
 
     private void loginPage(HTTPServerRequest req, HTTPServerResponse res) {
-        applyHeaders(res);
+        applyHeaders(res, c.config.server);
         if (auto lang = "lang" in req.query) {
             sessions.ensureCsrf(req, res);   // starts the session that keeps the choice
             sessions.setLanguage(req, *lang);
         }
-        if (sessions.principal(req, res).authenticated) {
-            res.redirect(safeNext(req.query.get("next", "")));
+        try {
+            if (sessions.principal(req, res).authenticated) {
+                res.redirect(safeNext(req.query.get("next", "")));
+                return;
+            }
+        } catch (AuthenticationException) {
+            sessions.end(req, res);   // outdated session: sign in again
+            res.redirect(basePath ~ "/login");
             return;
         }
         renderLogin(req, res, "", req.query.get("next", ""), "", req.query.get("tenant", ""));
     }
 
     private void loginSubmit(HTTPServerRequest req, HTTPServerResponse res) {
-        applyHeaders(res);
+        applyHeaders(res, c.config.server);
         auto username = req.form.get("username", "").strip;
         auto tenant = req.form.get("tenant", "").strip;
         auto next = req.form.get("next", "");
@@ -249,13 +271,14 @@ class WebController {
             return;
         }
         try {
-            auto result = c.authentication.login(username, req.form.get("password", ""), tenant);
+            auto result = c.authentication.login(username, req.form.get("password", ""), tenant,
+                clientAddress(req, c.config.server));
             // The user's stored preference wins; otherwise keep a language picked on the sign-in page.
             auto picked = req.session ? req.session.get!string("lang", "") : "";
             sessions.begin(req, res, result.token.token, result.user.language.length ? result.user.language : picked);
             res.redirect(safeNext(next));
         } catch (EamException e) {
-            res.statusCode = e.kind == ErrorKind.locked ? 423 : 401;
+            res.statusCode = e.kind == ErrorKind.locked ? 423 : (e.kind == ErrorKind.rateLimited ? 429 : 401);
             renderLogin(req, res, username, next, message(sessions.language(req), e), tenant);
         }
     }
@@ -495,11 +518,13 @@ class WebController {
             return;
         }
         try {
-            c.authentication.changePassword(w.principal, current, next);
+            // every other session of the user ends; this one goes on with the new token
+            sessions.renew(w.req, c.authentication.changePassword(w.principal, current, next).token.token);
             sessions.flash(w.req, "success", w.page.t("ui.passwordChanged"));
             w.res.redirect(basePath ~ "/profile");
         } catch (EamException e) {
-            if (e.kind != ErrorKind.validation && e.kind != ErrorKind.unauthenticated) throw e;
+            if (e.kind != ErrorKind.validation && e.kind != ErrorKind.unauthenticated
+                    && e.kind != ErrorKind.rateLimited) throw e;
             string[string] fieldErrors;
             string[] errors;
             foreach (f; e.fieldErrors) {
@@ -528,7 +553,7 @@ class WebController {
     /// Posted from the settings page and from the language items of the user menu (with `next`).
     private void saveSettings(ref WebRequest w) {
         if (auto lang = "language" in w.req.form) {
-            auto language = *lang == "en" || *lang == "de" ? *lang : "";
+            auto language = isSupportedLanguage(*lang) ? *lang : "";
             sessions.setLanguage(w.req, language);
             c.authentication.updatePreferences(w.principal, language);
         }
@@ -541,12 +566,6 @@ class WebController {
         }
         sessions.flash(w.req, "success", c.messages.text(sessions.language(w.req), "ui.settingsSaved"));
         w.res.redirect(basePath ~ "/settings");
-    }
-
-    /// "2026-12-08T09:30:00Z" → "2026-12-08 09:30"; "" → "—".
-    private static string displayTime(string iso) {
-        if (!iso.length) return "—";
-        return iso.length >= 16 ? iso[0 .. 10] ~ " " ~ iso[11 .. 16] : iso;
     }
 
     // ------------------------------------------------------------------------------------------------------------

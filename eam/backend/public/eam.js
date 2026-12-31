@@ -87,6 +87,12 @@
       else if (which === 'right-close') setRight(false);
     });
 
+    // Destructive forms ask first: <form data-eam-confirm="Delete …?"> (no inline handlers, CSP).
+    document.addEventListener('submit', function (e) {
+      var question = e.target.getAttribute && e.target.getAttribute('data-eam-confirm');
+      if (question && !window.confirm(question)) e.preventDefault();
+    });
+
     document.addEventListener('keydown', function (e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === 'Escape' && root.classList.contains('eam-right-open') && !desktop.matches) {

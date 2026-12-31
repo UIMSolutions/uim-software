@@ -37,6 +37,9 @@ bool runCli(string[] args) @trusted {
         writefln("source        : %s", c.configSource);
         writefln("listen        : %s:%s", c.server.host, c.server.port);
         writefln("frontend      : %s", c.server.frontendPath);
+        writefln("https         : %s (trust proxy=%s)", c.server.https, c.server.trustProxy);
+        writefln("rate limits   : %s API requests/min per user, %s failed sign-ins per address", c.server.requestsPerMinute,
+            c.auth.loginAttemptsPerAddress);
         writefln("log level     : %s", c.logLevel);
         writefln("storage       : %s (cache=%s)", c.storage.type, c.storage.cache);
         writefln("file path     : %s", c.storage.path);

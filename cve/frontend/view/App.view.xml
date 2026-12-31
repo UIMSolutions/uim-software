@@ -1,0 +1,40 @@
+<mvc:View controllerName="uim.cve.controller.App" xmlns="sap.m"
+    xmlns:mvc="sap.ui.core.mvc" xmlns:core="sap.ui.core" xmlns:f="sap.ui.layout.form" xmlns:tnt="sap.tnt" height="100%">
+    <tnt:ToolPage id="toolPage">
+        <tnt:header>
+            <tnt:ToolHeader>
+                <Button icon="sap-icon://menu2" type="Transparent" tooltip="{i18n>menu}" press=".onToggle" visible="{session>/ready}"/>
+                <core:Icon src="sap-icon://shield" class="sapUiTinyMarginBeginEnd"/>
+                <Title text="{i18n>appTitle}" level="H1"/>
+                <ToolbarSpacer/>
+                <Select selectedKey="{app>/language}" change=".onLanguage" tooltip="{i18n>language}" ariaLabelledBy="languageLabel" width="11rem"
+                    items="{path: 'app>/languages', templateShareable: false}">
+                    <core:Item key="{app>key}" text="{app>text}"/>
+                </Select>
+                <core:InvisibleText id="languageLabel" text="{i18n>language}"/>
+                <MenuButton icon="sap-icon://person-placeholder" text="{session>/user/displayName}" type="Transparent" visible="{session>/ready}">
+                    <menu><Menu>
+                        <MenuItem text="{i18n>profile}" icon="sap-icon://employee" press=".onProfile" visible="{session>/local}"/>
+                        <MenuItem text="{i18n>changePassword}" icon="sap-icon://key" press=".onPassword" visible="{session>/local}"/>
+                        <MenuItem text="{i18n>signOut}" icon="sap-icon://log" press=".onSignOut"/>
+                    </Menu></menu>
+                </MenuButton>
+            </tnt:ToolHeader>
+        </tnt:header>
+        <tnt:sideContent>
+            <tnt:SideNavigation selectedKey="{app>/section}" itemSelect=".onNavigate" visible="{session>/ready}">
+                <tnt:NavigationList>
+                    <tnt:NavigationListItem key="overview" text="{i18n>navOverview}" icon="sap-icon://home"/>
+                    <tnt:NavigationListItem key="vulnerabilities" text="{i18n>navVulnerabilities}" icon="sap-icon://alert"/>
+                    <tnt:NavigationListItem key="findings" text="{i18n>navFindings}" icon="sap-icon://task"/>
+                    <tnt:NavigationListItem key="assets" text="{i18n>navAssets}" icon="sap-icon://it-system"/>
+                    <tnt:NavigationListItem key="users" text="{i18n>navUsers}" icon="sap-icon://group" visible="{session>/canManageUsers}"/>
+                    <tnt:NavigationListItem key="audit" text="{i18n>navAudit}" icon="sap-icon://history" visible="{session>/canAdmin}"/>
+                </tnt:NavigationList>
+            </tnt:SideNavigation>
+        </tnt:sideContent>
+        <tnt:mainContents>
+            <NavContainer id="pages"/>
+        </tnt:mainContents>
+    </tnt:ToolPage>
+</mvc:View>

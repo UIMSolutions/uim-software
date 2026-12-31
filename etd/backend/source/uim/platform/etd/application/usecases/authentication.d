@@ -61,9 +61,14 @@ class AuthenticationUseCase {
         }
 
         immutable now = clock.nowIso();
-        if (user.lockedUntil.length && user.lockedUntil > now) {
+        if (user.isLocked(now)) {
             record(user.tenantId, name, "login", false, "locked");
             throw new AccountLockedException();
+        }
+        if (user.lockedUntil.length) {
+            // The lock has expired: start counting again instead of locking after one more mistake.
+            user.lockedUntil = "";
+            user.failedLogins = 0;
         }
         if (!user.active) {
             record(user.tenantId, name, "login", false, "inactive");
@@ -83,16 +88,26 @@ class AuthenticationUseCase {
         user.failedLogins = 0;
         user.lockedUntil = "";
         user.lastLoginAt = now;
+        if (hasher.needsRehash(user.passwordHash)) user.passwordHash = hasher.hash(password);
         users.save(user);
 
-        LoginResult result;
-        result.user = user;
-        result.principal = principalOf(user);
-        result.token = tokens.issue(result.principal);
-        result.principal.tokenId = result.token.tokenId;
-        result.principal.expiresAt = result.token.expiresAt;
         record(user.tenantId, name, "login", true, "");
-        return result;
+        return issueFor(user);
+    }
+
+    /// Verifies a token. With the local IAM the user record decides: roles are the current ones, and
+    /// deactivated or locked users and ended sessions are rejected at once, not only at token expiry.
+    Principal authenticate(string token) {
+        auto claimed = tokens.verify(token);
+        if (!tokens.canIssue) return claimed;
+        User user;
+        if (!users.tryFindById(claimed.userId, user) || !user.active || user.isLocked(clock.nowIso())
+                || user.tokenVersion != claimed.tokenVersion)
+            throw new AuthenticationException("error.tokenInvalid");
+        auto principal = principalOf(user);
+        principal.tokenId = claimed.tokenId;
+        principal.expiresAt = claimed.expiresAt;
+        return principal;
     }
 
     /// Issues a fresh token with the current roles of the user and revokes the old one.
@@ -102,15 +117,10 @@ class AuthenticationUseCase {
         User user;
         if (!users.tryFindById(actor.userId, user) || !user.active)
             throw new AuthenticationException();
-        if (user.lockedUntil.length && user.lockedUntil > clock.nowIso())
+        if (user.isLocked(clock.nowIso()))
             throw new AccountLockedException();
 
-        LoginResult result;
-        result.user = user;
-        result.principal = principalOf(user);
-        result.token = tokens.issue(result.principal);
-        result.principal.tokenId = result.token.tokenId;
-        result.principal.expiresAt = result.token.expiresAt;
+        auto result = issueFor(user);
         tokens.revoke(actor.tokenId, actor.expiresAt);
         record(user.tenantId, user.username, "refresh", true, "");
         return result;
@@ -122,7 +132,8 @@ class AuthenticationUseCase {
         record(actor.tenantId, actor.username, "logout", true, "");
     }
 
-    void changePassword(const ref Principal actor, string currentPassword, string newPassword) {
+    /// Changes the own password, ends all sessions of the user and returns a new token for this one.
+    LoginResult changePassword(const ref Principal actor, string currentPassword, string newPassword) {
         if (!actor.authenticated) throw new AuthenticationException();
         User user;
         if (!users.tryFindById(actor.userId, user))
@@ -132,13 +143,43 @@ class AuthenticationUseCase {
             throw new ValidationException([FieldError("currentPassword", "validation.currentPassword")]);
         }
         auto errors = checkPassword(newPassword, user.username, policy.minPasswordLength);
+        if (newPassword == currentPassword)
+            errors ~= FieldError("password", "validation.passwordReuse");
         if (errors.length) throw new ValidationException(errors);
         user.passwordHash = hasher.hash(newPassword);
+        user.mustChangePassword = false;
+        user.tokenVersion++;
         user.passwordChangedAt = clock.nowIso();
         user.modifiedBy = user.username;
         user.modifiedAt = user.passwordChangedAt;
         users.save(user);
         record(user.tenantId, user.username, "changePassword", true, "");
+        return issueFor(user);
+    }
+
+    /// Self-service: stores the preferred language of the signed-in user.
+    void setLanguage(const ref Principal actor, string language) {
+        if (!actor.authenticated) throw new AuthenticationException();
+        auto code = normalizeLanguage(language);
+        if (!code.length)
+            throw new ValidationException([FieldError("language", "validation.language", [language])]);
+        User user;
+        if (!users.tryFindById(actor.userId, user))
+            throw new AuthenticationException("error.localLoginDisabled");
+        user.language = code;
+        user.modifiedBy = user.username;
+        user.modifiedAt = clock.nowIso();
+        users.save(user);
+    }
+
+    private LoginResult issueFor(User user) {
+        LoginResult result;
+        result.user = user;
+        result.principal = principalOf(user);
+        result.token = tokens.issue(result.principal);
+        result.principal.tokenId = result.token.tokenId;
+        result.principal.expiresAt = result.token.expiresAt;
+        return result;
     }
 
     /// Builds the principal of a user; unknown role names are ignored.
@@ -149,6 +190,8 @@ class AuthenticationUseCase {
         p.displayName = user.displayName.length ? user.displayName : user.username;
         p.tenantId = user.tenantId;
         p.roles = user.roles.dup;
+        p.tokenVersion = user.tokenVersion;
+        p.mustChangePassword = user.mustChangePassword;
         foreach (name; user.roles) {
             try {
                 foreach (s; scopesOf(name.to!Role))

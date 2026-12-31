@@ -1,0 +1,5 @@
+html, body { height: 100%; }
+.cveLogin { max-width: 26rem; margin: 10vh auto 0; }
+.cveTile { margin: 0 1rem 1rem 0; }
+.cvePreserve { white-space: pre-line; }
+.cveBarLabel { width: 9rem; flex: none; }

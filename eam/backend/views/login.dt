@@ -43,10 +43,11 @@ html(lang=page.lang)
         - import vibe.textfilter.urlencode : urlEncode;
         .text-center.mt-2.small
           i.ti.ti-language.me-1.text-secondary
-          - foreach (i, l; [["en", "English"], ["de", "Deutsch"]])
+          - import uim.platform.eam.domain.types.languages : supportedLanguages;
+          - foreach (i, l; supportedLanguages)
             - if (i)
               span.text-secondary.mx-1 ·
-            - if (page.lang == l[0])
-              span.fw-bold(lang=l[0]) #{l[1]}
+            - if (page.lang == l.code)
+              span.fw-bold(lang=l.code) #{l.nativeName}
             - else
-              a(href="/ui/login?lang=" ~ l[0] ~ (next.length ? "&next=" ~ urlEncode(next) : ""), lang=l[0], hreflang=l[0]) #{l[1]}
+              a(href="/ui/login?lang=" ~ l.code ~ (next.length ? "&next=" ~ urlEncode(next) : ""), lang=l.code, hreflang=l.code) #{l.nativeName}

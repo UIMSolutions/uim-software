@@ -8,11 +8,7 @@ html(lang=page.lang)
     .page.page-center
       .container.container-tight.py-4
         .d-flex.justify-content-end.mb-2
-          .btn-group.btn-group-sm(role="group", aria-label=page.t("settings.language"))
-            - foreach (l; page.languages)
-              a(class=l.value == page.lang ? "btn btn-primary" : "btn", href=page.languageHref(l.value), hreflang=l.value)
-                i.ti.ti-language.me-1
-                | #{l.label}
+          include languages
         .text-center.mb-4
           span.h1
             i.ti.ti-shield-half-filled.me-2.text-primary

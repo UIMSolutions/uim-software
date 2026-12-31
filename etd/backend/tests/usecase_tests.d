@@ -286,6 +286,65 @@ unittest {
     assert(ops.roles == ["Analyst", "SecurityLead"]);
 }
 
+// Session security: current roles, ended sessions, forced password change, expired lock, profile checks
+unittest {
+    auto c = testContainer();
+    auto auth = c.authentication;
+    auto admin = login(c, "admin", "Bootstrap12345");
+    User analyst;
+    assert(c.users.tryFindByUsername("analyst", analyst));
+
+    // a role change applies to tokens that were issued before
+    auto token = auth.login("analyst", "DemoUser12345").token.token;
+    assert(auth.authenticate(token).has(Scope.Edit));
+    c.iam.update(admin, analyst.id, j(`{"roles":["Viewer"]}`));
+    assert(!auth.authenticate(token).has(Scope.Edit));
+
+    // an administrator can end all sessions; new sign-ins work
+    c.iam.revokeSessions(admin, analyst.id);
+    assert(throws!AuthenticationException(() { auth.authenticate(token); }));
+    token = auth.login("analyst", "DemoUser12345").token.token;
+    auto viewer = login(c, "viewer", "DemoUser12345");
+    assert(throws!AccessDeniedException(() { c.iam.revokeSessions(viewer, analyst.id); }));
+
+    // a reset password ends the sessions and has to be replaced by the user
+    c.iam.update(admin, analyst.id, j(`{"password":"Temporary12345"}`));
+    assert(throws!AuthenticationException(() { auth.authenticate(token); }));
+    auto reset = auth.login("analyst", "Temporary12345");
+    assert(reset.principal.mustChangePassword);
+    auto second = auth.login("analyst", "Temporary12345").token.token;
+    assert(throws!ValidationException(() { auth.changePassword(reset.principal, "Temporary12345", "Temporary12345"); }));
+    auto changed = auth.changePassword(reset.principal, "Temporary12345", "MyOwnSecret777");
+    assert(!auth.authenticate(changed.token.token).mustChangePassword);
+    assert(throws!AuthenticationException(() { auth.authenticate(second); }));       // other devices
+    assert(throws!AuthenticationException(() { auth.authenticate(reset.token.token); }));
+
+    // an expired lock starts counting from zero again
+    User locked;
+    assert(c.users.tryFindByUsername("viewer", locked));
+    locked.failedLogins = 5;
+    locked.lockedUntil = "2020-01-01T00:00:00Z";
+    c.users.save(locked);
+    assert(!userView(locked, c.clock.nowIso())["locked"].get!bool);
+    assert(throws!AuthenticationException(() { auth.login("viewer", "wrong-password"); }));
+    assert(login(c, "viewer", "DemoUser12345").username == "viewer");
+
+    // weaker password hashes are upgraded at sign-in
+    locked.failedLogins = 0;
+    locked.lockedUntil = "";
+    locked.passwordHash = new Pbkdf2PasswordHasher(10).hash("DemoUser12345");
+    c.users.save(locked);
+    login(c, "viewer", "DemoUser12345");
+    assert(c.users.tryFindByUsername("viewer", locked) && !c.hasher.needsRehash(locked.passwordHash));
+
+    // languages and e-mail addresses are validated, language tags are normalized
+    assert(throws!ValidationException(() { c.iam.update(admin, analyst.id, j(`{"language":"tlh"}`)); }));
+    assert(throws!ValidationException(() { c.iam.update(admin, analyst.id, j(`{"email":"nobody"}`)); }));
+    assert(c.iam.update(admin, analyst.id, j(`{"language":"nn-NO","email":"a@example.org"}`)).language == "nb");
+    auth.setLanguage(viewer, "ja-JP");
+    assert(c.users.tryFindByUsername("viewer", locked) && locked.language == "ja");
+}
+
 // Demo seed data loads and is consistent (all references resolve)
 unittest {
     AppConfig config;

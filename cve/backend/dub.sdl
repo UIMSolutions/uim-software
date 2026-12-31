@@ -1,0 +1,36 @@
+// Metadata
+name "cve"
+description "CVE Manager: vulnerabilities with CVSS v3.1 scoring, assets, findings with remediation deadlines, user management and audit log; Fiori 3 / OpenUI5 frontend"
+authors "Ozan Nurettin Süel"
+copyright "Copyright © 2018-2026, Ozan Nurettin Süel"
+license "Apache-2.0"
+
+// Target
+targetName "uim-cve-platform-service"
+targetPath "build"
+
+// Dependencies
+dependency "vibe-d" version="~>0.10.7"
+dependency "uim-framework:i18n" version="~>26.12.1"
+
+// libcrypto: PBKDF2 password hashing and RS256 (XSUAA) token verification.
+libs "crypto" platform="posix"
+
+sourcePaths "source"
+importPaths "source"
+// One text catalog per language, shared by the backend and the OpenUI5 app.
+stringImportPaths "../frontend/i18n"
+
+configuration "defaultRun" {
+    targetType "executable"
+    mainSourceFile "source/app.d"
+}
+
+configuration "unittest" {
+    targetName "uim-cve-platform-tests"
+    targetType "executable"
+    mainSourceFile "tests/runner.d"
+    excludedSourceFiles "source/app.d"
+    sourcePaths "tests"
+    importPaths "tests"
+}

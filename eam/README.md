@@ -29,7 +29,7 @@ Related documents: [uml.md](uml.md) (diagrams) · [nafv4.md](nafv4.md) (NATO Arc
 | Area | What you get |
 |------|--------------|
 | **Business objects** | Functional locations, equipment, work centers, spare parts (material BOM), maintenance notifications, maintenance orders, maintenance plans, maintenance items |
-| **Fiori 3 shell** | <ul><li>**Central search** in the shell bar over all objects the user may display, with suggestions while typing and a grouped result page (`#/search/<text>`)</li><li>**Notifications** (bell with counter, refreshed every minute): open breakdowns, overdue orders, urgent notifications, orders to release or close, plans due, expiring warranties</li><li>**User menu**: name, roles and tenant, direct **language switch EN / DE**, *My Profile*, *Settings* (language, theme), *Change Password*, *Users and Roles* (administrators), *Tenants* (platform administrators), *Help*, *Sign Out*</li></ul> |
+| **Fiori 3 shell** | <ul><li>**Central search** in the shell bar over all objects the user may display, with suggestions while typing and a grouped result page (`#/search/<text>`)</li><li>**Notifications** (bell with counter, refreshed every minute): open breakdowns, overdue orders, urgent notifications, orders to release or close, plans due, expiring warranties</li><li>**User menu**: name, roles and tenant, direct **language switch EN / FR / DE / JA**, *My Profile*, *Settings* (language, theme), *Change Password*, *Users and Roles* (administrators), *Tenants* (platform administrators), *Help*, *Sign Out*</li></ul> |
 | **Fiori 3 pages** | <ul><li>Launchpad (maintenance monitor): attention strips; KPI tiles for equipment availability with MTTR, open orders with backlog, open notifications with planned share, and maintenance cost of the year; orders due; preventive maintenance due; *Schedule Due Plans*; tiles grouped as *Technical Objects*, *Execution* and *Preventive Maintenance*</li><li>List reports: search, status filter, sorting, CSV export, deep links such as `#/maintenance-orders?status=created`; amounts with currency, efforts in hours</li><li>Object pages: display, edit and create, with process buttons that appear only in the right state and with the right scope:<ul><li>*Create Order* and *Postpone* for notifications</li><li>*Release*, *Start Work*, *Complete*, *Close* and *Cancel* for orders</li><li>*Schedule*, *Suspend* and *Complete* for plans</li><li>*Decommission* for technical objects</li></ul>Equipment shows its maintenance history and orders show effort and cost progress. Pages also list related objects and offer value help for references.</li><li>Sign-in (with optional tenant), help (19 topics, context-sensitive), password change, user administration and tenant administration</li><li>Responsive phone layout; SAP Quartz Light / Dark and High Contrast themes</li></ul> |
 | **Maintenance processes** | <ul><li>**Notification → order** (`POST maintenance-notifications/{id}/order`): object, priority, texts and dates come from the notification. A breakdown becomes an *emergency* order, anything else a *corrective* one. The work center defaults from the equipment and the notification is set *in process*.</li><li>**Execution**:<ul><li>*In progress*: a repair order (corrective, emergency, overhaul) takes the equipment out of operation (*in maintenance*).</li><li>*Completed*: the equipment goes back into operation, the notification is completed and its malfunction end is set.</li><li>A cancelled or deleted order hands its notification back to planning.</li></ul></li><li>**Costs**: the estimate follows planned hours × the work center's hourly rate and the actual cost follows actual hours, unless a value was overridden.</li><li>**Preventive maintenance** (`POST maintenance-plans/{id}/schedule`): creates one order per active item for the next due date and advances the plan by its cycle (days, weeks, months, years; month ends are clamped). The call is idempotent per due date. `POST maintenance-plans/schedule` schedules every plan that is due within its call horizon.</li><li>**Required dates** of a notification follow its priority: very high 0–1 days, high 0–3, medium 0–14, low 0–30.</li></ul> |
 | **Business rules** | <ul><li>State machines:<ul><li>orders: *created → released → inProgress → completed → closed*; cancel before work starts; reopen a completed order; reset a released one</li><li>notifications: *outstanding → inProcess → completed*, with *postponed* and *cancelled*</li></ul>Closed and cancelled orders, cancelled notifications and completed plans are sealed.</li><li>Supervisor decisions need the *Approve* scope: releasing and closing orders, decommissioning equipment and locations, completing plans.</li><li>Unique keys per tenant: location label, equipment number, work center code, notification, order and plan numbers; spare-part item numbers per equipment (`0010`, `0020`, … derived).</li><li>The location hierarchy has no cycles. Decommissioned objects take no new notifications, orders, items or installations. Equipment with open orders cannot be decommissioned. A notification with an open order cannot be completed. A released order needs a work center, and inactive work centers take no orders.</li><li>Field rules: notifications, orders and items need an equipment or a functional location; end dates are not before start dates; warranty does not end before installation; spare-part quantities are positive.</li><li>Referential integrity within a tenant; automatic stamps record who released and who completed an order, and when.</li></ul> |
@@ -37,8 +37,8 @@ Related documents: [uml.md](uml.md) (diagrams) · [nafv4.md](nafv4.md) (NATO Arc
 | **Multi-tenancy** | <ul><li>Every business object, user, audit entry and token belongs to one tenant (`zid`); every query is tenant-scoped, and usernames are unique per tenant.</li><li>The **provider tenant** holds the platform administrators. They onboard tenants together with their first administrator, suspend and reactivate tenants, and offboard suspended tenants (all business data and users are purged).</li><li>A suspended tenant cannot sign in, refresh or call the API.</li><li>On SAP BTP the service runs in XSUAA **shared** mode with the **SaaS registry**: subscriptions call `PUT/DELETE /callback/v1.0/tenants/{tenantId}`, and the tenant id is the consumer subaccount's zone id.</li><li>Sign-in needs the tenant key only when the username exists in several tenants.</li></ul> |
 | **Sign-in and JWT** | Local sign-in issues HS256 JWTs; XSUAA tokens (RS256) are verified on SAP BTP. Tokens refresh automatically and are revoked on logout or refresh. A deactivated or locked user, or a suspended tenant, loses access immediately. |
 | **Identity and access management** | <ul><li>Users, roles (Viewer, Technician, Maintenance Planner, Maintenance Supervisor, Administrator, Platform Administrator) and scopes (Display, Edit, Approve, Admin, Platform)</li><li>Own profile: display name, e-mail and language</li><li>PBKDF2-SHA256 password hashing and a password policy; lockout after failed sign-ins, unlock and reset</li><li>Security audit log per tenant</li><li>Guards:<ul><li>no self-lockout, and the last administrator cannot be removed</li><li>the Platform Administrator role exists only in the provider tenant, and only platform administrators can grant it or change platform accounts</li></ul></li></ul> |
-| **Help** | Bilingual in-app help, 19 topics: getting started, sign-in, launchpad, search, notifications, list report and object page, technical objects, spare parts, notifications process, orders, approvals, preventive maintenance, roles, users, tenants, profile, settings, API. Every page has a context help button. The web UI has its own help page. OpenAPI 3 reference. |
-| **i18n** | English and German throughout: Fiori texts, web UI texts, number and date formats, help, and backend error messages (chosen by `Accept-Language`, `?lang=` or the user's language setting). |
+| **Help** | In-app help in all four languages, 19 topics: getting started, sign-in, launchpad, search, notifications, list report and object page, technical objects, spare parts, notifications process, orders, approvals, preventive maintenance, roles, users, tenants, profile, settings, API. Every page has a context help button. The web UI has its own help page. OpenAPI 3 reference. |
+| **i18n** | English, French, German and Japanese throughout: Fiori texts, web UI texts, number and date formats, help, and backend error messages (chosen by `Accept-Language`, `?lang=` or the user's language setting). |
 | **Storage** | `memory`, `file`, `postgres` or `mongodb`, all behind one storage port. Database stores add a write-through cache. |
 | **Operations** | Health and metrics endpoints, a CLI (`--check-config`, `--hash-password`), configuration precedence ending in `VCAP_SERVICES`, container image and Kubernetes manifests. |
 
@@ -107,7 +107,7 @@ The backend follows **hexagonal / clean architecture**. Dependencies point inwar
 ```text
 backend/
 ├── config/default.json   defaults (port, storage, auth, maintenance, tenancy)
-├── data/i18n/            backend messages and web UI texts (en, de), compiled in
+├── data/i18n/            backend messages and web UI texts (en, fr, de, ja), compiled in
 ├── data/seed/demo.json   demo plant maintenance data
 ├── views/                Diet templates of the web UI (tabler.io, htmx)
 ├── tests/                use-case tests, test runner, HTTP smoke test
@@ -172,6 +172,10 @@ Show the effective configuration with `./build/uim-eam-platform-service --check-
 | `EAM_HOST` / `EAM_PORT` (`PORT` on CF) | `0.0.0.0` / `8120` | Bind address and port |
 | `EAM_FRONTEND_PATH` | `../frontend` | Folder of the Fiori app served at `/` |
 | `EAM_CORS_ORIGINS` | `http://localhost:8080` | Comma-separated allowed origins |
+| `EAM_HTTPS` | `false` | Set to `true` when users reach the service through HTTPS (also when TLS ends at a proxy): sends HSTS and marks the `/ui` session cookie `Secure` |
+| `EAM_TRUST_PROXY` | `false` | Take the client address from the last `X-Forwarded-For` entry. Set to `true` behind a reverse proxy or ingress; otherwise all users share the proxy's address in the sign-in limit. Never enable it when clients can reach the service directly |
+| `EAM_REQUESTS_PER_MINUTE` | `600` | API requests per user and minute, `0` = no limit |
+| `EAM_LOGIN_ATTEMPTS_PER_ADDRESS` | `30` | Failed sign-ins per client address within the lock time (15 minutes), `0` = no limit |
 | `EAM_LOG_LEVEL` | `info` | `trace`, `debug`, `info`, `warn` or `error` |
 | `EAM_STORAGE` | `memory` | `memory`, `file`, `postgres` or `mongodb` |
 | `EAM_STORAGE_PATH` | `data/store` | Directory of the file store |
@@ -182,7 +186,7 @@ Show the effective configuration with `./build/uim-eam-platform-service --check-
 | `EAM_JWT_SECRET` | random per start | HS256 secret of at least 32 characters. Set it in production |
 | `EAM_JWT_ISSUER` | `uim-eam` | `iss` / `aud` of local tokens |
 | `EAM_TOKEN_TTL_MINUTES` | `60` | Access token lifetime |
-| `EAM_PASSWORD_ITERATIONS` | `100000` | PBKDF2 iterations for new hashes |
+| `EAM_PASSWORD_ITERATIONS` | `600000` | PBKDF2 iterations; weaker hashes are renewed at the next sign-in |
 | `EAM_ADMIN_USER` / `EAM_ADMIN_PASSWORD` | `admin` / generated | Bootstrap platform administrator, created when there are no users yet |
 | `EAM_DEMO_PASSWORD` | – | Creates the demo users `technician`, `planner`, `supervisor` and `viewer` |
 | `EAM_SEED_DEMO` | `true` | Load `data/seed/demo.json` into empty collections |
@@ -216,8 +220,10 @@ Each document carries its `tenantId`. Offboarding a tenant deletes its documents
   - A suspended tenant is reported only after the password has been verified, so tenant status is never revealed to unauthenticated callers.
 - **XSUAA mode (SAP BTP):**
   - The approuter signs the user in and forwards the JWT.
-  - The backend verifies RS256 and maps the scopes `<xsappname>.Display|Edit|Approve|Admin|Platform`; the tenant is the `zid` claim.
+  - The backend verifies RS256 and the audience (tokens of other applications are rejected) and maps the scopes `<xsappname>.Display|Edit|Approve|Admin|Platform`; the tenant is the `zid` claim.
   - Local sign-in and user administration are switched off.
+- **Tokens follow the user record (local mode):** role changes, deactivation and locks take effect with the next request. A password change or reset ends all sessions of the user; `POST /auth/password` returns a new token for the session that made the change.
+- **Limits:** 30 failed sign-ins per client address in 15 minutes, 5 wrong passwords per account, 600 API requests per user and minute. Exceeding a limit gives `429` with `Retry-After` (a locked account `423`). The counters are kept in memory per instance.
 - **Hardening:** a fixed expected algorithm, constant-time signature comparison, equal timing for unknown users, lockout after 5 failed attempts for 15 minutes, security headers, a 1 MiB body limit, and CSRF tokens behind the approuter and in the web UI.
 
 | Role | Scopes | Typical user | Role collection on BTP |
@@ -240,6 +246,7 @@ Besides the Fiori app, the backend serves a server-side rendered UI at **`http:/
 | Sign in (with optional tenant) / sign out | `GET,POST /ui/login`, `POST /ui/logout` |
 | Dashboard (alerts, maintenance KPIs, orders due, plans due) | `GET /ui/` |
 | Search, notifications, profile (with password change), settings | `GET /ui/search`, `GET /ui/notifications`, `GET,POST /ui/profile`, `POST /ui/profile/password`, `GET,POST /ui/settings` |
+| Users and security audit log (administrators, local mode) | `GET /ui/admin/users`, `GET,POST /ui/admin/users/new`, `GET,POST /ui/admin/users/<id>`, `POST /ui/admin/users/<id>/delete`, `GET /ui/admin/audit` |
 | Help | `GET /ui/help` |
 | List report per entity set | `GET /ui/<entity-set>` |
 | Create / object page / delete | `GET,POST /ui/<entity-set>/new`, `GET,POST /ui/<entity-set>/<id>`, `POST /ui/<entity-set>/<id>/delete` |
@@ -250,14 +257,15 @@ The JWT stays in a server-side session (HttpOnly, SameSite=Strict cookie `eam.se
 
 ## REST API
 
-The OpenAPI 3 description is at `/api/v1/openapi.json`. Send `Authorization: Bearer <token>` with every call, and `Accept-Language: de` (or `?lang=de`) to get German messages.
+The OpenAPI 3 description is at `/api/v1/openapi.json`. Send `Authorization: Bearer <token>` with every call, and `Accept-Language: fr` (or `?lang=fr`) to get messages in another language (`en`, `fr`, `de`, `ja`). Request bodies must be `application/json`; anything else gives `415`.
 
 | Method | Path | Scope |
 |--------|------|-------|
 | GET | `/api/v1/health`, `/health` | public |
 | GET | `/api/v1/auth/config` (`mode`, `multiTenant`, `providerTenant`, languages) | public |
 | POST | `/api/v1/auth/login` (`username`, `password`, `tenant`) | public |
-| POST | `/api/v1/auth/refresh`, `/api/v1/auth/logout`, `/api/v1/auth/password` | authenticated |
+| POST | `/api/v1/auth/refresh`, `/api/v1/auth/logout` | authenticated |
+| POST | `/api/v1/auth/password` (`currentPassword`, `newPassword`) → `200` with a new token; all others become invalid | authenticated |
 | GET | `/api/v1/auth/me` (incl. `tenantId`, `tenantName`) | authenticated |
 | GET / PUT / PATCH | `/api/v1/auth/profile` | authenticated (local users) |
 | GET | `/api/v1/eam/$metadata`, `/api/v1/openapi.json` | public |
@@ -296,11 +304,15 @@ Errors use one shape, for example releasing an order without a work center:
 
 | Layer | Files |
 |-------|-------|
-| Fiori texts and help | `frontend/i18n/i18n.properties` (English), `i18n_en.properties`, `i18n_de.properties` (non-ASCII is `\u`-escaped; all three have the same 491 keys) |
-| Web UI texts and help | `backend/data/i18n/ui.properties`, `ui_de.properties` |
-| Backend messages | `backend/data/i18n/messages.properties`, `messages_de.properties` |
+| Fiori texts and help | `frontend/i18n/i18n.properties` (English), `i18n_en.properties`, `i18n_fr.properties`, `i18n_de.properties`, `i18n_ja.properties` (non-ASCII is `\u`-escaped) |
+| Web UI texts and help | `backend/data/i18n/ui.properties`, `ui_fr.properties`, `ui_de.properties`, `ui_ja.properties` |
+| Backend messages | `backend/data/i18n/messages.properties`, `messages_fr.properties`, `messages_de.properties`, `messages_ja.properties` |
 
-Field labels, enum values and the domain help topics of the Fiori bundles are taken from the web UI catalog, so both UIs use the same terms. Users switch the language in the user menu (EN / DE), under **Settings**, or on the sign-in page.
+Field labels, enum values and the domain help topics of the Fiori bundles are taken from the web UI catalog, so both UIs use the same terms. Users switch the language in the user menu, under **Settings**, or on the sign-in page.
+
+The French and Japanese texts were machine-translated with SAP plant maintenance terms and have not been reviewed by native speakers.
+
+To add a language: extend `supportedLanguages` (`backend/source/uim/platform/eam/domain/types/languages.d`) and the `Profile` / `User` schemas in `openapi.d`, add `messages_<code>.properties` and `ui_<code>.properties`, then `frontend/i18n/i18n_<code>.properties` with its entry in `frontend/model/languages.js` and `frontend/manifest.json`. `dub test` and `npm run check:i18n` (in `frontend/`) report missing keys and placeholders.
 
 ---
 
@@ -308,12 +320,13 @@ Field labels, enum values and the domain help topics of the Fiori bundles are ta
 
 ```bash
 cd backend
-dub test --compiler=ldc2 --config=defaultTest   # unit and use-case tests (25 modules)
+dub test --compiler=ldc2 --config=defaultTest   # unit and use-case tests (29 modules)
 ./build/uim-eam-platform-service &              # then, against a fresh start with demo data:
-BASE=http://localhost:8120 ADMIN_PW=... DEMO_PW=... tests/smoke.sh   # 64 HTTP checks
+BASE=http://localhost:8120 ADMIN_PW=... DEMO_PW=... tests/smoke.sh   # 88 HTTP checks
+(cd ../frontend && npm run check:i18n)          # Fiori texts complete in all languages
 ```
 
-The smoke test changes the demo data; restart the service (memory store) before running it again.
+The smoke test changes the demo data and ends by triggering the sign-in limit of its address; restart the service (memory store) before running it again.
 
 The use-case tests cover:
 

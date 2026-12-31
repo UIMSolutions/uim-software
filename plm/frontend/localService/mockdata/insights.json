@@ -1,0 +1,677 @@
+{
+ "products/PRD-1000/explosion": {
+  "bomId": "BOM-1000",
+  "lineCount": 10,
+  "productNumber": "PRD-1000",
+  "productId": "PRD-1000",
+  "lines": [
+   {
+    "productNumber": "PRD-1100",
+    "parentId": "PRD-1000",
+    "level": 1,
+    "cycle": false,
+    "productId": "PRD-1100",
+    "quantity": 1,
+    "name": "Aluminium Frame 52 cm",
+    "bomId": "BOM-1000",
+    "productType": "semiFinished",
+    "totalQuantity": 1,
+    "unit": "PC",
+    "status": "released"
+   },
+   {
+    "productNumber": "PRD-1200",
+    "parentId": "PRD-1100",
+    "level": 2,
+    "cycle": false,
+    "productId": "PRD-1200",
+    "quantity": 3.2,
+    "name": "Aluminium Tube 6061",
+    "bomId": "BOM-1100",
+    "productType": "rawMaterial",
+    "totalQuantity": 3.2,
+    "unit": "M",
+    "status": "released"
+   },
+   {
+    "productNumber": "PRD-1101",
+    "parentId": "PRD-1000",
+    "level": 1,
+    "cycle": false,
+    "productId": "PRD-1101",
+    "quantity": 1,
+    "name": "Drive Unit 250 W",
+    "bomId": "BOM-1000",
+    "productType": "component",
+    "totalQuantity": 1,
+    "unit": "PC",
+    "status": "released"
+   },
+   {
+    "productNumber": "PRD-1102",
+    "parentId": "PRD-1000",
+    "level": 1,
+    "cycle": false,
+    "productId": "PRD-1102",
+    "quantity": 1,
+    "name": "Battery Pack 500 Wh",
+    "bomId": "BOM-1000",
+    "productType": "component",
+    "totalQuantity": 1,
+    "unit": "PC",
+    "status": "released"
+   },
+   {
+    "productNumber": "PRD-1103",
+    "parentId": "PRD-1000",
+    "level": 1,
+    "cycle": false,
+    "productId": "PRD-1103",
+    "quantity": 2,
+    "name": "Wheel 28 inch",
+    "bomId": "BOM-1000",
+    "productType": "semiFinished",
+    "totalQuantity": 2,
+    "unit": "PC",
+    "status": "released"
+   },
+   {
+    "productNumber": "PRD-1201",
+    "parentId": "PRD-1103",
+    "level": 2,
+    "cycle": false,
+    "productId": "PRD-1201",
+    "quantity": 1,
+    "name": "Rim 28 inch",
+    "bomId": "BOM-1103",
+    "productType": "component",
+    "totalQuantity": 2,
+    "unit": "PC",
+    "status": "released"
+   },
+   {
+    "productNumber": "PRD-1202",
+    "parentId": "PRD-1103",
+    "level": 2,
+    "cycle": false,
+    "productId": "PRD-1202",
+    "quantity": 36,
+    "name": "Spoke Stainless 2 mm",
+    "bomId": "BOM-1103",
+    "productType": "component",
+    "totalQuantity": 72,
+    "unit": "PC",
+    "status": "released"
+   },
+   {
+    "productNumber": "PRD-1203",
+    "parentId": "PRD-1103",
+    "level": 2,
+    "cycle": false,
+    "productId": "PRD-1203",
+    "quantity": 1,
+    "name": "Front Hub",
+    "bomId": "BOM-1103",
+    "productType": "component",
+    "totalQuantity": 2,
+    "unit": "PC",
+    "status": "released"
+   },
+   {
+    "productNumber": "PRD-1104",
+    "parentId": "PRD-1000",
+    "level": 1,
+    "cycle": false,
+    "productId": "PRD-1104",
+    "quantity": 1,
+    "name": "Hydraulic Brake Set",
+    "bomId": "BOM-1000",
+    "productType": "component",
+    "totalQuantity": 1,
+    "unit": "PC",
+    "status": "blocked"
+   },
+   {
+    "productNumber": "PRD-1105",
+    "parentId": "PRD-1000",
+    "level": 1,
+    "cycle": false,
+    "productId": "PRD-1105",
+    "quantity": 1,
+    "name": "Display Controller FW 2.0",
+    "bomId": "BOM-1000",
+    "productType": "software",
+    "totalQuantity": 1,
+    "unit": "PC",
+    "status": "released"
+   }
+  ],
+  "name": "E-Bike City 500"
+ },
+ "products/PRD-1001/explosion": {
+  "bomId": "BOM-1010",
+  "lineCount": 9,
+  "productNumber": "PRD-1001",
+  "productId": "PRD-1001",
+  "lines": [
+   {
+    "productNumber": "PRD-1100",
+    "parentId": "PRD-1001",
+    "level": 1,
+    "cycle": false,
+    "productId": "PRD-1100",
+    "quantity": 1,
+    "name": "Aluminium Frame 52 cm",
+    "bomId": "BOM-1010",
+    "productType": "semiFinished",
+    "totalQuantity": 1,
+    "unit": "PC",
+    "status": "released"
+   },
+   {
+    "productNumber": "PRD-1200",
+    "parentId": "PRD-1100",
+    "level": 2,
+    "cycle": false,
+    "productId": "PRD-1200",
+    "quantity": 3.2,
+    "name": "Aluminium Tube 6061",
+    "bomId": "BOM-1100",
+    "productType": "rawMaterial",
+    "totalQuantity": 3.2,
+    "unit": "M",
+    "status": "released"
+   },
+   {
+    "productNumber": "PRD-1101",
+    "parentId": "PRD-1001",
+    "level": 1,
+    "cycle": false,
+    "productId": "PRD-1101",
+    "quantity": 1,
+    "name": "Drive Unit 250 W",
+    "bomId": "BOM-1010",
+    "productType": "component",
+    "totalQuantity": 1,
+    "unit": "PC",
+    "status": "released"
+   },
+   {
+    "productNumber": "PRD-1102",
+    "parentId": "PRD-1001",
+    "level": 1,
+    "cycle": false,
+    "productId": "PRD-1102",
+    "quantity": 1,
+    "name": "Battery Pack 500 Wh",
+    "bomId": "BOM-1010",
+    "productType": "component",
+    "totalQuantity": 1,
+    "unit": "PC",
+    "status": "released"
+   },
+   {
+    "productNumber": "PRD-1103",
+    "parentId": "PRD-1001",
+    "level": 1,
+    "cycle": false,
+    "productId": "PRD-1103",
+    "quantity": 2,
+    "name": "Wheel 28 inch",
+    "bomId": "BOM-1010",
+    "productType": "semiFinished",
+    "totalQuantity": 2,
+    "unit": "PC",
+    "status": "released"
+   },
+   {
+    "productNumber": "PRD-1201",
+    "parentId": "PRD-1103",
+    "level": 2,
+    "cycle": false,
+    "productId": "PRD-1201",
+    "quantity": 1,
+    "name": "Rim 28 inch",
+    "bomId": "BOM-1103",
+    "productType": "component",
+    "totalQuantity": 2,
+    "unit": "PC",
+    "status": "released"
+   },
+   {
+    "productNumber": "PRD-1202",
+    "parentId": "PRD-1103",
+    "level": 2,
+    "cycle": false,
+    "productId": "PRD-1202",
+    "quantity": 36,
+    "name": "Spoke Stainless 2 mm",
+    "bomId": "BOM-1103",
+    "productType": "component",
+    "totalQuantity": 72,
+    "unit": "PC",
+    "status": "released"
+   },
+   {
+    "productNumber": "PRD-1203",
+    "parentId": "PRD-1103",
+    "level": 2,
+    "cycle": false,
+    "productId": "PRD-1203",
+    "quantity": 1,
+    "name": "Front Hub",
+    "bomId": "BOM-1103",
+    "productType": "component",
+    "totalQuantity": 2,
+    "unit": "PC",
+    "status": "released"
+   },
+   {
+    "productNumber": "PRD-1105",
+    "parentId": "PRD-1001",
+    "level": 1,
+    "cycle": false,
+    "productId": "PRD-1105",
+    "quantity": 1,
+    "name": "Display Controller FW 2.0",
+    "bomId": "BOM-1010",
+    "productType": "software",
+    "totalQuantity": 1,
+    "unit": "PC",
+    "status": "released"
+   }
+  ],
+  "name": "E-Bike Trekking 700"
+ },
+ "products/PRD-1100/explosion": {
+  "bomId": "BOM-1100",
+  "lineCount": 1,
+  "productNumber": "PRD-1100",
+  "productId": "PRD-1100",
+  "lines": [
+   {
+    "productNumber": "PRD-1200",
+    "parentId": "PRD-1100",
+    "level": 1,
+    "cycle": false,
+    "productId": "PRD-1200",
+    "quantity": 3.2,
+    "name": "Aluminium Tube 6061",
+    "bomId": "BOM-1100",
+    "productType": "rawMaterial",
+    "totalQuantity": 3.2,
+    "unit": "M",
+    "status": "released"
+   }
+  ],
+  "name": "Aluminium Frame 52 cm"
+ },
+ "products/PRD-1103/explosion": {
+  "bomId": "BOM-1103",
+  "lineCount": 3,
+  "productNumber": "PRD-1103",
+  "productId": "PRD-1103",
+  "lines": [
+   {
+    "productNumber": "PRD-1201",
+    "parentId": "PRD-1103",
+    "level": 1,
+    "cycle": false,
+    "productId": "PRD-1201",
+    "quantity": 1,
+    "name": "Rim 28 inch",
+    "bomId": "BOM-1103",
+    "productType": "component",
+    "totalQuantity": 1,
+    "unit": "PC",
+    "status": "released"
+   },
+   {
+    "productNumber": "PRD-1202",
+    "parentId": "PRD-1103",
+    "level": 1,
+    "cycle": false,
+    "productId": "PRD-1202",
+    "quantity": 36,
+    "name": "Spoke Stainless 2 mm",
+    "bomId": "BOM-1103",
+    "productType": "component",
+    "totalQuantity": 36,
+    "unit": "PC",
+    "status": "released"
+   },
+   {
+    "productNumber": "PRD-1203",
+    "parentId": "PRD-1103",
+    "level": 1,
+    "cycle": false,
+    "productId": "PRD-1203",
+    "quantity": 1,
+    "name": "Front Hub",
+    "bomId": "BOM-1103",
+    "productType": "component",
+    "totalQuantity": 1,
+    "unit": "PC",
+    "status": "released"
+   }
+  ],
+  "name": "Wheel 28 inch"
+ },
+ "products/PRD-1000/where-used": {
+  "productId": "PRD-1000",
+  "count": 1,
+  "entries": [
+   {
+    "number": "PSN-1000",
+    "parentProductId": "PRD-1000",
+    "id": "PSN-1000",
+    "parentProductNumber": "PRD-1000",
+    "quantity": 1,
+    "entitySet": "product-structures",
+    "name": "E-Bike City 500",
+    "status": "released"
+   }
+  ]
+ },
+ "products/PRD-1101/where-used": {
+  "productId": "PRD-1101",
+  "count": 6,
+  "entries": [
+   {
+    "number": "BOM-1020",
+    "parentProductId": "PRD-1002",
+    "id": "BOM-1020",
+    "parentProductNumber": "PRD-1002",
+    "quantity": 1,
+    "entitySet": "boms",
+    "name": "Cargo E-Bike – EBOM (concept)",
+    "status": "draft"
+   },
+   {
+    "number": "BOM-1001",
+    "parentProductId": "PRD-1000",
+    "id": "BOM-1001",
+    "parentProductNumber": "PRD-1000",
+    "quantity": 1,
+    "entitySet": "boms",
+    "name": "E-Bike City 500 – MBOM",
+    "status": "inReview"
+   },
+   {
+    "number": "BOM-1000",
+    "parentProductId": "PRD-1000",
+    "id": "BOM-1000",
+    "parentProductNumber": "PRD-1000",
+    "quantity": 1,
+    "entitySet": "boms",
+    "name": "E-Bike City 500 – EBOM",
+    "status": "released"
+   },
+   {
+    "number": "BOM-0900",
+    "parentProductId": "PRD-0900",
+    "id": "BOM-0900",
+    "parentProductNumber": "PRD-0900",
+    "quantity": 1,
+    "entitySet": "boms",
+    "name": "E-Bike City 400 – EBOM",
+    "status": "released"
+   },
+   {
+    "number": "BOM-1010",
+    "parentProductId": "PRD-1001",
+    "id": "BOM-1010",
+    "parentProductNumber": "PRD-1001",
+    "quantity": 1,
+    "entitySet": "boms",
+    "name": "E-Bike Trekking 700 – EBOM",
+    "status": "released"
+   },
+   {
+    "number": "PSN-1003",
+    "parentProductId": "PRD-1000",
+    "id": "PSN-1003",
+    "parentProductNumber": "PRD-1000",
+    "quantity": 1,
+    "entitySet": "product-structures",
+    "name": "Drive Unit",
+    "status": "released"
+   }
+  ]
+ },
+ "products/PRD-1100/where-used": {
+  "productId": "PRD-1100",
+  "count": 6,
+  "entries": [
+   {
+    "number": "BOM-1020",
+    "parentProductId": "PRD-1002",
+    "id": "BOM-1020",
+    "parentProductNumber": "PRD-1002",
+    "quantity": 1,
+    "entitySet": "boms",
+    "name": "Cargo E-Bike – EBOM (concept)",
+    "status": "draft"
+   },
+   {
+    "number": "BOM-1001",
+    "parentProductId": "PRD-1000",
+    "id": "BOM-1001",
+    "parentProductNumber": "PRD-1000",
+    "quantity": 1,
+    "entitySet": "boms",
+    "name": "E-Bike City 500 – MBOM",
+    "status": "inReview"
+   },
+   {
+    "number": "BOM-1000",
+    "parentProductId": "PRD-1000",
+    "id": "BOM-1000",
+    "parentProductNumber": "PRD-1000",
+    "quantity": 1,
+    "entitySet": "boms",
+    "name": "E-Bike City 500 – EBOM",
+    "status": "released"
+   },
+   {
+    "number": "BOM-0900",
+    "parentProductId": "PRD-0900",
+    "id": "BOM-0900",
+    "parentProductNumber": "PRD-0900",
+    "quantity": 1,
+    "entitySet": "boms",
+    "name": "E-Bike City 400 – EBOM",
+    "status": "released"
+   },
+   {
+    "number": "BOM-1010",
+    "parentProductId": "PRD-1001",
+    "id": "BOM-1010",
+    "parentProductNumber": "PRD-1001",
+    "quantity": 1,
+    "entitySet": "boms",
+    "name": "E-Bike Trekking 700 – EBOM",
+    "status": "released"
+   },
+   {
+    "number": "PSN-1001",
+    "parentProductId": "PRD-1000",
+    "id": "PSN-1001",
+    "parentProductNumber": "PRD-1000",
+    "quantity": 1,
+    "entitySet": "product-structures",
+    "name": "Frame",
+    "status": "released"
+   }
+  ]
+ },
+ "products/PRD-1200/where-used": {
+  "productId": "PRD-1200",
+  "count": 1,
+  "entries": [
+   {
+    "number": "BOM-1100",
+    "parentProductId": "PRD-1100",
+    "id": "BOM-1100",
+    "parentProductNumber": "PRD-1100",
+    "quantity": 3.2,
+    "entitySet": "boms",
+    "name": "Aluminium Frame 52 cm",
+    "status": "inReview"
+   }
+  ]
+ },
+ "change-requests/ECR-1000/impact": {
+  "affected": [
+   {
+    "exists": true,
+    "number": "BOM-1000",
+    "id": "BOM-1000",
+    "entitySet": "boms",
+    "name": "E-Bike City 500 – EBOM",
+    "revision": "B",
+    "status": "released"
+   },
+   {
+    "exists": true,
+    "number": "DOC-1005",
+    "id": "DOC-1005",
+    "entitySet": "documents",
+    "name": "Hydraulic brake set data sheet",
+    "revision": "A",
+    "status": "released"
+   }
+  ],
+  "openCollaborations": 1,
+  "productId": "PRD-1000",
+  "affectedCount": 2,
+  "id": "ECR-1000",
+  "usedIn": [
+   {
+    "number": "PSN-1000",
+    "parentProductId": "PRD-1000",
+    "id": "PSN-1000",
+    "parentProductNumber": "PRD-1000",
+    "quantity": 1,
+    "entitySet": "product-structures",
+    "name": "E-Bike City 500",
+    "status": "released"
+   }
+  ]
+ },
+ "change-requests/ECR-1001/impact": {
+  "affected": [
+   {
+    "exists": true,
+    "number": "BOM-1010",
+    "id": "BOM-1010",
+    "entitySet": "boms",
+    "name": "E-Bike Trekking 700 – EBOM",
+    "revision": "A",
+    "status": "released"
+   },
+   {
+    "exists": true,
+    "number": "SPC-1001",
+    "id": "SPC-1001",
+    "entitySet": "specifications",
+    "name": "Battery capacity",
+    "revision": "A",
+    "status": "released"
+   }
+  ],
+  "openCollaborations": 1,
+  "productId": "PRD-1001",
+  "affectedCount": 2,
+  "id": "ECR-1001",
+  "usedIn": []
+ },
+ "change-requests/ECR-1002/impact": {
+  "affected": [
+   {
+    "exists": true,
+    "number": "BOM-1100",
+    "id": "BOM-1100",
+    "entitySet": "boms",
+    "name": "Aluminium Frame 52 cm",
+    "revision": "B",
+    "status": "inReview"
+   },
+   {
+    "exists": true,
+    "number": "DOC-1000",
+    "id": "DOC-1000",
+    "entitySet": "documents",
+    "name": "Frame drawing 52 cm",
+    "revision": "D",
+    "status": "inReview"
+   }
+  ],
+  "openCollaborations": 0,
+  "productId": "PRD-1100",
+  "affectedCount": 2,
+  "id": "ECR-1002",
+  "usedIn": [
+   {
+    "number": "BOM-1020",
+    "parentProductId": "PRD-1002",
+    "id": "BOM-1020",
+    "parentProductNumber": "PRD-1002",
+    "quantity": 1,
+    "entitySet": "boms",
+    "name": "Cargo E-Bike – EBOM (concept)",
+    "status": "draft"
+   },
+   {
+    "number": "BOM-1001",
+    "parentProductId": "PRD-1000",
+    "id": "BOM-1001",
+    "parentProductNumber": "PRD-1000",
+    "quantity": 1,
+    "entitySet": "boms",
+    "name": "E-Bike City 500 – MBOM",
+    "status": "inReview"
+   },
+   {
+    "number": "BOM-1000",
+    "parentProductId": "PRD-1000",
+    "id": "BOM-1000",
+    "parentProductNumber": "PRD-1000",
+    "quantity": 1,
+    "entitySet": "boms",
+    "name": "E-Bike City 500 – EBOM",
+    "status": "released"
+   },
+   {
+    "number": "BOM-0900",
+    "parentProductId": "PRD-0900",
+    "id": "BOM-0900",
+    "parentProductNumber": "PRD-0900",
+    "quantity": 1,
+    "entitySet": "boms",
+    "name": "E-Bike City 400 – EBOM",
+    "status": "released"
+   },
+   {
+    "number": "BOM-1010",
+    "parentProductId": "PRD-1001",
+    "id": "BOM-1010",
+    "parentProductNumber": "PRD-1001",
+    "quantity": 1,
+    "entitySet": "boms",
+    "name": "E-Bike Trekking 700 – EBOM",
+    "status": "released"
+   },
+   {
+    "number": "PSN-1001",
+    "parentProductId": "PRD-1000",
+    "id": "PSN-1001",
+    "parentProductNumber": "PRD-1000",
+    "quantity": 1,
+    "entitySet": "product-structures",
+    "name": "Frame",
+    "status": "released"
+   }
+  ]
+ }
+}

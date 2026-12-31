@@ -1,0 +1,149 @@
+<mvc:View
+    controllerName="uim.ps.controller.Launchpad"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:l="sap.ui.layout">
+    <!-- Fiori launchpad-style home page of the project cockpit: needs attention, key figures, finances per currency,
+         decisions pending, projects at risk, upcoming milestones, projects by status, tile groups -->
+    <Page id="launchpadPage" title="{i18n>launchpad.title}" class="psLaunchpad sapUiContentPadding" busyIndicatorDelay="0">
+        <headerContent>
+            <Text text="{path: 'overview>/generatedAt', formatter: '.formatUpdated'}" class="psMuted"/>
+            <Button icon="sap-icon://refresh" tooltip="{i18n>common.refresh}" press=".onRefresh"/>
+            <Button icon="sap-icon://sys-help" tooltip="{i18n>shell.help}" press=".onHelp"/>
+        </headerContent>
+        <content>
+            <VBox renderType="Bare">
+                <Title text="{parts: ['i18n>launchpad.welcome', 'session>/user/displayName'], formatter: '.formatWelcome'}" level="H2" titleStyle="H4"/>
+                <Text text="{parts: ['i18n>launchpad.tenant', 'session>/tenant/name', 'session>/tenant/id'], formatter: '.formatTenant'}"
+                    visible="{session>/multiTenant}" class="psMuted sapUiTinyMarginTop"/>
+            </VBox>
+
+            <!-- Needs attention (rendered by the controller, most severe first) -->
+            <VBox id="attention" renderType="Bare" class="sapUiSmallMarginTop sapUiSmallMarginBottom"/>
+
+            <!-- Key figures -->
+            <FlexBox wrap="Wrap" renderType="Bare" class="sapUiSmallMarginBottom">
+                <GenericTile header="{i18n>kpi.projects}" subheader="{i18n>kpi.projects.sub}" press=".onOpenProjects" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{parts: ['i18n>kpi.released', 'overview>/metrics/releasedProjects'], formatter: '.formatPattern'}">
+                        <NumericContent value="{= String(${overview>/metrics/activeProjects} || 0) }" icon="sap-icon://project-definition-triangle-2" withMargin="false"
+                            valueColor="Neutral"/>
+                    </TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>kpi.overdue}" subheader="{i18n>kpi.overdue.sub}" press=".onOpenOverdueProjects" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{parts: ['i18n>kpi.averageProgress', 'overview>/averageProgressText'], formatter: '.formatPattern'}">
+                        <NumericContent value="{= String(${overview>/metrics/overdueProjects} || 0) }" icon="sap-icon://lateness" withMargin="false"
+                            valueColor="{= ${overview>/metrics/overdueProjects} > 0 ? 'Error' : 'Good' }"/>
+                    </TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>kpi.activities}" subheader="{i18n>kpi.activities.sub}" press=".onOpenActivities" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{parts: ['i18n>kpi.overdueCount', 'overview>/metrics/overdueActivities'], formatter: '.formatPattern'}">
+                        <NumericContent value="{= String(${overview>/metrics/openActivities} || 0) }" icon="sap-icon://activity-2" withMargin="false"
+                            valueColor="{= ${overview>/metrics/overdueActivities} > 0 ? 'Critical' : 'Neutral' }"/>
+                    </TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>kpi.milestones}" subheader="{i18n>kpi.milestones.sub}" press=".onOpenMilestones" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{parts: ['i18n>kpi.overdueCount', 'overview>/metrics/overdueMilestones'], formatter: '.formatPattern'}">
+                        <NumericContent value="{= String(${overview>/metrics/openMilestones} || 0) }" icon="sap-icon://flag" withMargin="false"
+                            valueColor="{= ${overview>/metrics/overdueMilestones} > 0 ? 'Critical' : 'Neutral' }"/>
+                    </TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>kpi.exceeded}" subheader="{i18n>kpi.exceeded.sub}" press=".onOpenExceeded" class="sapUiTinyMarginEnd sapUiSmallMarginBottom">
+                    <TileContent footer="{parts: ['i18n>kpi.critical', 'overview>/alerts/budgetCritical'], formatter: '.formatPattern'}">
+                        <NumericContent value="{= String(${overview>/metrics/budgetExceeded} || 0) }" icon="sap-icon://money-bills" withMargin="false"
+                            valueColor="{= ${overview>/metrics/budgetExceeded} > 0 ? 'Error' : 'Good' }"/>
+                    </TileContent>
+                </GenericTile>
+            </FlexBox>
+
+            <l:Grid defaultSpan="XL4 L4 M6 S12" vSpacing="0" hSpacing="1" class="sapUiNoContentPadding">
+                <!-- Amounts of different currencies are never added up: one entry per currency -->
+                <List headerText="{i18n>launchpad.finances}" items="{overview>/finances}" noDataText="{i18n>launchpad.none}" class="sapUiSmallMarginBottom">
+                    <CustomListItem>
+                        <VBox class="sapUiSmallMargin">
+                            <HBox justifyContent="SpaceBetween">
+                                <Text text="{parts: ['i18n>launchpad.financeProjects', 'overview>projects'], formatter: '.formatPattern'}"/>
+                                <ObjectNumber number="{path: 'overview>actual', formatter: '.formatter.amount'}" unit="{overview>currency}"/>
+                            </HBox>
+                            <ProgressIndicator percentValue="{path: 'overview>usage', formatter: '.formatter.barValue'}" displayOnly="true" width="100%"
+                                displayValue="{path: 'overview>usage', formatter: '.formatUsage'}" state="{path: 'overview>usage', formatter: '.formatter.usageState'}"
+                                visible="{= ${overview>budget} > 0 }"/>
+                            <Text class="psMuted" text="{parts: [{value: 'launchpad.budget'}, 'overview>budget', 'overview>currency'], formatter: '.formatFinance'}"/>
+                            <Text class="psMuted" text="{parts: [{value: 'launchpad.committed'}, 'overview>committed', 'overview>currency'], formatter: '.formatFinance'}"/>
+                            <Text class="psMuted" text="{parts: [{value: 'launchpad.planned'}, 'overview>planned', 'overview>currency'], formatter: '.formatFinance'}"/>
+                        </VBox>
+                    </CustomListItem>
+                </List>
+                <List headerText="{i18n>launchpad.approvals}" items="{overview>/approvals}" noDataText="{i18n>launchpad.approvals.none}" class="sapUiSmallMarginBottom"
+                    growing="true" growingThreshold="6">
+                    <ObjectListItem type="Navigation" press=".onApprovalPress" title="{overview>number} · {overview>name}"
+                        highlight="{path: 'overview>waitingDays', formatter: '.waitingState'}">
+                        <firstStatus>
+                            <ObjectStatus text="{parts: ['overview>status', 'overview>entitySet'], formatter: '.approvalStatusText'}"
+                                state="{parts: ['overview>status', 'overview>entitySet'], formatter: '.approvalStatusState'}"/>
+                        </firstStatus>
+                        <ObjectAttribute text="{parts: ['i18n>launchpad.waiting', 'overview>waitingDays', 'overview>entitySet'], formatter: '.formatWaiting'}"/>
+                    </ObjectListItem>
+                </List>
+                <List headerText="{i18n>launchpad.hotspots}" items="{overview>/hotspots}" noDataText="{i18n>launchpad.hotspots.none}" class="sapUiSmallMarginBottom">
+                    <ObjectListItem type="Navigation" press=".onHotspotPress" title="{overview>projectDefinition} · {overview>name}"
+                        number="{path: 'overview>budgetUsage', formatter: '.formatUsage'}" numberUnit="{i18n>launchpad.ofBudget}"
+                        numberState="{parts: [{value: 'BudgetHealth'}, 'overview>budgetHealth'], formatter: '.enumState'}">
+                        <firstStatus>
+                            <ObjectStatus text="{parts: [{value: 'BudgetHealth'}, 'overview>budgetHealth'], formatter: '.enumText'}"
+                                state="{parts: [{value: 'BudgetHealth'}, 'overview>budgetHealth'], formatter: '.enumState'}"/>
+                        </firstStatus>
+                        <secondStatus>
+                            <ObjectStatus text="{i18n>detail.overdue}" state="Error" icon="sap-icon://lateness" visible="{overview>overdue}"/>
+                        </secondStatus>
+                        <ObjectAttribute title="{i18n>field.plannedFinishDate}" text="{path: 'overview>plannedFinishDate', formatter: '.formatter.date'}"/>
+                        <ObjectAttribute title="{i18n>field.progress}" text="{path: 'overview>progress', formatter: '.formatter.percent'}"/>
+                    </ObjectListItem>
+                </List>
+                <List headerText="{i18n>launchpad.milestones}" items="{overview>/milestones}" noDataText="{i18n>launchpad.none}" class="sapUiSmallMarginBottom">
+                    <ObjectListItem type="Navigation" press=".onApprovalPress" title="{overview>name}">
+                        <firstStatus>
+                            <ObjectStatus text="{path: 'overview>plannedDate', formatter: '.formatter.date'}" state="{= ${overview>overdue} ? 'Error' : 'None' }"
+                                icon="{= ${overview>overdue} ? 'sap-icon://lateness' : '' }"/>
+                        </firstStatus>
+                        <ObjectAttribute text="{parts: ['overview>project', 'overview>billingAmount', 'overview>currency'], formatter: '.formatMilestone'}"/>
+                    </ObjectListItem>
+                </List>
+                <List headerText="{i18n>launchpad.statuses}" items="{overview>/statuses}" noDataText="{i18n>launchpad.none}" class="sapUiSmallMarginBottom">
+                    <DisplayListItem type="Navigation" press=".onStatusPress" value="{overview>count}"
+                        label="{parts: [{value: 'ProjectStatus'}, 'overview>status'], formatter: '.enumText'}"/>
+                </List>
+                <List headerText="{i18n>launchpad.types}" items="{overview>/types}" noDataText="{i18n>launchpad.none}" class="sapUiSmallMarginBottom">
+                    <DisplayListItem value="{overview>count}" label="{parts: [{value: 'ProjectType'}, 'overview>projectType'], formatter: '.enumText'}"/>
+                </List>
+            </l:Grid>
+
+            <Title text="{i18n>launchpad.group.structure}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="structureTiles" wrap="Wrap" renderType="Bare" class="psTiles"/>
+
+            <Title text="{i18n>launchpad.group.controlling}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox id="controllingTiles" wrap="Wrap" renderType="Bare" class="psTiles"/>
+
+            <Title text="{i18n>launchpad.group.admin}" level="H3" titleStyle="H5" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
+            <FlexBox wrap="Wrap" renderType="Bare" class="psTiles">
+                <GenericTile header="{i18n>tile.users.title}" subheader="{i18n>tile.users.subtitle}" press=".onOpenUsers"
+                    visible="{session>/can/admin}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://group"/></TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>tile.roles.title}" subheader="{i18n>tile.roles.subtitle}" press=".onOpenRoles"
+                    visible="{session>/can/admin}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://role"/></TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>tile.tenants.title}" subheader="{i18n>tile.tenants.subtitle}" press=".onOpenTenants"
+                    visible="{session>/can/tenantAdmin}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://building"/></TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>tile.help.title}" subheader="{i18n>tile.help.subtitle}" press=".onHelp" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://sys-help"/></TileContent>
+                </GenericTile>
+                <GenericTile header="{i18n>tile.api.title}" subheader="{i18n>tile.api.subtitle}" press=".onOpenApi" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                    <TileContent><ImageContent src="sap-icon://source-code"/></TileContent>
+                </GenericTile>
+            </FlexBox>
+        </content>
+    </Page>
+</mvc:View>

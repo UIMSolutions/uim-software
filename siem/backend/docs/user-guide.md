@@ -76,9 +76,22 @@ Each incident has an **SLA due date** based on its severity. Breached SLAs appea
 
 Your administrator can also give you a **custom role** that combines individual authorizations.
 
+## Files and attachments
+
+- **Files** (left sidebar, *Workspace*): search, upload and download the files of your tenant. The usage bar shows the tenant quota.
+- Every object page (incident, alert, asset, …) has an **Attachments** card where you can upload files directly to that object.
+- Who may do what: *Display* downloads, *Edit* uploads and deletes own files, *Approve* also deletes files of others.
+- Files are always downloaded, never opened in the browser. The SHA-256 digest is shown in the list.
+
+## Sidebars, language and shortcuts
+
+- The left navigation collapses to icons (button at the bottom, or the `[` key). The right help panel opens with `]` or `?`. Your browser remembers both.
+- Switch between English and German in the user menu or under *Settings*. The choice is stored with your user.
+
 ## Administration in the app
 
-- **Users and Roles** (user menu or launchpad):
+- **Web UI**: *Administration › Users*, *Roles and authorizations* (authorization matrix) and *Audit log* in the left sidebar (administrators only).
+- **Users and Roles** (Fiori: user menu or launchpad):
   - *Users* tab: create users with an initial password and roles, change roles, reset passwords, unlock accounts and deactivate users.
   - *Roles* tab: built-in roles are read only. Custom roles combine the authorizations Display, Edit, Respond, Engineer, Approve and Admin.
   - The last administrator cannot be removed or demoted.

@@ -1,0 +1,195 @@
+{
+ "milestones": [
+  {
+   "number": "M1002",
+   "id": "MS-1002",
+   "currency": "EUR",
+   "entitySet": "milestones",
+   "name": "Foundations accepted",
+   "plannedDate": "2026-12-14",
+   "project": "P-1000",
+   "billingAmount": 0,
+   "overdue": true
+  },
+  {
+   "number": "M2002",
+   "id": "MS-2002",
+   "currency": "EUR",
+   "entitySet": "milestones",
+   "name": "Go-live",
+   "plannedDate": "2026-12-18",
+   "project": "P-2000",
+   "billingAmount": 90000,
+   "overdue": true
+  },
+  {
+   "number": "M3001",
+   "id": "MS-3001",
+   "currency": "EUR",
+   "entitySet": "milestones",
+   "name": "Boiler back in operation",
+   "plannedDate": "2027-01-18",
+   "project": "P-3000",
+   "billingAmount": 0,
+   "overdue": false
+  },
+  {
+   "number": "M1003",
+   "id": "MS-1003",
+   "currency": "EUR",
+   "entitySet": "milestones",
+   "name": "Topping out",
+   "plannedDate": "2027-03-14",
+   "project": "P-1000",
+   "billingAmount": 0,
+   "overdue": false
+  },
+  {
+   "number": "M1004",
+   "id": "MS-1004",
+   "currency": "EUR",
+   "entitySet": "milestones",
+   "name": "Handover to production",
+   "plannedDate": "2027-06-02",
+   "project": "P-1000",
+   "billingAmount": 0,
+   "overdue": false
+  }
+ ],
+ "types": [
+  {
+   "projectType": "customerProject",
+   "count": 1
+  },
+  {
+   "projectType": "overheadCostProject",
+   "count": 1
+  },
+  {
+   "projectType": "capitalInvestmentProject",
+   "count": 1
+  },
+  {
+   "projectType": "maintenanceProject",
+   "count": 1
+  }
+ ],
+ "alerts": {
+  "budgetExceeded": 1,
+  "overdueProjects": 1,
+  "budgetsToApprove": 1,
+  "budgetsToRelease": 1,
+  "projectsToRelease": 1,
+  "budgetCritical": 2,
+  "overdueMilestones": 2,
+  "overdueActivities": 2
+ },
+ "metrics": {
+  "budgetExceeded": 1,
+  "actualWork": 4090,
+  "overdueProjects": 1,
+  "releasedProjects": 3,
+  "openMilestones": 5,
+  "overdueMilestones": 2,
+  "averageProgress": 54.75,
+  "openActivities": 8,
+  "plannedWork": 5780,
+  "overdueActivities": 2,
+  "activeProjects": 4
+ },
+ "hotspots": [
+  {
+   "budgetHealth": "exceeded",
+   "plannedFinishDate": "2026-12-18",
+   "name": "Customer portal Nordwind",
+   "projectId": "PRJ-1002",
+   "progress": 97,
+   "budgetUsage": 105.1,
+   "projectDefinition": "P-2000",
+   "status": "released",
+   "overdue": true
+  },
+  {
+   "budgetHealth": "warning",
+   "plannedFinishDate": "2027-01-18",
+   "name": "Boiler overhaul 2026",
+   "projectId": "PRJ-1003",
+   "progress": 75,
+   "budgetUsage": 93.1,
+   "projectDefinition": "P-3000",
+   "status": "released",
+   "overdue": false
+  }
+ ],
+ "statuses": [
+  {
+   "status": "created",
+   "count": 1
+  },
+  {
+   "status": "released",
+   "count": 3
+  },
+  {
+   "status": "technically_completed",
+   "count": 1
+  },
+  {
+   "status": "closed",
+   "count": 1
+  },
+  {
+   "status": "locked",
+   "count": 1
+  }
+ ],
+ "finances": [
+  {
+   "committed": 591500,
+   "budget": 2520000,
+   "actual": 941950,
+   "currency": "EUR",
+   "projects": 4,
+   "usage": 60.9,
+   "planned": 2277400
+  }
+ ],
+ "approvals": [
+  {
+   "since": "2026-12-09T06:04:24Z",
+   "number": "P-5000",
+   "id": "PRJ-1005",
+   "entitySet": "projects",
+   "name": "ERP migration Switzerland",
+   "waitingDays": 15,
+   "status": "technically_completed"
+  },
+  {
+   "since": "2026-12-17T06:04:24Z",
+   "number": "P-1000",
+   "id": "BDG-1003",
+   "entitySet": "budgets",
+   "name": "Commissioning",
+   "waitingDays": 7,
+   "status": "approved"
+  },
+  {
+   "since": "2026-12-20T06:04:24Z",
+   "number": "P-4000",
+   "id": "PRJ-1004",
+   "entitySet": "projects",
+   "name": "Energy efficiency programme",
+   "waitingDays": 4,
+   "status": "created"
+  },
+  {
+   "since": "2026-12-20T06:04:24Z",
+   "number": "P-4000",
+   "id": "BDG-4001",
+   "entitySet": "budgets",
+   "name": "Programme budget, first year",
+   "waitingDays": 4,
+   "status": "planned"
+  }
+ ]
+}

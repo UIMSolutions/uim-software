@@ -5,7 +5,7 @@
 *****************************************************************************************************************/
 module uim.platform.defense.presentation.web;
 
-/// Server-side rendered web UI in English and German: tabler.io + htmx, vibe.d Diet templates from views/.
+/// Server-side rendered web UI : tabler.io + htmx, vibe.d Diet templates from views/.
 public {
     import uim.platform.defense.presentation.web.models;
     import uim.platform.defense.presentation.web.forms;

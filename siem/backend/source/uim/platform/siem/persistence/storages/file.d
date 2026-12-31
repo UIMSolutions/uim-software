@@ -15,11 +15,14 @@ import uim.platform.siem.ports.storages;
 @safe:
 
 /// Durable single-node store: one pretty-printed JSON file per collection (<dir>/<collection>.json).
-/// Collections are loaded lazily and rewritten atomically (temp file + rename) after every change.
+/// Collections are loaded lazily and rewritten atomically (temp file + rename) after every change,
+/// or once at the end of a batch.
 class FileDocumentStore : IDocumentStore {
     private string directory;
     private MemoryDocumentStore cache;
     private bool[string] loaded;
+    private int batches;            // depth of the running batches
+    private bool[string] dirty;     // collections changed in them
 
     this(string directory) {
         this.directory = directory;
@@ -57,6 +60,15 @@ class FileDocumentStore : IDocumentStore {
         return cache.count(collection);
     }
 
+    void batch(scope void delegate() @safe work) {
+        batches++;
+        try work();
+        finally {
+            if (--batches == 0)
+                foreach (collection; dirty.keys) flush(collection);
+        }
+    }
+
     bool healthy() {
         return (() @trusted => exists(directory))();
     }
@@ -73,14 +85,17 @@ class FileDocumentStore : IDocumentStore {
         try {
             auto docs = parseJsonString((() @trusted => readText(path))());
             foreach (doc; docs.byValue)
-                if (auto id = "id" in doc)
-                    cache.upsert(collection, id.get!string, doc);
+                cache.upsert(collection, storageKey(doc), doc);
         } catch (Exception e) {
             throw new StorageUnavailableException("cannot read " ~ path ~ ": " ~ e.msg);
         }
     }
 
     private void flush(string collection) {
+        if (batches > 0) {
+            dirty[collection] = true;
+            return;
+        }
         auto arr = Json.emptyArray;
         foreach (doc; cache.list(collection)) arr ~= doc;
         auto path = fileOf(collection);
@@ -90,6 +105,7 @@ class FileDocumentStore : IDocumentStore {
                 write(tmp, arr.toPrettyString());
                 rename(tmp, path);
             }();
+            dirty.remove(collection);       // a failed write is repeated with the next batch
         } catch (Exception e) {
             throw new StorageUnavailableException("cannot write " ~ path ~ ": " ~ e.msg);
         }
@@ -109,4 +125,13 @@ unittest {
     assert(reopened.find("c", "1")["tenantId"].get!string == "t");
     assert(reopened.remove("c", "1"));
     assert(new FileDocumentStore(dir).count("c") == 0);
+
+    // A batch is written once at its end, also after an error.
+    try store.batch({
+        store.upsert("b", "1", Json(["id": Json("1"), "tenantId": Json("t")]));
+        assert(new FileDocumentStore(dir).count("b") == 0 && store.count("b") == 1);
+        throw new Exception("stop");
+    });
+    catch (Exception) {}
+    assert(new FileDocumentStore(dir).count("b") == 1);
 }

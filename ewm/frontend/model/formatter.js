@@ -1,6 +1,7 @@
 sap.ui.define([
     "sap/ui/core/format/DateFormat",
-    "sap/ui/core/format/NumberFormat"
+    "sap/ui/core/format/NumberFormat",
+    "uim/ewm/model/languages"   // sets the patterns of languages without UI5 locale data, before the formats are created
 ], function (DateFormat, NumberFormat) {
     "use strict";
 

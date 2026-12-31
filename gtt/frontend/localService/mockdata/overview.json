@@ -1,0 +1,105 @@
+{
+ "alerts": {
+  "unmatchedEvents": 1,
+  "overdueSalesOrders": 1,
+  "deliveryExceptions": 0,
+  "draftModels": 1,
+  "shipmentExceptions": 1,
+  "overdueShipments": 1,
+  "overdueDeliveries": 1,
+  "processExceptions": 1,
+  "overduePurchaseOrders": 1
+ },
+ "metrics": {
+  "openOrders": 6,
+  "averageCompletion": 36.5,
+  "activeProcesses": 4,
+  "openDeliveries": 4,
+  "eventsLast24h": 6,
+  "activeShipments": 4,
+  "inTransit": 2,
+  "onTimeRate": 66.66666666666667,
+  "arrivedShipments": 3
+ },
+ "carriers": [
+  {
+   "carrierName": "Alpine Logistics",
+   "shipments": 1,
+   "onTimeRate": 100
+  },
+  {
+   "carrierName": "Rapid Rail",
+   "shipments": 1,
+   "onTimeRate": 100
+  },
+  {
+   "carrierName": "SkyBridge Cargo",
+   "shipments": 1,
+   "onTimeRate": 0
+  }
+ ],
+ "arrivals": [
+  {
+   "id": "SHP-1003",
+   "carrierName": "SkyBridge Cargo",
+   "destination": "Plant Munich",
+   "name": "Servo motors Shanghai - Munich",
+   "shipmentNumber": "FR-2026-1003",
+   "plannedArrival": "2026-12-20T05:22:01Z",
+   "status": "exception",
+   "overdue": true
+  },
+  {
+   "id": "SHP-1001",
+   "carrierName": "Alpine Logistics",
+   "destination": "Customer Lumiere Paris",
+   "name": "Pumps Munich - Paris",
+   "shipmentNumber": "FR-2026-1001",
+   "plannedArrival": "2026-12-22T03:22:01Z",
+   "status": "inTransit",
+   "overdue": false
+  },
+  {
+   "id": "SHP-1002",
+   "carrierName": "Nordic Ocean Lines",
+   "destination": "Plant Munich",
+   "name": "Steel coils Shanghai - Hamburg",
+   "shipmentNumber": "FR-2026-1002",
+   "plannedArrival": "2026-12-26T17:22:01Z",
+   "status": "inTransit",
+   "overdue": false
+  },
+  {
+   "id": "SHP-1006",
+   "carrierName": "Rapid Rail",
+   "destination": "Customer Iberica Madrid",
+   "name": "Control units Munich - Madrid",
+   "shipmentNumber": "FR-2026-1006",
+   "plannedArrival": "2026-12-29T17:22:01Z",
+   "status": "created",
+   "overdue": false
+  }
+ ],
+ "modes": [
+  {
+   "transportMode": "road",
+   "count": 1
+  },
+  {
+   "transportMode": "rail",
+   "count": 0
+  },
+  {
+   "transportMode": "ocean",
+   "count": 1
+  },
+  {
+   "transportMode": "air",
+   "count": 1
+  },
+  {
+   "transportMode": "multimodal",
+   "count": 1
+  }
+ ]
+}

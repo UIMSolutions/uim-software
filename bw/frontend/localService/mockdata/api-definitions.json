@@ -1,0 +1,45 @@
+{
+ "resources": [
+  {
+   "id": "API-SALES",
+   "apiVersion": "1.0",
+   "activatedBy": "architect",
+   "visibility": "internal",
+   "modifiedBy": "architect",
+   "modifiedAt": "2026-11-22T13:30:30Z",
+   "activatedAt": "2026-11-22T13:30:30Z",
+   "createdBy": "architect",
+   "name": "Sales analysis (OData V4)",
+   "createdAt": "2026-11-22T13:30:30Z",
+   "protocol": "odataV4",
+   "providerId": "",
+   "queryId": "Q-SALES",
+   "description": "",
+   "path": "/sap/opu/odata4/bw/sales",
+   "tenantId": "default",
+   "status": "active",
+   "technicalName": "ZAPI_SALES"
+  },
+  {
+   "id": "API-INA",
+   "apiVersion": "1.0",
+   "activatedBy": "architect",
+   "visibility": "partner",
+   "modifiedBy": "architect",
+   "modifiedAt": "2026-11-22T13:30:30Z",
+   "activatedAt": "2026-11-22T13:30:30Z",
+   "createdBy": "architect",
+   "name": "Sales provider for analytics clouds (InA)",
+   "createdAt": "2026-11-22T13:30:30Z",
+   "protocol": "ina",
+   "providerId": "CP-SALES",
+   "queryId": "",
+   "description": "",
+   "path": "/sap/bw/ina/sales",
+   "tenantId": "default",
+   "status": "active",
+   "technicalName": "ZAPI_SALES_INA"
+  }
+ ],
+ "total": 2
+}

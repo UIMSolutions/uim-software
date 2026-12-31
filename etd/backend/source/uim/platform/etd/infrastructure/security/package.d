@@ -11,4 +11,5 @@ public {
     import uim.platform.etd.infrastructure.security.password;
     import uim.platform.etd.infrastructure.security.token_service;
     import uim.platform.etd.infrastructure.security.audit_log;
+    import uim.platform.etd.infrastructure.security.rate_limiter;
 }

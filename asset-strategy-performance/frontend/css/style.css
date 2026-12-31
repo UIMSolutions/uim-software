@@ -1,0 +1,41 @@
+/* ASP - small additions on top of the SAP Fiori 3 (Quartz) theme. Uses theme parameters only. */
+.aspShell { background: var(--sapBackgroundColor); }
+
+.aspLogin .sapMPageEnableScrolling { background: var(--sapShell_Background, var(--sapBackgroundColor)); }
+.aspLoginCard {
+    background: var(--sapGroup_ContentBackground);
+    border-radius: var(--sapElement_BorderCornerRadius, 0.75rem);
+    box-shadow: var(--sapContent_Shadow2);
+    max-width: calc(100vw - 2rem);
+}
+.aspMuted { color: var(--sapContent_LabelColor); font-size: var(--sapFontSmallSize); }
+
+.aspTiles .sapMGT { margin-right: 0.5rem; margin-bottom: 0.5rem; }
+.aspFilterBar > .sapMVBox { margin-bottom: 0.5rem; }
+
+.aspHelpText { max-width: 60rem; line-height: 1.5; }
+.aspHelpText table { border-collapse: collapse; margin: 0.5rem 0; }
+.aspHelpText th, .aspHelpText td { border: 1px solid var(--sapList_BorderColor); padding: 0.25rem 0.75rem; text-align: left; }
+.aspHelpText kbd {
+    border: 1px solid var(--sapField_BorderColor); border-radius: 0.25rem; padding: 0 0.25rem;
+    font-family: var(--sapFontFamily); background: var(--sapField_Background);
+}
+
+/* ASP launchpad and notification center */
+.aspBarLabel { width: 9rem; }
+.aspNotifications .sapMITBContent { padding: 0; }
+.aspUserMenu .sapMObjStatus { justify-content: center; }
+
+/* 5 x 5 risk matrix on the launchpad (colors from the semantic theme parameters) */
+.aspMatrix .aspCell.sapMBtn { width: 2.75rem; min-width: 2.75rem; height: 2.25rem; padding: 1px; }
+.aspMatrix .aspCell.sapMBtn .sapMBtnInner { width: 100%; height: 100%; min-width: 0; padding: 0; border-radius: 0.25rem;
+    border: 1px solid var(--sapList_BorderColor, #d9d9d9) !important; text-shadow: none; }
+.aspMatrix .aspCell-low.sapMBtn .sapMBtnInner { background-color: var(--sapSuccessBackground, #d6f2de) !important; }
+.aspMatrix .aspCell-medium.sapMBtn .sapMBtnInner { background-color: var(--sapInformationBackground, #dbeafb) !important; }
+.aspMatrix .aspCell-high.sapMBtn .sapMBtnInner { background-color: var(--sapWarningBackground, #fde4c8) !important; }
+.aspMatrix .aspCell-critical.sapMBtn .sapMBtnInner { background-color: var(--sapErrorBackground, #fbd0d0) !important; }
+.aspMatrix .aspCell.sapMBtnDisabled { opacity: 1; }
+.aspMatrix .aspCell.sapMBtn .sapMBtnText { color: var(--sapTextColor, #32363a) !important; font-weight: bold; }
+.aspMatrixAxis.sapMText { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; overflow: visible;
+    width: 1.25rem; margin-right: 0.25rem; }
+.aspMatrixFoot { margin-left: 4rem; }

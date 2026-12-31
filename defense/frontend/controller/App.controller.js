@@ -7,9 +7,9 @@ sap.ui.define([
     "sap/m/ResponsivePopover",
     "sap/m/List",
     "sap/m/StandardListItem",
-    "sap/base/i18n/Localization",
-    "sap/ui/core/Theming"
-], function (BaseController, JSONModel, Fragment, ActionSheet, Button, ResponsivePopover, List, StandardListItem, Localization, Theming) {
+    "sap/ui/core/Theming",
+    "uim/defense/model/languages"
+], function (BaseController, JSONModel, Fragment, ActionSheet, Button, ResponsivePopover, List, StandardListItem, Theming, languages) {
     "use strict";
 
     return BaseController.extend("uim.defense.controller.App", {
@@ -17,6 +17,7 @@ sap.ui.define([
             this.getView().addStyleClass(this.getOwnerComponent().getContentDensityClass());
             this.setModel(new JSONModel({ busy: true, showNav: false }), "app");
             this.getOwnerComponent().whenReady().finally(() => this.getModel("app").setProperty("/busy", false));
+            this.getOwnerComponent().getEventBus().subscribe("session", "passwordRequired", this.onOpenChangePassword, this);
             this.getRouter().attachRouteMatched((event) => {
                 const name = event.getParameter("name");
                 this.getModel("app").setProperty("/showNav", name !== "launchpad" && name !== "login");
@@ -84,7 +85,7 @@ sap.ui.define([
                 this.getView().addDependent(this._settings);
             }
             this.setModel(new JSONModel({
-                language: Localization.getLanguage().slice(0, 2),
+                language: languages.current(),
                 theme: Theming.getTheme()
             }), "settings");
             this._settings.open();
@@ -92,7 +93,7 @@ sap.ui.define([
 
         onSaveSettings: function () {
             const s = this.getModel("settings").getData();
-            const languageChanged = s.language !== Localization.getLanguage().slice(0, 2);
+            const languageChanged = s.language !== languages.current();
             localStorage.setItem("defense.language", s.language);
             localStorage.setItem("defense.theme", s.theme);
             Theming.setTheme(s.theme);
@@ -112,8 +113,11 @@ sap.ui.define([
             if (!this._password) {
                 this._password = await Fragment.load({ id: this.getView().getId(), name: "uim.defense.view.fragments.ChangePassword", controller: this });
                 this.getView().addDependent(this._password);
+                this._password.setEscapeHandler((promise) => { promise.reject(); this.onClosePassword(); });
             }
-            this.setModel(new JSONModel({ current: "", next: "", repeat: "", error: "" }), "pw");
+            this.setModel(new JSONModel({ current: "", next: "", repeat: "", error: "",
+                required: this.session.mustChangePassword()
+            }), "pw");
             this._password.open();
         },
 
@@ -125,16 +129,23 @@ sap.ui.define([
                 return;
             }
             try {
-                await this.api.post("auth/password", { currentPassword: d.current, newPassword: d.next });
+                await this.session.changePassword(d.current, d.next);
                 this._password.close();
                 this.toast("password.changed");
+                if (d.required) {
+                    this.getRouter().navTo("launchpad", {}, true);
+                }
             } catch (e) {
                 pw.setProperty("/error", [e.message].concat((e.details || []).map((x) => x.message)).join(" "));
             }
         },
 
+        /** Cancelling a required change signs out: the initial password gives no access to data. */
         onClosePassword: function () {
             this._password.close();
+            if (this.session.mustChangePassword()) {
+                this.onLogout();
+            }
         }
     });
 });

@@ -7,6 +7,7 @@ module uim.platform.siem.presentation.http;
 
 public {
     import uim.platform.siem.presentation.http.pipeline;
+    import uim.platform.siem.presentation.http.files;
     import uim.platform.siem.presentation.http.openapi;
     import uim.platform.siem.presentation.http.controllers;
     import uim.platform.siem.presentation.http.router;

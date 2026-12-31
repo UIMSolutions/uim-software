@@ -10,7 +10,7 @@ html(lang=page.lang)
     .page
       aside.navbar.navbar-vertical.navbar-expand-lg(data-bs-theme="dark")
         .container-fluid
-          button.navbar-toggler(type="button", data-bs-toggle="collapse", data-bs-target="#sidebar-menu", aria-controls="sidebar-menu", aria-expanded="false", aria-label="Toggle navigation")
+          button.navbar-toggler(type="button", data-bs-toggle="collapse", data-bs-target="#sidebar-menu", aria-controls="sidebar-menu", aria-expanded="false", aria-label=page.t("launchpad.title"))
             span.navbar-toggler-icon
           .navbar-brand.navbar-brand-autodark
             a.text-reset.text-decoration-none(href="/ui/")
@@ -18,11 +18,11 @@ html(lang=page.lang)
               | EWM
           #sidebar-menu.collapse.navbar-collapse
             ul.navbar-nav.pt-lg-3
-              li(class=page.title == "Overview" ? "nav-item active" : "nav-item")
+              li(class=page.home ? "nav-item active" : "nav-item")
                 a.nav-link(href="/ui/")
                   span.nav-link-icon.d-md-none.d-lg-inline-block
                     i.ti.ti-layout-dashboard
-                  span.nav-link-title Overview
+                  span.nav-link-title #{page.t("shell.home")}
               - string group;
               - foreach (item; page.nav)
                 - if (item.group != group)
@@ -38,22 +38,25 @@ html(lang=page.lang)
         .container-xl
           .navbar-nav.flex-row.order-md-last.ms-auto
             .nav-item.dropdown
-              a.nav-link.d-flex.lh-1.text-reset.p-0(href="#", data-bs-toggle="dropdown", aria-label="Open user menu")
+              a.nav-link.d-flex.lh-1.text-reset.p-0(href="#", data-bs-toggle="dropdown", aria-label=page.displayName)
                 span.avatar.avatar-sm.bg-primary-lt #{page.initials}
                 .d-none.d-xl-block.ps-2
                   div #{page.displayName}
                   .mt-1.small.text-secondary #{page.roles}
               .dropdown-menu.dropdown-menu-end.dropdown-menu-arrow
                 span.dropdown-header #{page.userName}
+                a.dropdown-item(href="/ui/profile")
+                  i.ti.ti-user.me-2
+                  | #{page.t("shell.profile")}
                 a.dropdown-item(href="/api/v1/openapi.json", target="_blank", rel="noopener")
                   i.ti.ti-api.me-2
-                  | API documentation
+                  | #{page.t("tile.api.title")}
                 .dropdown-divider
                 form(method="post", action="/ui/logout")
                   input(type="hidden", name="_csrf", value=page.csrf)
                   button.dropdown-item(type="submit")
                     i.ti.ti-logout.me-2
-                    | Sign out
+                    | #{page.t("shell.logout")}
       .page-wrapper
         .page-header.d-print-none
           .container-xl
@@ -72,8 +75,8 @@ html(lang=page.lang)
                   div
                     i(class=page.flashType == "success" ? "ti ti-check me-2" : "ti ti-alert-triangle me-2")
                   div #{page.flashText}
-                a.btn-close(data-bs-dismiss="alert", aria-label="close")
+                a.btn-close(data-bs-dismiss="alert", aria-label="×")
             block content
         footer.footer.footer-transparent.d-print-none
           .container-xl
-            .text-secondary.small Extended Warehouse Management · signed in as #{page.userName}
+            .text-secondary.small #{page.t("appTitle")} · #{page.userName}

@@ -7,11 +7,11 @@ sap.ui.define([
     "sap/m/ResponsivePopover",
     "sap/m/List",
     "sap/m/StandardListItem",
-    "sap/base/i18n/Localization",
     "sap/ui/core/Theming",
-    "uim/ewm/model/attention"
-], function (BaseController, JSONModel, Fragment, ActionSheet, Button, ResponsivePopover, List, StandardListItem, Localization,
-    Theming, ATTENTION) {
+    "uim/ewm/model/attention",
+    "uim/ewm/model/languages"
+], function (BaseController, JSONModel, Fragment, ActionSheet, Button, ResponsivePopover, List, StandardListItem,
+    Theming, ATTENTION, languages) {
     "use strict";
 
     return BaseController.extend("uim.ewm.controller.App", {
@@ -78,23 +78,39 @@ sap.ui.define([
             this.getRouter().navTo("login", {}, true);
         },
 
-        // --- Settings (language, theme) ---------------------------------------------------
+        // --- Settings (own profile, language, theme) ----------------------------------------
         onOpenSettings: async function () {
             if (!this._settings) {
                 this._settings = await Fragment.load({ id: this.getView().getId(), name: "uim.ewm.view.fragments.Settings", controller: this });
                 this.getView().addDependent(this._settings);
             }
-            this.setModel(new JSONModel({
-                language: Localization.getLanguage().slice(0, 2),
-                theme: Theming.getTheme()
-            }), "settings");
+            const settings = { language: languages.current(), theme: Theming.getTheme(), displayName: "", email: "", error: "" };
+            if (this.session.model.getProperty("/localLogin")) {
+                try {
+                    const profile = await this.api.get("auth/profile");
+                    Object.assign(settings, { displayName: profile.displayName, email: profile.email });
+                } catch (e) {
+                    this.showError(e);
+                    return;
+                }
+            }
+            this.setModel(new JSONModel(settings), "settings");
             this._settings.open();
         },
 
-        onSaveSettings: function () {
-            const s = this.getModel("settings").getData();
-            const languageChanged = s.language !== Localization.getLanguage().slice(0, 2);
-            localStorage.setItem("ewm.language", s.language);
+        onSaveSettings: async function () {
+            const settings = this.getModel("settings");
+            const s = settings.getData();
+            if (this.session.model.getProperty("/localLogin")) {
+                try {
+                    await this.session.saveProfile({ displayName: s.displayName, email: s.email, language: s.language });
+                } catch (e) {
+                    settings.setProperty("/error", this.errorText(e));
+                    return;
+                }
+            }
+            const languageChanged = s.language !== languages.current();
+            languages.choose(s.language);
             localStorage.setItem("ewm.theme", s.theme);
             Theming.setTheme(s.theme);
             this._settings.close();
@@ -126,11 +142,11 @@ sap.ui.define([
                 return;
             }
             try {
-                await this.api.post("auth/password", { currentPassword: d.current, newPassword: d.next });
+                await this.session.changePassword(d.current, d.next);
                 this._password.close();
                 this.toast("password.changed");
             } catch (e) {
-                pw.setProperty("/error", [e.message].concat((e.details || []).map((x) => x.message)).join(" "));
+                pw.setProperty("/error", this.errorText(e));
             }
         },
 

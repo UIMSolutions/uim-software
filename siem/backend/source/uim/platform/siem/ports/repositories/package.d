@@ -53,3 +53,12 @@ interface INotificationRepository {
     void save(Notification item);
     bool remove(TenantId tenantId, NotificationId id);
 }
+
+/// Driven port: metadata of the stored files of the tenants.
+interface IFileRepository {
+    StoredFile[] findAll(TenantId tenantId);
+    bool tryFind(TenantId tenantId, FileId id, out StoredFile file);
+    void save(StoredFile file);
+    bool remove(TenantId tenantId, FileId id);
+    size_t countAll();
+}

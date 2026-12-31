@@ -5,10 +5,7 @@
     "type": "application",
     "i18n": {
       "bundleUrl": "i18n/i18n.properties",
-      "supportedLocales": [
-        "en",
-        "de"
-      ],
+      "supportedLocales": ["en", "bg", "cs", "cnr", "da", "de", "et", "el", "es", "fr", "hr", "is", "it", "lv", "lb", "lt", "hu", "mk", "nl", "no", "pl", "pt", "ro", "sq", "sk", "sl", "fi", "sv", "tr", "ja"],
       "fallbackLocale": "en"
     },
     "applicationVersion": {
@@ -54,10 +51,7 @@
         "type": "sap.ui.model.resource.ResourceModel",
         "settings": {
           "bundleName": "uim.etd.i18n.i18n",
-          "supportedLocales": [
-            "en",
-            "de"
-          ],
+          "supportedLocales": ["en", "bg", "cs", "cnr", "da", "de", "et", "el", "es", "fr", "hr", "is", "it", "lv", "lb", "lt", "hu", "mk", "nl", "no", "pl", "pt", "ro", "sq", "sk", "sl", "fi", "sv", "tr", "ja"],
           "fallbackLocale": "en"
         }
       }

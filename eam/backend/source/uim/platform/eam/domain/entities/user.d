@@ -19,7 +19,7 @@ struct User {
     string username;
     string displayName;
     string email;
-    string language;          /// preferred UI language (en, de); empty: the browser language
+    string language;          /// preferred UI language (see supportedLanguages); empty: the browser language
     string passwordHash;
     string[] roles;
     bool active = true;
@@ -27,6 +27,7 @@ struct User {
     string lockedUntil;
     string lastLoginAt;
     string passwordChangedAt;
+    long sessionVersion;      /// raised by password changes; tokens issued for an older version are rejected
     UserId createdBy;
     UserId modifiedBy;
     string createdAt;

@@ -52,15 +52,16 @@ class ManageUsersUseCase {
         requireScope(actor, Scope.Admin);
         FieldError[] errors;
         User user;
+        if (payload.type != Json.Type.object)
+            throw new ValidationException([FieldError("", "validation.object")]);
         user.username = str(payload, "username").strip.toLower;
-        user.displayName = str(payload, "displayName").strip;
-        user.email = str(payload, "email").strip;
-        user.language = str(payload, "language", "en");
+        applyProfile(user, payload, errors);
         user.roles = parseRoles(payload, errors);
         if ("active" in payload && payload["active"].type == Json.Type.bool_)
             user.active = payload["active"].get!bool;
+        user.mustChangePassword = isSet(payload, "mustChangePassword");
 
-        if (user.username.length < 3)
+        if (!isUsername(user.username))
             errors ~= FieldError("username", "validation.username");
         User existing;
         if (user.username.length && users.tryFindByUsername(user.username, existing))
@@ -86,17 +87,19 @@ class ManageUsersUseCase {
         requireScope(actor, Scope.Admin);
         auto user = load(actor, id);
         FieldError[] errors;
-        if ("displayName" in payload) user.displayName = str(payload, "displayName").strip;
-        if ("email" in payload) user.email = str(payload, "email").strip;
-        if ("language" in payload) user.language = str(payload, "language", "en");
+        applyProfile(user, payload, errors);
+        if (errors.length && payload.type != Json.Type.object) throw new ValidationException(errors);
         if ("roles" in payload) user.roles = parseRoles(payload, errors);
         if ("active" in payload && payload["active"].type == Json.Type.bool_)
             user.active = payload["active"].get!bool;
-        if ("unlock" in payload && payload["unlock"].type == Json.Type.bool_ && payload["unlock"].get!bool) {
+        if ("mustChangePassword" in payload)
+            user.mustChangePassword = isSet(payload, "mustChangePassword");
+        if (isSet(payload, "unlock")) {
             user.lockedUntil = "";
             user.failedLogins = 0;
         }
         auto password = str(payload, "password");
+        immutable endSessions = password.length || !user.active || isSet(payload, "endSessions");
         if (password.length) {
             errors ~= checkPassword(password, user.username, policy.minPasswordLength);
             user.passwordHash = hasher.hash(password);
@@ -108,10 +111,13 @@ class ManageUsersUseCase {
             throw new ConflictException("error.selfLockout");
         ensureAdminRemains(actor.tenantId, user);
 
+        // Existing tokens become invalid: a reset password or a deactivated user must not leave sessions open.
+        if (endSessions) user.tokenVersion++;
         user.modifiedBy = actor.username;
         user.modifiedAt = clock.nowIso();
         users.save(user);
-        record(actor, "update", user.username, "roles=" ~ user.roles.to!string ~ " active=" ~ user.active.to!string);
+        record(actor, "update", user.username, "roles=" ~ user.roles.to!string ~ " active=" ~ user.active.to!string
+            ~ (password.length ? " password reset" : "") ~ (endSessions ? " sessions ended" : ""));
         return user;
     }
 
@@ -184,6 +190,12 @@ class ManageUsersUseCase {
             }
         }
         return roles;
+    }
+
+    private static bool isSet(Json payload, string key) {
+        if (payload.type != Json.Type.object) return false;
+        auto p = key in payload;
+        return p !is null && p.type == Json.Type.bool_ && p.get!bool;
     }
 
     private static string str(Json payload, string key, string fallback = "") {

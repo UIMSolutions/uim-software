@@ -5,7 +5,7 @@
 *****************************************************************************************************************/
 /// Use-case level tests against the memory store: authorization, tenant isolation, validation,
 /// referential integrity, unique keys, lifecycle rules, warehouse lock, goods receipt with putaway strategy,
-/// FIFO picking, stock postings, goods issue gate, physical inventory, authentication lockout and IAM guards.
+/// FIFO picking, stock postings, goods issue gate, physical inventory, authentication lockout, sessions, rate limit, profile and IAM guards.
 module backend.tests.usecase_tests;
 
 import std.algorithm : canFind, filter;
@@ -366,6 +366,76 @@ unittest {
     c.authentication.changePassword(opsPrincipal, "Operator12345", "NewSecret98765");
     assert(login(c, "ops", "NewSecret98765").username == "ops");
     assert(ops.roles == ["WarehouseClerk", "ShiftSupervisor"]);
+}
+
+// Sessions follow the account: resets, role changes, deactivation and password changes take effect at once
+unittest {
+    auto c = testContainer();
+    auto admin = login(c, "admin", "Bootstrap12345");
+    User clerk;
+    assert(c.users.tryFindByUsername("clerk", clerk));
+    string token() { return c.authentication.login("clerk", "DemoUser12345").token.token; }
+    bool rejected(string t) { return throws!AuthenticationException(() { c.authentication.authenticate(t); }); }
+
+    // role changes apply to tokens that are already issued
+    auto t = token();
+    assert(!c.authentication.authenticate(t).has(Scope.Approve));
+    c.iam.update(admin, clerk.id, j(`{"roles":["ShiftSupervisor"]}`));
+    assert(c.authentication.authenticate(t).has(Scope.Approve));
+
+    // "end all sessions" and a password reset invalidate them
+    c.iam.update(admin, clerk.id, j(`{"endSessions":true}`));
+    assert(rejected(t));
+    t = token();
+    c.iam.update(admin, clerk.id, j(`{"password":"ResetByAdmin1","mustChangePassword":true}`));
+    assert(rejected(t));
+
+    // the reset password only leads to the password change, which replaces the token
+    auto first = c.authentication.login("clerk", "ResetByAdmin1");
+    assert(first.principal.mustChangePassword);
+    assert(throws!ValidationException(() { c.authentication.changePassword(first.principal, "ResetByAdmin1", "ResetByAdmin1"); }));
+    assert(throws!ValidationException(() { c.authentication.changePassword(first.principal, "wrong", "OwnSecret2026"); }));
+    auto second = c.authentication.changePassword(first.principal, "ResetByAdmin1", "OwnSecret2026");
+    assert(!second.principal.mustChangePassword && rejected(first.token.token));
+    assert(c.authentication.authenticate(second.token.token).username == "clerk");
+
+    // deactivation
+    c.iam.update(admin, clerk.id, j(`{"active":false}`));
+    assert(rejected(second.token.token));
+
+    // a session cannot be refreshed beyond its maximum length
+    auto viewer = c.authentication.login("viewer", "DemoUser12345").principal;
+    auto refreshed = c.authentication.refresh(viewer);
+    assert(refreshed.principal.signedInAt == viewer.signedInAt);
+    viewer = refreshed.principal;
+    viewer.signedInAt -= 13 * 3600;
+    assert(throws!AuthenticationException(() { c.authentication.refresh(viewer); }));
+}
+
+// Failed sign-ins are limited per client address, whatever user name they try
+unittest {
+    auto c = testContainer();
+    foreach (i; 0 .. 20)
+        assert(throws!AuthenticationException(() { c.authentication.login("guess", "whatever", "10.0.0.1"); }));
+    assert(throws!RateLimitException(() { c.authentication.login("viewer", "DemoUser12345", "10.0.0.1"); }));
+    assert(c.authentication.login("viewer", "DemoUser12345", "10.0.0.2").principal.username == "viewer");
+}
+
+// Own profile and the attributes of a user
+unittest {
+    auto c = testContainer();
+    auto admin = login(c, "admin", "Bootstrap12345");
+    auto viewer = login(c, "viewer", "DemoUser12345");
+    auto me = c.authentication.updateProfile(viewer, j(`{"displayName":"Veera","email":"veera@example.org","language":"cnr","roles":["Administrator"]}`));
+    assert(me.displayName == "Veera" && me.language == "cnr" && me.roles == ["Viewer"]);   // roles are not part of the profile
+    assert(c.authentication.profile(viewer).email == "veera@example.org");
+    assert(throws!ValidationException(() { c.authentication.updateProfile(viewer, j(`{"language":"xx"}`)); }));
+    assert(throws!ValidationException(() { c.authentication.updateProfile(viewer, j(`{"email":"nope"}`)); }));
+    assert(throws!ValidationException(() {
+        c.iam.create(admin, j(`{"username":"<b>x</b>","password":"Another12345","roles":["Viewer"]}`));
+    }));
+    foreach (l; supportedLanguages)
+        c.authentication.updateProfile(viewer, Json(["language": Json(l.code)]));
 }
 
 // Demo seed data loads and is consistent (all references resolve, all rules pass)

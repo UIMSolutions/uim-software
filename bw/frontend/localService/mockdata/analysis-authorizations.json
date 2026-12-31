@@ -1,0 +1,52 @@
+{
+ "resources": [
+  {
+   "createdAt": "2026-11-22T13:30:30Z",
+   "validFrom": "2026-01-01",
+   "id": "AA-DE",
+   "activatedBy": "admin",
+   "lowValue": "DE",
+   "modifiedBy": "admin",
+   "modifiedAt": "2026-11-22T13:30:30Z",
+   "assignedUsers": [
+    "analyst"
+   ],
+   "activatedAt": "2026-11-22T13:30:30Z",
+   "name": "Country Germany",
+   "operator": "equals",
+   "highValue": "",
+   "infoObjectId": "IO-CTRY",
+   "description": "",
+   "validTo": "2027-01-01",
+   "createdBy": "admin",
+   "tenantId": "default",
+   "status": "active",
+   "technicalName": "ZAA_COUNTRY_DE"
+  },
+  {
+   "createdAt": "2026-11-22T13:30:30Z",
+   "validFrom": "2026-01-01",
+   "id": "AA-ALL",
+   "activatedBy": "admin",
+   "lowValue": "",
+   "modifiedBy": "admin",
+   "modifiedAt": "2026-11-22T13:30:30Z",
+   "assignedUsers": [
+    "architect",
+    "planner"
+   ],
+   "activatedAt": "2026-11-22T13:30:30Z",
+   "name": "All company codes",
+   "operator": "all",
+   "highValue": "",
+   "infoObjectId": "IO-COMP",
+   "description": "",
+   "validTo": "9999-12-31",
+   "createdBy": "admin",
+   "tenantId": "default",
+   "status": "active",
+   "technicalName": "ZAA_ALL_COMP"
+  }
+ ],
+ "total": 2
+}

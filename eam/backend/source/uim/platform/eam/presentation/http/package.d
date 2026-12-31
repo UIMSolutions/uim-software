@@ -8,6 +8,7 @@ module uim.platform.eam.presentation.http;
 public {
     import uim.platform.eam.presentation.http.pipeline;
     import uim.platform.eam.presentation.http.openapi;
+    import uim.platform.eam.presentation.http.security;
     import uim.platform.eam.presentation.http.controllers;
     import uim.platform.eam.presentation.http.router;
 }

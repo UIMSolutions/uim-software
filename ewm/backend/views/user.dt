@@ -1,0 +1,78 @@
+extends layout
+//- User administration: create or change a user. Expects page (WebPage), v (UserForm), action, languages.
+
+block actions
+  a.btn(href="/ui/users")
+    i.ti.ti-arrow-left.me-2
+    | #{page.t("iam.tab.users")}
+
+block content
+  - foreach (e; v.errors)
+    .alert.alert-danger(role="alert")
+      i.ti.ti-alert-circle.me-2
+      | #{e}
+  .row.row-cards
+    .col-lg-8
+      form.card(method="post", action=action, autocomplete="off")
+        input(type="hidden", name="_csrf", value=page.csrf)
+        .card-body
+          .mb-3
+            label.form-label.required(for="username") #{page.t("iam.username")}
+            input#username(type="text", name="username", value=v.username, maxlength="64", required, readonly=!v.isNew, autocomplete="off", class=v.error("username").length ? "form-control is-invalid" : "form-control")
+            .invalid-feedback #{v.error("username")}
+          include user_fields
+          .mb-3
+            label(class=v.isNew ? "form-label required" : "form-label", for="password") #{page.t(v.isNew ? "login.password" : "iam.resetPassword")}
+            input#password(type="password", name="password", required=v.isNew, autocomplete="new-password", placeholder=v.isNew ? "" : page.t("iam.keepPassword"), class=v.error("password").length ? "form-control is-invalid" : "form-control")
+            .invalid-feedback #{v.error("password")}
+            .form-hint #{page.t("password.policy")}
+          .mb-3
+            .form-label #{page.t("iam.roles")}
+            - foreach (r; v.roles)
+              label.form-check
+                input.form-check-input(type="checkbox", name="roles", value=r.name, checked=r.selected)
+                span.form-check-label #{r.name}
+                span.form-check-description #{r.description}
+            - if (v.error("roles").length)
+              .text-danger #{v.error("roles")}
+          label.form-check.form-switch
+            input.form-check-input(type="checkbox", name="mustChangePassword", value="true", checked=v.mustChangePassword)
+            span.form-check-label #{page.t("iam.mustChangePassword")}
+          label.form-check.form-switch
+            input.form-check-input(type="checkbox", name="active", value="true", checked=v.active)
+            span.form-check-label #{page.t("iam.active")}
+        .card-footer.text-end
+          a.btn.btn-link(href="/ui/users") #{page.t("common.cancel")}
+          button.btn.btn-primary(type="submit") #{page.t(v.isNew ? "common.create" : "common.save")}
+    - if (!v.isNew)
+      .col-lg-4
+        .card
+          .card-body.d-grid.gap-2
+            - if (v.locked)
+              form(method="post", action=action ~ "/unlock")
+                input(type="hidden", name="_csrf", value=page.csrf)
+                button.btn.w-100(type="submit")
+                  i.ti.ti-lock-open.me-2
+                  | #{page.t("iam.unlock")}
+            form(method="post", action=action ~ "/sessions")
+              input(type="hidden", name="_csrf", value=page.csrf)
+              button.btn.w-100(type="submit")
+                i.ti.ti-logout.me-2
+                | #{page.t("iam.endSessions")}
+            - if (!v.isSelf)
+              button.btn.btn-outline-danger.w-100(type="button", data-bs-toggle="modal", data-bs-target="#delete-modal")
+                i.ti.ti-trash.me-2
+                | #{page.t("common.delete")}
+  - if (!v.isNew && !v.isSelf)
+    #delete-modal.modal.modal-blur.fade(tabindex="-1", role="dialog", aria-hidden="true")
+      .modal-dialog.modal-sm.modal-dialog-centered(role="document")
+        .modal-content
+          .modal-status.bg-danger
+          .modal-body.text-center.py-4
+            i.ti.ti-alert-triangle.text-danger.mb-2(style="font-size: 2.5rem")
+            .fw-medium #{page.t("iam.confirmDelete", v.username)}
+          .modal-footer
+            button.btn.me-auto(type="button", data-bs-dismiss="modal") #{page.t("common.cancel")}
+            form(method="post", action=action ~ "/delete")
+              input(type="hidden", name="_csrf", value=page.csrf)
+              button.btn.btn-danger(type="submit") #{page.t("common.delete")}
