@@ -9,6 +9,7 @@ import std.algorithm.searching : canFind, startsWith;
 import std.conv : to;
 import std.datetime.stopwatch : AutoStart, StopWatch;
 import std.array : split;
+import std.format : format;
 import std.string : strip;
 import vibe.core.log : logError;
 import vibe.data.json : Json, JSONException;
@@ -53,15 +54,47 @@ struct ApiContext {
 
 alias ApiHandler = void delegate(ref ApiContext ctx) @safe;
 
-/// Address of the client. X-Forwarded-For counts only when a proxy is configured as trusted, and then only
-/// the last entry: the one that proxy added itself. Everything before it can be forged by the client.
+/// Address of the client without its port, as the key of rate limits. X-Forwarded-For counts only when a proxy is
+/// configured as trusted, and then only the last entry: the one that proxy added itself. Everything before it can
+/// be forged by the client.
 string clientAddress(Container c, HTTPServerRequest req) {
     if (c.config.server.trustProxy) {
         auto hops = req.headers.get("X-Forwarded-For", "").split(",");
         if (hops.length && hops[$ - 1].strip.length)
-            return hops[$ - 1].strip;
+            return networkOf(hops[$ - 1].strip);
     }
-    return req.peer;
+    return networkOf(req.peer);
+}
+
+/// "192.0.2.1:5000" → "192.0.2.1"; IPv6 addresses → their /64 network, because one client can use all of it.
+string networkOf(string address) {
+    import std.socket : Internet6Address, SocketException;
+    import std.string : indexOf, lastIndexOf;
+
+    auto host = address;
+    if (host.startsWith("[")) {
+        immutable end = host.indexOf(']');
+        host = end > 0 ? host[1 .. end] : host[1 .. $];
+    } else if (host.canFind('.') && host.canFind(':')) {
+        immutable port = host.lastIndexOf(':');
+        if (!host[port .. $].canFind('.')) host = host[0 .. port];
+        if (host.startsWith("::ffff:")) host = host[7 .. $];
+    }
+    if (!host.canFind(':')) return host;
+    try {
+        auto network = Internet6Address.parse(host)[0 .. 8];
+        return (() @trusted => format("%(%02x%)::/64", network))();
+    } catch (SocketException) {
+        return host;
+    }
+}
+
+unittest {
+    assert(networkOf("192.0.2.1:5000") == "192.0.2.1" && networkOf("192.0.2.1") == "192.0.2.1");
+    assert(networkOf("::ffff:192.0.2.1") == "192.0.2.1" && networkOf("::ffff:192.0.2.1:80") == "192.0.2.1");
+    assert(networkOf("[2001:db8::1]:5000") == networkOf("2001:db8::2"));
+    assert(networkOf("2001:db8::1") != networkOf("2001:db8:0:1::1"));
+    assert(networkOf("unknown") == "unknown");
 }
 
 /// Headers every response carries, whichever adapter sends it.
