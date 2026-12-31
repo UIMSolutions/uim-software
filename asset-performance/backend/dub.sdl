@@ -7,7 +7,6 @@ targetName "uim-asset-performance-service"
 targetPath "build"
 
 dependency "uim-foundation" version="~>0.3.0"
-dependency "uim-foundation" version="~>0.3.0"  
 dependency "uim-framework" version="~>26.12.4"
 dependency "vibe-d" version="~>0.10.7"
 dependency "vibe-d:mongodb" version="~>0.10.7"

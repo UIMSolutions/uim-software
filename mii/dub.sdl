@@ -11,7 +11,7 @@ targetName "uim-mii-platform-service"
 // Dependencies
 dependency "uim-foundation" version="~>0.3.0"  
 dependency "uim-framework" version="~>26.12.4"
-dependency "uim-platform:core" path=".."
+dependency "core" path="../core"
 
 // Source files
 sourcePaths "source"
