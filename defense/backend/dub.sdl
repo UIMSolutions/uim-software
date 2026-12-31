@@ -16,6 +16,9 @@ dependency "uim-framework:i18n" version="~>26.12.1"
 // libcrypto is linked through vibe-d (OpenSSL); used for RS256 (XSUAA) token verification.
 libs "crypto" platform="posix"
 
+// PostgreSQL client library (libpq-dev at build time, libpq5 at run time).
+libs "pq" platform="posix"
+
 // Source files
 sourcePaths "source"
 importPaths "source"

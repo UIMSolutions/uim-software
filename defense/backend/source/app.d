@@ -6,16 +6,20 @@
 module app;
 
 import vibe.core.core : runApplication;
-import vibe.core.log : logInfo;
+import vibe.core.log : logError, logInfo;
 import vibe.http.server : HTTPServerSettings, listenHTTP;
 import vibe.stream.tls : createTLSContext, TLSContextKind;
 import uim.platform.defense;
 
 int main(string[] args) {
-    if (runCli(args))
+    if (runCli(args, (iterations) => new Pbkdf2PasswordHasher(iterations)))
         return 0;
 
     auto config = loadConfig();
+    if (auto found = problems(config)) {
+        foreach (p; found) logError("Configuration: %s", p);
+        return 1;
+    }
     configureLogging(config.logLevel);
 
     auto container = buildContainer(config);

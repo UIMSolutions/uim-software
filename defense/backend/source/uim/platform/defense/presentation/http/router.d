@@ -12,7 +12,7 @@ import vibe.http.fileserver : HTTPFileServerSettings, serveStaticFiles;
 import vibe.http.router : URLRouter;
 import vibe.http.server : HTTPServerRequest, HTTPServerResponse;
 import uim.platform.defense.domain;
-import uim.platform.defense.infrastructure.container : Container;
+import uim.platform.defense.presentation.services : Services;
 import uim.platform.defense.presentation.http.controllers;
 import uim.platform.defense.presentation.http.pipeline;
 import uim.platform.defense.presentation.web.controller : WebController;
@@ -20,7 +20,7 @@ import uim.platform.defense.presentation.web.controller : WebController;
 @safe:
 
 /// Builds the HTTP router: API resources first, then the tabler.io web UI (/ui), then the Fiori frontend as static files.
-URLRouter buildRouter(Container c) {
+URLRouter buildRouter(Services c) {
     auto router = new URLRouter;
     auto api = new ApiPipeline(c);
 
@@ -28,7 +28,7 @@ URLRouter buildRouter(Container c) {
 
     new SystemController(c).registerRoutes(router, api);
     new AuthController(c).registerRoutes(router, api);
-    new IamController(c.iam).registerRoutes(router, api);
+    new IamController(c.iam, c.roles).registerRoutes(router, api);
     static foreach (T; BusinessEntities)
         new EntityController!T(c.useCase!T).registerRoutes(router, api);
 

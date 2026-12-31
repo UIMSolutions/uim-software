@@ -5,81 +5,100 @@
 *****************************************************************************************************************/
 module uim.platform.defense.persistence.storages.mongo;
 
-import std.conv : to;
-import vibe.data.json : Json, parseJsonString;
+import std.algorithm.searching : canFind;
+import vibe.data.bson : Bson;
+import vibe.data.json : Json;
+import vibe.db.mongo.mongo;
+import uim.platform.defense.domain.exceptions : ConflictException, StorageUnavailableException;
 import uim.platform.defense.persistence.records : mongoTenantIndexedCollections;
-import uim.platform.defense.persistence.storages.shell;
 import uim.platform.defense.ports.storages;
 
 @safe:
 
-/// MongoDB store: one collection per entity, _id = business key, accessed via mongosh.
-/// The connection URL is embedded in a private temp script, not passed on the command line.
+/// MongoDB store: one collection per entity, _id = business key, accessed with the driver of vibe.d
+/// (connection pool, only the calling fiber waits).
 class MongoDocumentStore : IDocumentStore {
-    private CliRunner runner;
-    private string prelude;
+    private MongoDatabase db;
 
+    /// url: mongodb://user:password@host:27017/?ssl=true
     this(string url, string database, bool createIndexes = true) {
-        runner = CliRunner(["mongosh", "--nodb", "--quiet"]);
-        prelude = "const db = connect(" ~ js(url) ~ ").getSiblingDB(" ~ js(database) ~ ");\n";
-        if (createIndexes) {
-            string script;
+        guarded({
+            db = connectMongoDB(url).getDatabase(database);
+            if (!createIndexes) return;
             foreach (c; mongoTenantIndexedCollections)
-                script ~= "db.getCollection(" ~ js(c) ~ ").createIndex({tenantId: 1});\n";
-            script ~= "db.getCollection('defense_users').createIndex({username: 1}, {unique: true});\n";
-            exec(script);
-        }
+                db[c].createIndex(["tenantId": 1]);
+            IndexOptions unique;
+            unique.unique = true;
+            db["defense_users"].createIndex(["username": 1], unique);
+        });
     }
 
     string kind() const { return "mongodb"; }
 
     Json[] list(string collection, string tenantId = null) {
-        auto filter = tenantId.length ? "{tenantId: " ~ js(tenantId) ~ "}" : "{}";
         Json[] docs;
-        foreach (line; exec("db.getCollection(" ~ js(collection) ~ ").find(" ~ filter
-                ~ ", {_id: 0}).sort({id: 1}).forEach(d => print(EJSON.stringify(d, {relaxed: true})));"))
-            docs ~= parseJsonString(line);
+        guarded({
+            Bson filter = Bson.emptyObject;
+            if (tenantId.length) filter["tenantId"] = Bson(tenantId);
+            FindOptions options;
+            options.sort = Bson(["_id": Bson(1)]);
+            foreach (doc; db[collection].find(filter, options)) docs ~= fromBson(doc);
+        });
         return docs;
     }
 
     Json find(string collection, string id) {
-        auto lines = exec("const d = db.getCollection(" ~ js(collection) ~ ").findOne({_id: " ~ js(id)
-                ~ "}, {_id: 0}); if (d) print(EJSON.stringify(d, {relaxed: true}));");
-        return lines.length ? parseJsonString(lines[0]) : Json.undefined;
+        Json result = Json.undefined;
+        guarded({
+            auto doc = db[collection].findOne(["_id": id]);
+            if (!doc.isNull) result = fromBson(doc);
+        });
+        return result;
     }
 
     void upsert(string collection, string id, Json document) {
-        exec("db.getCollection(" ~ js(collection) ~ ").replaceOne({_id: " ~ js(id) ~ "}, Object.assign({_id: "
-                ~ js(id) ~ "}, " ~ document.toString ~ "), {upsert: true});");
+        guarded({
+            auto doc = Bson.fromJson(document);
+            doc["_id"] = Bson(id);
+            UpdateOptions options;
+            options.upsert = true;
+            db[collection].replaceOne(["_id": id], doc, options);
+        }, collection, id);
     }
 
     bool remove(string collection, string id) {
-        auto lines = exec("print(db.getCollection(" ~ js(collection) ~ ").deleteOne({_id: " ~ js(id) ~ "}).deletedCount);");
-        return lines.length && lines[0] != "0";
+        bool removed;
+        guarded({ removed = db[collection].deleteOne(["_id": id]).deletedCount > 0; });
+        return removed;
     }
 
     size_t count(string collection) {
-        auto lines = exec("print(db.getCollection(" ~ js(collection) ~ ").countDocuments({}));");
-        return lines.length ? lines[0].to!size_t : 0;
+        size_t n;
+        guarded({ n = cast(size_t) db[collection].countDocuments(Bson.emptyObject); });
+        return n;
     }
 
     bool healthy() {
         try {
-            auto lines = exec("print(db.runCommand({ping: 1}).ok);");
-            return lines.length && lines[0] == "1";
+            guarded({ db.runCommandChecked(["ping": 1]); });
+            return true;
         } catch (Exception) return false;
     }
 
-    private string[] exec(string script) {
-        return runner.run(prelude ~ script, true);
+    /// The technical key is not part of the document.
+    private static Json fromBson(Bson doc) {
+        auto j = doc.toJson();
+        j.remove("_id");
+        return j;
     }
-}
 
-/// JavaScript string literal (JSON encoding is a valid JS literal).
-string js(string value) {
-    return Json(value).toString;
-}
-
-unittest {
-    assert(js(`a'b"c`) == `"a'b\"c"`);
+    /// Translates driver errors into business exceptions.
+    private static void guarded(scope void delegate() @safe action, string collection = "", string id = "") {
+        try action();
+        catch (Exception e) {
+            if (collection.length && (e.msg.canFind("E11000") || e.msg.canFind("duplicate key")))
+                throw new ConflictException("error.duplicateKey", [collection, id]);
+            throw new StorageUnavailableException("mongodb: " ~ e.msg);
+        }
+    }
 }

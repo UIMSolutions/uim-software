@@ -10,8 +10,7 @@ import vibe.http.common : Cookie;
 import vibe.http.server : HTTPServerRequest, HTTPServerResponse, HTTPServerSettings, SessionOption;
 import vibe.http.session : MemorySessionStore;
 import uim.platform.defense.domain;
-import uim.platform.defense.infrastructure.container : Container;
-import uim.platform.defense.infrastructure.security : randomHex;
+import uim.platform.defense.presentation.services : Services;
 import uim.platform.defense.presentation.http.pipeline : authenticateToken;
 
 @safe:
@@ -30,12 +29,12 @@ enum languageCookie = "ui.lang";
 
 /// Session access of the web UI: JWT, CSRF token, preferred language and a one-shot flash message.
 struct WebSessions {
-    private Container c;
+    private Services c;
 
     /// Tokens closer than this to expiry are renewed on the next request.
     enum refreshWindowSeconds = 10 * 60;
 
-    this(Container container) {
+    this(Services container) {
         this.c = container;
     }
 
@@ -65,7 +64,7 @@ struct WebSessions {
             res.terminateSession();
         req.session = res.startSession();
         req.session.set("token", token);
-        req.session.set("csrf", randomHex(32));
+        req.session.set("csrf", c.newSecret());
         if (!chosenLanguage(req).length && !browserLanguage && userLanguage.length)
             req.session.set("lang", c.messages.negotiate(userLanguage));
     }
@@ -91,7 +90,7 @@ struct WebSessions {
             req.session = res.startSession();
         string token = req.session.get!string("csrf", "");
         if (!token.length) {
-            token = randomHex(32);
+            token = c.newSecret();
             req.session.set("csrf", token);
         }
         return token;

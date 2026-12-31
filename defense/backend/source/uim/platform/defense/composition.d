@@ -3,7 +3,7 @@
 * License: Subject to the terms of the Apache 2.0 license, as written in the included LICENSE.txt file.
 * Authors: Ozan Nurettin Suel (aka UI-Manufaktur UG *R.I.P*)
 *****************************************************************************************************************/
-module uim.platform.defense.infrastructure.container;
+module uim.platform.defense.composition;
 
 import std.conv : to;
 import std.string : toLower;
@@ -18,41 +18,26 @@ import uim.platform.defense.infrastructure.security;
 import uim.platform.defense.infrastructure.workers;
 import uim.platform.defense.persistence;
 import uim.platform.defense.ports;
+import uim.platform.defense.presentation.services : Services;
 
 @safe:
 
 /// Composition root: wires adapters to ports and use cases. The only place that knows concrete classes.
-class Container {
-    AppConfig config;
-    IClock clock;
+/// The driving adapters receive it as `Services`, which exposes ports only.
+class Container : Services {
     IIdGenerator ids;
     IDocumentStore store;
     InProcessEventBus events;
     ReferenceRegistry references;
     IDownstreamGateway downstream;
-
     IUserRepository users;
     IPasswordHasher hasher;
-    JwtTokenService tokens;
-    MemoryAuditLog audit;
-    IRateLimiter requestLimiter;   /// all API requests, per user or address
-    IRateLimiter loginLimiter;     /// sign-in and password attempts, per address
-    MessageCatalogs messages;
-    RequestMetrics metrics;
 
-    AuthenticationUseCase authentication;
-    ManageUsersUseCase iam;
-    OverviewUseCase overview;
-
-    static foreach (T; BusinessEntities) {
+    static foreach (T; BusinessEntities)
         mixin("DocumentRepository!" ~ T.stringof ~ " repo" ~ T.stringof ~ ";");
-        mixin("ManageEntitiesUseCase!" ~ T.stringof ~ " manage" ~ T.stringof ~ ";");
-    }
 
-    /// Use case of an entity, e.g. container.useCase!MissionPlan.
-    auto useCase(T)() {
-        return mixin("manage" ~ T.stringof);
-    }
+    override string storageKind() { return store.kind; }
+    override bool storageHealthy() { return store.healthy(); }
 
     /// Repository of an entity.
     auto repository(T)() {
@@ -70,13 +55,11 @@ IDocumentStore createStore(const ref StorageConfig cfg) {
     case "file":
         store = new FileDocumentStore(cfg.path);
         break;
-    case "postgres", "postgresql", "database", "sql":
-        if (!cfg.postgresUrl.length)
-            throw new Exception("storage.type=postgres requires storage.postgresUrl / DEFENSE_POSTGRES_URL");
+    case "postgres":
         store = new PostgresDocumentStore(cfg.postgresUrl);
         if (cfg.cache) store = new CachedDocumentStore(store);
         break;
-    case "mongodb", "mongo":
+    case "mongodb":
         store = new MongoDocumentStore(cfg.mongoUrl, cfg.mongoDatabase);
         if (cfg.cache) store = new CachedDocumentStore(store);
         break;
@@ -102,6 +85,7 @@ Container buildContainer(AppConfig config, IDocumentStore store = null) {
     c.loginLimiter = new MemoryRateLimiter(c.clock, config.server.loginsPerMinute);
     c.hasher = new Pbkdf2PasswordHasher(config.auth.passwordIterations);
     c.users = new DocumentUserRepository(c.store);
+    c.newSecret = () @safe => randomHex(32);
 
     // --- JWT ----------------------------------------------------------------------------------
     if (config.auth.mode == "xsuaa") {
@@ -132,12 +116,16 @@ Container buildContainer(AppConfig config, IDocumentStore store = null) {
         kpis ~= KpiSource(T.entitySet, T.icon, (const ref Principal p) @safe => uc.statusCounts(p));
     }}
 
+    auto roleRepository = new DocumentRoleRepository(c.store);
+    auto catalog = new RoleCatalog(roleRepository);
     AuthPolicy policy;
     policy.maxFailedLogins = config.auth.maxFailedLogins;
     policy.lockMinutes = config.auth.lockMinutes;
     policy.minPasswordLength = config.auth.minPasswordLength;
-    c.authentication = new AuthenticationUseCase(c.users, c.hasher, c.tokens, c.audit, c.clock, policy);
-    c.iam = new ManageUsersUseCase(c.users, c.hasher, c.audit, c.clock, c.ids, policy);
+    c.authentication = new AuthenticationUseCase(c.users, catalog, c.hasher, c.tokens, c.audit, c.clock, policy);
+    c.iam = new ManageUsersUseCase(c.users, catalog, c.hasher, c.audit, c.clock, c.ids, policy);
+    c.roles = new ManageRolesUseCase(roleRepository, c.users, catalog, c.audit, c.clock);
+    c.profile = new ManageProfileUseCase(c.users, c.audit, c.clock);
     c.overview = new OverviewUseCase(kpis, c.repoReadinessProfile, c.repoMaintenanceTask, c.repoOfflineSyncRecord, c.clock);
 
     wireDownstream(c);

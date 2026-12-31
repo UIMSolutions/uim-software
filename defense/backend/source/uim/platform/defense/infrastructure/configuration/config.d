@@ -15,7 +15,7 @@ import vibe.data.json : Json, parseJsonString;
 @safe:
 
 struct ServerConfig {
-    string host = "0.0.0.0";
+    string host = "127.0.0.1";           /// 0.0.0.0 = reachable from other computers
     ushort port = 8130;
     string frontendPath = "../frontend";
     string[] corsOrigins;
@@ -84,6 +84,7 @@ AppConfig loadConfig(string[string] env = null) @trusted {
     applyEnv(c, env);
     if (auto vcap = "VCAP_SERVICES" in env)
         applyVcap(c, parseJsonString(*vcap));
+    c.storage.type = storageType(c.storage.type);
     return c;
 }
 
@@ -134,15 +135,15 @@ private void applyEnv(ref AppConfig c, string[string] env) {
         return null;
     }
     if (auto v = get("DEFENSE_HOST", "defense_HOST")) c.server.host = v;
-    if (auto v = get("DEFENSE_PORT", "defense_PORT", "PORT")) c.server.port = v.to!ushort;
+    if (auto v = get("DEFENSE_PORT", "defense_PORT", "PORT")) c.server.port = number!ushort("DEFENSE_PORT", v);
     if (auto v = get("DEFENSE_FRONTEND_PATH")) c.server.frontendPath = v;
     if (auto v = get("DEFENSE_CORS_ORIGINS")) c.server.corsOrigins = list(v);
     if (auto v = get("DEFENSE_TLS_CERT")) c.server.tlsCertificate = v;
     if (auto v = get("DEFENSE_TLS_KEY")) c.server.tlsKey = v;
     if (auto v = get("DEFENSE_HTTPS")) c.server.https = truthy(v);
     if (auto v = get("DEFENSE_TRUST_PROXY")) c.server.trustProxy = truthy(v);
-    if (auto v = get("DEFENSE_RATE_LIMIT")) c.server.requestsPerMinute = v.to!long;
-    if (auto v = get("DEFENSE_LOGIN_RATE_LIMIT")) c.server.loginsPerMinute = v.to!long;
+    if (auto v = get("DEFENSE_RATE_LIMIT")) c.server.requestsPerMinute = number!long("DEFENSE_RATE_LIMIT", v);
+    if (auto v = get("DEFENSE_LOGIN_RATE_LIMIT")) c.server.loginsPerMinute = number!long("DEFENSE_LOGIN_RATE_LIMIT", v);
     if (auto v = get("DEFENSE_LOG_LEVEL")) c.logLevel = v;
     if (auto v = get("DEFENSE_STORAGE")) c.storage.type = v.toLower;
     if (auto v = get("DEFENSE_STORAGE_PATH")) c.storage.path = v;
@@ -153,8 +154,8 @@ private void applyEnv(ref AppConfig c, string[string] env) {
     if (auto v = get("DEFENSE_AUTH_MODE")) c.auth.mode = v.toLower;
     if (auto v = get("DEFENSE_JWT_SECRET")) c.auth.jwtSecret = v;
     if (auto v = get("DEFENSE_JWT_ISSUER")) c.auth.issuer = v;
-    if (auto v = get("DEFENSE_TOKEN_TTL_MINUTES")) c.auth.tokenTtlMinutes = v.to!long;
-    if (auto v = get("DEFENSE_PASSWORD_ITERATIONS")) c.auth.passwordIterations = v.to!uint;
+    if (auto v = get("DEFENSE_TOKEN_TTL_MINUTES")) c.auth.tokenTtlMinutes = number!long("DEFENSE_TOKEN_TTL_MINUTES", v);
+    if (auto v = get("DEFENSE_PASSWORD_ITERATIONS")) c.auth.passwordIterations = number!uint("DEFENSE_PASSWORD_ITERATIONS", v);
     if (auto v = get("DEFENSE_ADMIN_USER")) c.auth.adminUsername = v;
     if (auto v = get("DEFENSE_ADMIN_PASSWORD")) c.auth.adminPassword = v;
     if (auto v = get("DEFENSE_DEMO_PASSWORD")) c.auth.demoPassword = v;
@@ -184,6 +185,40 @@ private void applyVcap(ref AppConfig c, Json vcap) {
             c.storage.mongoUrl = str(creds, "uri", c.storage.mongoUrl);
             c.storage.mongoDatabase = str(creds, "database", c.storage.mongoDatabase);
         }
+    }
+}
+
+private T number(T)(string name, string value) {
+    try return value.strip.to!T;
+    catch (Exception) throw new Exception(name ~ "='" ~ value ~ "' is not a valid number");
+}
+
+/// Settings the service cannot start with. Every message names the variable to change.
+string[] problems(const ref AppConfig c) {
+    import std.algorithm.searching : canFind, startsWith;
+    string[] result;
+    if (c.server.port == 0) result ~= "DEFENSE_PORT must be between 1 and 65535";
+    if (c.server.tlsCertificate.length != 0 && !c.server.tlsKey.length) result ~= "DEFENSE_TLS_KEY is missing (DEFENSE_TLS_CERT is set)";
+    if (c.server.tlsKey.length != 0 && !c.server.tlsCertificate.length) result ~= "DEFENSE_TLS_CERT is missing (DEFENSE_TLS_KEY is set)";
+    if (!["memory", "file", "postgres", "mongodb"].canFind(c.storage.type))
+        result ~= "DEFENSE_STORAGE='" ~ c.storage.type ~ "' is unknown (memory, file, postgres, mongodb)";
+    if (c.storage.type == "file" && !c.storage.path.length) result ~= "DEFENSE_STORAGE_PATH must not be empty";
+    if (c.storage.type == "postgres" && !c.storage.postgresUrl.length)
+        result ~= "DEFENSE_POSTGRES_URL is missing (postgres://user:password@host:5432/database)";
+    if (c.storage.type == "mongodb" && !c.storage.mongoUrl.startsWith("mongodb://"))
+        result ~= "DEFENSE_MONGO_URL must start with mongodb:// (mongodb+srv:// is not supported: list the hosts instead)";
+    if (c.auth.mode != "local" && c.auth.mode != "xsuaa") result ~= "DEFENSE_AUTH_MODE='" ~ c.auth.mode ~ "' is unknown (local, xsuaa)";
+    if (c.auth.tokenTtlMinutes < 1) result ~= "DEFENSE_TOKEN_TTL_MINUTES must be at least 1";
+    if (c.auth.passwordIterations < 1000) result ~= "DEFENSE_PASSWORD_ITERATIONS must be at least 1000";
+    return result;
+}
+
+/// Accepts the usual spellings of the storage types.
+private string storageType(string value) {
+    switch (value.strip.toLower) {
+    case "postgresql", "database", "sql": return "postgres";
+    case "mongo": return "mongodb";
+    default: return value.strip.toLower;
     }
 }
 
@@ -230,4 +265,13 @@ unittest {
     assert(!c.server.secure);
     assert(loadConfig(["DEFENSE_CONFIG": "-", "DEFENSE_TLS_CERT": "c.pem", "DEFENSE_TLS_KEY": "k.pem"]).server.secure);
     assert(loadConfig(["DEFENSE_CONFIG": "-", "DEFENSE_LOGIN_RATE_LIMIT": "3"]).server.loginsPerMinute == 3);
+
+    auto ok = loadConfig(["DEFENSE_CONFIG": "-"]);
+    assert(problems(ok).length == 0 && ok.server.host == "127.0.0.1");
+    auto bad = loadConfig(["DEFENSE_CONFIG": "-", "DEFENSE_STORAGE": "SQL", "DEFENSE_TLS_CERT": "c.pem"]);
+    assert(problems(bad).length == 2);   // no key, no URL
+    try {
+        loadConfig(["DEFENSE_CONFIG": "-", "DEFENSE_PORT": "80x"]);
+        assert(false);
+    } catch (Exception e) assert(e.msg == "DEFENSE_PORT='80x' is not a valid number");
 }

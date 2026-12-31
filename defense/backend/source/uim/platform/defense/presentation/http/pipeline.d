@@ -14,7 +14,7 @@ import vibe.core.log : logError;
 import vibe.data.json : Json, JSONException;
 import vibe.http.server : HTTPServerRequest, HTTPServerRequestDelegate, HTTPServerResponse, HTTPStatus;
 import uim.platform.defense.domain;
-import uim.platform.defense.infrastructure.container : Container;
+import uim.platform.defense.presentation.services : Services;
 import uim.platform.defense.ports.services : AuditEvent;
 
 @safe:
@@ -54,12 +54,12 @@ alias ApiHandler = void delegate(ref ApiContext ctx) @safe;
 
 /// Verifies a JWT and returns its principal (shared by the REST API and the web UI).
 /// Throws AuthenticationException when the token is invalid, expired or revoked.
-Principal authenticateToken(Container c, string token) {
+Principal authenticateToken(Services c, string token) {
     return c.authentication.authenticate(token);
 }
 
 /// Address of the client; behind a trusted proxy the entry that proxy appended to X-Forwarded-For.
-string clientAddress(Container c, HTTPServerRequest req) {
+string clientAddress(Services c, HTTPServerRequest req) {
     import std.string : lastIndexOf;
     if (c.config.server.trustProxy) {
         auto forwarded = req.headers.get("X-Forwarded-For", "");
@@ -70,13 +70,13 @@ string clientAddress(Container c, HTTPServerRequest req) {
 }
 
 /// Counts a sign-in or password attempt. Throws RateLimitException when the client has to wait.
-void limitLogin(Container c, HTTPServerRequest req) {
+void limitLogin(Services c, HTTPServerRequest req) {
     if (auto wait = c.loginLimiter.hit(clientAddress(c, req)))
         throw new RateLimitException(wait);
 }
 
 /// HSTS: browsers that reached the service over HTTPS never fall back to HTTP.
-void applyTransportSecurity(Container c, HTTPServerResponse res) {
+void applyTransportSecurity(Services c, HTTPServerResponse res) {
     if (c.config.server.secure)
         res.headers["Strict-Transport-Security"] = "max-age=31536000";
 }
@@ -84,9 +84,9 @@ void applyTransportSecurity(Container c, HTTPServerResponse res) {
 /// The API pipeline: security headers, CORS, language negotiation, JWT authentication,
 /// localized error mapping and request metrics around every API handler.
 class ApiPipeline {
-    private Container c;
+    private Services c;
 
-    this(Container container) {
+    this(Services container) {
         this.c = container;
     }
 

@@ -12,4 +12,6 @@ public {
     import uim.platform.defense.persistence;
     import uim.platform.defense.infrastructure;
     import uim.platform.defense.presentation;
+    import uim.platform.defense.composition;
+    import uim.platform.defense.bootstrap;
 }

@@ -3,14 +3,14 @@
 * License: Subject to the terms of the Apache 2.0 license, as written in the included LICENSE.txt file.
 * Authors: Ozan Nurettin Suel (aka UI-Manufaktur UG *R.I.P*)
 *****************************************************************************************************************/
-module uim.platform.defense.infrastructure.configuration.seed;
+module uim.platform.defense.bootstrap;
 
 import std.file : exists, readText;
 import vibe.core.log : logInfo, logWarn;
 import vibe.data.json : Json, parseJsonString;
 import uim.platform.defense.application.dtos.entity_json : applyJson;
 import uim.platform.defense.domain;
-import uim.platform.defense.infrastructure.container : Container;
+import uim.platform.defense.composition : Container;
 import uim.platform.defense.infrastructure.security.random : randomPassword;
 
 @safe:

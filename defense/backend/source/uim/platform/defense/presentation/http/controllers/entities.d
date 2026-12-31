@@ -10,7 +10,7 @@ import std.conv : ConvException, to;
 import std.string : strip, toLower;
 import vibe.data.json : Json;
 import vibe.http.router : URLRouter;
-import uim.platform.defense.application;
+import uim.platform.defense.application.dtos;
 import uim.platform.defense.domain;
 import uim.platform.defense.ports.usecases;
 import uim.platform.defense.presentation.http.pipeline;

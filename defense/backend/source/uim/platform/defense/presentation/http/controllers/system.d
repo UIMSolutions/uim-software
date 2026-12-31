@@ -7,9 +7,9 @@ module uim.platform.defense.presentation.http.controllers.system;
 
 import vibe.data.json : Json;
 import vibe.http.router : URLRouter;
-import uim.platform.defense.application;
+import uim.platform.defense.application.dtos;
 import uim.platform.defense.domain;
-import uim.platform.defense.infrastructure.container : Container;
+import uim.platform.defense.presentation.services : Services;
 import uim.platform.defense.presentation.http.openapi;
 import uim.platform.defense.presentation.http.pipeline;
 
@@ -17,11 +17,11 @@ import uim.platform.defense.presentation.http.pipeline;
 
 /// Health, metrics, metadata, OpenAPI and launchpad overview.
 class SystemController {
-    private Container c;
+    private Services c;
     private Json metadataCache;
     private Json openApiCache;
 
-    this(Container container) {
+    this(Services container) {
         this.c = container;
         auto sets = Json.emptyArray;
         static foreach (T; BusinessEntities)
@@ -40,18 +40,18 @@ class SystemController {
     }
 
     private void health(ref ApiContext ctx) {
-        auto healthy = c.store.healthy();
+        auto healthy = c.storageHealthy();
         auto j = Json.emptyObject;
         j["service"] = "Defense & Security";
         j["status"] = healthy ? "ok" : "degraded";
-        j["storage"] = c.store.kind;
+        j["storage"] = c.storageKind;
         j["auth"] = c.tokens.mode;
         ctx.send(j, healthy ? 200 : 503);
     }
 
     private void metrics(ref ApiContext ctx) {
         requireScope(ctx.principal, Scope.Admin);
-        ctx.send(c.metrics.snapshot(c.store.kind, c.store.healthy()));
+        ctx.send(c.metrics.snapshot(c.storageKind, c.storageHealthy()));
     }
 
     private void metadata(ref ApiContext ctx) {

@@ -8,14 +8,15 @@ module uim.platform.defense.presentation.cli;
 import std.stdio : readln, stderr, writeln, writefln;
 import std.string : strip;
 import uim.platform.defense.infrastructure.configuration.config;
-import uim.platform.defense.infrastructure.security.password : Pbkdf2PasswordHasher;
+import uim.platform.defense.ports.services : IPasswordHasher;
 
 @safe:
 
 enum string serviceVersion = "1.0.0";
 
 /// Administrative command line. Returns true if a command was handled (the server is not started).
-bool runCli(string[] args) @trusted {
+/// `hasher` creates the password hasher for the configured number of iterations.
+bool runCli(string[] args, IPasswordHasher function(uint iterations) @safe hasher) @trusted {
     if (args.length < 2) return false;
     switch (args[1]) {
     case "--help", "-h", "help":
@@ -49,10 +50,11 @@ bool runCli(string[] args) @trusted {
         writefln("token ttl     : %s min", c.auth.tokenTtlMinutes);
         writefln("xsappname     : %s", c.auth.xsappname);
         writefln("demo data     : %s", c.seedDemoData);
+        foreach (p; problems(c)) stderr.writeln("PROBLEM: ", p);
         return true;
     case "--hash-password":
         auto pw = readln().strip;
-        writeln(new Pbkdf2PasswordHasher(loadConfig().auth.passwordIterations).hash(pw));
+        writeln(hasher(loadConfig().auth.passwordIterations).hash(pw));
         return true;
     default:
         stderr.writeln("Unknown command ", args[1], " (try --help)");

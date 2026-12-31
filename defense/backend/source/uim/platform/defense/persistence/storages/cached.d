@@ -5,6 +5,7 @@
 *****************************************************************************************************************/
 module uim.platform.defense.persistence.storages.cached;
 
+import vibe.core.sync : scopedMutexLock, TaskMutex;
 import vibe.data.json : Json;
 import uim.platform.defense.persistence.storages.memory : MemoryDocumentStore;
 import uim.platform.defense.ports.storages;
@@ -13,36 +14,44 @@ import uim.platform.defense.ports.storages;
 
 /// Write-through cache decorator for remote stores (PostgreSQL, MongoDB).
 /// Each collection is read once; reads are served from memory, writes go to the store first.
+/// The database drivers let other fibers run while they wait. One lock therefore covers store and cache:
+/// a read that starts during a write sees its result, and a collection is never loaded twice.
 /// Suitable for a single service instance; disable it (storage.cache = false) when scaling out.
 class CachedDocumentStore : IDocumentStore {
     private IDocumentStore inner;
     private MemoryDocumentStore cache;
     private bool[string] warm;
+    private TaskMutex mutex;
 
     this(IDocumentStore inner) {
         this.inner = inner;
         this.cache = new MemoryDocumentStore;
+        this.mutex = new TaskMutex;
     }
 
     string kind() const { return inner.kind ~ "+cache"; }
 
     Json[] list(string collection, string tenantId = null) {
+        auto lock = scopedMutexLock(mutex);
         prime(collection);
         return cache.list(collection, tenantId);
     }
 
     Json find(string collection, string id) {
+        auto lock = scopedMutexLock(mutex);
         prime(collection);
         return cache.find(collection, id);
     }
 
     void upsert(string collection, string id, Json document) {
+        auto lock = scopedMutexLock(mutex);
         prime(collection);
         inner.upsert(collection, id, document);
         cache.upsert(collection, id, document);
     }
 
     bool remove(string collection, string id) {
+        auto lock = scopedMutexLock(mutex);
         prime(collection);
         auto removed = inner.remove(collection, id);
         cache.remove(collection, id);
@@ -50,6 +59,7 @@ class CachedDocumentStore : IDocumentStore {
     }
 
     size_t count(string collection) {
+        auto lock = scopedMutexLock(mutex);
         prime(collection);
         return cache.count(collection);
     }

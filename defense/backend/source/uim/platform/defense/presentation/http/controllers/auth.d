@@ -7,9 +7,9 @@ module uim.platform.defense.presentation.http.controllers.auth;
 
 import vibe.data.json : Json;
 import vibe.http.router : URLRouter;
-import uim.platform.defense.application;
+import uim.platform.defense.application.dtos;
 import uim.platform.defense.domain;
-import uim.platform.defense.infrastructure.container : Container;
+import uim.platform.defense.presentation.services : Services;
 import uim.platform.defense.presentation.http.pipeline;
 
 @safe:
@@ -20,11 +20,12 @@ import uim.platform.defense.presentation.http.pipeline;
 ///   POST /api/v1/auth/refresh    new JWT with current roles
 ///   POST /api/v1/auth/logout     revokes the current JWT
 ///   GET  /api/v1/auth/me         current principal
+///   GET/PUT /api/v1/auth/profile {displayName, email, language}: own profile
 ///   POST /api/v1/auth/password   {currentPassword, newPassword} → JWT (all other sessions end)
 class AuthController {
-    private Container c;
+    private Services c;
 
-    this(Container container) {
+    this(Services container) {
         this.c = container;
     }
 
@@ -34,6 +35,8 @@ class AuthController {
         router.post("/api/v1/auth/refresh", api.session(&refresh));
         router.post("/api/v1/auth/logout", api.session(&logout));
         router.get("/api/v1/auth/me", api.session(&me));
+        router.get("/api/v1/auth/profile", api.secured(&profile));
+        router.put("/api/v1/auth/profile", api.secured(&updateProfile));
         router.post("/api/v1/auth/password", api.session(&password));
     }
 
@@ -45,14 +48,14 @@ class AuthController {
         foreach (l; c.messages.languages) langs ~= Json(l);
         j["languages"] = langs;
         j["language"] = ctx.language;
-        j["storage"] = c.store.kind;
+        j["storage"] = c.storageKind;
         ctx.send(j);
     }
 
     private void login(ref ApiContext ctx) {
         limitLogin(c, ctx.req);
         auto body_ = ctx.body_;
-        auto result = c.authentication.login(str(body_, "username"), str(body_, "password"));
+        auto result = c.authentication.login(textOf(body_, "username"), textOf(body_, "password"));
         ctx.send(tokenResponse(result));
     }
 
@@ -70,10 +73,20 @@ class AuthController {
         ctx.send(principalView(ctx.principal));
     }
 
+    private void profile(ref ApiContext ctx) {
+        auto user = c.profile.get(ctx.principal);
+        ctx.send(userView(user));
+    }
+
+    private void updateProfile(ref ApiContext ctx) {
+        auto user = c.profile.update(ctx.principal, ctx.body_);
+        ctx.send(userView(user));
+    }
+
     private void password(ref ApiContext ctx) {
         limitLogin(c, ctx.req);
         auto body_ = ctx.body_;
-        auto result = c.authentication.changePassword(ctx.principal, str(body_, "currentPassword"), str(body_, "newPassword"));
+        auto result = c.authentication.changePassword(ctx.principal, textOf(body_, "currentPassword"), textOf(body_, "newPassword"));
         ctx.send(tokenResponse(result));
     }
 
@@ -86,10 +99,5 @@ class AuthController {
         j["user"] = principalView(r.principal);
         j["language"] = r.user.language;
         return j;
-    }
-
-    private static string str(Json j, string key) {
-        auto p = key in j;
-        return p !is null && p.type == Json.Type.string ? p.get!string : "";
     }
 }

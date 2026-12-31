@@ -29,6 +29,7 @@ modules:
       health-check-type: http
       health-check-http-endpoint: /api/v1/health
     properties:
+      DEFENSE_HOST: 0.0.0.0
       DEFENSE_SEED_DEMO: "false"
       DEFENSE_LOG_LEVEL: info
       # TLS ends at the Cloud Foundry router, which also sets X-Forwarded-For.
