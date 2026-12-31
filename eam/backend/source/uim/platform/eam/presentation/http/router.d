@@ -15,6 +15,7 @@ import uim.platform.eam.domain;
 import uim.platform.eam.infrastructure.container : Container;
 import uim.platform.eam.presentation.http.controllers;
 import uim.platform.eam.presentation.http.pipeline;
+import uim.platform.eam.presentation.http.security : applySecurityHeaders;
 import uim.platform.eam.presentation.web.controller : WebController;
 
 @safe:
@@ -49,9 +50,7 @@ URLRouter buildRouter(Container c) {
         auto settings = new HTTPFileServerSettings;
         settings.maxAge = 0.seconds;
         settings.preWriteCallback = (scope HTTPServerRequest req, scope HTTPServerResponse res, ref string path) @safe {
-            res.headers["X-Content-Type-Options"] = "nosniff";
-            res.headers["X-Frame-Options"] = "SAMEORIGIN";
-            res.headers["Referrer-Policy"] = "same-origin";
+            applySecurityHeaders(res, c.config.server);
         };
         router.get("/", (HTTPServerRequest req, HTTPServerResponse res) @safe { res.redirect("/index.html"); });
         router.get("*", serveStaticFiles(frontend, settings));

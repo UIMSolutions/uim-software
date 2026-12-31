@@ -1,0 +1,106 @@
+extends layout
+//- User administration: create / change form and session actions. Expects page (WebPage), v (UserFormView).
+
+block actions
+  a.btn(href="/ui/users")
+    i.ti.ti-arrow-left.me-2
+    | #{page.t("common.back")}
+
+block content
+  - auto err(string name) { auto p = name in v.fieldErrors; return p ? *p : ""; }
+  - auto cls(string name) { return "form-control" ~ (err(name).length ? " is-invalid" : ""); }
+  - foreach (e; v.errors)
+    .alert.alert-danger(role="alert")
+      i.ti.ti-alert-circle.me-2
+      | #{e}
+  .row.row-cards
+    .col-lg-8
+      form.card(method="post", action=v.action, autocomplete="off", novalidate)
+        input(type="hidden", name="_csrf", value=page.csrf)
+        .card-body
+          .row
+            .col-md-6.mb-3
+              label(class=v.isNew ? "form-label required" : "form-label", for="username") #{page.t("iam.username")}
+              input#username(type="text", name="username", class=cls("username"), value=v.user.username, readonly=!v.isNew, required, maxlength="64", autocapitalize="none")
+              - if (err("username").length)
+                .invalid-feedback #{err("username")}
+            .col-md-6.mb-3
+              label.form-label(for="displayName") #{page.t("iam.displayName")}
+              input#displayName(type="text", name="displayName", class=cls("displayName"), value=v.user.displayName)
+            .col-md-6.mb-3
+              label.form-label(for="email") #{page.t("iam.email")}
+              input#email(type="email", name="email", class=cls("email"), value=v.user.email)
+              - if (err("email").length)
+                .invalid-feedback #{err("email")}
+            .col-md-6.mb-3
+              label.form-label(for="language") #{page.t("settings.language")}
+              select#language.form-select(name="language")
+                - foreach (l; page.languages)
+                  option(value=l.value, selected=l.value == v.user.language) #{l.label}
+            .col-12.mb-3
+              .form-label #{page.t("iam.roles")}
+              - foreach (r; v.roles)
+                label.form-check
+                  input.form-check-input(type="checkbox", name="roles", value=r.value, checked=v.user.hasRole(r.value))
+                  span.form-check-label #{r.value}
+                  span.form-check-description #{r.label}
+              - if (err("roles").length)
+                .text-danger.small #{err("roles")}
+            .col-md-6.mb-3
+              label(class=v.isNew ? "form-label required" : "form-label", for="password") #{page.t(v.isNew ? "login.password" : "iam.resetPassword")}
+              input#password(type="password", name="password", class=cls("password"), autocomplete="new-password", required=v.isNew, placeholder=v.isNew ? "" : page.t("iam.keepPassword"), aria-describedby="password-rules", data-ui-password)
+              - if (err("password").length)
+                .invalid-feedback #{err("password")}
+              small#password-rules.form-hint #{v.rules}
+            .col-md-6.mb-3
+              label.form-check.form-switch.mt-md-4
+                input.form-check-input(type="checkbox", name="mustChangePassword", value="true", checked=v.user.mustChangePassword)
+                span.form-check-label #{page.t("iam.mustChangePassword")}
+              label.form-check.form-switch
+                input.form-check-input(type="checkbox", name="active", value="true", checked=v.user.active)
+                span.form-check-label #{page.t("iam.active")}
+        .card-footer.text-end
+          a.btn.btn-link(href="/ui/users") #{page.t("common.cancel")}
+          button.btn.btn-primary(type="submit")
+            i.ti.ti-device-floppy.me-2
+            | #{page.t("common.save")}
+    - if (!v.isNew)
+      .col-lg-4
+        .card
+          .card-body
+            .datagrid.mb-3
+              .datagrid-item
+                .datagrid-title #{page.t("iam.state")}
+                .datagrid-content
+                  span(class="badge bg-" ~ v.user.stateColor ~ "-lt") #{v.user.state}
+              .datagrid-item
+                .datagrid-title #{page.t("iam.lastLogin")}
+                .datagrid-content #{v.user.lastLogin.length ? v.user.lastLogin : "—"}
+            - if (v.user.locked)
+              form.mb-2(method="post", action=v.action ~ "/unlock")
+                input(type="hidden", name="_csrf", value=page.csrf)
+                button.btn.w-100(type="submit")
+                  i.ti.ti-lock-open.me-2
+                  | #{page.t("iam.unlock")}
+            form.mb-2(method="post", action=v.action ~ "/sessions")
+              input(type="hidden", name="_csrf", value=page.csrf)
+              button.btn.w-100(type="submit")
+                i.ti.ti-logout.me-2
+                | #{page.t("iam.endSessions")}
+            - if (!v.isSelf)
+              button.btn.btn-outline-danger.w-100(type="button", data-bs-toggle="modal", data-bs-target="#delete-modal")
+                i.ti.ti-trash.me-2
+                | #{page.t("common.delete")}
+  - if (!v.isNew && !v.isSelf)
+    #delete-modal.modal.modal-blur.fade(tabindex="-1", role="dialog", aria-hidden="true")
+      .modal-dialog.modal-sm.modal-dialog-centered(role="document")
+        .modal-content
+          .modal-status.bg-danger
+          .modal-body.text-center.py-4
+            h3 #{page.t("iam.confirmDelete", v.user.username)}
+            .text-secondary #{page.t("form.deleteText")}
+          .modal-footer
+            button.btn(type="button", data-bs-dismiss="modal") #{page.t("common.cancel")}
+            form.ms-auto(method="post", action=v.action ~ "/delete")
+              input(type="hidden", name="_csrf", value=page.csrf)
+              button.btn.btn-danger(type="submit") #{page.t("common.delete")}

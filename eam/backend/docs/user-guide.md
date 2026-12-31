@@ -2,7 +2,7 @@
 
 <!-- markdownlint-disable MD013 MD060 -->
 
-This guide is for technicians, maintenance planners, supervisors and viewers working with the Fiori app (`/`) or the web UI (`/ui/`). The in-app help (question mark in the header) has the same topics in English and German.
+This guide is for technicians, maintenance planners, supervisors and viewers working with the Fiori app (`/`) or the web UI (`/ui/`). The in-app help (question mark in the header) has the same topics in English, French, German and Japanese.
 
 ## Signing in and the header
 
@@ -16,7 +16,7 @@ This guide is for technicians, maintenance planners, supervisors and viewers wor
    - **Notifications** (bell): exceptions that need attention, most severe first. They are open breakdowns, overdue orders, urgent notifications, orders to release or close, maintenance plans due and expiring warranties. Each entry opens the matching list; the counter refreshes every minute.
    - **Help** (question mark): opens the help topic of the current page.
    - **User menu** (your initials) shows your name, roles and tenant and contains:
-     - **Language EN / DE**: switches immediately; the application reloads and the choice is stored in your profile.
+     - **Language EN / FR / DE / JA**: switches immediately; the application reloads and the choice is stored in your profile.
      - **My Profile**: display name, e-mail and preferred language; roles and authorizations are shown.
      - **Settings**: language and theme (SAP Quartz Light / Dark, High Contrast) of this browser.
      - **Change Password**, **Users and Roles** (administrators), **Tenants** (platform administrators), **Help**, **Sign Out**.

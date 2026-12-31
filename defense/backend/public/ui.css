@@ -95,3 +95,16 @@
 .app-skip { position: absolute; left: -999px; }
 .app-skip:focus { left: 1rem; top: 1rem; z-index: 2000; }
 .htmx-request .app-hide-while-loading { opacity: .5; }
+
+/* 30 languages: the menu scrolls instead of leaving the screen. */
+.app-languages { max-height: 70vh; overflow-y: auto; }
+
+/* Long translated application names wrap instead of being cut off. */
+.navbar-vertical .navbar-brand { white-space: normal; min-width: 0; }
+.navbar-vertical .app-brand-text { font-size: 1rem; line-height: 1.25; overflow-wrap: anywhere; min-width: 0; }
+
+/* Overview cards: long translated labels wrap; icon and count keep their size. */
+.card-link .avatar, .card-link .h2 { flex-shrink: 0; }
+.card-link .fw-bold { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+.card-link .h2 { padding-left: .5rem; }
+.card-link .badge { max-width: 100%; white-space: normal; text-align: start; }

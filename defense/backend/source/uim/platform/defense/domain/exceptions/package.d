@@ -15,6 +15,7 @@ enum ErrorKind {
     unauthenticated,
     forbidden,
     locked,
+    rateLimited,
     unavailable
 }
 
@@ -75,6 +76,24 @@ class AccessDeniedException : DefenseException {
 class AccountLockedException : DefenseException {
     this(string file = __FILE__, size_t line = __LINE__) pure nothrow {
         super(ErrorKind.locked, "error.accountLocked", null, null, file, line);
+    }
+}
+
+/// Too many requests of one client; `retryAfter` is the waiting time in seconds.
+class RateLimitException : DefenseException {
+    long retryAfter;
+
+    this(long retryAfter, string file = __FILE__, size_t line = __LINE__) pure {
+        import std.conv : to;
+        super(ErrorKind.rateLimited, "error.rateLimited", [retryAfter.to!string], null, file, line);
+        this.retryAfter = retryAfter;
+    }
+}
+
+/// The user has to replace a password chosen by an administrator first.
+class PasswordChangeRequiredException : DefenseException {
+    this(string file = __FILE__, size_t line = __LINE__) pure nothrow {
+        super(ErrorKind.forbidden, "error.passwordChangeRequired", null, null, file, line);
     }
 }
 

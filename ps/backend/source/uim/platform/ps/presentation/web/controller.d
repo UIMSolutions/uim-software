@@ -187,8 +187,10 @@ class WebController {
         if (w.req.method == HTTPMethod.GET)
             p.currentUrl = safeLocalPath(withQueryParam(withQueryParam(w.req.requestURI, "lang", ""), "sap-language", ""));
 
-        immutable current = pageKey(w.req.requestPath.toString);
-        p.helpTopic = helpTopicOf(current);
+        immutable path = w.req.requestPath.toString;
+        immutable current = pageKey(path);
+        p.home = path == basePath ~ "/";
+        if (!isHtmx(w.req)) p.helpTopics = helpTopics(p, helpTopicsOf(current, path != basePath ~ "/" ~ current));
         static foreach (T; BusinessEntities)
             p.nav ~= NavItem(basePath ~ "/" ~ T.entitySet, p.entity(T.entitySet), tablerIcon(T.icon),
                 p.t(navGroup(T.entitySet)), current == T.entitySet);
@@ -647,7 +649,7 @@ class WebController {
         }
         page.title = str(s, "number") ~ " · " ~ str(s, "name");
         page.pretitle = page.t("insight.structure", str(s, "count"));
-        page.helpTopic = "structure";
+        page.helpTopics = helpTopics(page, ["structure", "activities", "milestones"]);
         w.res.render!("project_structure.dt", page, v);
     }
 
@@ -685,7 +687,7 @@ class WebController {
         }
         page.title = project.projectDefinition ~ " · " ~ project.name;
         page.pretitle = page.t("insight.costReport");
-        page.helpTopic = "costs";
+        page.helpTopics = helpTopics(page, ["costs", "budgets"]);
         w.res.render!("project_costs.dt", page, v);
     }
 

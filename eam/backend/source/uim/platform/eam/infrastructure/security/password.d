@@ -7,8 +7,6 @@ module uim.platform.eam.infrastructure.security.password;
 
 import std.array : split;
 import std.conv : to;
-import std.digest.hmac : HMAC;
-import std.digest.sha : SHA256;
 import std.string : representation;
 import uim.platform.eam.infrastructure.security.jwt : base64UrlDecode, base64UrlEncode, constantTimeEquals;
 import uim.platform.eam.infrastructure.security.random : secureRandom;
@@ -18,11 +16,11 @@ import uim.platform.eam.ports.services : IPasswordHasher;
 
 /// PBKDF2-HMAC-SHA256 (RFC 8018) password hashing with a 16-byte random salt.
 /// Encoded as "pbkdf2-sha256$<iterations>$<salt>$<hash>" (base64url); the iteration count can be raised
-/// later without invalidating existing hashes.
+/// later without invalidating existing hashes (they are renewed at the next sign-in).
 class Pbkdf2PasswordHasher : IPasswordHasher {
     private uint iterations;
 
-    this(uint iterations = 100_000) {
+    this(uint iterations = 600_000) {
         this.iterations = iterations;
     }
 
@@ -46,22 +44,32 @@ class Pbkdf2PasswordHasher : IPasswordHasher {
             return false;
         }
     }
+
+    bool needsRehash(string encoded) {
+        auto parts = encoded.split("$");
+        if (parts.length != 4 || parts[0] != "pbkdf2-sha256") return true;
+        try return parts[1].to!uint < iterations;
+        catch (Exception) return true;
+    }
 }
 
-/// PBKDF2 with HMAC-SHA256 and a 32-byte derived key (one block).
-ubyte[32] pbkdf2Sha256(const(ubyte)[] password, const(ubyte)[] salt, uint iterations) {
-    auto mac = HMAC!SHA256(password);
-    mac.put(salt);
-    mac.put(cast(ubyte[]) [0, 0, 0, 1]);
-    ubyte[32] u = mac.finish();
-    ubyte[32] t = u;
-    foreach (_; 1 .. iterations) {
-        mac.start();
-        mac.put(u[]);
-        u = mac.finish();
-        t[] ^= u[];
-    }
-    return t;
+/// PBKDF2 with HMAC-SHA256 and a 32-byte derived key, computed by libcrypto (several times faster than Phobos,
+/// so the same sign-in time buys more iterations).
+ubyte[32] pbkdf2Sha256(const(ubyte)[] password, const(ubyte)[] salt, uint iterations) @trusted {
+    static immutable ubyte empty;
+    ubyte[32] key;
+    auto pw = password.length ? password.ptr : &empty;   // NULL would mean "length 0 or strlen"
+    if (iterations > int.max || PKCS5_PBKDF2_HMAC(cast(const(char)*) pw, cast(int) password.length, salt.ptr,
+            cast(int) salt.length, cast(int) iterations, EVP_sha256(), cast(int) key.length, key.ptr) != 1)
+        throw new Exception("PBKDF2 failed");
+    return key;
+}
+
+private extern (C) nothrow @nogc @system {
+    struct EVP_MD;
+    const(EVP_MD)* EVP_sha256();
+    int PKCS5_PBKDF2_HMAC(const(char)* pass, int passlen, const(ubyte)* salt, int saltlen, int iter,
+        const(EVP_MD)* digest, int keylen, ubyte* output);
 }
 
 unittest {
@@ -77,4 +85,5 @@ unittest {
     assert(hasher.verify("Secret12345", h));
     assert(!hasher.verify("secret12345", h));
     assert(!hasher.verify("Secret12345", "garbage"));
+    assert(!hasher.needsRehash(h) && new Pbkdf2PasswordHasher(2000).needsRehash(h) && hasher.needsRehash("garbage"));
 }

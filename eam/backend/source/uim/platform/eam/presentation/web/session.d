@@ -10,16 +10,15 @@ import vibe.http.session : MemorySessionStore;
 import uim.platform.eam.domain;
 import uim.platform.eam.infrastructure.container : Container;
 import uim.platform.eam.infrastructure.security : randomHex;
-import uim.platform.eam.presentation.http.pipeline : authenticateToken;
 
 @safe:
 
 /// Enables server-side sessions for the web UI. The session cookie is HttpOnly and SameSite=Strict
-/// (vibe.d default); the JWT itself never reaches the browser.
-void configureWebSessions(HTTPServerSettings settings) {
+/// (vibe.d default), and Secure when the service is reached through HTTPS; the JWT itself never reaches the browser.
+void configureWebSessions(HTTPServerSettings settings, bool https = false) {
     settings.sessionStore = new MemorySessionStore;
     settings.sessionIdCookie = "eam.session";
-    settings.sessionOptions = SessionOption.httpOnly;
+    settings.sessionOptions = https ? SessionOption.httpOnly | SessionOption.secure : SessionOption.httpOnly;
 }
 
 /// Session access of the web UI: JWT, CSRF token, preferred language and a one-shot flash message.
@@ -41,7 +40,7 @@ struct WebSessions {
         auto token = req.session.get!string("token", "");
         if (!token.length)
             return Principal.init;
-        auto p = authenticateToken(c, token);
+        auto p = c.authentication.authenticate(token);
         if (c.tokens.canIssue && p.expiresAt - c.clock.nowUnix() < refreshWindowSeconds) {
             auto renewed = c.authentication.refresh(p);
             req.session.set("token", renewed.token.token);

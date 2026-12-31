@@ -8,12 +8,14 @@ module uim.platform.etd.presentation.http.pipeline;
 import std.algorithm.searching : canFind, startsWith;
 import std.conv : to;
 import std.datetime.stopwatch : AutoStart, StopWatch;
-import std.string : strip;
+import std.string : strip, toLower;
 import vibe.core.log : logError;
 import vibe.data.json : Json, JSONException;
 import vibe.http.server : HTTPServerRequest, HTTPServerRequestDelegate, HTTPServerResponse, HTTPStatus;
 import uim.platform.etd.domain;
 import uim.platform.etd.infrastructure.container : Container;
+import uim.platform.etd.ports.services : AuditEvent;
+import uim.platform.etd.presentation.http.security;
 
 @safe:
 
@@ -48,9 +50,23 @@ struct ApiContext {
     }
 }
 
+/// "application/json" and "application/<x>+json", with or without parameters.
+bool isJsonContentType(string contentType) {
+    import std.algorithm.searching : endsWith;
+    import std.string : indexOf;
+    auto semi = contentType.indexOf(';');
+    auto type = (semi < 0 ? contentType : contentType[0 .. semi]).strip.toLower;
+    return type == "application/json" || (type.startsWith("application/") && type.endsWith("+json"));
+}
+
+unittest {
+    assert(isJsonContentType("application/json; charset=utf-8") && isJsonContentType("application/merge-patch+json"));
+    assert(!isJsonContentType("text/plain") && !isJsonContentType(""));
+}
+
 alias ApiHandler = void delegate(ref ApiContext ctx) @safe;
 
-/// The API pipeline: security headers, CORS, language negotiation, JWT authentication,
+/// The API pipeline: security headers, CORS, language negotiation, rate limits, JWT authentication,
 /// localized error mapping and request metrics around every API handler.
 class ApiPipeline {
     private Container c;
@@ -61,12 +77,22 @@ class ApiPipeline {
 
     /// Public endpoint (no token required, principal filled if a valid token is present).
     HTTPServerRequestDelegate open(ApiHandler handler) {
-        return wrap(handler, false);
+        return wrap(handler, Access(false, true, false));
     }
 
     /// Endpoint that requires a valid bearer token.
     HTTPServerRequestDelegate secured(ApiHandler handler) {
-        return wrap(handler, true);
+        return wrap(handler, Access(true, false, false));
+    }
+
+    /// Own session: also available while the user still has to change an initial password.
+    HTTPServerRequestDelegate session(ApiHandler handler) {
+        return wrap(handler, Access(true, true, false));
+    }
+
+    /// Endpoint that checks a password: strict rate limit per client address.
+    HTTPServerRequestDelegate credentials(ApiHandler handler, bool requireAuth) {
+        return wrap(handler, Access(requireAuth, true, true));
     }
 
     /// CORS preflight for all API routes.
@@ -76,7 +102,13 @@ class ApiPipeline {
         res.writeVoidBody();
     }
 
-    private HTTPServerRequestDelegate wrap(ApiHandler handler, bool requireAuth) {
+    private struct Access {
+        bool requireAuth;
+        bool beforePasswordChange;
+        bool checksPassword;
+    }
+
+    private HTTPServerRequestDelegate wrap(ApiHandler handler, Access access) {
         return (HTTPServerRequest req, HTTPServerResponse res) @safe {
             auto sw = StopWatch(AutoStart.yes);
             ApiContext ctx;
@@ -85,11 +117,8 @@ class ApiPipeline {
             ctx.language = negotiateLanguage(req);
             applyHeaders(req, res);
             try {
-                auto token = bearerToken(req);
-                if (token.length)
-                    ctx.principal = authenticate(token);
-                else if (requireAuth)
-                    throw new AuthenticationException();
+                admit(ctx, access);
+                requireJsonBody(req);
                 handler(ctx);
             } catch (EtdException e) {
                 writeProblem(ctx, e);
@@ -103,16 +132,41 @@ class ApiPipeline {
         };
     }
 
-    private Principal authenticate(string token) {
-        auto p = c.tokens.verify(token);
-        // Local IAM: deactivated or locked users lose access immediately, not only at token expiry.
-        if (c.tokens.mode == "local") {
-            User u;
-            if (!c.users.tryFindById(p.userId, u) || !u.active
-                    || (u.lockedUntil.length && u.lockedUntil > c.clock.nowIso()))
-                throw new AuthenticationException("error.tokenInvalid");
+    /// Authentication and rate limits. Signed-in callers count per user, all others per client address.
+    private void admit(ref ApiContext ctx, Access access) {
+        const server = c.config.server;
+        auto client = clientKey(server, ctx.req);
+        if (access.checksPassword)
+            limit("credentials:" ~ client, server.loginsPerMinute);
+
+        auto token = bearerToken(ctx.req);
+        if (token.length) {
+            try ctx.principal = c.authentication.authenticate(token);
+            catch (AuthenticationException e) {
+                limit("address:" ~ client, server.requestsPerMinute);
+                throw e;
+            }
+            limit("user:" ~ ctx.principal.tenantId ~ ":" ~ ctx.principal.userId, server.requestsPerMinute);
+        } else {
+            limit("address:" ~ client, server.requestsPerMinute);
+            if (access.requireAuth) throw new AuthenticationException();
         }
-        return p;
+        if (ctx.principal.mustChangePassword && !access.beforePasswordChange)
+            throw new PasswordChangeRequiredException();
+    }
+
+    private void limit(string key, size_t perMinute) {
+        long retryAfter;
+        if (!c.limiter.tryAcquire(key, perMinute, retryAfter))
+            throw new TooManyRequestsException(retryAfter);
+    }
+
+    /// A body in another format would be ignored silently; it is refused instead. This also rules out
+    /// cross-site form posts, which cannot send application/json.
+    private static void requireJsonBody(HTTPServerRequest req) {
+        immutable hasBody = req.headers.get("Content-Length", "0") != "0" || "Transfer-Encoding" in req.headers;
+        if (hasBody && !isJsonContentType(req.contentType))
+            throw new EtdException(ErrorKind.unsupportedMediaType, "error.unsupportedMediaType");
     }
 
     private string negotiateLanguage(HTTPServerRequest req) {
@@ -121,15 +175,13 @@ class ApiPipeline {
     }
 
     private void applyHeaders(HTTPServerRequest req, HTTPServerResponse res) {
-        res.headers["X-Content-Type-Options"] = "nosniff";
-        res.headers["X-Frame-Options"] = "SAMEORIGIN";
-        res.headers["Referrer-Policy"] = "same-origin";
+        applySecurityHeaders(c.config.server, req, res, apiContentPolicy);
         res.headers["Cache-Control"] = "no-store";
-        res.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'self'";
+        res.headers["Vary"] = "Origin, Accept-Language";
         auto origin = req.headers.get("Origin", "");
         if (origin.length && (c.config.server.corsOrigins.canFind(origin) || c.config.server.corsOrigins.canFind("*"))) {
             res.headers["Access-Control-Allow-Origin"] = origin;
-            res.headers["Vary"] = "Origin";
+            res.headers["Access-Control-Expose-Headers"] = "Location, Retry-After";
             res.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type, Accept-Language, X-Language";
             res.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE, OPTIONS";
             res.headers["Access-Control-Max-Age"] = "600";
@@ -154,9 +206,16 @@ class ApiPipeline {
         case ErrorKind.conflict: status = 409; break;
         case ErrorKind.locked: status = 423; break;
         case ErrorKind.unavailable: status = 503; break;
+        case ErrorKind.tooManyRequests: status = 429; break;
+        case ErrorKind.unsupportedMediaType: status = 415; break;
         }
         if (status == 401)
             ctx.res.headers["WWW-Authenticate"] = `Bearer realm="etd"`;
+        if (auto limited = cast(TooManyRequestsException) e)
+            ctx.res.headers["Retry-After"] = limited.retryAfterSeconds.to!string;
+        if (status == 403)
+            c.audit.record(AuditEvent(c.clock.nowIso(), ctx.principal.tenantId, ctx.principal.username, "access.denied",
+                ctx.req.method.to!string ~ " " ~ ctx.req.requestPath.toString, false, e.args.length ? e.args[0] : ""));
 
         auto err = Json.emptyObject;
         err["code"] = e.kind.to!string;

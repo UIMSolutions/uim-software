@@ -26,7 +26,7 @@ void bootstrapIdentities(Container c) {
         password = randomPassword(16);
         generated = true;
     }
-    createUser(c, c.config.auth.adminUsername, "Administrator", ["Administrator"], password);
+    createUser(c, c.config.auth.adminUsername, "Administrator", ["Administrator"], password, generated);
     if (generated)
         logWarn("Bootstrap administrator '%s' created with generated password: %s  (set DEFENSE_ADMIN_PASSWORD to choose one)",
             c.config.auth.adminUsername, password);
@@ -41,7 +41,8 @@ void bootstrapIdentities(Container c) {
     }
 }
 
-private void createUser(Container c, string username, string displayName, string[] roles, string password) {
+private void createUser(Container c, string username, string displayName, string[] roles, string password,
+        bool mustChangePassword = false) {
     User u;
     u.id = c.ids.next("users");
     u.tenantId = defaultTenant;
@@ -49,6 +50,7 @@ private void createUser(Container c, string username, string displayName, string
     u.displayName = displayName;
     u.roles = roles;
     u.passwordHash = c.hasher.hash(password);
+    u.mustChangePassword = mustChangePassword;
     u.createdBy = "system";
     u.createdAt = c.clock.nowIso();
     u.modifiedBy = u.createdBy;

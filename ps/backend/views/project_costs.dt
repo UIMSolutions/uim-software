@@ -4,7 +4,7 @@ extends layout
 block actions
   .btn-list
     a.btn(href=v.projectHref)
-      i.ti.ti-arrow-left.me-2
+      i.ti.ti-arrow-left.me-2(aria-hidden="true")
       | #{page.entityOne("projects")}
     a.btn(href=v.structureHref) #{page.t("help.structure.title")}
 

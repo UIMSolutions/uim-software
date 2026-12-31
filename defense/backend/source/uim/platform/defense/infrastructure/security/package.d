@@ -11,4 +11,5 @@ public {
     import uim.platform.defense.infrastructure.security.password;
     import uim.platform.defense.infrastructure.security.token_service;
     import uim.platform.defense.infrastructure.security.audit_log;
+    import uim.platform.defense.infrastructure.security.rate_limiter;
 }

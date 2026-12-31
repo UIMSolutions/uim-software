@@ -17,9 +17,9 @@ block content
             - foreach (a; v.alerts)
               a.list-group-item.list-group-item-action.d-flex.align-items-center(href=a.href)
                 span(class="avatar avatar-sm text-white me-3 bg-" ~ a.color)
-                  i(class="ti ti-" ~ a.icon)
+                  i(aria-hidden="true", class="ti ti-" ~ a.icon)
                 span.flex-fill #{a.text}
-                i.ti.ti-chevron-right.text-secondary
+                i.ti.ti-chevron-right.text-secondary(aria-hidden="true")
 
     .col-12
       .row.row-cards.row-deck.flex-fill
@@ -73,7 +73,7 @@ block content
         a.card.card-sm.card-link.text-reset.text-decoration-none(href=t.href)
           .card-body
             .d-flex.align-items-center
-              i(class="ti fs-2 text-primary ti-" ~ t.icon)
+              i(aria-hidden="true", class="ti fs-2 text-primary ti-" ~ t.icon)
               .ms-auto.h2.mb-0 #{page.number(t.total)}
             .fw-bold.mt-2 #{t.label}
             .small.text-secondary #{t.description}

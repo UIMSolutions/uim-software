@@ -36,6 +36,7 @@ class Container {
     IPasswordHasher hasher;
     JwtTokenService tokens;
     MemoryAuditLog audit;
+    IRateLimiter limiter;
     MessageCatalogs messages;
     RequestMetrics metrics;
 
@@ -100,6 +101,7 @@ Container buildContainer(AppConfig config, IDocumentStore store = null) {
     c.messages = new MessageCatalogs;
     c.metrics = new RequestMetrics;
     c.audit = new MemoryAuditLog;
+    c.limiter = new MemoryRateLimiter(c.clock);
     c.hasher = new Pbkdf2PasswordHasher(config.auth.passwordIterations);
     c.users = new DocumentUserRepository(c.store);
 

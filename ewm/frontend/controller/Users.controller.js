@@ -1,15 +1,20 @@
 sap.ui.define([
     "uim/ewm/controller/BaseController",
     "sap/ui/model/json/JSONModel",
-    "sap/ui/core/Fragment"
-], function (BaseController, JSONModel, Fragment) {
+    "sap/ui/core/Fragment",
+    "sap/ui/model/Filter",
+    "sap/ui/model/FilterOperator",
+    "uim/ewm/model/languages"
+], function (BaseController, JSONModel, Fragment, Filter, FilterOperator, languages) {
     "use strict";
 
     return BaseController.extend("uim.ewm.controller.Users", {
         helpTopic: "iam",
 
         onInit: function () {
-            this.setModel(new JSONModel({ users: [], roles: [], audit: [] }), "iam");
+            const iam = new JSONModel({ users: [], roles: [], audit: [] });
+            iam.setSizeLimit(10000);   // the default of 100 would cut off users and audit events
+            this.setModel(iam, "iam");
             this.getRouter().getRoute("users").attachPatternMatched(this._onMatched, this);
         },
 
@@ -57,8 +62,18 @@ sap.ui.define([
             return this.text("iam.scopes") + ": " + (scopes || []).map((s) => this.text("scope." + s)).join(", ");
         },
 
+        onSearch: function (event) {
+            const value = (event.getParameter("newValue") || "").trim();
+            const filters = value ? [new Filter({
+                and: false,
+                filters: ["username", "displayName", "email"].map((path) => new Filter(path, FilterOperator.Contains, value))
+            })] : [];
+            this.byId("usersTable").getBinding("items").filter(filters);
+        },
+
         onCreate: function () {
-            this._openDialog({ isNew: true, username: "", displayName: "", email: "", language: "en", roles: ["Viewer"], active: true, password: "", error: "" });
+            this._openDialog({ isNew: true, username: "", displayName: "", email: "", language: languages.current(), roles: ["Viewer"], active: true,
+                mustChangePassword: true, password: "", error: "" });
         },
 
         onEdit: function (event) {
@@ -77,7 +92,8 @@ sap.ui.define([
 
         onSaveUser: async function () {
             const u = this.getModel("user").getData();
-            const payload = { displayName: u.displayName, email: u.email, language: u.language, roles: u.roles, active: u.active };
+            const payload = { displayName: u.displayName, email: u.email, language: u.language, roles: u.roles, active: u.active,
+                mustChangePassword: u.mustChangePassword };
             if (u.password) payload.password = u.password;
             try {
                 if (u.isNew) {
@@ -91,7 +107,25 @@ sap.ui.define([
                 this._dialog.close();
                 this._load();
             } catch (e) {
-                this.getModel("user").setProperty("/error", [e.message].concat((e.details || []).map((d) => d.message)).join(" "));
+                this.getModel("user").setProperty("/error", this.errorText(e));
+            }
+        },
+
+        /** A password set by an administrator is known to two people: propose that the user replaces it. */
+        onPasswordTyped: function (event) {
+            if (event.getParameter("value")) {
+                this.getModel("user").setProperty("/mustChangePassword", true);
+            }
+        },
+
+        onEndSessions: async function (event) {
+            const u = event.getSource().getBindingContext("iam").getObject();
+            try {
+                await this.api.put("iam/users/" + encodeURIComponent(u.id), { endSessions: true });
+                this.toast("iam.sessionsEnded", [u.username]);
+                this._load();
+            } catch (e) {
+                this.showError(e);
             }
         },
 

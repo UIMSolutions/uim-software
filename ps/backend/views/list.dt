@@ -5,7 +5,7 @@ extends layout
 block actions
   - if (v.createHref.length)
     a.btn.btn-primary(href=v.createHref)
-      i.ti.ti-plus.me-2
+      i.ti.ti-plus.me-2(aria-hidden="true")
       | #{page.t("common.create")}
 
 block content
@@ -14,7 +14,7 @@ block content
       form.d-flex.flex-wrap.gap-2.w-100.align-items-center(method="get", action=v.basePath, hx-get=v.basePath, hx-target="#rows", hx-push-url="true", hx-trigger="input changed delay:300ms from:#search, change from:#status, submit", hx-indicator="#busy")
         .input-icon.flex-grow-1.ps-list-search
           span.input-icon-addon
-            i.ti.ti-search
+            i.ti.ti-search(aria-hidden="true")
           input#search.form-control(type="search", name="search", value=v.search, placeholder=page.t("list.search"), aria-label=page.t("list.search"))
         - if (v.statuses.length)
           select#status.form-select.w-auto(name="status", aria-label=page.field("status"))
@@ -26,7 +26,7 @@ block content
           span.badge.bg-blue-lt.d-inline-flex.align-items-center
             | #{f.label}
             a.ms-1.text-reset(href=f.removeHref, aria-label=page.t("ui.removeFilter", f.label), title=page.t("ui.removeFilter", f.label))
-              i.ti.ti-x
+              i.ti.ti-x(aria-hidden="true")
         noscript
           button.btn(type="submit") #{page.t("ui.filter")}
         span#busy.htmx-indicator.ms-auto

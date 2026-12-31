@@ -14,7 +14,7 @@ sap.ui.define([
         localLogin: true,
         storage: "",
         notice: "",
-        user: { displayName: "", username: "", initials: "", roles: [], scopes: [] },
+        user: { displayName: "", username: "", initials: "", roles: [], scopes: [], mustChangePassword: false },
         can: { display: false, edit: false, approve: false, admin: false },
         expiresAt: 0
     });
@@ -62,6 +62,9 @@ sap.ui.define([
 
         isAuthenticated: () => model.getProperty("/authenticated"),
 
+        /** True while an initial password chosen by an administrator has to be replaced. */
+        mustChangePassword: () => model.getProperty("/authenticated") && !!model.getProperty("/user/mustChangePassword"),
+
         can: (what) => !!model.getProperty("/can/" + what),
 
         login: async function (username, password) {
@@ -71,6 +74,11 @@ sap.ui.define([
                 localStorage.setItem("defense.language", localStorage.getItem("defense.language") || response.language);
             }
             return response;
+        },
+
+        /** Changes the own password. The backend ends all sessions and returns a token for a new one. */
+        changePassword: async function (currentPassword, newPassword) {
+            store(await api.post("auth/password", { currentPassword: currentPassword, newPassword: newPassword }));
         },
 
         /** Restores a stored local session, or picks up the XSUAA session forwarded by the approuter. */

@@ -28,6 +28,11 @@ struct Translator {
     }
 
     /// Text of a key, or `otherwise` when no catalog has it.
+    /// True if the text exists in the language of the request (otherwise the English one is shown).
+    bool translated(string key) const {
+        return catalogs !is null && catalogs.translated(lang, key);
+    }
+
     string or(string key, string otherwise) const {
         return catalogs is null ? otherwise : catalogs.textOr(lang, key, otherwise);
     }
@@ -91,6 +96,7 @@ struct WebPage {
     NavItem[] nav;
     bool leftCollapsed;            /// left navigation reduced to icons (cookie ui.left)
     bool rightCollapsed;           /// right side panel hidden (cookie ui.right)
+    bool mustChangePassword;       /// navigation is hidden until the initial password is replaced
     string helpTopic = "gettingStarted";  /// context help shown in the right side panel
 
     bool authenticated() const {
@@ -248,6 +254,46 @@ struct PasswordView {
     string[] messages;       /// errors without a field
 }
 
+/// Row of the user list and data of the user form.
+struct UserView {
+    string id;
+    string href;
+    string username;
+    string displayName;
+    string initials;
+    string email;
+    string language = "en";
+    string[] roles;
+    bool active = true;
+    bool locked;
+    bool mustChangePassword = true;
+    string state;        /// translated
+    string stateColor;
+    string lastLogin;
+
+    bool hasRole(string role) const {
+        import std.algorithm.searching : canFind;
+        return roles.canFind(role);
+    }
+}
+
+/// User administration: list.
+struct UsersView {
+    UserView[] users;
+}
+
+/// User administration: create / change form.
+struct UserFormView {
+    UserView user;
+    bool isNew;
+    bool isSelf;
+    string action;
+    string rules;
+    Option[] roles;          /// role name and description
+    string[] errors;
+    string[string] fieldErrors;
+}
+
 /// Entry of the help navigation.
 struct HelpTopic {
     string id;
@@ -263,6 +309,7 @@ struct HelpView {
     string id;
     string title;
     string body;   /// trusted HTML from the embedded catalogs
+    bool englishOnly;   /// no translation in the language of the request
     HelpTopic previous;
     HelpTopic next;
 }
@@ -337,10 +384,14 @@ string statusColor(string status) pure {
 
 /// Initials of a display name for the avatar.
 string initialsOf(string displayName) pure {
+    import std.range.primitives : front;
+    import std.uni : toUpper;
+
     string r;
+    size_t count;
     foreach (part; displayName.split(" "))
-        if (part.length && r.length < 2)
-            r ~= toUpper(part[0]);
+        if (part.length && count < 2)
+            r ~= toUpper(part.front).to!string, count++;
     return r.length ? r : "?";
 }
 
@@ -382,6 +433,7 @@ unittest {
     assert(humanize("contingentId") == "Contingent");
     assert(statusColor("critical") == "red" && statusColor("completed") == "green");
     assert(initialsOf("Mission Planner") == "MP");
+    assert(initialsOf("özlem Šimek") == "ÖŠ" && initialsOf("") == "?");
     assert(formatNumber(12) == "12" && formatNumber(12.5) == "12.5");
     assert(tablerIcon("sap-icon://flag") == "flag");
     assert(navGroupKey("readiness") == "launchpad.group.operations");

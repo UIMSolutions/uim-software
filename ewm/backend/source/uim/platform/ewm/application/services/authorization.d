@@ -10,6 +10,11 @@ import uim.platform.ewm.domain;
 
 @safe:
 
+/// True while the lock of a user account is in effect.
+bool isLocked(const ref User user, string nowIso) {
+    return user.lockedUntil.length > 0 && user.lockedUntil > nowIso;
+}
+
 /// Throws unless the principal is authenticated and holds the scope.
 void requireScope(const ref Principal actor, Scope value) {
     if (!actor.authenticated)

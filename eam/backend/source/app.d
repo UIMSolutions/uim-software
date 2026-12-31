@@ -29,14 +29,14 @@ int main(string[] args) {
         return 1;
     }
     auto config = container.config;
-    startHousekeeping(container.tokens);
+    startHousekeeping(container.tokens, container.loginLimiter, container.apiLimiter);
 
     auto settings = new HTTPServerSettings;
     settings.bindAddresses = [config.server.host];
     settings.port = config.server.port;
     settings.maxRequestSize = 1024 * 1024;
     settings.serverString = "uim-eam";
-    configureWebSessions(settings);
+    configureWebSessions(settings, config.server.https);
 
     listenHTTP(settings, buildRouter(container));
 

@@ -11,4 +11,5 @@ public {
     import uim.platform.eam.infrastructure.security.password;
     import uim.platform.eam.infrastructure.security.token_service;
     import uim.platform.eam.infrastructure.security.audit_log;
+    import uim.platform.eam.infrastructure.security.rate_limiter;
 }

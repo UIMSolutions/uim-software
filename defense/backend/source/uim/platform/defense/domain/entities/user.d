@@ -27,6 +27,8 @@ struct User {
     string lockedUntil;
     string lastLoginAt;
     string passwordChangedAt;
+    bool mustChangePassword;   /// set for passwords chosen by an administrator
+    long sessionEpoch;         /// raised to invalidate every token issued before
     UserId createdBy;
     UserId modifiedBy;
     string createdAt;

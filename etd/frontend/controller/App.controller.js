@@ -7,10 +7,9 @@ sap.ui.define([
     "sap/m/ResponsivePopover",
     "sap/m/List",
     "sap/m/StandardListItem",
-    "sap/base/i18n/Localization",
     "sap/ui/core/Theming",
     "uim/etd/model/attention"
-], function (BaseController, JSONModel, Fragment, ActionSheet, Button, ResponsivePopover, List, StandardListItem, Localization, Theming, ATTENTION) {
+], function (BaseController, JSONModel, Fragment, ActionSheet, Button, ResponsivePopover, List, StandardListItem, Theming, ATTENTION) {
     "use strict";
 
     return BaseController.extend("uim.etd.controller.App", {
@@ -87,20 +86,24 @@ sap.ui.define([
                 this.getView().addDependent(this._settings);
             }
             this.setModel(new JSONModel({
-                language: Localization.getLanguage().slice(0, 2),
+                language: window.etdLanguages.current,
                 theme: Theming.getTheme()
             }), "settings");
             this._settings.open();
         },
 
-        onSaveSettings: function () {
+        onSaveSettings: async function () {
             const s = this.getModel("settings").getData();
-            const languageChanged = s.language !== Localization.getLanguage().slice(0, 2);
-            localStorage.setItem("etd.language", s.language);
+            const languageChanged = s.language !== window.etdLanguages.current;
+            window.etdLanguages.choose(s.language);
             localStorage.setItem("etd.theme", s.theme);
             Theming.setTheme(s.theme);
             this._settings.close();
             if (languageChanged) {
+                if (this.getModel("session").getProperty("/localLogin")) {
+                    // also keep it in the user profile, for other browsers
+                    await this.api.patch("auth/me", { language: s.language }).catch((e) => this.showError(e));
+                }
                 // reload so that all texts, formats and server messages switch consistently
                 window.location.reload();
             }
@@ -111,12 +114,26 @@ sap.ui.define([
         },
 
         // --- Change password ----------------------------------------------------------------
-        onOpenChangePassword: async function () {
+        onOpenChangePassword: function () {
+            return this.openChangePassword(false);
+        },
+
+        /**
+         * With `mandatory` (initial or reset password) the dialog can only be left by changing the password or
+         * signing out. `done` is called after the change.
+         */
+        openChangePassword: async function (mandatory, done) {
+            this._passwordDone = done;
+            this._passwordMandatory = mandatory;
             if (!this._password) {
                 this._password = await Fragment.load({ id: this.getView().getId(), name: "uim.etd.view.fragments.ChangePassword", controller: this });
                 this.getView().addDependent(this._password);
+                this._password.setEscapeHandler((escape) => {
+                    escape.reject();
+                    this.onClosePassword();
+                });
             }
-            this.setModel(new JSONModel({ current: "", next: "", repeat: "", error: "" }), "pw");
+            this.setModel(new JSONModel({ current: "", next: "", repeat: "", error: "", mandatory: mandatory }), "pw");
             this._password.open();
         },
 
@@ -128,8 +145,10 @@ sap.ui.define([
                 return;
             }
             try {
-                await this.api.post("auth/password", { currentPassword: d.current, newPassword: d.next });
+                await this.session.changePassword(d.current, d.next);
                 this._password.close();
+                this.setModel(new JSONModel(), "pw");
+                if (this._passwordDone) this._passwordDone();
                 this.toast("password.changed");
             } catch (e) {
                 pw.setProperty("/error", [e.message].concat((e.details || []).map((x) => x.message)).join(" "));
@@ -138,6 +157,9 @@ sap.ui.define([
 
         onClosePassword: function () {
             this._password.close();
+            if (this._passwordMandatory) {
+                this.onLogout();
+            }
         }
     });
 });

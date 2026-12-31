@@ -1,0 +1,4 @@
+**/.dub
+**/node_modules
+backend/build
+backend/data/store

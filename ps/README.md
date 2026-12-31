@@ -17,7 +17,7 @@ All data is isolated per tenant.
 | ------------------------------------------------------ | ------------------------------------------------- |
 | [User guide](backend/docs/user-guide.md)               | Project teams, planners, project managers         |
 | [Administration guide](backend/docs/administration.md) | Operators and tenant administrators               |
-| [Architecture specification](backend/docs/architecture.md) | Developers: web interface, files, data model (phase 1 of 6 is implemented) |
+| [Architecture specification](backend/docs/architecture.md) | Developers: web interface, files, data model (phases 1 and 2 of 6 are implemented) |
 | [NAF v4](naf.md)                                       | Architecture viewpoints                           |
 | [UML](uml.md)                                          | Packages, domain model, sequences, state machines |
 

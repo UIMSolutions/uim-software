@@ -6,7 +6,7 @@ block content
   - if (v.groups.length == 0)
     .empty
       .empty-icon
-        i.ti.ti-search
+        i.ti.ti-search(aria-hidden="true")
       p.empty-title #{v.query.length ? page.t("search.none", v.query) : page.t("shell.search")}
   - else
     p.text-secondary #{page.t("search.results", v.total.to!string, v.query)}
@@ -16,7 +16,7 @@ block content
           .card
             .card-header
               h2.card-title
-                i(class="ti me-2 text-primary ti-" ~ g.icon)
+                i(aria-hidden="true", class="ti me-2 text-primary ti-" ~ g.icon)
                 | #{page.t("search.group", g.label, g.total.to!string)}
             .list-group.list-group-flush
               - foreach (h; g.hits)

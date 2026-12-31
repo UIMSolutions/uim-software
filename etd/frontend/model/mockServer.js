@@ -28,8 +28,8 @@ sap.ui.define([], function () {
     async function handle(method, path, body) {
         const { segments, params } = parse(path);
         if (segments[0] === "auth") {
-            if (segments[1] === "config") return { mode: "local", localLogin: true, languages: ["en", "de"], storage: "mock" };
-            if (segments[1] === "login" || segments[1] === "refresh") {
+            if (segments[1] === "config") return { mode: "local", localLogin: true, languages: window.etdLanguages.list.map((l) => l.key), storage: "mock" };
+            if (["login", "refresh", "password"].includes(segments[1])) {
                 return { access_token: "mock", token_type: "Bearer", expires_in: 3600, expires_at: user.expiresAt, user: user };
             }
             if (segments[1] === "me") return user;

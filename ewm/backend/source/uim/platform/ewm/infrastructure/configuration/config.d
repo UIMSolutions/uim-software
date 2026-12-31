@@ -19,6 +19,14 @@ struct ServerConfig {
     ushort port = 8132;
     string frontendPath = "../frontend";
     string[] corsOrigins;
+    string tlsCertificate;               /// PEM certificate chain; HTTPS when both files are set
+    string tlsKey;                       /// PEM private key
+    bool secureCookies;                  /// Secure cookies and HSTS behind a TLS-terminating proxy
+    bool trustProxy;                     /// take the client address from X-Forwarded-For (only behind a proxy)
+
+    bool tls() const { return tlsCertificate.length && tlsKey.length; }
+    /// True if browsers reach the service over HTTPS.
+    bool https() const { return tls || secureCookies; }
 }
 
 struct StorageConfig {
@@ -39,7 +47,10 @@ struct AuthConfig {
     long maxFailedLogins = 5;
     long lockMinutes = 15;
     size_t minPasswordLength = 10;
-    uint passwordIterations = 100_000;
+    uint passwordIterations = 600_000;   /// PBKDF2-HMAC-SHA256; weaker hashes are renewed at sign-in
+    long maxSessionHours = 12;           /// tokens cannot be refreshed longer than this after sign-in
+    long loginAttemptsPerMinute = 20;    /// failed sign-ins per client address; 0 = unlimited
+    long requestsPerMinute = 1200;       /// API requests per user or anonymous client address; 0 = unlimited
     string adminUsername = "admin";
     string adminPassword;                /// bootstrap admin; generated and logged once when empty
     string demoPassword;                 /// password of the demo users (clerk, supervisor, viewer); no demo users when empty
@@ -91,6 +102,10 @@ private void applyFile(ref AppConfig c, Json j) {
         c.server.host = str(*s, "host", c.server.host);
         c.server.port = cast(ushort) num(*s, "port", c.server.port);
         c.server.frontendPath = str(*s, "frontendPath", c.server.frontendPath);
+        c.server.tlsCertificate = str(*s, "tlsCertificate", c.server.tlsCertificate);
+        c.server.tlsKey = str(*s, "tlsKey", c.server.tlsKey);
+        c.server.secureCookies = flag(*s, "secureCookies", c.server.secureCookies);
+        c.server.trustProxy = flag(*s, "trustProxy", c.server.trustProxy);
         if (auto o = "corsOrigins" in *s) foreach (v; (*o).byValue) c.server.corsOrigins ~= v.get!string;
     }
     if (auto l = "log" in j) c.logLevel = str(*l, "level", c.logLevel);
@@ -112,6 +127,9 @@ private void applyFile(ref AppConfig c, Json j) {
         c.auth.lockMinutes = num(*a, "lockMinutes", c.auth.lockMinutes);
         c.auth.minPasswordLength = cast(size_t) num(*a, "minPasswordLength", c.auth.minPasswordLength);
         c.auth.passwordIterations = cast(uint) num(*a, "passwordIterations", c.auth.passwordIterations);
+        c.auth.maxSessionHours = num(*a, "maxSessionHours", c.auth.maxSessionHours);
+        c.auth.loginAttemptsPerMinute = num(*a, "loginAttemptsPerMinute", c.auth.loginAttemptsPerMinute);
+        c.auth.requestsPerMinute = num(*a, "requestsPerMinute", c.auth.requestsPerMinute);
         c.auth.adminUsername = str(*a, "adminUsername", c.auth.adminUsername);
         c.auth.adminPassword = str(*a, "adminPassword", c.auth.adminPassword);
         c.auth.demoPassword = str(*a, "demoPassword", c.auth.demoPassword);
@@ -135,6 +153,10 @@ private void applyEnv(ref AppConfig c, string[string] env) {
     if (auto v = get("EWM_PORT", "PORT")) c.server.port = v.to!ushort;
     if (auto v = get("EWM_FRONTEND_PATH")) c.server.frontendPath = v;
     if (auto v = get("EWM_CORS_ORIGINS")) c.server.corsOrigins = list(v);
+    if (auto v = get("EWM_TLS_CERT")) c.server.tlsCertificate = v;
+    if (auto v = get("EWM_TLS_KEY")) c.server.tlsKey = v;
+    if (auto v = get("EWM_SECURE_COOKIES")) c.server.secureCookies = truthy(v);
+    if (auto v = get("EWM_TRUST_PROXY")) c.server.trustProxy = truthy(v);
     if (auto v = get("EWM_LOG_LEVEL")) c.logLevel = v;
     if (auto v = get("EWM_STORAGE")) c.storage.type = v.toLower;
     if (auto v = get("EWM_STORAGE_PATH")) c.storage.path = v;
@@ -147,6 +169,9 @@ private void applyEnv(ref AppConfig c, string[string] env) {
     if (auto v = get("EWM_JWT_ISSUER")) c.auth.issuer = v;
     if (auto v = get("EWM_TOKEN_TTL_MINUTES")) c.auth.tokenTtlMinutes = v.to!long;
     if (auto v = get("EWM_PASSWORD_ITERATIONS")) c.auth.passwordIterations = v.to!uint;
+    if (auto v = get("EWM_MAX_SESSION_HOURS")) c.auth.maxSessionHours = v.to!long;
+    if (auto v = get("EWM_LOGIN_RATE_LIMIT")) c.auth.loginAttemptsPerMinute = v.to!long;
+    if (auto v = get("EWM_API_RATE_LIMIT")) c.auth.requestsPerMinute = v.to!long;
     if (auto v = get("EWM_ADMIN_USER")) c.auth.adminUsername = v;
     if (auto v = get("EWM_ADMIN_PASSWORD")) c.auth.adminPassword = v;
     if (auto v = get("EWM_DEMO_PASSWORD")) c.auth.demoPassword = v;
@@ -231,6 +256,7 @@ unittest {
     assert(c.operations.overdeliveryTolerance == 5 && c.operations.allowPartialGoodsIssue);
     assert(c.operations.autoCreateTasks);
     assert(c.auth.mode == "xsuaa" && c.auth.xsappname == "ewm!t1");
+    assert(c.auth.clientId == "sb-ewm" && !c.server.https && c.auth.loginAttemptsPerMinute == 20);
     assert(c.storage.type == "postgres");   // VCAP wins over env
     assert(c.storage.postgresUrl == "postgres://u:p@h:5432/d");
 }

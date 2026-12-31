@@ -1,0 +1,13 @@
+//- Fields shared by the own profile and the user form. Expects page (WebPage), v (UserForm), languages.
+.mb-3
+  label.form-label(for="displayName") #{page.t("iam.displayName")}
+  input#displayName.form-control(type="text", name="displayName", value=v.displayName, maxlength="120")
+.mb-3
+  label.form-label(for="email") #{page.t("iam.email")}
+  input#email(type="email", name="email", value=v.email, class=v.error("email").length ? "form-control is-invalid" : "form-control")
+  .invalid-feedback #{v.error("email")}
+.mb-3
+  label.form-label(for="language") #{page.t("settings.language")}
+  select#language.form-select(name="language")
+    - foreach (ref l; languages)
+      option(value=l.code, lang=l.code, selected=l.code == v.language) #{l.name}

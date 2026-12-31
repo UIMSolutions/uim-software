@@ -19,7 +19,8 @@ libs "crypto" platform="posix"
 // Source files
 sourcePaths "source"
 importPaths "source"
-stringImportPaths "data/i18n" "views"
+// The web UI shares its texts with the Fiori app.
+stringImportPaths "data/i18n" "views" "../frontend/i18n"
 
 configuration "defaultRun" {
     targetType "executable"

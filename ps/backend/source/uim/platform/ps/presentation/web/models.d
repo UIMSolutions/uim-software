@@ -51,7 +51,8 @@ struct WebPage {
     string currentUrl = "/ui/";     /// target of the language switch
     string search;                  /// text of the central search field
     long unread;                    /// unread notifications
-    string helpTopic = "gettingStarted";
+    bool home;                      /// the launchpad: active entry of the navigation
+    HelpTopic[] helpTopics;         /// help for this page in the right sidebar
 
     bool authenticated() const {
         return userName.length > 0;
@@ -410,16 +411,29 @@ static immutable string[2][] helpTopicIndex = [
     ["profile", "user-circle"], ["roles", "shield-lock"], ["tenancy", "building"], ["api", "api"],
 ];
 
-/// Help topic that explains a page (first path segment below /ui).
-string helpTopicOf(string pageKey) pure {
+/// Help topics that explain a page (first path segment below /ui, and whether it shows one object).
+string[] helpTopicsOf(string pageKey, bool objectPage) pure {
+    immutable general = objectPage ? "objectPage" : "listReport";
     switch (pageKey) {
-    case "": return "launchpad";
-    case "projects", "milestones", "costs", "budgets", "search", "notifications", "profile": return pageKey;
-    case "wbs-elements": return "structure";
-    case "network-activities": return "activities";
-    case "settings": return "profile";
-    default: return "gettingStarted";
+    case "": return ["launchpad", "gettingStarted"];
+    case "projects": return ["projects", "structure", general];
+    case "wbs-elements": return ["structure", general];
+    case "network-activities": return ["activities", general];
+    case "milestones", "costs", "budgets": return [pageKey, general];
+    case "search", "notifications": return [pageKey];
+    case "profile": return ["profile", "roles"];
+    case "settings": return ["profile"];
+    default: return ["gettingStarted"];
     }
+}
+
+/// Texts of several topics.
+HelpTopic[] helpTopics(ref WebPage page, const string[] ids) {
+    HelpTopic[] result;
+    foreach (id; ids)
+        foreach (t; helpTopicIndex)
+            if (t[0] == id) result ~= helpTopic(page, t[0], t[1]);
+    return result;
 }
 
 /// Topic with the text of the web interface (ui.help.<id>.body) or else the one shared with the Fiori app.
@@ -613,9 +627,10 @@ unittest {
     // every entity has its own icon, every page a topic that exists
     static foreach (T; BusinessEntities) assert(tablerIcon(T.icon) != "file", T.icon);
     foreach (key; ["", "projects", "wbs-elements", "network-activities", "milestones", "costs", "budgets", "search",
-            "notifications", "profile", "settings", "help"]) {
-        bool known;
-        foreach (t; helpTopicIndex) if (t[0] == helpTopicOf(key)) known = true;
-        assert(known, key);
-    }
+            "notifications", "profile", "settings", "help"])
+        foreach (objectPage; [false, true]) {
+            auto wanted = helpTopicsOf(key, objectPage);
+            WebPage page;
+            assert(wanted.length && helpTopics(page, wanted).length == wanted.length, key);
+        }
 }

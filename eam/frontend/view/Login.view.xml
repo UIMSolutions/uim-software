@@ -31,9 +31,8 @@
                         valueStateText="{i18n>login.tenantHint}" showValueStateMessage="true" class="sapUiTinyMarginBottom"/>
                     <Text text="{i18n>login.tenantHint}" visible="{session>/multiTenant}" class="eamMuted sapUiSmallMarginBottom"/>
                     <Label text="{i18n>settings.language}" labelFor="loginLanguage"/>
-                    <Select id="loginLanguage" selectedKey="{login>/language}" change=".onLanguageChange" width="100%" class="sapUiSmallMarginBottom">
-                        <core:Item key="en" text="English"/>
-                        <core:Item key="de" text="Deutsch"/>
+                    <Select id="loginLanguage" selectedKey="{login>/language}" change=".onLanguageChange" width="100%" class="sapUiSmallMarginBottom" items="{languages>/items}">
+                        <core:Item key="{languages>key}" text="{languages>name}"/>
                     </Select>
                     <Button text="{i18n>login.signIn}" type="Emphasized" width="100%" press=".onLogin" busy="{login>/busy}"/>
                 </VBox>

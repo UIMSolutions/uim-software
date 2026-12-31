@@ -12,7 +12,7 @@ import uim.platform.ewm.domain;
 @safe:
 
 /// Public view of a user (never exposes the password hash).
-Json userView(const ref User user) {
+Json userView(const ref User user, string nowIso) {
     auto j = Json.emptyObject;
     j["id"] = user.id;
     j["tenantId"] = user.tenantId;
@@ -24,12 +24,25 @@ Json userView(const ref User user) {
     foreach (r; user.roles) roles ~= Json(r);
     j["roles"] = roles;
     j["active"] = user.active;
-    j["locked"] = user.lockedUntil.length > 0;
+    j["locked"] = user.lockedUntil.length > 0 && user.lockedUntil > nowIso;
+    j["mustChangePassword"] = user.mustChangePassword;
     j["lockedUntil"] = user.lockedUntil;
     j["failedLogins"] = user.failedLogins;
     j["lastLoginAt"] = user.lastLoginAt;
     j["createdAt"] = user.createdAt;
     j["modifiedAt"] = user.modifiedAt;
+    return j;
+}
+
+/// Own profile (/auth/profile).
+Json profileView(const ref User user) {
+    auto j = Json.emptyObject;
+    j["username"] = user.username;
+    j["displayName"] = user.displayName;
+    j["email"] = user.email;
+    j["language"] = user.language;
+    j["lastLoginAt"] = user.lastLoginAt;
+    j["passwordChangedAt"] = user.passwordChangedAt;
     return j;
 }
 
@@ -46,6 +59,7 @@ Json principalView(const ref Principal p) {
     auto scopes = Json.emptyArray;
     foreach (s; p.scopes) scopes ~= Json(s.to!string);
     j["scopes"] = scopes;
+    j["mustChangePassword"] = p.mustChangePassword;
     j["expiresAt"] = p.expiresAt;
     return j;
 }

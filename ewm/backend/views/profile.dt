@@ -1,0 +1,44 @@
+extends layout
+//- Own profile and password. Expects page (WebPage), v (UserForm), mustChange, languages.
+
+block content
+  - if (mustChange)
+    .alert.alert-warning(role="alert")
+      i.ti.ti-key.me-2
+      | #{page.t("password.mustChange")}
+  - foreach (e; v.errors)
+    .alert.alert-danger(role="alert")
+      i.ti.ti-alert-circle.me-2
+      | #{e}
+  .row.row-cards
+    .col-lg-6
+      form.card(method="post", action="/ui/profile")
+        input(type="hidden", name="_csrf", value=page.csrf)
+        .card-header
+          h3.card-title #{page.t("detail.section.general")}
+        .card-body
+          include user_fields
+        .card-footer.text-end
+          button.btn.btn-primary(type="submit") #{page.t("common.save")}
+    .col-lg-6
+      form.card(method="post", action="/ui/profile/password", autocomplete="on")
+        input(type="hidden", name="_csrf", value=page.csrf)
+        input(type="hidden", name="username", value=v.username, autocomplete="username")
+        .card-header
+          h3.card-title #{page.t("password.title")}
+        .card-body
+          .mb-3
+            label.form-label.required(for="currentPassword") #{page.t("password.current")}
+            input#currentPassword(type="password", name="currentPassword", autocomplete="current-password", required, class=v.error("currentPassword").length ? "form-control is-invalid" : "form-control")
+            .invalid-feedback #{v.error("currentPassword")}
+          .mb-3
+            label.form-label.required(for="newPassword") #{page.t("password.new")}
+            input#newPassword(type="password", name="newPassword", autocomplete="new-password", required, class=v.error("password").length ? "form-control is-invalid" : "form-control")
+            .invalid-feedback #{v.error("password")}
+          .mb-3
+            label.form-label.required(for="repeatPassword") #{page.t("password.repeat")}
+            input#repeatPassword(type="password", name="repeatPassword", autocomplete="new-password", required, class=v.error("repeatPassword").length ? "form-control is-invalid" : "form-control")
+            .invalid-feedback #{v.error("repeatPassword")}
+          .form-hint #{page.t("password.policy")}
+        .card-footer.text-end
+          button.btn.btn-primary(type="submit") #{page.t("password.title")}

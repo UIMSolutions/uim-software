@@ -3,7 +3,7 @@
 - if (v.rows.length == 0)
   .empty
     .empty-icon
-      i(class="ti ti-" ~ v.icon)
+      i(aria-hidden="true", class="ti ti-" ~ v.icon)
     p.empty-title #{page.t("list.noMatch")}
 - else
   .table-responsive
@@ -15,7 +15,7 @@
               a.text-reset.text-decoration-none(href=h.href, hx-get=h.href, hx-target="#rows", hx-push-url="true")
                 | #{h.label}
                 - if (h.indicator.length)
-                  i(class=h.indicator == "asc" ? "ti ti-chevron-up ms-1" : "ti ti-chevron-down ms-1")
+                  i(aria-hidden="true", class=h.indicator == "asc" ? "ti ti-chevron-up ms-1" : "ti ti-chevron-down ms-1")
       tbody
         - foreach (r; v.rows)
           tr

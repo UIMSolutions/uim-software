@@ -2,9 +2,8 @@
     <Dialog title="{i18n>settings.title}" contentWidth="24rem" class="sapUiContentPadding">
         <form:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanM="4" labelSpanL="4">
             <Label text="{i18n>settings.language}" labelFor="settingsLanguage"/>
-            <Select id="settingsLanguage" selectedKey="{settings>/language}">
-                <core:Item key="en" text="English"/>
-                <core:Item key="de" text="Deutsch"/>
+            <Select id="settingsLanguage" selectedKey="{settings>/language}" items="{languages>/items}">
+                <core:Item key="{languages>key}" text="{languages>name}"/>
             </Select>
             <Label text="{i18n>settings.theme}" labelFor="settingsTheme"/>
             <Select id="settingsTheme" selectedKey="{settings>/theme}">

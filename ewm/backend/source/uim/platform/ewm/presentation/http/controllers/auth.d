@@ -20,7 +20,8 @@ import uim.platform.ewm.presentation.http.pipeline;
 ///   POST /api/v1/auth/refresh    new JWT with current roles
 ///   POST /api/v1/auth/logout     revokes the current JWT
 ///   GET  /api/v1/auth/me         current principal
-///   POST /api/v1/auth/password   {currentPassword, newPassword}
+///   GET  /api/v1/auth/profile    own user; PUT {displayName, email, language}
+///   POST /api/v1/auth/password   {currentPassword, newPassword} → new JWT, other sessions end
 class AuthController {
     private Container c;
 
@@ -31,10 +32,12 @@ class AuthController {
     void registerRoutes(URLRouter router, ApiPipeline api) {
         router.get("/api/v1/auth/config", api.open(&config));
         router.post("/api/v1/auth/login", api.open(&login));
-        router.post("/api/v1/auth/refresh", api.secured(&refresh));
-        router.post("/api/v1/auth/logout", api.secured(&logout));
-        router.get("/api/v1/auth/me", api.secured(&me));
-        router.post("/api/v1/auth/password", api.secured(&password));
+        router.post("/api/v1/auth/refresh", api.account(&refresh));
+        router.post("/api/v1/auth/logout", api.account(&logout));
+        router.get("/api/v1/auth/me", api.account(&me));
+        router.post("/api/v1/auth/password", api.account(&password));
+        router.get("/api/v1/auth/profile", api.account(&profile));
+        router.put("/api/v1/auth/profile", api.account(&updateProfile));
     }
 
     private void config(ref ApiContext ctx) {
@@ -42,7 +45,7 @@ class AuthController {
         j["mode"] = c.tokens.mode;
         j["localLogin"] = c.tokens.canIssue;
         auto langs = Json.emptyArray;
-        foreach (l; c.messages.languages) langs ~= Json(l);
+        foreach (ref l; supportedLanguages) langs ~= Json(l.code);
         j["languages"] = langs;
         j["language"] = ctx.language;
         j["storage"] = c.store.kind;
@@ -51,7 +54,8 @@ class AuthController {
 
     private void login(ref ApiContext ctx) {
         auto body_ = ctx.body_;
-        auto result = c.authentication.login(str(body_, "username"), str(body_, "password"));
+        auto result = c.authentication.login(str(body_, "username"), str(body_, "password"),
+            clientAddress(c, ctx.req));
         ctx.send(tokenResponse(result));
     }
 
@@ -71,8 +75,19 @@ class AuthController {
 
     private void password(ref ApiContext ctx) {
         auto body_ = ctx.body_;
-        c.authentication.changePassword(ctx.principal, str(body_, "currentPassword"), str(body_, "newPassword"));
-        ctx.noContent();
+        auto result = c.authentication.changePassword(ctx.principal, str(body_, "currentPassword"),
+            str(body_, "newPassword"));
+        ctx.send(tokenResponse(result));
+    }
+
+    private void profile(ref ApiContext ctx) {
+        auto user = c.authentication.profile(ctx.principal);
+        ctx.send(profileView(user));
+    }
+
+    private void updateProfile(ref ApiContext ctx) {
+        auto user = c.authentication.updateProfile(ctx.principal, ctx.body_);
+        ctx.send(profileView(user));
     }
 
     private static Json tokenResponse(const ref LoginResult r) {

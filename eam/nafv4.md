@@ -31,7 +31,7 @@ This document describes the EAM service with the viewpoints of NAFv4. It covers 
 | Security | JWT (RFC 7519), HS256 / RS256, PBKDF2-SHA256 (RFC 8018), OAuth 2.0 via SAP XSUAA |
 | Multi-tenancy | SAP BTP SaaS provisioning (saas-registry callbacks), XSUAA shared tenant mode |
 | UI | SAP Fiori 3 design guidelines (OpenUI5 1.120 LTS), tabler.io / htmx |
-| i18n | Java-style `.properties`, BCP 47 languages (`en`, `de`) |
+| i18n | Java-style `.properties`, BCP 47 languages (`en`, `fr`, `de`, `ja`) |
 | Deployment | MTA (Cloud Foundry), OCI container image, Kubernetes manifests |
 
 ## C - Concept viewpoints

@@ -20,7 +20,8 @@ import uim.platform.etd.presentation.http.pipeline;
 ///   POST /api/v1/auth/refresh    new JWT with current roles
 ///   POST /api/v1/auth/logout     revokes the current JWT
 ///   GET  /api/v1/auth/me         current principal
-///   POST /api/v1/auth/password   {currentPassword, newPassword}
+///   PATCH /api/v1/auth/me        {language} preferred language
+///   POST /api/v1/auth/password   {currentPassword, newPassword} → new JWT, all other sessions end
 class AuthController {
     private Container c;
 
@@ -30,11 +31,12 @@ class AuthController {
 
     void registerRoutes(URLRouter router, ApiPipeline api) {
         router.get("/api/v1/auth/config", api.open(&config));
-        router.post("/api/v1/auth/login", api.open(&login));
-        router.post("/api/v1/auth/refresh", api.secured(&refresh));
-        router.post("/api/v1/auth/logout", api.secured(&logout));
-        router.get("/api/v1/auth/me", api.secured(&me));
-        router.post("/api/v1/auth/password", api.secured(&password));
+        router.post("/api/v1/auth/login", api.credentials(&login, false));
+        router.post("/api/v1/auth/refresh", api.session(&refresh));
+        router.post("/api/v1/auth/logout", api.session(&logout));
+        router.get("/api/v1/auth/me", api.session(&me));
+        router.patch("/api/v1/auth/me", api.session(&updateMe));
+        router.post("/api/v1/auth/password", api.credentials(&password, true));
     }
 
     private void config(ref ApiContext ctx) {
@@ -69,10 +71,15 @@ class AuthController {
         ctx.send(principalView(ctx.principal));
     }
 
+    private void updateMe(ref ApiContext ctx) {
+        c.authentication.setLanguage(ctx.principal, str(ctx.body_, "language"));
+        ctx.noContent();
+    }
+
     private void password(ref ApiContext ctx) {
         auto body_ = ctx.body_;
-        c.authentication.changePassword(ctx.principal, str(body_, "currentPassword"), str(body_, "newPassword"));
-        ctx.noContent();
+        auto result = c.authentication.changePassword(ctx.principal, str(body_, "currentPassword"), str(body_, "newPassword"));
+        ctx.send(tokenResponse(result));
     }
 
     private static Json tokenResponse(const ref LoginResult r) {

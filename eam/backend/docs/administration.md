@@ -9,7 +9,7 @@ This guide is for administrators who build, run and operate the EAM service and 
 ```bash
 cd backend
 dub build --compiler=ldc2                                  # build/uim-eam-platform-service
-dub test --compiler=ldc2 --config=defaultTest              # 25 unit and use-case test modules
+dub test --compiler=ldc2 --config=defaultTest              # 29 unit and use-case test modules
 EAM_ADMIN_PASSWORD='…' EAM_DEMO_PASSWORD='…' EAM_JWT_SECRET="$(openssl rand -hex 32)" ./build/uim-eam-platform-service
 BASE=http://localhost:8120 ADMIN_PW='…' DEMO_PW='…' tests/smoke.sh   # against a fresh start with demo data
 ```
@@ -21,6 +21,8 @@ BASE=http://localhost:8120 ADMIN_PW='…' DEMO_PW='…' tests/smoke.sh   # again
 | Setting | Recommendation in production |
 |---------|------------------------------|
 | `EAM_JWT_SECRET` | Always set (≥ 32 characters); otherwise tokens become invalid after a restart |
+| `EAM_HTTPS` | `true` when users reach the service through HTTPS (HSTS, `Secure` cookies) |
+| `EAM_TRUST_PROXY` | `true` behind a reverse proxy or ingress that sets `X-Forwarded-For`. Without it all users share one address, and 30 failed sign-ins in 15 minutes block sign-in for everyone |
 | `EAM_ADMIN_PASSWORD` | Set for the first start; change it afterwards in the user menu |
 | `EAM_DEMO_PASSWORD`, `EAM_SEED_DEMO` | Leave unset / `false` |
 | `EAM_STORAGE` | `file` (single node, with a volume), `postgres` or `mongodb` |
@@ -51,9 +53,10 @@ On **SAP BTP** tenants come from the SaaS registry. When a consumer subaccount s
 
 ## Users and roles (tenant administrators)
 
-- **Local mode:** open *Users and Roles* in the user menu (or `/api/v1/iam/users`). You can:
+- **Local mode:** open *Users and Roles* in the user menu, *Users* in the web UI (`/ui/admin/users`) or use `/api/v1/iam/users`. You can:
   - create users with an initial password and roles; user names are unique within the tenant
-  - reset passwords
+  - reset passwords (ends all sessions of the user)
+  - change roles or deactivate users; this takes effect with their next request
   - unlock accounts; 5 failed sign-ins lock an account for 15 minutes
   - review the tenant's audit log
 

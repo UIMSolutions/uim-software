@@ -20,7 +20,7 @@ import uim.platform.defense.presentation.http.pipeline;
 ///   POST /api/v1/auth/refresh    new JWT with current roles
 ///   POST /api/v1/auth/logout     revokes the current JWT
 ///   GET  /api/v1/auth/me         current principal
-///   POST /api/v1/auth/password   {currentPassword, newPassword}
+///   POST /api/v1/auth/password   {currentPassword, newPassword} → JWT (all other sessions end)
 class AuthController {
     private Container c;
 
@@ -31,10 +31,10 @@ class AuthController {
     void registerRoutes(URLRouter router, ApiPipeline api) {
         router.get("/api/v1/auth/config", api.open(&config));
         router.post("/api/v1/auth/login", api.open(&login));
-        router.post("/api/v1/auth/refresh", api.secured(&refresh));
-        router.post("/api/v1/auth/logout", api.secured(&logout));
-        router.get("/api/v1/auth/me", api.secured(&me));
-        router.post("/api/v1/auth/password", api.secured(&password));
+        router.post("/api/v1/auth/refresh", api.session(&refresh));
+        router.post("/api/v1/auth/logout", api.session(&logout));
+        router.get("/api/v1/auth/me", api.session(&me));
+        router.post("/api/v1/auth/password", api.session(&password));
     }
 
     private void config(ref ApiContext ctx) {
@@ -50,6 +50,7 @@ class AuthController {
     }
 
     private void login(ref ApiContext ctx) {
+        limitLogin(c, ctx.req);
         auto body_ = ctx.body_;
         auto result = c.authentication.login(str(body_, "username"), str(body_, "password"));
         ctx.send(tokenResponse(result));
@@ -70,9 +71,10 @@ class AuthController {
     }
 
     private void password(ref ApiContext ctx) {
+        limitLogin(c, ctx.req);
         auto body_ = ctx.body_;
-        c.authentication.changePassword(ctx.principal, str(body_, "currentPassword"), str(body_, "newPassword"));
-        ctx.noContent();
+        auto result = c.authentication.changePassword(ctx.principal, str(body_, "currentPassword"), str(body_, "newPassword"));
+        ctx.send(tokenResponse(result));
     }
 
     private static Json tokenResponse(const ref LoginResult r) {

@@ -31,6 +31,9 @@ modules:
     properties:
       DEFENSE_SEED_DEMO: "false"
       DEFENSE_LOG_LEVEL: info
+      # TLS ends at the Cloud Foundry router, which also sets X-Forwarded-For.
+      DEFENSE_HTTPS: "true"
+      DEFENSE_TRUST_PROXY: "true"
     requires:
       - name: defense-xsuaa
       - name: defense-db

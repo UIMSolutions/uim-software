@@ -9,6 +9,9 @@ metadata:
 data:
   EAM_HOST: "0.0.0.0"
   EAM_PORT: "8120"
+  # Behind an HTTPS ingress set both to "true" (HSTS, Secure cookies, client address from X-Forwarded-For)
+  EAM_HTTPS: "false"
+  EAM_TRUST_PROXY: "false"
   EAM_LOG_LEVEL: "info"
   # memory | file | postgres | mongodb
   EAM_STORAGE: "file"

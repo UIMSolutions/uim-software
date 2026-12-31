@@ -7,6 +7,7 @@
     "start": "ui5 serve --port 8080 --open index.html",
     "start:mock": "ui5 serve --port 8080 --open \"index.html?mock=true\"",
     "test": "ui5 serve --port 8081 --open test/unit/unitTests.qunit.html",
+    "check:i18n": "node test/check-i18n.mjs",
     "build": "ui5 build --clean-dest --dest dist"
   },
   "devDependencies": {

@@ -1,0 +1,67 @@
+extends layout
+//- User administration: users, role catalog, security audit log. Expects page (WebPage), users, roles, audit.
+
+block actions
+  a.btn.btn-primary(href="/ui/users/new")
+    i.ti.ti-user-plus.me-2
+    | #{page.t("iam.createUser")}
+
+block content
+  .card
+    .card-header
+      ul.nav.nav-tabs.card-header-tabs(role="tablist")
+        li.nav-item(role="presentation")
+          a.nav-link.active(href="#tab-users", data-bs-toggle="tab", role="tab") #{page.t("iam.tab.users")}
+        li.nav-item(role="presentation")
+          a.nav-link(href="#tab-roles", data-bs-toggle="tab", role="tab") #{page.t("iam.tab.roles")}
+        li.nav-item(role="presentation")
+          a.nav-link(href="#tab-audit", data-bs-toggle="tab", role="tab") #{page.t("iam.tab.audit")}
+    .tab-content
+      #tab-users.tab-pane.active.show(role="tabpanel")
+        .table-responsive
+          table.table.table-vcenter.table-hover.card-table
+            thead
+              tr
+                th #{page.t("iam.user")}
+                th #{page.t("iam.roles")}
+                th #{page.t("iam.state")}
+                th #{page.t("iam.lastLogin")}
+            tbody
+              - foreach (u; users)
+                tr
+                  td
+                    .d-flex.align-items-center
+                      span.avatar.avatar-sm.bg-primary-lt.me-2 #{u.initials}
+                      div
+                        a.fw-medium(href=u.href) #{u.displayName}
+                        .text-secondary.small #{u.username}
+                  td #{u.roles}
+                  td
+                    span(class="badge bg-" ~ u.stateColor ~ "-lt") #{u.state}
+                  td.text-nowrap #{u.lastLogin}
+      #tab-roles.tab-pane(role="tabpanel")
+        .list-group.list-group-flush
+          - foreach (r; roles)
+            .list-group-item
+              .fw-medium #{r.name}
+              div #{r.description}
+              .text-secondary.small #{page.t("iam.scopes")}: #{r.scopes}
+      #tab-audit.tab-pane(role="tabpanel")
+        .table-responsive
+          table.table.table-vcenter.card-table
+            thead
+              tr
+                th #{page.t("iam.audit.time")}
+                th #{page.t("iam.audit.action")}
+                th #{page.t("iam.audit.actor")}
+                th #{page.t("iam.audit.target")}
+                th #{page.t("iam.audit.detail")}
+            tbody
+              - foreach (e; audit)
+                tr
+                  td.text-nowrap #{e.time}
+                  td
+                    span(class=e.success ? "" : "badge bg-red-lt") #{e.action}
+                  td #{e.actor}
+                  td.text-break #{e.target}
+                  td.text-break #{e.detail}

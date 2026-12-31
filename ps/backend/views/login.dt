@@ -9,7 +9,7 @@ html(lang=page.lang)
       .container.container-tight.py-4
         .text-center.mb-4
           h1.mb-1
-            i.ti.ti-briefcase.me-2.text-primary
+            i.ti.ti-briefcase.me-2.text-primary(aria-hidden="true")
             | #{page.t("appTitle")}
           .text-secondary #{page.t("login.subtitle")}
         .card.card-md

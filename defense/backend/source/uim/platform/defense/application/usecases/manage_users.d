@@ -56,12 +56,16 @@ class ManageUsersUseCase {
         user.displayName = str(payload, "displayName").strip;
         user.email = str(payload, "email").strip;
         user.language = str(payload, "language", "en");
+        user.mustChangePassword = flag(payload, "mustChangePassword", true);
         user.roles = parseRoles(payload, errors);
         if ("active" in payload && payload["active"].type == Json.Type.bool_)
             user.active = payload["active"].get!bool;
 
         if (user.username.length < 3)
             errors ~= FieldError("username", "validation.username");
+        else if (!isUsername(user.username))
+            errors ~= FieldError("username", "validation.usernameFormat");
+        errors ~= checkProfile(user);
         User existing;
         if (user.username.length && users.tryFindByUsername(user.username, existing))
             errors ~= FieldError("username", "validation.usernameTaken");
@@ -92,17 +96,26 @@ class ManageUsersUseCase {
         if ("roles" in payload) user.roles = parseRoles(payload, errors);
         if ("active" in payload && payload["active"].type == Json.Type.bool_)
             user.active = payload["active"].get!bool;
-        if ("unlock" in payload && payload["unlock"].type == Json.Type.bool_ && payload["unlock"].get!bool) {
+        if ("mustChangePassword" in payload)
+            user.mustChangePassword = flag(payload, "mustChangePassword", user.mustChangePassword);
+        errors ~= checkProfile(user);
+        if (flag(payload, "unlock", false)) {
             user.lockedUntil = "";
             user.failedLogins = 0;
         }
         auto password = str(payload, "password");
         if (password.length) {
             errors ~= checkPassword(password, user.username, policy.minPasswordLength);
-            user.passwordHash = hasher.hash(password);
-            user.passwordChangedAt = clock.nowIso();
         }
         if (errors.length) throw new ValidationException(errors);
+        if (password.length) {
+            user.passwordHash = hasher.hash(password);
+            user.passwordChangedAt = clock.nowIso();
+            user.mustChangePassword = flag(payload, "mustChangePassword", true);
+        }
+        // A new password, deactivation or an explicit request ends all sessions of the user.
+        immutable endSessions = password.length || !user.active || flag(payload, "endSessions", false);
+        if (endSessions) user.sessionEpoch++;
 
         if (user.id == actor.userId && (!user.active || !user.roles.canFind("Administrator")))
             throw new ConflictException("error.selfLockout");
@@ -111,7 +124,8 @@ class ManageUsersUseCase {
         user.modifiedBy = actor.username;
         user.modifiedAt = clock.nowIso();
         users.save(user);
-        record(actor, "update", user.username, "roles=" ~ user.roles.to!string ~ " active=" ~ user.active.to!string);
+        record(actor, "update", user.username, "roles=" ~ user.roles.to!string ~ " active=" ~ user.active.to!string
+            ~ (password.length ? " password reset" : "") ~ (endSessions ? " sessions ended" : ""));
         return user;
     }
 
@@ -184,6 +198,39 @@ class ManageUsersUseCase {
             }
         }
         return roles;
+    }
+
+    /// Letters a-z, digits and . _ - @ (the name is already lower-case).
+    private static bool isUsername(string name) pure {
+        import std.algorithm.searching : all;
+        import std.ascii : isDigit, isLower;
+        import std.utf : byCodeUnit;
+        return name.length <= 64 && name.byCodeUnit.all!(ch => isLower(ch) || isDigit(ch) || ch == '.' || ch == '_' || ch == '-' || ch == '@');
+    }
+
+    private static FieldError[] checkProfile(const ref User user) {
+        FieldError[] errors;
+        if (user.email.length && !isEmail(user.email))
+            errors ~= FieldError("email", "validation.email");
+        if (!isSupportedLanguage(user.language))
+            errors ~= FieldError("language", "validation.language", [user.language]);
+        return errors;
+    }
+
+    /// Plausibility check only: one @, a non-empty local part, a dot inside the domain and no white space.
+    private static bool isEmail(string email) pure {
+        import std.string : indexOf, indexOfAny, lastIndexOf;
+        immutable at = email.indexOf('@');
+        if (email.length > 254 || at < 1 || at != email.lastIndexOf('@') || email.indexOfAny(" \t\r\n<>,;") >= 0) return false;
+        auto domain = email[at + 1 .. $];
+        immutable dot = domain.lastIndexOf('.');
+        return dot > 0 && dot + 1 < domain.length;
+    }
+
+    private static bool flag(Json payload, string key, bool fallback) {
+        if (payload.type != Json.Type.object) return fallback;
+        auto p = key in payload;
+        return p !is null && p.type == Json.Type.bool_ ? p.get!bool : fallback;
     }
 
     private static string str(Json payload, string key, string fallback = "") {

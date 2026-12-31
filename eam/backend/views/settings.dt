@@ -16,8 +16,9 @@ block content
             label.form-label(for="s-language") #{page.t("ui.language")}
             select#s-language.form-select(name="language")
               option(value="", selected=v.language == "") #{page.t("ui.browserLanguage")}
-              option(value="en", selected=v.language == "en", lang="en") English
-              option(value="de", selected=v.language == "de", lang="de") Deutsch
+              - import uim.platform.eam.domain.types.languages : supportedLanguages;
+              - foreach (l; supportedLanguages)
+                option(value=l.code, selected=v.language == l.code, lang=l.code) #{l.nativeName}
             .form-hint #{page.t("ui.languageHint")}
           .mb-2
             .form-label #{page.t("ui.theme")}

@@ -1,4 +1,5 @@
-//- Application shell: left navigation, top bar (search, help, notifications, user menu), content.
+//- Application shell: collapsible navigation on the left, top bar, content, collapsible help on the right. ps.js
+//- handles the sidebars and keeps their state in the browser.
 //- Expects `page` (WebPage). Child templates fill `block actions` and `block content`.
 doctype html
 html(lang=page.lang, data-bs-theme=page.themeAttribute)
@@ -12,53 +13,60 @@ html(lang=page.lang, data-bs-theme=page.themeAttribute)
     a.visually-hidden-focusable.position-absolute.p-2(href="#main") #{page.t("ui.skipToContent")}
     .page
       - if (page.authenticated)
-        aside.navbar.navbar-vertical.navbar-expand-lg(data-bs-theme="dark", aria-label=page.t("ui.navigation"))
+        aside#sidebar-left.navbar.navbar-vertical.navbar-expand-lg(data-bs-theme="dark", aria-label=page.t("ui.navigation"))
           .container-fluid
             button.navbar-toggler(type="button", data-bs-toggle="collapse", data-bs-target="#sidebar-menu", aria-controls="sidebar-menu", aria-expanded="false", aria-label=page.t("ui.toggleNavigation"))
               span.navbar-toggler-icon
             .navbar-brand
               a.text-reset.text-decoration-none(href="/ui/")
-                i.ti.ti-briefcase.me-2
-                | #{page.t("appTitle")}
+                i.ti.ti-briefcase.me-2(aria-hidden="true")
+                span.ps-collapsible #{page.t("appTitle")}
             #sidebar-menu.collapse.navbar-collapse
               ul.navbar-nav.pt-lg-3
-                - auto home = page.currentUrl == "/ui/";
-                li(class=home ? "nav-item active" : "nav-item")
-                  a.nav-link(href="/ui/", aria-current=home ? "page" : null)
+                li(class=page.home ? "nav-item active" : "nav-item")
+                  a.nav-link(href="/ui/", aria-current=page.home ? "page" : null)
                     span.nav-link-icon
-                      i.ti.ti-layout-dashboard
-                    span.nav-link-title #{page.t("launchpad.title")}
+                      i.ti.ti-layout-dashboard(aria-hidden="true")
+                    span.nav-link-title.ps-collapsible #{page.t("launchpad.title")}
                 - string group;
                 - foreach (item; page.nav)
                   - if (item.group != group)
                     - group = item.group;
                     li.nav-item.mt-2.ps-nav-group
-                      .nav-link.disabled.text-uppercase.small #{group}
+                      .nav-link.disabled.text-uppercase.small
+                        span.ps-collapsible #{group}
                   li(class=item.active ? "nav-item active" : "nav-item")
                     a.nav-link(href=item.href, aria-current=item.active ? "page" : null)
                       span.nav-link-icon
-                        i(class="ti ti-" ~ item.icon)
-                      span.nav-link-title #{item.label}
+                        i(aria-hidden="true", class="ti ti-" ~ item.icon)
+                      span.nav-link-title.ps-collapsible #{item.label}
                 li.nav-item.mt-2
                   a.nav-link(href="/ui/help")
                     span.nav-link-icon
-                      i.ti.ti-help-circle
-                    span.nav-link-title #{page.t("help.title")}
+                      i.ti.ti-help-circle(aria-hidden="true")
+                    span.nav-link-title.ps-collapsible #{page.t("help.title")}
+              .mt-auto.d-none.d-lg-block.py-2
+                button.nav-link.w-100(type="button", data-ps-toggle="left", aria-controls="sidebar-left", aria-expanded="true")
+                  span.nav-link-icon
+                    i.ti.ti-layout-sidebar-left-collapse.ps-collapse-icon(aria-hidden="true")
+                  span.nav-link-title.ps-collapsible #{page.t("ui.collapseNavigation")}
 
         header.navbar.navbar-expand-md.d-print-none.ps-topbar
           .container-xl.gap-2
+            button.btn.btn-ghost-secondary.btn-icon.d-none.d-lg-inline-flex(type="button", data-ps-toggle="left", aria-controls="sidebar-left", aria-expanded="true", aria-label=page.t("ui.toggleNavigation"), title=page.t("ui.toggleNavigation") ~ " ( [ )")
+              i.ti.ti-layout-sidebar(aria-hidden="true")
             form.ps-search(method="get", action="/ui/search", role="search")
               .input-icon
                 span.input-icon-addon
-                  i.ti.ti-search
+                  i.ti.ti-search(aria-hidden="true")
                 input.form-control(type="search", name="q", value=page.search, placeholder=page.t("shell.search"), aria-label=page.t("search.title"), autocomplete="off")
             .navbar-nav.flex-row.align-items-center.ms-auto.gap-1
               .nav-item
-                a.nav-link.px-2(href="/ui/help#" ~ page.helpTopic, aria-label=page.t("help.title"), title=page.t("help.title"))
-                  i.ti.ti-help.fs-2
+                button.btn.btn-ghost-secondary.btn-icon(type="button", data-ps-toggle="right", aria-controls="sidebar-right", aria-expanded="false", aria-label=page.t("ui.toggleHelp"), title=page.t("ui.toggleHelp") ~ " ( ? )")
+                  i.ti.ti-help.fs-2(aria-hidden="true")
               .nav-item
                 a.nav-link.px-2.position-relative(href="/ui/notifications", aria-label=page.t("notifications.title"), title=page.t("notifications.title"))
-                  i.ti.ti-bell.fs-2
+                  i.ti.ti-bell.fs-2(aria-hidden="true")
                   - if (page.unread > 0)
                     span.badge.bg-red.text-white.ps-badge #{page.unread > 99 ? "99+" : page.number(page.unread)}
               .nav-item.dropdown.ms-2
@@ -73,10 +81,10 @@ html(lang=page.lang, data-bs-theme=page.themeAttribute)
                     .small.text-secondary #{page.userName} · #{page.tenant}
                   .dropdown-divider
                   a.dropdown-item(href="/ui/profile")
-                    i.ti.ti-user.me-2
+                    i.ti.ti-user.me-2(aria-hidden="true")
                     | #{page.t("shell.profile")}
                   a.dropdown-item(href="/ui/settings")
-                    i.ti.ti-settings.me-2
+                    i.ti.ti-settings.me-2(aria-hidden="true")
                     | #{page.t("shell.settings")}
                   .dropdown-divider
                   - foreach (l; ["en", "de"])
@@ -85,21 +93,21 @@ html(lang=page.lang, data-bs-theme=page.themeAttribute)
                       input(type="hidden", name="language", value=l)
                       input(type="hidden", name="next", value=page.currentUrl)
                       button.dropdown-item(type="submit", class=page.lang == l ? "active" : "", aria-current=page.lang == l ? "true" : null)
-                        i.ti.ti-language.me-2
+                        i.ti.ti-language.me-2(aria-hidden="true")
                         | #{page.t("language." ~ l)}
                   .dropdown-divider
                   - if (page.administrates)
                     a.dropdown-item(href="/index.html")
-                      i.ti.ti-users.me-2
+                      i.ti.ti-users.me-2(aria-hidden="true")
                       | #{page.t("ui.administrationApp")}
                   a.dropdown-item(href="/api/v1/openapi.json", target="_blank", rel="noopener")
-                    i.ti.ti-api.me-2
+                    i.ti.ti-api.me-2(aria-hidden="true")
                     | #{page.t("tile.api.title")}
                   .dropdown-divider
                   form(method="post", action="/ui/logout")
                     input(type="hidden", name="_csrf", value=page.csrf)
                     button.dropdown-item(type="submit")
-                      i.ti.ti-logout.me-2
+                      i.ti.ti-logout.me-2(aria-hidden="true")
                       | #{page.t("shell.logout")}
 
       .page-wrapper
@@ -117,3 +125,24 @@ html(lang=page.lang, data-bs-theme=page.themeAttribute)
             - if (page.flashText.length)
               div(class="alert alert-" ~ page.flashType, role="status") #{page.flashText}
             block content
+    - if (page.authenticated)
+      .ps-backdrop(data-ps-toggle="right-close")
+      aside#sidebar-right.ps-sidebar-right(tabindex="-1", aria-label=page.t("help.title"))
+        .ps-sidebar-header
+          h2.card-title.m-0.flex-fill #{page.t("help.title")}
+          button.btn-close(type="button", data-ps-toggle="right-close", aria-label=page.t("common.close"))
+        .ps-sidebar-body
+          - foreach (i, h; page.helpTopics)
+            details.mb-3(open=i == 0)
+              summary.fw-bold #{h.title}
+              .markdown.mt-2 !{h.body_}
+          h3.subheader.mt-4 #{page.t("ui.shortcuts")}
+          dl.ps-shortcuts
+            - foreach (k; [["[", "ui.toggleNavigation"], ["] ?", "ui.toggleHelp"], ["Esc", "ui.closeHelp"]])
+              dt
+                - import std.array : split;
+                - foreach (key; k[0].split(" "))
+                  kbd.me-1 #{key}
+              dd #{page.t(k[1])}
+        .ps-sidebar-footer
+          a.btn.w-100(href="/ui/help") #{page.t("ui.allHelp")}

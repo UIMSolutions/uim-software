@@ -164,6 +164,8 @@ check("unknown page", viewer.get("/ui/nowhere").status == 404 and viewer.get("/u
 check("unknown object", viewer.get("/ui/projects/PRJ-0").status == 404)
 check("static files", viewer.get("/ui/static/ps.css").status == 200 and viewer.get("/ui/static/ps.js").status == 200
       and viewer.get("/ui/static/x").status == 404)
+help_of = lambda p: re.findall(r"<summary[^>]*>([^<]+)", viewer.get(p).text)
+check("help for the page", help_of("/ui/costs") == ["Costs", "Working with lists"] and help_of("/ui/projects/PRJ-1001")[-1] == "Working with object pages", help_of("/ui/costs"))
 raw = [p for p in PAGES for t in re.findall(r">\s*((?:ui|enum|field|entity|kpi|alerts|launchpad|roleName)\.[\w.-]+)", planner.get(p).text)]
 check("no untranslated keys", not raw, raw)
 check("viewer cannot post", viewer.post("/ui/projects/new", {"projectDefinition": "X", "name": "X"}).status == 403

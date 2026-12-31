@@ -1,0 +1,35 @@
+<mvc:View controllerName="uim.cve.controller.Vulnerabilities" xmlns="sap.m"
+    xmlns:mvc="sap.ui.core.mvc" xmlns:core="sap.ui.core" xmlns:f="sap.ui.layout.form" xmlns:tnt="sap.tnt" height="100%">
+    <Page title="{i18n>navVulnerabilities}">
+        <Table items="{/items}" growing="true" growingThreshold="50" sticky="HeaderToolbar,ColumnHeaders" noDataText="{i18n>noData}" class="sapUiResponsiveMargin" width="auto">
+            <headerToolbar><OverflowToolbar>
+                <ToolbarSpacer/>
+                <SearchField value="{/search}" search=".reload" width="16rem" placeholder="{i18n>search}"/>
+                <Select selectedKey="{/severity}" change=".reload" tooltip="{i18n>severity}" items="{path: '/severities', templateShareable: false}">
+                    <core:Item key="{key}" text="{path: 'key', formatter: '.optionText'}"/>
+                </Select>
+                <Button type="Emphasized" icon="sap-icon://add" text="{i18n>create}" press=".onCreate" visible="{session>/canEdit}"/>
+            </OverflowToolbar></headerToolbar>
+            <columns>
+                <Column width="28%"><Text text="{i18n>vulnerability}"/></Column>
+                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>severity}"/></Column>
+                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>score}"/></Column>
+                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>product}"/></Column>
+                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>publishedOn}"/></Column>
+                <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>status}"/></Column>
+            </columns>
+            <items>
+                <ColumnListItem type="Active" press=".onOpen">
+                    <cells>
+                        <ObjectIdentifier title="{cveId}" text="{title}"/>
+                        <ObjectStatus text="{path: 'severity', formatter: '.formatter.severity'}" state="{path: 'severity', formatter: '.formatter.severityState'}" icon="{path: 'severity', formatter: '.formatter.severityIcon'}"/>
+                        <Text text="{path: 'cvssScore', formatter: '.formatter.score'}"/>
+                        <Text text="{product}"/>
+                        <Text text="{path: 'publishedOn', formatter: '.formatter.date'}"/>
+                        <Text text="{path: 'status', formatter: '.formatter.vulnerabilityStatus'}"/>
+                    </cells>
+                </ColumnListItem>
+            </items>
+        </Table>
+    </Page>
+</mvc:View>

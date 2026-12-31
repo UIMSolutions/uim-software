@@ -15,6 +15,7 @@ enum ErrorKind {
     unauthenticated,
     forbidden,
     locked,
+    rateLimited,
     unavailable
 }
 
@@ -75,6 +76,17 @@ class AccessDeniedException : EamException {
 class AccountLockedException : EamException {
     this(string file = __FILE__, size_t line = __LINE__) pure nothrow {
         super(ErrorKind.locked, "error.accountLocked", null, null, file, line);
+    }
+}
+
+/// Too many requests or sign-in attempts; `retryAfterSeconds` is sent as the Retry-After header.
+class RateLimitException : EamException {
+    long retryAfterSeconds;
+
+    this(long retryAfterSeconds, string file = __FILE__, size_t line = __LINE__) pure {
+        import std.conv : to;
+        super(ErrorKind.rateLimited, "error.tooManyRequests", [retryAfterSeconds.to!string], null, file, line);
+        this.retryAfterSeconds = retryAfterSeconds;
     }
 }
 

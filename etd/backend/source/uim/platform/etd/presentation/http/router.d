@@ -15,6 +15,7 @@ import uim.platform.etd.domain;
 import uim.platform.etd.infrastructure.container : Container;
 import uim.platform.etd.presentation.http.controllers;
 import uim.platform.etd.presentation.http.pipeline;
+import uim.platform.etd.presentation.http.security;
 
 @safe:
 
@@ -27,7 +28,7 @@ URLRouter buildRouter(Container c) {
 
     new SystemController(c).registerRoutes(router, api);
     new AuthController(c).registerRoutes(router, api);
-    new IamController(c.iam).registerRoutes(router, api);
+    new IamController(c.iam, c.clock).registerRoutes(router, api);
     static foreach (T; BusinessEntities)
         new EntityController!T(c.useCase!T).registerRoutes(router, api);
 
@@ -41,12 +42,13 @@ URLRouter buildRouter(Container c) {
         auto settings = new HTTPFileServerSettings;
         settings.maxAge = 0.seconds;
         settings.preWriteCallback = (scope HTTPServerRequest req, scope HTTPServerResponse res, ref string path) @safe {
-            res.headers["X-Content-Type-Options"] = "nosniff";
-            res.headers["X-Frame-Options"] = "SAMEORIGIN";
-            res.headers["Referrer-Policy"] = "same-origin";
+            applySecurityHeaders(c.config.server, req, res, frontendContentPolicy);
         };
         router.get("/", (HTTPServerRequest req, HTTPServerResponse res) @safe { res.redirect("/index.html"); });
-        router.get("*", serveStaticFiles(frontend, settings));
+        auto files = serveStaticFiles(frontend, settings);
+        router.get("*", (HTTPServerRequest req, HTTPServerResponse res) @safe {
+            if (!isPrivateFile(req.requestPath.toString)) files(req, res);
+        });
     } else {
         logWarn("Frontend not found at %s - serving the API only", (() @trusted => absolutePath(frontend))());
     }

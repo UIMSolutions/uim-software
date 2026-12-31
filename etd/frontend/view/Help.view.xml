@@ -12,6 +12,7 @@
             <ScrollContainer vertical="true" height="100%" class="sapUiContentPadding">
                 <layoutData><l:SplitterLayoutData size="auto"/></layoutData>
                 <Title text="{help>/current/title}" level="H2" titleStyle="H3" class="sapUiSmallMarginBottom"/>
+                <MessageStrip text="{i18n>help.englishOnly}" showIcon="true" visible="{help>/englishOnly}" class="sapUiSmallMarginBottom"/>
                 <FormattedText htmlText="{help>/current/body}" class="etdHelpText"/>
             </ScrollContainer>
         </l:Splitter>

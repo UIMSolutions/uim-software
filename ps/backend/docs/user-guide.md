@@ -25,6 +25,8 @@ Under `/ui` the same projects are available as plain web pages. The menu on the 
 - Status changes are made in the field *Status*, which offers the steps you may take next.
 - A project links to its structure, cost report and objects.
 - Switch the language in the user menu or already on the sign-in page.
+- The menu on the left can be reduced to a bar of icons, and the question mark opens help for the current page on the right. The browser remembers both on wide screens. On small screens the help covers the page.
+- Keys, outside input fields: `[` for the menu, `]` or `?` for the help, `Esc` closes the help where it covers the page.
 - You are signed out after eight hours without activity.
 
 The following sections describe the Fiori app.

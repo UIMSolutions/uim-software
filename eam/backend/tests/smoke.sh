@@ -64,6 +64,13 @@ check "viewer cannot create" 403 "$(post "$VIEWER" functional-locations '{"locat
 check "validation error" 400 "$(post "$PLANNER" equipment '{}')"
 MSG=$(curl -s -X POST -H "$(auth "$PLANNER")" -H 'Accept-Language: de-DE' "${JSON[@]}" --data '{}' "$API/equipment" | json 'd["error"]["details"][0]["message"]')
 check "german message" "Geben Sie einen Wert ein." "$MSG"
+MSG=$(curl -s -H 'Accept-Language: fr-BE,en;q=0.5' "$API/equipment" | json 'd["error"]["message"]')
+check "french message" "Veuillez vous connecter." "$MSG"
+MSG=$(curl -s "$API/equipment?lang=ja" | json 'd["error"]["message"]')
+check "japanese message" "サインインしてください。" "$MSG"
+check "languages" "en,fr,de,ja" "$(curl -s "$BASE/api/v1/auth/config" | json '",".join(d["languages"])')"
+check "body must be json" 415 "$(status -X POST -H "$(auth "$PLANNER")" -H 'Content-Type: text/plain' --data '{}' "$API/equipment")"
+check "security headers" 4 "$(curl -s -D - -o /dev/null "$BASE/api/v1/health" | grep -ciE '^(x-content-type-options|x-frame-options|content-security-policy|permissions-policy):')"
 check "bad json" 400 "$(status -X POST -H "$(auth "$PLANNER")" "${JSON[@]}" --data '{bad' "$API/functional-locations")"
 check "create location" 201 "$(post "$PLANNER" functional-locations '{"locationLabel":"SMOKE","name":"Smoke area","parentLocationId":"FL-HH"}')"
 check "duplicate location label" 409 "$(post "$PLANNER" functional-locations '{"locationLabel":"SMOKE","name":"Twin"}')"
@@ -97,6 +104,35 @@ check "iam needs admin" 403 "$(status -H "$(auth "$PLANNER")" "$BASE/api/v1/iam/
 check "iam users" 200 "$(status -H "$(auth "$ADMIN")" "$BASE/api/v1/iam/users")"
 check "iam roles" 6 "$(curl -s -H "$(auth "$ADMIN")" "$BASE/api/v1/iam/roles" | json 'len(d["resources"])')"
 check "iam audit" 200 "$(status -H "$(auth "$ADMIN")" "$BASE/api/v1/iam/audit")"
+check "audit top is validated" 400 "$(status -H "$(auth "$ADMIN")" "$BASE/api/v1/iam/audit?top=x")"
+
+# Users: validation, role change and password change take effect on issued tokens
+IAM="$BASE/api/v1/iam/users"
+check "user name is validated" 400 "$(status -X POST -H "$(auth "$ADMIN")" "${JSON[@]}" --data '{"username":"No Good","password":"Smoke1234567","roles":["Viewer"]}' "$IAM")"
+USER_ID=$(curl -s -X POST -H "$(auth "$ADMIN")" "${JSON[@]}" --data '{"username":"smoke.user","password":"Worker1234567","language":"ja","roles":["Viewer"]}' "$IAM" | json 'd["id"]')
+WORKER=$(token smoke.user Worker1234567)
+check "viewer token cannot edit" 403 "$(post "$WORKER" functional-locations '{"locationLabel":"SMOKE2","name":"X"}')"
+check "grant role" 200 "$(status -X PATCH -H "$(auth "$ADMIN")" "${JSON[@]}" --data '{"roles":["Technician"]}' "$IAM/$USER_ID")"
+check "role applies at once" 201 "$(post "$WORKER" functional-locations '{"locationLabel":"SMOKE2","name":"X"}')"
+WORKER2=$(curl -s -X POST -H "$(auth "$WORKER")" "${JSON[@]}" --data '{"currentPassword":"Worker1234567","newPassword":"Changed1234567"}' "$BASE/api/v1/auth/password" | json 'd["access_token"]')
+check "password change ends old token" 401 "$(status -H "$(auth "$WORKER")" "$API/equipment")"
+check "password change returns new token" 200 "$(status -H "$(auth "$WORKER2")" "$API/equipment")"
+
+# Web UI: sign-in, user administration, CSRF, languages
+JAR=$(mktemp); trap 'rm -f "$JAR"' EXIT
+web() { curl -s -b "$JAR" -c "$JAR" "$@"; }
+csrf() { grep -oE 'name="_csrf" value="[^"]+"' | head -1 | sed 's/.*value="//;s/"//'; }
+TOKEN=$(web "$BASE/ui/login" | csrf)
+check "web sign-in" 302 "$(web -o /dev/null -w '%{http_code}' --data-urlencode "_csrf=$TOKEN" --data-urlencode username=admin --data-urlencode "password=$ADMIN_PW" "$BASE/ui/login")"
+TOKEN=$(web "$BASE/ui/admin/users/new" | csrf)
+check "web create user without csrf" 403 "$(web -o /dev/null -w '%{http_code}' --data 'username=web.user' "$BASE/ui/admin/users/new")"
+check "web create user" 302 "$(web -o /dev/null -w '%{http_code}' --data-urlencode "_csrf=$TOKEN" --data 'username=web.user&displayName=Web&language=fr&active=true&roles=Viewer&roles=Technician&password=Webuser12345&confirmPassword=Webuser12345' "$BASE/ui/admin/users/new")"
+check "web roles saved" "Viewer,Technician" "$(curl -s -H "$(auth "$ADMIN")" "$IAM" | json '",".join([u for u in d["resources"] if u["username"]=="web.user"][0]["roles"])')"
+check "web password mismatch" 400 "$(web -o /dev/null -w '%{http_code}' --data-urlencode "_csrf=$TOKEN" --data 'username=web.two&roles=Viewer&password=Webuser12345&confirmPassword=other' "$BASE/ui/admin/users/new")"
+check "web audit log" 200 "$(web -o /dev/null -w '%{http_code}' "$BASE/ui/admin/audit?search=web.user")"
+for l in en:Users fr:Utilisateurs de:Benutzer ja:ユーザー; do
+  check "web users page ${l%%:*}" 1 "$(web "$BASE/ui/admin/users?lang=${l%%:*}" | grep -c "<h2 class=\"page-title\">${l#*:}</h2>")"
+done
 check "metrics" 200 "$(status -H "$(auth "$ADMIN")" "$BASE/api/v1/metrics")"
 check "tenants need platform" 403 "$(status -H "$(auth "$SUPERVISOR")" "$BASE/api/v1/platform/tenants")"
 check "onboard tenant" 201 "$(status -X POST -H "$(auth "$ADMIN")" "${JSON[@]}" --data '{"id":"smoke","name":"Smoke Ltd","adminUsername":"admin","adminPassword":"SmokeChief12345"}' "$BASE/api/v1/platform/tenants")"
@@ -111,5 +147,10 @@ check "refresh" 200 "$(status -X POST -H "$(auth "$VIEWER")" "$BASE/api/v1/auth/
 check "old token revoked after refresh" 401 "$(status -H "$(auth "$VIEWER")" "$API/maintenance-orders")"
 check "logout" 204 "$(status -X POST -H "$(auth "$TECH")" "$BASE/api/v1/auth/logout")"
 check "revoked token" 401 "$(status -H "$(auth "$TECH")" "$API/maintenance-orders")"
+
+# Last: blocks further sign-ins from this address
+for _ in $(seq 1 30); do status -X POST "$BASE/api/v1/auth/login" "${JSON[@]}" --data '{"username":"ghost","password":"nope"}' >/dev/null; done
+check "sign-in throttled" 429 "$(status -X POST "$BASE/api/v1/auth/login" "${JSON[@]}" --data '{"username":"viewer","password":"nope"}')"
+check "retry-after" 1 "$(curl -s -D - -o /dev/null -X POST "$BASE/api/v1/auth/login" "${JSON[@]}" --data '{"username":"viewer","password":"nope"}' | grep -ci '^retry-after:')"
 
 exit $fail

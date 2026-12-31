@@ -686,6 +686,75 @@
                     "equipmentId",
                     "taskType"
                 ]
+            },
+            "User": {
+                "type": "object",
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "format": "email"
+                    },
+                    "username": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9._@-]{3,64}$"
+                    },
+                    "roles": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "Viewer",
+                                "Planner",
+                                "Approver",
+                                "Administrator"
+                            ]
+                        }
+                    },
+                    "mustChangePassword": {
+                        "type": "boolean",
+                        "description": "Default true when an administrator sets the password"
+                    },
+                    "endSessions": {
+                        "type": "boolean",
+                        "description": "Invalidates all tokens of the user",
+                        "writeOnly": true
+                    },
+                    "language": {
+                        "type": "string"
+                    },
+                    "unlock": {
+                        "type": "boolean",
+                        "writeOnly": true
+                    },
+                    "active": {
+                        "type": "boolean"
+                    },
+                    "displayName": {
+                        "type": "string"
+                    },
+                    "password": {
+                        "type": "string",
+                        "format": "password",
+                        "writeOnly": true
+                    }
+                }
+            },
+            "PasswordChange": {
+                "type": "object",
+                "properties": {
+                    "newPassword": {
+                        "type": "string",
+                        "format": "password"
+                    },
+                    "currentPassword": {
+                        "type": "string",
+                        "format": "password"
+                    }
+                },
+                "required": [
+                    "currentPassword",
+                    "newPassword"
+                ]
             }
         },
         "securitySchemes": {
@@ -843,11 +912,34 @@
                 "tags": [
                     "Authentication"
                 ],
-                "summary": "Change own password",
+                "summary": "Change own password; all sessions end and a new token is returned",
                 "responses": {
-                    "204": {
-                        "description": "Changed"
+                    "200": {
+                        "description": "Token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Token"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Policy violated or wrong current password"
+                    },
+                    "429": {
+                        "description": "Too many attempts, see Retry-After"
                     }
+                },
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PasswordChange"
+                            }
+                        }
+                    },
+                    "required": true
                 }
             }
         },
@@ -1812,6 +1904,16 @@
                     "201": {
                         "description": "Created"
                     }
+                },
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/User"
+                            }
+                        }
+                    },
+                    "required": true
                 }
             },
             "get": {
@@ -2132,6 +2234,9 @@
                     },
                     "423": {
                         "description": "Account locked"
+                    },
+                    "429": {
+                        "description": "Too many attempts, see Retry-After"
                     }
                 }
             }
@@ -2821,11 +2926,21 @@
                 "tags": [
                     "IAM"
                 ],
-                "summary": "Change user / roles / unlock / reset password",
+                "summary": "Change user / roles / unlock / reset password / end sessions",
                 "responses": {
                     "200": {
                         "description": "User"
                     }
+                },
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/User"
+                            }
+                        }
+                    },
+                    "required": true
                 }
             },
             "get": {

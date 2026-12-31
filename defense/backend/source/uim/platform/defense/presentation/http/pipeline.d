@@ -6,6 +6,7 @@
 module uim.platform.defense.presentation.http.pipeline;
 
 import std.algorithm.searching : canFind, startsWith;
+import std.array : join;
 import std.conv : to;
 import std.datetime.stopwatch : AutoStart, StopWatch;
 import std.string : strip;
@@ -14,6 +15,7 @@ import vibe.data.json : Json, JSONException;
 import vibe.http.server : HTTPServerRequest, HTTPServerRequestDelegate, HTTPServerResponse, HTTPStatus;
 import uim.platform.defense.domain;
 import uim.platform.defense.infrastructure.container : Container;
+import uim.platform.defense.ports.services : AuditEvent;
 
 @safe:
 
@@ -53,15 +55,30 @@ alias ApiHandler = void delegate(ref ApiContext ctx) @safe;
 /// Verifies a JWT and returns its principal (shared by the REST API and the web UI).
 /// Throws AuthenticationException when the token is invalid, expired or revoked.
 Principal authenticateToken(Container c, string token) {
-    auto p = c.tokens.verify(token);
-    // Local IAM: deactivated or locked users lose access immediately, not only at token expiry.
-    if (c.tokens.mode == "local") {
-        User u;
-        if (!c.users.tryFindById(p.userId, u) || !u.active
-                || (u.lockedUntil.length && u.lockedUntil > c.clock.nowIso()))
-            throw new AuthenticationException("error.tokenInvalid");
+    return c.authentication.authenticate(token);
+}
+
+/// Address of the client; behind a trusted proxy the entry that proxy appended to X-Forwarded-For.
+string clientAddress(Container c, HTTPServerRequest req) {
+    import std.string : lastIndexOf;
+    if (c.config.server.trustProxy) {
+        auto forwarded = req.headers.get("X-Forwarded-For", "");
+        auto last = forwarded[forwarded.lastIndexOf(',') + 1 .. $].strip;
+        if (last.length) return last;
     }
-    return p;
+    return req.clientAddress.toAddressString();
+}
+
+/// Counts a sign-in or password attempt. Throws RateLimitException when the client has to wait.
+void limitLogin(Container c, HTTPServerRequest req) {
+    if (auto wait = c.loginLimiter.hit(clientAddress(c, req)))
+        throw new RateLimitException(wait);
+}
+
+/// HSTS: browsers that reached the service over HTTPS never fall back to HTTP.
+void applyTransportSecurity(Container c, HTTPServerResponse res) {
+    if (c.config.server.secure)
+        res.headers["Strict-Transport-Security"] = "max-age=31536000";
 }
 
 /// The API pipeline: security headers, CORS, language negotiation, JWT authentication,
@@ -75,12 +92,17 @@ class ApiPipeline {
 
     /// Public endpoint (no token required, principal filled if a valid token is present).
     HTTPServerRequestDelegate open(ApiHandler handler) {
-        return wrap(handler, false);
+        return wrap(handler, false, true);
     }
 
     /// Endpoint that requires a valid bearer token.
     HTTPServerRequestDelegate secured(ApiHandler handler) {
-        return wrap(handler, true);
+        return wrap(handler, true, false);
+    }
+
+    /// Like secured, but also available while the user still has to replace an initial password.
+    HTTPServerRequestDelegate session(ApiHandler handler) {
+        return wrap(handler, true, true);
     }
 
     /// CORS preflight for all API routes.
@@ -90,7 +112,7 @@ class ApiPipeline {
         res.writeVoidBody();
     }
 
-    private HTTPServerRequestDelegate wrap(ApiHandler handler, bool requireAuth) {
+    private HTTPServerRequestDelegate wrap(ApiHandler handler, bool requireAuth, bool allowInitialPassword) {
         return (HTTPServerRequest req, HTTPServerResponse res) @safe {
             auto sw = StopWatch(AutoStart.yes);
             ApiContext ctx;
@@ -100,11 +122,23 @@ class ApiPipeline {
             applyHeaders(req, res);
             try {
                 auto token = bearerToken(req);
-                if (token.length)
-                    ctx.principal = authenticate(token);
-                else if (requireAuth)
-                    throw new AuthenticationException();
+                AuthenticationException rejected;
+                if (token.length) {
+                    try ctx.principal = authenticateToken(c, token);
+                    catch (AuthenticationException e) rejected = e;
+                } else if (requireAuth) {
+                    rejected = new AuthenticationException();
+                }
+                // Counted before the rejection is reported, so guessing tokens is limited as well.
+                limitRequests(ctx);
+                if (rejected !is null) throw rejected;
+                if (ctx.principal.mustChangePassword && !allowInitialPassword)
+                    throw new PasswordChangeRequiredException();
                 handler(ctx);
+            } catch (AccessDeniedException e) {
+                c.audit.record(AuditEvent(c.clock.nowIso(), ctx.principal.tenantId, ctx.principal.username,
+                    "api.denied", req.method.to!string ~ " " ~ req.requestPath.toString, false, "scope " ~ e.args.join(",")));
+                writeProblem(ctx, e);
             } catch (DefenseException e) {
                 writeProblem(ctx, e);
             } catch (JSONException e) {
@@ -117,8 +151,10 @@ class ApiPipeline {
         };
     }
 
-    private Principal authenticate(string token) {
-        return authenticateToken(c, token);
+    private void limitRequests(ref ApiContext ctx) {
+        auto key = ctx.principal.authenticated ? "user:" ~ ctx.principal.userId : "addr:" ~ clientAddress(c, ctx.req);
+        if (auto wait = c.requestLimiter.hit(key))
+            throw new RateLimitException(wait);
     }
 
     private string negotiateLanguage(HTTPServerRequest req) {
@@ -127,6 +163,7 @@ class ApiPipeline {
     }
 
     private void applyHeaders(HTTPServerRequest req, HTTPServerResponse res) {
+        applyTransportSecurity(c, res);
         res.headers["X-Content-Type-Options"] = "nosniff";
         res.headers["X-Frame-Options"] = "SAMEORIGIN";
         res.headers["Referrer-Policy"] = "same-origin";
@@ -138,6 +175,7 @@ class ApiPipeline {
             res.headers["Vary"] = "Origin";
             res.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type, Accept-Language, X-Language";
             res.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE, OPTIONS";
+            res.headers["Access-Control-Expose-Headers"] = "Location, Retry-After";
             res.headers["Access-Control-Max-Age"] = "600";
         }
     }
@@ -159,10 +197,14 @@ class ApiPipeline {
         case ErrorKind.notFound: status = 404; break;
         case ErrorKind.conflict: status = 409; break;
         case ErrorKind.locked: status = 423; break;
+        case ErrorKind.rateLimited: status = 429; break;
         case ErrorKind.unavailable: status = 503; break;
         }
         if (status == 401)
             ctx.res.headers["WWW-Authenticate"] = `Bearer realm="defense"`;
+
+        if (auto limited = cast(RateLimitException) e)
+            ctx.res.headers["Retry-After"] = limited.retryAfter.to!string;
 
         auto err = Json.emptyObject;
         err["code"] = e.kind.to!string;

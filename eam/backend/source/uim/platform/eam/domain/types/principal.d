@@ -21,6 +21,7 @@ struct Principal {
     Scope[] scopes;
     string tokenId;
     long expiresAt;
+    long sessionVersion;   /// User.sessionVersion at the time the token was issued (local IAM)
 
     bool authenticated() const {
         return userId.length > 0;

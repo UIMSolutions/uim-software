@@ -70,6 +70,7 @@ class JwtTokenService : ITokenService {
         claims["nbf"] = now;
         claims["exp"] = t.expiresAt;
         claims["jti"] = t.tokenId;
+        claims["ver"] = p.sessionEpoch;
         claims["user_name"] = p.username;
         claims["name"] = p.displayName;
         claims["zid"] = p.tenantId;
@@ -100,6 +101,8 @@ class JwtTokenService : ITokenService {
         p.expiresAt = c["exp"].get!long;
         p.userId = s(c, "sub").length ? s(c, "sub") : s(c, "user_id");
         p.username = s(c, "user_name");
+        if (auto ver = "ver" in c)
+            if (ver.type == Json.Type.int_) p.sessionEpoch = ver.get!long;
         p.displayName = s(c, "name");
         if (!p.displayName.length) {
             auto given = s(c, "given_name"), family = s(c, "family_name");

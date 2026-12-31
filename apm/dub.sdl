@@ -6,7 +6,8 @@ license "Apache-2.0"
 
 targetName "uim-apm-platform-service"
 
-dependency "uim-framework" repository="git+https://github.com/UIMSolutions/uim-framework.git" version="~main"
+dependency "uim-foundation" version="~>0.3.0"  
+dependency "uim-framework" version="~>26.12.4"
 dependency "uim-platform:core" path=".."
 
 sourcePaths "source"

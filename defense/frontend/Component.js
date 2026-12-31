@@ -3,8 +3,9 @@ sap.ui.define([
     "sap/ui/model/json/JSONModel",
     "uim/defense/model/models",
     "uim/defense/model/api",
-    "uim/defense/model/session"
-], function (UIComponent, JSONModel, models, api, session) {
+    "uim/defense/model/session",
+    "uim/defense/model/languages"
+], function (UIComponent, JSONModel, models, api, session, languages) {
     "use strict";
 
     // Hashes reachable without a session (sign-in and help).
@@ -21,6 +22,8 @@ sap.ui.define([
 
             this.setModel(models.createDeviceModel(), "device");
             this.setModel(session.model, "session");
+            this.setModel(new JSONModel(languages.list), "languages");
+            document.documentElement.lang = languages.current();
             this.setModel(new JSONModel({ entitySets: [], bySet: {} }), "meta");
             this.setModel(new JSONModel({ tiles: [], alerts: {}, alertCount: 0 }), "overview");
 
@@ -34,6 +37,10 @@ sap.ui.define([
                 if (!session.isAuthenticated() && !isPublicHash(hash || "")) {
                     this._returnHash = hash;
                     router.navTo("login", {}, true);
+                    return;
+                }
+                if (session.mustChangePassword() && !isPublicHash(hash || "")) {
+                    router.navTo("login", {}, true);   // the App controller asks for the new password there
                     return;
                 }
                 parse(hash);

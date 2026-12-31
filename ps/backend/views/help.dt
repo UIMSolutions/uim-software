@@ -8,7 +8,7 @@ block content
         .list-group.list-group-flush
           - foreach (h; v)
             a.list-group-item.list-group-item-action(href="#" ~ h.id)
-              i(class="ti me-2 ti-" ~ h.icon)
+              i(aria-hidden="true", class="ti me-2 ti-" ~ h.icon)
               | #{h.title}
     .col-lg-9
       - foreach (h; v)

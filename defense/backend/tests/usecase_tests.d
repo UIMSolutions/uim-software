@@ -160,3 +160,63 @@ unittest {
     assert(login(c, "ops", "NewSecret98765").username == "ops");
     assert(ops.roles == ["Planner", "Approver"]);
 }
+
+/// Session security: live roles, ended sessions, forced password change.
+unittest {
+    auto c = testContainer();
+    auto admin = login(c, "admin", "Bootstrap12345");
+    auto session = c.authentication.login("planner", "DemoUser12345");
+    immutable token = session.token.token;
+    immutable id = session.user.id;
+    assert(c.authentication.authenticate(token).has(Scope.Edit));
+
+    // a role change applies to tokens that are already issued
+    c.iam.update(admin, id, parseJsonString(`{"roles":["Viewer"]}`));
+    auto p = c.authentication.authenticate(token);
+    assert(!p.has(Scope.Edit) && p.has(Scope.Display) && p.tokenId == session.token.tokenId);
+
+    // an administrator ends all sessions
+    c.iam.update(admin, id, parseJsonString(`{"endSessions":true}`));
+    assert(throws!AuthenticationException(() { c.authentication.authenticate(token); }));
+
+    // a reset password ends sessions and has to be changed; the change returns a usable session
+    immutable second = c.authentication.login("planner", "DemoUser12345").token.token;
+    c.iam.update(admin, id, parseJsonString(`{"password":"ResetByAdmin1"}`));
+    assert(throws!AuthenticationException(() { c.authentication.authenticate(second); }));
+    auto initial = c.authentication.login("planner", "ResetByAdmin1");
+    assert(initial.principal.mustChangePassword);
+    assert(throws!ValidationException(() {
+        c.authentication.changePassword(initial.principal, "ResetByAdmin1", "ResetByAdmin1");
+    }));
+    auto changed = c.authentication.changePassword(initial.principal, "ResetByAdmin1", "MyOwnSecret77");
+    assert(!c.authentication.authenticate(changed.token.token).mustChangePassword);
+    assert(throws!AuthenticationException(() { c.authentication.authenticate(initial.token.token); }));
+
+    // deactivation and reactivation do not revive old tokens
+    c.iam.update(admin, id, parseJsonString(`{"active":false}`));
+    c.iam.update(admin, id, parseJsonString(`{"active":true}`));
+    assert(throws!AuthenticationException(() { c.authentication.authenticate(changed.token.token); }));
+}
+
+/// Validation of user data.
+unittest {
+    auto c = testContainer();
+    auto admin = login(c, "admin", "Bootstrap12345");
+
+    string[] keys(string payload) {
+        try c.iam.create(admin, parseJsonString(payload));
+        catch (ValidationException e) {
+            string[] result;
+            foreach (f; e.fieldErrors) result ~= f.messageKey;
+            return result;
+        }
+        return null;
+    }
+
+    assert(keys(`{"username":"a b<c","password":"Another12345"}`) == ["validation.usernameFormat"]);
+    assert(keys(`{"username":"mail1","password":"Another12345","email":"nobody"}`) == ["validation.email"]);
+    assert(keys(`{"username":"lang1","password":"Another12345","language":"xx"}`) == ["validation.language"]);
+    assert(keys(`{"username":"ok.user_1","password":"Another12345","email":"ok@example.org","language":"ja"}`) is null);
+    User created;
+    assert(c.users.tryFindByUsername("ok.user_1", created) && created.mustChangePassword && created.language == "ja");
+}

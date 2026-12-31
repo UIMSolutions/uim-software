@@ -4,7 +4,7 @@ extends layout
 block actions
   .btn-list
     a.btn(href=v.projectHref)
-      i.ti.ti-arrow-left.me-2
+      i.ti.ti-arrow-left.me-2(aria-hidden="true")
       | #{page.entityOne("projects")}
     a.btn(href=v.costsHref) #{page.t("insight.costReport")}
     - if (v.addElementHref.length)
@@ -32,7 +32,7 @@ block content
               tr
                 td
                   .d-flex.align-items-center(style="padding-left: #{r.depth * 1.5}rem")
-                    i(class="ti me-2 text-secondary ti-" ~ r.icon, title=r.kind, role="img", aria-label=r.kind)
+                    i(aria-hidden="true", class="ti me-2 text-secondary ti-" ~ r.icon, title=r.kind, role="img", aria-label=r.kind)
                     a.me-2.text-nowrap(href=r.href) #{r.number}
                     span #{r.name}
                 td

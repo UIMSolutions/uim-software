@@ -22,10 +22,11 @@ Related documents: [uml.md](uml.md) (diagrams) · [nafv4.md](nafv4.md) (NATO Arc
 | **Business objects** | Mission plans, exercises, contingents, readiness profiles, redeployment orders, maintenance tasks, budget triggers, offline sync records |
 | **Fiori 3 UI** | Shell bar with alerts, a launchpad with KPI tiles, list reports (search, status filter, sorting, CSV export), object pages (display / edit / create, field-level validation messages), value help for references, responsive phone layout |
 | **Business rules** | Mission lifecycle state machine; terminal states cannot be reopened; approval statuses need the *Approve* scope (separation of duties); referential integrity between objects of the same tenant; readiness level derived from the weakest dimension; client-supplied keys for offline capture |
-| **Sign-in and JWT** | Local sign-in issues HS256 JWTs. XSUAA tokens (RS256) are verified on SAP BTP. Tokens refresh automatically and can be revoked on logout. A deactivated or locked user loses access immediately |
-| **Identity and access management** | Users, roles (Viewer, Planner, Approver, Administrator) and scopes; PBKDF2-SHA256 password hashing; password policy; lockout after failed sign-ins; unlock and reset; a security audit log; guards against self-lockout and against removing the last administrator |
-| **Help** | Bilingual in-app help with 18 topics. Every page has a context help button that opens its own topic. OpenAPI 3 reference |
-| **i18n** | English and German throughout: UI texts, number and date formats, help, and backend error messages (chosen by `Accept-Language`) |
+| **Sign-in and JWT** | Local sign-in issues HS256 JWTs. XSUAA tokens (RS256) are verified on SAP BTP. Tokens refresh automatically and are revoked on logout. Role changes, deactivation and lockout take effect on the next request; a password change ends all other sessions |
+| **Identity and access management** | Users, roles (Viewer, Planner, Approver, Administrator) and scopes; PBKDF2-SHA256 password hashing; password policy; lockout after failed sign-ins; unlock and reset; initial passwords that must be changed at first sign-in; ending all sessions of a user; a security audit log; guards against self-lockout and against removing the last administrator |
+| **Secure API** | JWT on every business endpoint, rate limits per user and per address, optional built-in TLS with HSTS, strict input validation, audit of denied calls |
+| **Help** | In-app help with 18 topics (articles in English and German). Every page has a context help button that opens its own topic. OpenAPI 3 reference |
+| **i18n** | 30 languages: the national languages of all NATO members, and Japanese. Covers both UIs and the backend error messages (chosen by `Accept-Language`) |
 | **Storage** | `memory`, `file`, `postgres` or `mongodb`, all behind one storage port. Database stores add a write-through cache |
 | **Operations** | Health and metrics endpoints, a CLI (`--check-config`, `--hash-password`), configuration precedence ending in `VCAP_SERVICES` |
 
@@ -55,10 +56,11 @@ Open <http://localhost:8130>. The backend also serves the Fiori app from `../fro
 
 Besides the Fiori app, the backend serves a server-rendered web UI at <http://localhost:8130/ui/> (vibe.d Diet templates in `backend/views/`, tabler.io + htmx, code in `presentation/web/`). It calls the same use cases as the REST API; the JWT stays in a server-side session (HttpOnly cookie, CSRF token on every form).
 
-- **English and German**: language switch in the top bar, on the sign-in page and in the side panel; remembered in the `ui.lang` cookie. Without a choice the browser language applies.
+- **30 languages**: language menu in the top bar and on the sign-in page; remembered in the `ui.lang` cookie. Without a choice the browser language applies.
 - **Collapsible left navigation** (full width ↔ icon rail) and **collapsible right side panel** (help for the current page, alerts, session data). Their states are kept in the `ui.left` / `ui.right` cookies, so the server renders them without flicker. Below 1200 px the side panel opens as an overlay.
 - **Help** at `/ui/help`, with topics for every business area and a topic filter; the `?` button opens the topic of the current page.
-- **Change password** at `/ui/password` (user menu → *Change password*), with the configured password policy. Hidden in XSUAA mode.
+- **Change password** at `/ui/password` (user menu → *Change password*), with the configured password policy. Hidden in XSUAA mode. Users with an initial password are sent here and cannot open any other page first.
+- **User administration** at `/ui/users` (scope *Admin*): create, edit, assign roles, reset the password, unlock, end sessions and delete.
 - Overview, list reports (search, status filter, sorting, paging via htmx) and object pages for all business entities; read-only for users without the *Edit* scope.
 
 ### Frontend only (UI5 tooling)
@@ -121,6 +123,11 @@ Show the effective configuration with `./build/uim-defense-platform-service --ch
 | `DEFENSE_HOST` / `DEFENSE_PORT` (`PORT` on CF) | `0.0.0.0` / `8130` | Bind address and port (legacy `defense_HOST` and `defense_PORT` still work) |
 | `DEFENSE_FRONTEND_PATH` | `../frontend` | Folder of the Fiori app served at `/` |
 | `DEFENSE_CORS_ORIGINS` | `http://localhost:8080` | Comma-separated allowed origins |
+| `DEFENSE_TLS_CERT` / `DEFENSE_TLS_KEY` | – | PEM certificate chain and private key. When both are set, the service itself serves HTTPS |
+| `DEFENSE_HTTPS` | `false` | Set `true` when a proxy in front terminates TLS: sends HSTS and marks cookies as secure. Implied by the built-in TLS |
+| `DEFENSE_TRUST_PROXY` | `false` | Take the client address from `X-Forwarded-For`. Set `true` only behind a proxy you control, otherwise clients can forge their address |
+| `DEFENSE_RATE_LIMIT` | `600` | API requests per minute, per user (per address without a token); `0` = unlimited |
+| `DEFENSE_LOGIN_RATE_LIMIT` | `20` | Sign-in attempts per minute and address; `0` = unlimited |
 | `DEFENSE_LOG_LEVEL` | `info` | `trace`, `debug`, `info`, `warn` or `error` |
 | `DEFENSE_STORAGE` | `memory` | `memory`, `file`, `postgres` or `mongodb` |
 | `DEFENSE_STORAGE_PATH` | `data/store` | Directory of the file store |
@@ -154,10 +161,13 @@ The database stores read each collection once and then serve reads from the cach
 ## Security, sign-in and identity management
 
 - **Local mode:**
-  - `POST /api/v1/auth/login` returns an HS256 JWT with the claims `sub`, `user_name`, `zid` (tenant), `roles`, `scope`, `jti`, `exp`, `iss` and `aud`.
+  - `POST /api/v1/auth/login` returns an HS256 JWT with the claims `sub`, `user_name`, `zid` (tenant), `roles`, `scope`, `ver`, `jti`, `exp`, `iss` and `aud`.
   - The frontend keeps the token in `sessionStorage` and refreshes it two minutes before it expires.
   - Logout revokes the token's `jti`.
-  - Every request also checks that the user still exists and is active and not locked.
+  - Every request also checks that the user still exists and is active and not locked. Roles and scopes come from the stored user, not from the token, so role changes apply immediately.
+  - `ver` is the user's session epoch. Changing or resetting the password, deactivating the user and `PUT /api/v1/iam/users/{id}` with `"endSessions": true` raise it, which invalidates all tokens issued before.
+  - A password set by an administrator must be replaced at the first sign-in. Until then every call except `/api/v1/auth/*` returns `403` with `error.passwordChangeRequired`. For technical users, create the user with `"mustChangePassword": false`.
+  - `POST /api/v1/auth/password` returns a new token for the current session.
 - **XSUAA mode (SAP BTP):**
   - The approuter signs the user in and forwards the JWT.
   - The backend verifies the RS256 signature with the XSUAA `verificationkey` through OpenSSL and maps the scopes `<xsappname>.Display|Edit|Approve|Admin`.
@@ -168,6 +178,9 @@ The database stores read each collection once and then serve reads from the cach
   - Signatures are compared in constant time.
   - Unknown users take the same time to reject as wrong passwords, so the response time reveals nothing.
   - Accounts lock after 5 failed attempts for 15 minutes.
+  - Requests over the rate limit get `429` with `Retry-After`. The counters are kept in memory for each instance.
+  - Denied API calls are written to the audit log; control characters are removed from log entries.
+  - User names, e-mail addresses, languages and `$top` are validated.
   - Security headers (`nosniff`, `SAMEORIGIN`, CSP on the API, `no-store`) are set; request bodies are limited to 1 MiB.
   - CSRF tokens are used behind the approuter.
 
@@ -182,7 +195,7 @@ The database stores read each collection once and then serve reads from the cach
 
 ## REST API
 
-The OpenAPI 3 description is at `/api/v1/openapi.json`. Send `Authorization: Bearer <token>` with every call, and `Accept-Language: de` to get German messages.
+The OpenAPI 3 description is at `/api/v1/openapi.json`. Send `Authorization: Bearer <token>` with every call, and `Accept-Language` (for example `ja` or `pl`) to get messages in that language.
 
 | Method | Path | Scope |
 |--------|------|-------|
@@ -199,7 +212,7 @@ The OpenAPI 3 description is at `/api/v1/openapi.json`. Send `Authorization: Bea
 | PUT / PATCH | `/api/v1/defense/{set}/{id}` | Edit (Approve for approval statuses) |
 | DELETE | `/api/v1/defense/{set}/{id}` | Edit |
 | GET / POST | `/api/v1/iam/users` | Admin |
-| GET / PUT / DELETE | `/api/v1/iam/users/{id}` | Admin |
+| GET / PUT / DELETE | `/api/v1/iam/users/{id}` (PUT also takes `unlock`, `endSessions` and `password`) | Admin |
 | GET | `/api/v1/iam/roles`, `/api/v1/iam/audit`, `/api/v1/metrics` | Admin |
 
 `{set}` is one of `missions`, `exercises`, `contingents`, `readiness`, `redeployment-orders`, `maintenance-tasks`, `budget-triggers` or `offline-sync-records`.
@@ -216,11 +229,23 @@ Errors use one shape:
 
 ## Internationalization
 
+Supported: Czech, Montenegrin, Danish, German, Estonian, English, Spanish, French, Croatian, Icelandic, Italian, Latvian, Luxembourgish, Lithuanian, Hungarian, Dutch, Norwegian (Bokmål), Polish, Portuguese, Romanian, Albanian, Slovak, Slovenian, Finnish, Swedish, Turkish, Greek, Bulgarian, Macedonian and Japanese.
+
+The language list is defined once per part: [`languages.d`](backend/source/uim/platform/defense/domain/enumerations/languages.d) in the backend and [`languages.js`](frontend/model/languages.js) in the frontend.
+
 | Layer | Files |
 |-------|-------|
-| Frontend texts and help | `frontend/i18n/i18n.properties` (English), `i18n_en.properties`, `i18n_de.properties` (non-ASCII is `\u`-escaped) |
-| Backend messages | `backend/data/i18n/messages.properties`, `messages_de.properties`, embedded at compile time and parsed with `uim-framework:i18n` |
-| Web UI texts and help | `backend/data/i18n/ui.properties`, `ui_de.properties` (entity, field and enum texts mirror `frontend/i18n`; keep both in sync), merged into the backend catalogs |
+| Frontend texts and help | `frontend/i18n/i18n.properties` (English) and `i18n_<language>.properties` (non-ASCII is `\u`-escaped) |
+| Backend messages | `backend/data/i18n/messages.properties` (English) and `messages_<language>.properties`, embedded at compile time and parsed with `uim-framework:i18n` |
+| Web UI texts and help | `backend/data/i18n/ui.properties` (English) and `ui_<language>.properties` (entity, field and enum texts mirror `frontend/i18n`; keep both in sync), merged into the backend catalogs |
+
+Things to know:
+
+- The long help articles exist in English and German. Other languages show the English article with a note.
+- The translations other than English and German have not been reviewed by native speakers. Have the terminology checked before productive use.
+- OpenUI5 has no locale data for Icelandic, Luxembourgish and Albanian, so the Fiori app formats their dates and numbers in the English style.
+
+To add a language, add it to both language lists and to `supportedLocales` in `frontend/manifest.json`, then create the three files. `python3 backend/tests/i18n_check.py` reports missing keys, placeholder errors and differences between the two UIs.
 
 Users choose the language and theme (SAP Quartz Light or Dark, High Contrast Black or White) under **Settings** in the user menu. The language is also sent to the backend as `Accept-Language`.
 
@@ -230,9 +255,10 @@ Users choose the language and theme (SAP Quartz Light or Dark, High Contrast Bla
 
 ```bash
 cd backend
-dub test --config=defaultTest          # unit and use-case tests (22 modules)
+dub test --config=defaultTest          # unit and use-case tests (27 modules)
+python3 tests/i18n_check.py            # translations: keys, placeholders, language lists
 ./build/uim-defense-platform-service & # then:
-BASE=http://localhost:8130 ADMIN_PW=... DEMO_PW=... tests/smoke.sh   # 25 HTTP checks
+BASE=http://localhost:8130 ADMIN_PW=... DEMO_PW=... tests/smoke.sh   # HTTP checks; uses up the sign-in limit, so wait a minute before a second run
 ```
 
 The unit tests cover:
@@ -242,7 +268,7 @@ The unit tests cover:
 - the memory, file and cache stores, PostgreSQL URL parsing and quoting
 - JWT (HS256 vectors, `alg:none`, malformed tokens, expiry), PBKDF2 (RFC vectors)
 - configuration precedence, i18n
-- use cases: authorization, tenant isolation, references, lockout, IAM guards, password change
+- use cases: authorization, tenant isolation, references, lockout, IAM guards, password change, session invalidation, rate limiting
 
 Frontend QUnit tests are in `frontend/test/unit/`.
 

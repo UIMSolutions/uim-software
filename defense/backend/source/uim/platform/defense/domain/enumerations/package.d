@@ -8,4 +8,5 @@ module uim.platform.defense.domain.enumerations;
 public {
     import uim.platform.defense.domain.enumerations.statuses;
     import uim.platform.defense.domain.enumerations.security;
+    import uim.platform.defense.domain.enumerations.languages;
 }

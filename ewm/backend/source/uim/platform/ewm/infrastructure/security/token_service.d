@@ -27,6 +27,7 @@ class JwtTokenService : ITokenService {
     private long ttlSeconds;
     private string xsappname;
     private string verificationKey;
+    private string clientId;
     private IClock clock;
     private long[string] revoked;   // jti → exp
 
@@ -41,11 +42,13 @@ class JwtTokenService : ITokenService {
         return s;
     }
 
-    static JwtTokenService xsuaa(string xsappname, string verificationKey, IClock clock) {
+    static JwtTokenService xsuaa(string xsappname, string verificationKey, IClock clock,
+        string clientId = null) {
         auto s = new JwtTokenService;
         s._mode = "xsuaa";
         s.xsappname = xsappname;
         s.verificationKey = verificationKey;
+        s.clientId = clientId;
         s.clock = clock;
         return s;
     }
@@ -73,6 +76,8 @@ class JwtTokenService : ITokenService {
         claims["user_name"] = p.username;
         claims["name"] = p.displayName;
         claims["zid"] = p.tenantId;
+        claims["auth_time"] = p.signedInAt ? p.signedInAt : now;
+        claims["ver"] = p.tokenVersion;
         auto roles = Json.emptyArray;
         foreach (r; p.roles) roles ~= Json(r);
         claims["roles"] = roles;
@@ -93,11 +98,15 @@ class JwtTokenService : ITokenService {
         }
 
         auto c = d.claims;
+        if (_mode == "xsuaa" && clientId.length && !issuedForThisApp(c))
+            throw new AuthenticationException("error.tokenInvalid");
         Principal p;
         p.tokenId = s(c, "jti");
         if (p.tokenId.length && p.tokenId in revoked)
             throw new AuthenticationException("error.tokenRevoked");
         p.expiresAt = c["exp"].get!long;
+        p.signedInAt = n(c, "auth_time");
+        p.tokenVersion = n(c, "ver");
         p.userId = s(c, "sub").length ? s(c, "sub") : s(c, "user_id");
         p.username = s(c, "user_name");
         p.displayName = s(c, "name");
@@ -145,6 +154,27 @@ class JwtTokenService : ITokenService {
         foreach (id; expired) revoked.remove(id);
     }
 
+    /// XSUAA signs tokens of every application in the subaccount with the same key, so the audience must match:
+    /// our client id or xsappname in "aud" (also as "<xsappname>.<scope>"), or a token requested by our client.
+    private bool issuedForThisApp(Json c) {
+        if (s(c, "cid") == clientId || s(c, "client_id") == clientId || s(c, "azp") == clientId) return true;
+        bool matches(string aud) {
+            return aud == clientId || aud == xsappname || aud.startsWith(xsappname ~ ".");
+        }
+        auto aud = "aud" in c;
+        if (aud is null) return false;
+        if (aud.type == Json.Type.string) return matches(aud.get!string);
+        if (aud.type == Json.Type.array)
+            foreach (a; (*aud).byValue)
+                if (a.type == Json.Type.string && matches(a.get!string)) return true;
+        return false;
+    }
+
+    private static long n(Json c, string key) {
+        auto p = key in c;
+        return p !is null && p.type == Json.Type.int_ ? p.get!long : 0;
+    }
+
     private static string s(Json c, string key) {
         auto p = key in c;
         return p !is null && p.type == Json.Type.string ? p.get!string : "";
@@ -164,6 +194,14 @@ unittest {
     auto t = svc.issue(p);
     auto back = svc.verify(t.token);
     assert(back.userId == "USR-1" && back.tenantId == "t1" && back.has(Scope.Edit) && !back.has(Scope.Admin));
+    assert(back.signedInAt > 0 && back.tokenVersion == 0);
+
+    auto xs = JwtTokenService.xsuaa("ewm!t1", "KEY", new SystemClock, "sb-ewm!t1");
+    assert(xs.issuedForThisApp(Json(["cid": Json("sb-ewm!t1")])));
+    assert(xs.issuedForThisApp(Json(["aud": Json([Json("openid"), Json("ewm!t1")])])));
+    assert(!xs.issuedForThisApp(Json(["aud": Json([Json("other!t1")]), "cid": Json("sb-other!t1")])));
+    assert(!xs.issuedForThisApp(Json.emptyObject));
+
     svc.revoke(back.tokenId, back.expiresAt);
     bool rejected;
     try svc.verify(t.token); catch (AuthenticationException) rejected = true;
