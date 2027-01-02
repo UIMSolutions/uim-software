@@ -72,6 +72,8 @@ class WebController {
     }
 
     void registerRoutes(URLRouter router) {
+        import offline_web_assets : registerOfflineWebAssets;
+        registerOfflineWebAssets(router, uiBase ~ "/assets");
         router.get(uiBase, (HTTPServerRequest req, HTTPServerResponse res) @safe { res.redirect(uiBase ~ "/"); });
         router.get(uiBase ~ "/login", &loginPage);
         router.post(uiBase ~ "/login", &loginSubmit);
@@ -177,9 +179,9 @@ class WebController {
         res.headers["Cache-Control"] = "no-store";
         res.headers["Referrer-Policy"] = "same-origin";
         res.headers["Content-Security-Policy"] = "default-src 'self'; "
-            ~ "script-src 'self' https://cdn.jsdelivr.net; "
-            ~ "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
-            ~ "font-src 'self' data: https://cdn.jsdelivr.net; "
+            ~ "script-src 'self'; "
+            ~ "style-src 'self' 'unsafe-inline'; "
+            ~ "font-src 'self' data:; "
             ~ "img-src 'self' data:; connect-src 'self'; "
             ~ "form-action 'self'; frame-ancestors 'none'; base-uri 'self'";
     }

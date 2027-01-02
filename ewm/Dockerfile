@@ -4,6 +4,8 @@ RUN apk add --no-cache ldc dub gcc musl-dev openssl-dev zlib-dev
 WORKDIR /build/backend
 COPY backend/dub.sdl backend/dub.selections.json ./
 COPY backend/source/ source/
+COPY backend/views/ views/
+COPY backend/public/ public/
 COPY backend/data/i18n/ data/i18n/
 COPY backend/views/ views/
 COPY frontend/i18n/ /build/frontend/i18n/
@@ -13,6 +15,7 @@ FROM alpine:3.20
 RUN apk add --no-cache libgcc openssl zlib && adduser -D -H ewm
 WORKDIR /app/backend
 COPY --from=build /build/backend/build/uim-ewm-platform-service ./build/
+COPY backend/public/vendor/LICENSE.* /usr/share/licenses/uim-ewm-web/
 COPY backend/config/ config/
 COPY backend/data/seed/ data/seed/
 COPY frontend/ /app/frontend/

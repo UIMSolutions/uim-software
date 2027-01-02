@@ -5,7 +5,8 @@ RUN apk add --no-cache ldc dub gcc musl-dev openssl-dev zlib-dev
 WORKDIR /build/backend
 COPY backend/dub.sdl ./
 COPY backend/source/ source/
-# String imports: i18n catalogs, Diet templates and the web UI assets are compiled into the binary.
+COPY backend/public/ public/
+# String imports: i18n catalogs and Diet templates are compiled into the binary.
 COPY backend/data/i18n/ data/i18n/
 COPY backend/views/ views/
 COPY backend/public/ public/
@@ -16,6 +17,7 @@ FROM alpine:3.20
 RUN apk add --no-cache ldc-runtime libgcc openssl zlib && adduser -D -H -u 1000 siem
 WORKDIR /app/backend
 COPY --from=build /build/backend/build/uim-siem-platform-service ./build/
+COPY backend/public/vendor/LICENSE.* /usr/share/licenses/uim-siem-web/
 COPY backend/config/ config/
 COPY backend/data/seed/ data/seed/
 COPY frontend/ /app/frontend/

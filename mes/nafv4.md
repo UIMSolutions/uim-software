@@ -346,7 +346,7 @@ The validation, lifecycle, execution, batch and gate rules are listed in S8. Wor
 |----------|------------|
 | Backend executable | D (DMD/LDC2), vibe.d 0.10.7 (HTTP, Diet templates, sessions, MongoDB driver), uim-framework:i18n 26.12, OpenSSL libcrypto (RS256) |
 | Fiori frontend | OpenUI5 1.120 LTS, SAP Quartz (Fiori 3) themes, sap.m / sap.f / sap.ui.layout |
-| Web UI assets | tabler core 1.0.0, tabler icons 3.19.0, htmx 2.0.4 (CDN, allowed by the page CSP) |
+| Web UI assets | tabler core 1.0.0, tabler icons 3.19.0, htmx 2.0.4 (vendored and embedded; same-origin HTTP routes) |
 | Approuter | Node.js 20+, @sap/approuter |
 | Container | Alpine-based OCI image (`Dockerfile` / `Containerfile`), Kubernetes Deployment, Service, ConfigMap, PersistentVolumeClaim |
 | Storage | File system (JSON), PostgreSQL 13+ (JSONB), MongoDB 6+ |

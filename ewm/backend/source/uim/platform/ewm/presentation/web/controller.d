@@ -60,6 +60,8 @@ class WebController {
     }
 
     void registerRoutes(URLRouter router) {
+        import offline_web_assets : registerOfflineWebAssets;
+        registerOfflineWebAssets(router, basePath ~ "/assets");
         router.get(basePath, (HTTPServerRequest req, HTTPServerResponse res) @safe {
             res.redirect(basePath ~ "/");
         });
@@ -161,10 +163,10 @@ class WebController {
         applySecurityHeaders(c, res);
         res.headers["Cache-Control"] = "no-store";
         res.headers["Content-Security-Policy"] = "default-src 'self'; "
-            ~ "script-src 'self' https://cdn.jsdelivr.net; "
-            ~ "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
-            ~ "font-src 'self' data: https://cdn.jsdelivr.net; "
-            ~ "img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
+            ~ "script-src 'self'; "
+            ~ "style-src 'self' 'unsafe-inline'; "
+            ~ "font-src 'self' data:; "
+            ~ "img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'self'";
     }
 
     private void redirectToLogin(HTTPServerRequest req, HTTPServerResponse res) {
